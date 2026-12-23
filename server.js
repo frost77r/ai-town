@@ -136,6 +136,7 @@ function fallbackDecision(def, own, context = {}) {
   const socialNeed = own.social ?? 35;
   const energy = own.energy ?? 75;
   const hunger = own.hunger ?? 25;
+  const mood = own.mood ?? 60;
   const profile = RESIDENT_PROFILES[def.id] || { interests: [def.workplace], leisure: null };
   const candidates = [];
   const add = (action, location, activity, weight) => {
@@ -168,9 +169,11 @@ function fallbackDecision(def, own, context = {}) {
     for (const activity of ACTIVITIES[place.id] || []) add(workplace && !weekend && mins >= 9 * 60 && mins < 17 * 60 ? 'work' : 'rest', place.id, activity, activityWeight);
     if (profile.interests.includes(place.id) && profile.leisure && (!workplace || weekend || mins < 9 * 60 || mins >= 17 * 60)) add('rest', place.id, profile.leisure, 1.2);
   }
-  if (mins < 9 * 60 && def.workplace) add('move', def.workplace, '开始工作', weekend ? 0.35 : 5);
-  if (mins >= 9 * 60 && mins < 17 * 60 && !weekend && def.workplace && own.location !== def.workplace) add('move', def.workplace, '前往工作地点', 2.2);
-  const selected = weightedPick(candidates, `${context.seed ?? state.tick}:${day}:${def.id}:${own.location}:${own.mood ?? 60}`);
+  const moodFactor = mood < 30 ? 1.3 : mood > 80 ? 0.8 : 1;
+  for (const candidate of candidates) {
+    if (candidate.action === 'talk') candidate.weight *= moodFactor;
+  }
+  const selected = weightedPick(candidates, `${context.seed ?? state.tick}:${day}:${def.id}:${own.location}:${mood}`);
   const companions = (context.residents || RESIDENTS).filter((r) => r.id !== def.id && (context.snapshot || state.residents)[r.id]?.location === selected.target_location);
   const other = companions.length ? companions.sort((a, b) => hash(`${context.seed ?? state.tick}:${def.id}:${a.id}:${day}`) - hash(`${context.seed ?? state.tick}:${def.id}:${b.id}:${day}`))[0] : null;
   const greetings = ['最近镇上挺热闹的', '这天气让人想起小时候', '你今天过得怎么样', '刚才遇到一件有趣的小事', '改天一起去走走吧', '我发现了一处新风景', '忙完之后想歇一会儿', '今天学到了一点新东西', '路上碰到熟人了', '我正想找人聊聊', '你觉得这里最近有变化吗', '有空的话一起喝杯茶', '我今天心情还不错', '刚才看到一只小猫', '最近有没有读到好书', '我想试试新的做法', '这条路今天很安静', '你看起来有点忙', '我记得你上次说过这件事', '下周镇上应该更热闹', '今天的阳光刚刚好', '我刚从街那头过来', '附近好像多了些新面孔', '做完手头的事就轻松了', '刚才有人提起你了', '我喜欢这样的慢节奏', '有空来我工作的地方看看', '今天遇到不少熟人', '这阵子大家都挺努力', '我正想听听你的意见', '晚些时候天气会变吗', '每一天都有点新发现'];
@@ -309,7 +312,8 @@ async function runTick(fetchImpl = global.fetch) {
       own.energy = clamp((own.energy ?? 75) + (['sleep', 'rest'].includes(d.action) ? 9 : -4));
       own.hunger = clamp((own.hunger ?? 25) + (d.activity === '吃点东西' ? -28 : 4));
       own.social = clamp((own.social ?? 35) + (d.action === 'talk' ? -25 : 3));
-      own.mood = clamp((own.mood ?? 60) + (d.action === 'talk' ? 4 : d.action === 'work' ? -1 : 1) + (state.weather === '晴' ? 1 : 0));
+      const moodDelta = (d.action === 'talk' ? 2 : d.action === 'work' ? -2 : d.action === 'rest' ? 1 : 0) + (d.action === 'rest' && state.weather === '晴' ? 1 : 0) - (state.weather === '雨' && d.action === 'move' ? 1 : 0);
+      own.mood = clamp((own.mood ?? 60) + (55 - (own.mood ?? 60)) * 0.06 + moodDelta);
       own.recentActivities ||= [];
       own.recentActivities.push({ day: state.day, tick: state.tick, location: own.location, activity: own.activity });
       own.recentActivities = own.recentActivities.slice(-8);
