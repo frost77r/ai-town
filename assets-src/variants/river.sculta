@@ -1,0 +1,12 @@
+# River edge: compact _dock, mooring posts, _hut and _bridge deck. The water itself stays a scene layer in Three.js.
+units("m")
+_shore = box(3.10, 1.42, 0.16, z0=0)
+_dock = box(1.02, 1.70, 0.16, at=(0, -0.38, 0.18))
+_post_l = cyl(0.10, 0.62, segs=8, at=(-0.42, -1.12, 0.43))
+_post_r = cyl(0.10, 0.62, segs=8, at=(0.42, -1.12, 0.43))
+_hut = box(1.22, 0.82, 0.72, at=(0.92, 0.34, 0.60))
+_hut_roof = box(1.36, 0.94, 0.14, at=(0.92, 0.34, 1.03)) | bevel(all, 0.04)
+_bridge = box(1.18, 2.30, 0.16, at=(-1.18, 0.32, 0.20))
+_bridge_rail_l = box(0.08, 2.30, 0.50, at=(-1.66, 0.32, 0.49))
+_bridge_rail_r = box(0.08, 2.30, 0.50, at=(-0.70, 0.32, 0.49))
+river = _shore | add(_dock) | add(_post_l) | add(_post_r) | add(_hut) | add(_hut_roof) | add(_bridge) | add(_bridge_rail_l) | add(_bridge_rail_r) | mat("river_dock", color=(0.40, 0.27, 0.16), roughness=0.90) | pivot("base")

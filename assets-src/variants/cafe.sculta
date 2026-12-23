@@ -1,0 +1,12 @@
+# Cafe: caramel facade with _terrace and _canopy.
+units("m")
+_base = box(2.75, 2.25, 0.25, z0=0)
+_walls = box(2.50, 2.00, 1.42, z0=0.25)
+_roof = box(2.82, 2.32, 0.20, z0=1.67) | bevel(all, 0.06)
+_door = box(0.46, 0.10, 0.78, at=(0, -1.06, 0.64))
+_windows = box(1.72, 0.08, 0.52, at=(0, -1.06, 1.03))
+_canopy = box(2.25, 0.44, 0.12, at=(0, -1.25, 1.48)) | bevel(all, 0.035)
+_terrace = box(2.35, 0.78, 0.12, at=(0, -1.58, 0.10))
+_table = cyl(0.30, 0.08, segs=12, at=(-0.72, -1.62, 0.25))
+_leg = cyl(0.07, 0.22, segs=8, at=(-0.72, -1.62, 0.12))
+cafe = _base | add(_walls) | add(_roof) | add(_door) | add(_windows) | add(_canopy) | add(_terrace) | add(_table) | add(_leg) | mat("cafe_caramel", color=(0.68, 0.36, 0.22), roughness=0.75) | pivot("base")

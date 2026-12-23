@@ -1,0 +1,12 @@
+# Workshop: broad timber shed with saw-tooth _roof, tool rack and log pile.
+units("m")
+_base = box(3.15, 2.50, 0.26, z0=0)
+_walls = box(2.90, 2.22, 1.48, z0=0.26)
+_roof = box(3.28, 2.62, 0.22, z0=1.74) | bevel(all, 0.06)
+_shed_roof = box(1.00, 2.36, 0.28, at=(0.96, 0, 2.00)) | rot(0, 0, 12)
+_door = box(0.82, 0.10, 1.08, at=(0, -1.15, 0.80))
+_window = box(0.76, 0.08, 0.48, at=(-1.02, -1.15, 1.13))
+_tool_rack = box(0.12, 0.14, 0.76, at=(1.30, -1.20, 0.66))
+_log_1 = cyl(0.16, 0.74, segs=10, axis=y, at=(1.30, -1.45, 0.20))
+_log_2 = cyl(0.16, 0.74, segs=10, axis=y, at=(1.62, -1.45, 0.20))
+workshop = _base | add(_walls) | add(_roof) | add(_shed_roof) | add(_door) | add(_window) | add(_tool_rack) | add(_log_1) | add(_log_2) | mat("workshop_timber", color=(0.45, 0.27, 0.15), roughness=0.86) | pivot("base")

@@ -1,0 +1,12 @@
+# Park: environment prop, not a building. Tree cluster, bench and _path slab.
+units("m")
+_base = box(3.20, 2.80, 0.12, z0=0)
+_tree_trunk_l = cyl(0.16, 0.76, segs=8, at=(-1.02, 0.30, 0.50))
+_tree_trunk_r = cyl(0.16, 0.76, segs=8, at=(0.92, 0.46, 0.50))
+_tree_crown_l = icosphere(0.62, subdiv=1) | move(-1.02, 0.30, 1.18)
+_tree_crown_r = icosphere(0.55, subdiv=1) | move(0.92, 0.46, 1.10)
+_bench_seat = box(1.10, 0.30, 0.12, at=(0, -0.82, 0.48))
+_bench_leg_l = box(0.10, 0.24, 0.38, at=(-0.38, -0.82, 0.26))
+_bench_leg_r = box(0.10, 0.24, 0.38, at=(0.38, -0.82, 0.26))
+_path = box(0.82, 2.20, 0.08, at=(0, 0.54, 0.18))
+park = _base | add(_tree_trunk_l) | add(_tree_trunk_r) | add(_tree_crown_l) | add(_tree_crown_r) | add(_bench_seat) | add(_bench_leg_l) | add(_bench_leg_r) | add(_path) | mat("park_leaf", color=(0.32, 0.53, 0.27), roughness=0.90) | pivot("base")

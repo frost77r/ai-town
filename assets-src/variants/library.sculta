@@ -1,0 +1,12 @@
+# Library: green _roof, symmetrical facade and _entrance steps.
+units("m")
+_base = box(3.10, 2.45, 0.25, z0=0)
+_walls = box(2.82, 2.18, 1.72, z0=0.25)
+_roof = box(3.24, 2.58, 0.24, z0=1.97) | bevel(all, 0.08)
+_entrance = box(0.72, 0.18, 0.92, at=(0, -1.18, 0.71))
+_step = box(1.14, 0.46, 0.10, at=(0, -1.39, 0.06))
+_window_l = box(0.58, 0.08, 0.56, at=(-0.94, -1.18, 1.18))
+_window_r = box(0.58, 0.08, 0.56, at=(0.94, -1.18, 1.18))
+_book_spine = box(0.12, 0.08, 0.46, at=(-0.22, -1.24, 1.19))
+_book_spine_r = box(0.12, 0.08, 0.46, at=(0.22, -1.24, 1.19))
+library = _base | add(_walls) | add(_roof) | add(_entrance) | add(_step) | add(_window_l) | add(_window_r) | add(_book_spine) | add(_book_spine_r) | mat("library_green", color=(0.25, 0.43, 0.31), roughness=0.82) | pivot("base")

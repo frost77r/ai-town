@@ -1,0 +1,13 @@
+# Town hall: broad civic facade, _portico columns and central _clock.
+units("m")
+_base = box(3.45, 2.60, 0.28, z0=0)
+_walls = box(3.12, 2.30, 1.58, z0=0.28)
+_roof = box(3.58, 2.72, 0.24, z0=1.86) | bevel(all, 0.08)
+_portico = box(1.62, 0.42, 0.16, at=(0, -1.38, 1.44))
+_column_l = cyl(0.12, 1.14, segs=8, at=(-0.62, -1.42, 0.82))
+_column_r = cyl(0.12, 1.14, segs=8, at=(0.62, -1.42, 0.82))
+_door = box(0.58, 0.12, 0.94, at=(0, -1.20, 0.76))
+_clock = cyl(0.28, 0.10, segs=16, axis=y, at=(0, -1.24, 1.77))
+_wing_l = box(0.54, 0.08, 0.50, at=(-1.12, -1.20, 1.16))
+_wing_r = box(0.54, 0.08, 0.50, at=(1.12, -1.20, 1.16))
+townhall = _base | add(_walls) | add(_roof) | add(_portico) | add(_column_l) | add(_column_r) | add(_door) | add(_clock) | add(_wing_l) | add(_wing_r) | mat("townhall_limestone", color=(0.72, 0.70, 0.57), roughness=0.84) | pivot("base")
