@@ -59,4 +59,12 @@ Sculta 的 GPL-3.0 授权与导出资产的权利/分发义务需要在资产说
 - 优化：使用基础几何和纯色材质；最大 GLB 为 `square-fountain.glb`（40,356 bytes），低于 200 KB。
 - 验证：导出目录无 0 字节或超过 199 KB 的 GLB；未修改 `data/`，未启动服务。
 
+## 阶段 3b：居民与环境道具资产
+
+- 计划：为 `server.js` 中 `mei/jun/an/bo/qing/lin/wei/tao/yue/ke/ning/mo` 12 位居民提供独立低多边形模型，统一独立部件名；道具组包含树、路灯、长椅和桥。
+- 开发：对应 12 个 `resident-<id>.sculta` 与 GLB，以及 `town-props.sculta`/`town-props.glb`。各居民衣色不同；职业标识分别对应：面包师围裙/面包、木匠锤、图书管理员书、医生十字、教师书/粉笔、镇长绶带/徽章、摊主围裙/菜篮、渔夫鱼竿/浮漂、学生画册/铅笔、学生工具箱/扳手、园丁花、咖啡师围裙/咖啡杯。
+- 审查：用固定 `sculta-3d@0.4.7 eval --scene --render --view iso --size 512` 逐个重导出 13 个模型并生成临时 PNG；逐个读取 GLB 容器和 JSON chunk，检查必需节点、网格/材质、外部图片/动画/骨骼、包围盒、GLB 头和总长度。抽查居民与道具 PNG；修正首次审查中发现的职业配件错配后再次生成。
+- 优化：将模型导出轴适配记录更正为 GLB 实测 Y-up（居民可见 bounds 约 `Y=0.09..3.47`），Three.js 不应重复转换；职业配件与工作身份对应。
+- 验证：12 个居民 GLB 与 ID 一一对应，必需 7 节点与左右脚齐全；道具 GLB 含 `tree_trunk/tree_canopy/lamp_pole/lamp_head/bench_seat/bridge_deck` 等分件；13/13 容器有效且预览非空，均有网格和材质、无外部图片/骨骼/动画，文件均小于 200 KB（居民约 29–48 KB，道具约 26 KB）。全部居民包围盒高约 3.38、落地接近 Y=0。`npm test` 16/16 通过，`git diff --check` 通过；未启动服务，未修改或暂存 `data/`。预览保存在 `/tmp/ai-town-3b-previews/`，未纳入版本控制。
+
 后续 Three.js 阶段应以 GLB 实测加载结果为准，补充 MIME、坐标轴适配和资源缓存策略；本文件不替代 Three.js 场景验收。

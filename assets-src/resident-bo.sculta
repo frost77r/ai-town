@@ -1,0 +1,12 @@
+# Resident bo — 医生; Z-up; independently named meshes for animation.
+body = box(0.9, 0.5, 1.25, at=(0, 0, 1.75)) | mat("coat-white", color=(0.82, 0.84, 0.78))
+head = icosphere(0.43, at=(0, 0, 2.72)) | mat("skin-warm", color=(0.78, 0.54, 0.38))
+hair = icosphere(0.45, at=(0, 0, 3.02)) | mat("hair-auburn", color=(0.43, 0.16, 0.07))
+left_arm = cyl(0.16, 0.92, at=(-0.62, 0, 1.78), rot=(0, 0, 0)) | mat("coat-white", color=(0.82, 0.84, 0.78))
+right_arm = cyl(0.16, 0.92, at=(0.62, 0, 1.78), rot=(0, 0, 0)) | mat("coat-white", color=(0.82, 0.84, 0.78))
+left_leg = cyl(0.19, 0.82, at=(-0.25, 0, 0.76)) | mat("trousers-navy", color=(0.16, 0.20, 0.28))
+right_leg = cyl(0.19, 0.82, at=(0.25, 0, 0.76)) | mat("trousers-navy", color=(0.16, 0.20, 0.28))
+left_foot = box(0.32, 0.52, 0.18, at=(-0.25, -0.12, 0.18)) | mat("boots", color=(0.22, 0.14, 0.10))
+right_foot = box(0.32, 0.52, 0.18, at=(0.25, -0.12, 0.18)) | mat("boots", color=(0.22, 0.14, 0.10))
+badge_vertical = box(0.13, 0.08, 0.42, at=(0.2, -0.31, 2.04)) | mat("clinic-red", color=(0.82, 0.12, 0.12))
+badge_horizontal = box(0.34, 0.08, 0.13, at=(0.2, -0.31, 2.04)) | mat("clinic-red", color=(0.82, 0.12, 0.12))

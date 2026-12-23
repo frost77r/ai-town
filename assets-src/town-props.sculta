@@ -1,0 +1,12 @@
+# Shared town props — low-poly reusable set; Z-up and ground at Z=0.
+tree_trunk = cyl(0.32, 2.4, at=(-4, 0, 1.2)) | mat("bark", color=(0.35, 0.21, 0.12))
+tree_canopy = icosphere(1.35, at=(-4, 0, 3.15)) | mat("foliage", color=(0.20, 0.46, 0.23))
+lamp_pole = cyl(0.12, 4.2, at=(0, 0, 2.1)) | mat("lamp-iron", color=(0.18, 0.20, 0.22))
+lamp_head = box(0.72, 0.58, 0.56, at=(0, 0, 4.42)) | mat("lamp-glow", color=(0.95, 0.77, 0.38))
+bench_seat = box(2.1, 0.62, 0.18, at=(4, 0, 0.82)) | mat("bench-wood", color=(0.48, 0.29, 0.15))
+bench_back = box(2.1, 0.18, 0.72, at=(4, 0.26, 1.25)) | mat("bench-wood", color=(0.48, 0.29, 0.15))
+bench_leg_left = box(0.16, 0.56, 0.78, at=(3.25, 0, 0.4)) | mat("bench-iron", color=(0.20, 0.21, 0.22))
+bench_leg_right = box(0.16, 0.56, 0.78, at=(4.75, 0, 0.4)) | mat("bench-iron", color=(0.20, 0.21, 0.22))
+bridge_deck = box(8, 2.6, 0.32, at=(0, 6, 0.55)) | mat("bridge-wood", color=(0.46, 0.28, 0.15))
+bridge_rail_left = box(8, 0.16, 0.82, at=(0, 7.18, 1.05)) | mat("bridge-rail", color=(0.34, 0.20, 0.11))
+bridge_rail_right = box(8, 0.16, 0.82, at=(0, 4.82, 1.05)) | mat("bridge-rail", color=(0.34, 0.20, 0.11))
