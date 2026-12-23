@@ -241,6 +241,7 @@ test('旧存档迁移新增天气、状态与近期记忆字段', async () => {
   assert.equal(snapshot.residents[0].mood, 60);
   assert.equal(snapshot.residents[0].energy, 75);
   assert.deepEqual(snapshot.residents[0].recentActivities, []);
+  assert.deepEqual(snapshot.residents[0].relationshipProgress, Object.fromEntries(Object.keys(town.RESIDENTS[0].relations).map((id) => [id, 0])));
 });
 
 test('本地决策连续多日变化并产生天气、事件与状态', async () => {
