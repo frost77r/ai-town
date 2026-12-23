@@ -1,0 +1,8 @@
+# Library — symmetric civic entrance and book-spine columns; Z-up.
+main = box(10, 7, 5, at=(0, 0, 2.5)) | mat("wall-ivory", color=(0.88, 0.84, 0.73))
+roof = box(10.6, 7.6, 0.55, at=(0, 0, 5.28)) | mat("roof-navy", color=(0.12, 0.21, 0.34))
+steps = box(5.8, 1.4, 0.35, at=(0, -4.0, 0.18)) | mat("stone", color=(0.70, 0.69, 0.63))
+entry = box(2.0, 0.3, 3.4, at=(0, -3.62, 1.7)) | mat("door-gold", color=(0.78, 0.57, 0.22))
+column_a = box(0.7, 0.7, 4, at=(-2.1, -3.8, 2)) | mat("book-red", color=(0.61, 0.25, 0.21))
+column_b = box(0.7, 0.7, 4, at=(2.1, -3.8, 2)) | mat("book-green", color=(0.29, 0.48, 0.36))
+window = box(1.5, 0.2, 2.6, at=(-3.7, -3.62, 2.8)) | mat("glass-blue", color=(0.30, 0.58, 0.70))

@@ -1,0 +1,7 @@
+# Square fountain — paved plaza with tiered basin and central water jet; Z-up.
+paving = box(12, 12, 0.25, at=(0, 0, 0.12)) | mat("paving", color=(0.72, 0.70, 0.63))
+basin = cyl(3.2, 0.65, at=(0, 0, 0.58), axis="z") | mat("basin-stone", color=(0.66, 0.69, 0.69))
+water = cyl(2.65, 0.12, at=(0, 0, 0.98), axis="z") | mat("water-blue", color=(0.18, 0.52, 0.70), roughness=0.25)
+pedestal = cyl(0.55, 1.6, at=(0, 0, 1.8)) | mat("stone-white", color=(0.83, 0.82, 0.75))
+jet = cone(r0=0.3, r1=0.02, h=2.2, at=(0, 0, 3.7)) | mat("water-blue", color=(0.25, 0.65, 0.78), roughness=0.2)
+ring = torus(3.4, 0.18, at=(0, 0, 0.75)) | mat("rim", color=(0.79, 0.78, 0.72))

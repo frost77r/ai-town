@@ -1,0 +1,8 @@
+# Market — open-air stall row with distinct striped awnings; Z-up.
+base = box(11, 6, 0.35, at=(0, 0, 0.18)) | mat("paving", color=(0.68, 0.62, 0.51))
+post_a = box(0.2, 0.2, 3, at=(-4, 0, 1.7)) | mat("wood", color=(0.39, 0.25, 0.14))
+post_b = box(0.2, 0.2, 3, at=(0, 0, 1.7)) | mat("wood", color=(0.39, 0.25, 0.14))
+post_c = box(0.2, 0.2, 3, at=(4, 0, 1.7)) | mat("wood", color=(0.39, 0.25, 0.14))
+canopy = box(9, 5, 0.4, at=(0, 0, 3.4)) | mat("awning-red", color=(0.77, 0.28, 0.21))
+counter_a = box(3, 1.1, 1.2, at=(-3, -1.8, 0.95)) | mat("counter-wood", color=(0.48, 0.30, 0.17))
+counter_b = box(3, 1.1, 1.2, at=(3, -1.8, 0.95)) | mat("counter-gold", color=(0.82, 0.59, 0.22))

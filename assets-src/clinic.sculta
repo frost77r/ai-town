@@ -1,0 +1,8 @@
+# Clinic — clean low-rise wing, cross marker and entrance canopy; Z-up.
+main = box(9, 6, 3.6, at=(0, 0, 1.8)) | mat("clinic-white", color=(0.88, 0.90, 0.86))
+roof = box(9.4, 6.4, 0.45, at=(0, 0, 3.83)) | mat("roof-teal", color=(0.17, 0.48, 0.49))
+canopy = box(3.2, 1.0, 0.25, at=(0, -3.45, 2.7)) | mat("roof-teal", color=(0.17, 0.48, 0.49))
+door = box(1.3, 0.2, 2.3, at=(0, -3.12, 1.15)) | mat("door", color=(0.28, 0.48, 0.49))
+bar_h = box(1.3, 0.2, 0.38, at=(2.5, -3.15, 2.8)) | mat("cross-red", color=(0.78, 0.12, 0.14))
+bar_v = box(0.38, 0.2, 1.3, at=(2.5, -3.16, 2.8)) | mat("cross-red", color=(0.78, 0.12, 0.14))
+window = box(1.8, 0.2, 1.5, at=(-2.6, -3.12, 2.1)) | mat("glass-blue", color=(0.28, 0.62, 0.72))

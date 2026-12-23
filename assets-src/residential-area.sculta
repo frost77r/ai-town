@@ -1,0 +1,8 @@
+# Residential area — three varied houses around a shared yard; Z-up.
+house_a = box(4, 4, 3.0, at=(-4, 0, 1.5)) | mat("wall-cream", color=(0.84, 0.71, 0.53))
+roof_a = cone(r0=3.0, r1=0, h=2.0, at=(-4, 0, 3.0)) | mat("roof-red", color=(0.62, 0.24, 0.18))
+house_b = box(4.5, 4.5, 3.8, at=(4, 0.5, 1.9)) | mat("wall-blue", color=(0.55, 0.70, 0.73))
+roof_b = cone(r0=3.3, r1=0, h=2.1, at=(4, 0.5, 3.8)) | mat("roof-bluegray", color=(0.25, 0.37, 0.46))
+house_c = box(3.4, 3.4, 2.8, at=(0, 5.0, 1.4)) | mat("wall-sage", color=(0.62, 0.72, 0.55))
+roof_c = cone(r0=2.5, r1=0, h=1.8, at=(0, 5.0, 2.8)) | mat("roof-green", color=(0.31, 0.46, 0.29))
+yard = box(13, 12, 0.2, at=(0, 1, 0.1)) | mat("yard", color=(0.37, 0.55, 0.32))

@@ -1,0 +1,9 @@
+# Park pavilion — open colonnade, hipped-looking roof, lawn and trees; Z-up.
+lawn = box(12, 12, 0.2, at=(0, 0, 0.1)) | mat("grass", color=(0.30, 0.53, 0.30))
+post_a = box(0.35, 0.35, 3.0, at=(-3, -2, 1.7)) | mat("wood", color=(0.47, 0.30, 0.16))
+post_b = box(0.35, 0.35, 3.0, at=(3, -2, 1.7)) | mat("wood", color=(0.47, 0.30, 0.16))
+post_c = box(0.35, 0.35, 3.0, at=(-3, 2, 1.7)) | mat("wood", color=(0.47, 0.30, 0.16))
+post_d = box(0.35, 0.35, 3.0, at=(3, 2, 1.7)) | mat("wood", color=(0.47, 0.30, 0.16))
+roof = cone(r0=4.2, r1=0, h=2.2, at=(0, 0, 3.2)) | mat("roof-green", color=(0.25, 0.43, 0.25))
+trunk = cyl(0.45, 2.8, at=(-5, 4, 1.5)) | mat("bark", color=(0.35, 0.22, 0.12))
+canopy = icosphere(1.7, at=(-5, 4, 3.7)) | mat("leaves", color=(0.22, 0.42, 0.23))
