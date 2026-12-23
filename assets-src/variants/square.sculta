@@ -1,0 +1,12 @@
+# Square: low stone fountain with a four-way paving apron.
+units("m")
+_plaza = box(3.40, 3.00, 0.14, z0=0)
+_plinth = cyl(0.94, 0.16, segs=16, z0=0.14)
+_pool = cyl(0.78, 0.18, segs=16, z0=0.30)
+_water = cyl(0.62, 0.04, segs=16, z0=0.40)
+_column = cyl(0.14, 0.78, segs=10, z0=0.43)
+_bowl = cyl(0.40, 0.12, segs=12, z0=1.08)
+_cap = icosphere(0.16, subdiv=1) | move(0, 0, 1.28)
+_bench_l = box(1.00, 0.22, 0.12, at=(-1.20, 0, 0.28))
+_bench_r = box(1.00, 0.22, 0.12, at=(1.20, 0, 0.28))
+square = _plaza | add(_plinth) | add(_pool) | add(_water) | add(_column) | add(_bowl) | add(_cap) | add(_bench_l) | add(_bench_r) | mat("square_stone", color=(0.56, 0.57, 0.50), roughness=0.88) | pivot("base")

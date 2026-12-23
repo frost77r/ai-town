@@ -1,0 +1,11 @@
+# Clinic: low single-storey health centre with a raised cross sign.
+units("m")
+_base = box(2.72, 2.30, 0.24, z0=0)
+_walls = box(2.52, 2.08, 1.28, z0=0.24)
+_roof = box(2.82, 2.40, 0.20, z0=1.52) | bevel(all, 0.06)
+_door = box(0.48, 0.10, 0.78, at=(0, -1.10, 0.63))
+_window_l = box(0.56, 0.08, 0.52, at=(-0.84, -1.10, 0.94))
+_window_r = box(0.56, 0.08, 0.52, at=(0.84, -1.10, 0.94))
+_cross_v = box(0.14, 0.10, 0.48, at=(0, -1.18, 1.63))
+_cross_h = box(0.48, 0.10, 0.14, at=(0, -1.18, 1.63))
+clinic = _base | add(_walls) | add(_roof) | add(_door) | add(_window_l) | add(_window_r) | add(_cross_v) | add(_cross_h) | mat("clinic_ceramic", color=(0.74, 0.82, 0.76), roughness=0.70) | pivot("base")
