@@ -94,7 +94,7 @@ function gameClock() { const mins = ((state.gameMinutes % 1440) + 1440) % 1440; 
 function dateLabel() { return `第${state.day}天 ${gameClock()}`; }
 function addEvent(type, text, people = [], location = null, extra = {}) {
   const moveCount = state.events.filter((event) => event.type === 'move').length;
-  if (type === 'move' && moveCount >= 150) return null;
+  if (type === 'move' && moveCount >= 100) return null;
   const ev = { id: crypto.randomUUID(), tick: state.tick, day: state.day, time: gameClock(), type, text: String(text).slice(0, 600), people, location, at: new Date().toISOString(), ...extra };
   state.events.unshift(ev); state.events = state.events.slice(0, 300);
   const logPath = path.join(LOG_DIR, `${new Date().toISOString().slice(0, 10)}.md`);
