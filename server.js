@@ -352,7 +352,7 @@ function createServer(options = {}) {
   }
   if (req.method !== 'GET' && req.method !== 'HEAD') return sendJson(res, 405, { error: 'Method not allowed' });
   const file = safeStaticPath(url.pathname); if (!file) return sendJson(res, 400, { error: 'Invalid path' });
-  fs.readFile(file, (err, body) => { if (err) return sendJson(res, err.code === 'ENOENT' ? 404 : 500, { error: 'Not found' }); const type = file.endsWith('.html') ? 'text/html; charset=utf-8' : file.endsWith('.css') ? 'text/css; charset=utf-8' : file.endsWith('.js') ? 'text/javascript; charset=utf-8' : 'application/octet-stream'; res.writeHead(200, { 'Content-Type': type, 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-cache' }); if (req.method === 'HEAD') return res.end(); res.end(body); });
+  fs.readFile(file, (err, body) => { if (err) return sendJson(res, err.code === 'ENOENT' ? 404 : 500, { error: 'Not found' }); const type = file.endsWith('.html') ? 'text/html; charset=utf-8' : file.endsWith('.css') ? 'text/css; charset=utf-8' : file.endsWith('.js') ? 'text/javascript; charset=utf-8' : file.endsWith('.glb') ? 'model/gltf-binary' : 'application/octet-stream'; res.writeHead(200, { 'Content-Type': type, 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-cache' }); if (req.method === 'HEAD') return res.end(); res.end(body); });
 });
 }
 if (require.main === module) {

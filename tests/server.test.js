@@ -49,12 +49,18 @@ test('静态资源可达且返回正确内容类型', async () => {
     ['/', 'text/html; charset=utf-8', '<!doctype html>'],
     ['/style.css', 'text/css; charset=utf-8', '.map'],
     ['/app.js', 'text/javascript; charset=utf-8', 'renderMap'],
+    ['/three-scene.js', 'text/javascript; charset=utf-8', 'OrbitControls'],
+    ['/vendor/three/three.module.js', 'text/javascript; charset=utf-8', 'REVISION'],
+    ['/vendor/three/three.core.js', 'text/javascript; charset=utf-8', 'REVISION'],
+    ['/vendor/three/addons/loaders/GLTFLoader.js', 'text/javascript; charset=utf-8', 'BufferGeometryUtils'],
+    ['/models/cafe.glb', 'model/gltf-binary', 'glTF'],
   ];
   for (const [route, contentType, marker] of cases) {
     const response = await fetch(`${baseUrl}${route}`);
     assert.equal(response.status, 200, route);
     assert.equal(response.headers.get('content-type'), contentType, route);
-    assert.ok((await response.text()).includes(marker), route);
+    const body = route.endsWith('.glb') ? Buffer.from(await response.arrayBuffer()).toString('ascii', 0, 4) : await response.text();
+    assert.ok(body.includes(marker), route);
   }
 });
 
