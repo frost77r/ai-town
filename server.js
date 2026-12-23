@@ -93,12 +93,16 @@ function saveState() {
 function gameClock() { const mins = ((state.gameMinutes % 1440) + 1440) % 1440; return `${String(Math.floor(mins / 60)).padStart(2, '0')}:${String(mins % 60).padStart(2, '0')}`; }
 function dateLabel() { return `第${state.day}天 ${gameClock()}`; }
 function addEvent(type, text, people = [], location = null, extra = {}) {
+  const moveCount = state.events.filter((event) => event.type === 'move').length;
+  if (type === 'move' && moveCount >= 150) return null;
   const ev = { id: crypto.randomUUID(), tick: state.tick, day: state.day, time: gameClock(), type, text: String(text).slice(0, 600), people, location, at: new Date().toISOString(), ...extra };
   state.events.unshift(ev); state.events = state.events.slice(0, 300);
   const logPath = path.join(LOG_DIR, `${new Date().toISOString().slice(0, 10)}.md`);
   fs.appendFileSync(logPath, `- [${dateLabel()}] ${type}: ${ev.text}\n`, { mode: 0o600 });
   return ev;
 }
+
+
 function getResident(id) { return RESIDENTS.find((r) => r.id === id); }
 function awake(mins = state.gameMinutes) { return mins >= 6 * 60 && mins < 22 * 60; }
 const ACTIVITIES = {
@@ -140,9 +144,11 @@ function fallbackDecision(def, own, context = {}) {
   const profile = RESIDENT_PROFILES[def.id] || { interests: [def.workplace], leisure: null };
   const candidates = [];
   const add = (action, location, activity, weight) => {
-    const recent = (own.recentActivities || []).slice(-4).filter((entry) => entry.activity === activity || entry.location === location).length;
+    const recent = (own.recentActivities || []).slice(-4);
+    const repeatedActivity = recent.filter((entry) => entry.activity === activity).length;
+    const repeatedLocation = recent.filter((entry) => entry.location === location).length;
     const weatherPenalty = ['雨', '雪', '雾'].includes(weather) && ['park', 'river', 'square'].includes(location) ? 0.45 : 1;
-    const repeatPenalty = Math.max(0.2, 1 - recent * 0.22);
+    const repeatPenalty = Math.max(0.28, 1 - repeatedActivity * 0.3 - repeatedLocation * 0.06);
     const interestBonus = profile.interests.includes(location) ? 1.7 : 1;
     candidates.push({ action, target_location: location, activity, weight: Math.max(0.1, weight * weatherPenalty * repeatPenalty * interestBonus) });
   };
