@@ -1,0 +1,17 @@
+# Fifth-round civic square candidate: layered paving, fountain, seating, and lamps.
+# All paths are decorative surface cues; the host scene owns walkability.
+units("m")
+plaza_base = box(3.40, 3.00, 0.12, z0=0) | bevel(all, 0.025) | mat("plaza_paving", color=(0.58, 0.57, 0.51), roughness=0.91) | pivot("base")
+plaza_cross_n = box(0.72, 0.66, 0.045, at=(0, 1.13, 0.082)) | mat("plaza_inlay", color=(0.72, 0.67, 0.54), roughness=0.88) | pivot("base")
+plaza_cross_s = box(0.72, 0.66, 0.045, at=(0, -1.13, 0.082)) | mat("plaza_inlay", color=(0.72, 0.67, 0.54), roughness=0.88) | pivot("base")
+plaza_cross_e = box(0.66, 0.72, 0.045, at=(1.28, 0, 0.082)) | mat("plaza_inlay", color=(0.72, 0.67, 0.54), roughness=0.88) | pivot("base")
+plaza_cross_w = box(0.66, 0.72, 0.045, at=(-1.28, 0, 0.082)) | mat("plaza_inlay", color=(0.72, 0.67, 0.54), roughness=0.88) | pivot("base")
+plaza_fountain_plinth = cyl(0.94, 0.18, segs=16, z0=0.12) | bevel(top_rim, 0.035) | mat("fountain_stone", color=(0.48, 0.51, 0.47), roughness=0.82) | pivot("base")
+plaza_fountain_basin = cyl(0.76, 0.16, segs=16, z0=0.30) | bevel(top_rim, 0.035) | mat("fountain_stone", color=(0.48, 0.51, 0.47), roughness=0.82) | pivot("base")
+plaza_fountain_water = cyl(0.59, 0.035, segs=16, z0=0.43) | mat("fountain_water", color=(0.27, 0.54, 0.60), roughness=0.32) | pivot("base")
+plaza_fountain_spout = cyl(0.13, 0.75, segs=10, z0=0.44) | mat("fountain_stone", color=(0.48, 0.51, 0.47), roughness=0.82) | pivot("base")
+plaza_fountain_crown = icosphere(0.18, subdiv=1) | move(0, 0, 1.25) | mat("fountain_accent", color=(0.74, 0.60, 0.35), roughness=0.72) | pivot("base")
+plaza_bench_w = box(0.94, 0.20, 0.12, at=(-1.16, 0, 0.26)) | bevel(all, 0.025) | mat("bench_wood", color=(0.43, 0.27, 0.16), roughness=0.90) | pivot("base")
+plaza_bench_e = box(0.94, 0.20, 0.12, at=(1.16, 0, 0.26)) | bevel(all, 0.025) | mat("bench_wood", color=(0.43, 0.27, 0.16), roughness=0.90) | pivot("base")
+plaza_lamp_w = cyl(0.055, 0.82, segs=8, at=(-1.42, 1.08, 0.53)) | mat("lamp_iron", color=(0.20, 0.23, 0.21), metallic=0.25, roughness=0.62) | pivot("base")
+plaza_lamp_e = cyl(0.055, 0.82, segs=8, at=(1.42, -1.08, 0.53)) | mat("lamp_iron", color=(0.20, 0.23, 0.21), metallic=0.25, roughness=0.62) | pivot("base")
