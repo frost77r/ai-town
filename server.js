@@ -22,6 +22,7 @@ const BASE_URL = (process.env.BASE_URL || '').replace(/\/+$/, '');
 const MODELS = (process.env.TOWN_MODELS || process.env.TOWN_MODEL || 'gpt-6.1-sol').split(',').map((m) => m.trim()).filter(Boolean);
 const MODEL = MODELS[0];
 const LOCATIONS = [
+  // Keep `icon` for existing API consumers; the redesigned UI uses its own SVGs.
   { id: 'square', name: '广场', x: 2, y: 2, icon: '⛲' }, { id: 'cafe', name: '咖啡馆', x: 5, y: 1, icon: '☕' },
   { id: 'library', name: '图书馆', x: 8, y: 1, icon: '📚' }, { id: 'park', name: '公园', x: 1, y: 5, icon: '🌳' },
   { id: 'market', name: '市场', x: 5, y: 4, icon: '🧺' }, { id: 'bakery', name: '面包房', x: 8, y: 4, icon: '🥐' },

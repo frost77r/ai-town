@@ -1,23 +1,21 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#f4f2e9"><title>AI 小镇 · 一起生活的地方</title>
-  <link rel="stylesheet" href="/style.css">
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f5f1e7">
+  <title>AI 小镇 · 一起生活的地方</title><link rel="stylesheet" href="/style.css">
 </head>
 <body>
-  <header class="topbar">
-    <a class="brand" href="/"><span class="brand-mark">⌂</span><span><strong>AI 小镇</strong><small>一起生活的地方</small></span></a>
-    <div class="clock"><span class="live-dot"></span><span id="game-time">连接中…</span></div>
-    <div class="controls"><div class="budget"><span>今日模型用量</span><strong id="budget">—</strong><div class="meter"><i id="meter-fill"></i></div></div><button id="pause-btn" class="button button-dark">暂停</button><label class="speed-label">速度<select id="speed"><option value="1">1×</option><option value="2">2×</option><option value="4">4×</option></select></label></div>
+  <header class="topbar"><a class="brand" href="/" aria-label="AI 小镇首页"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M7 23 24 9l17 14M12 21v19h24V21M20 40V28h9v12"/><path d="M32 13V8h5v9"/></svg></span><span><strong>AI 小镇</strong><small>一起生活的地方</small></span></a>
+    <div class="clock"><span class="live-dot"></span><span id="game-time">连接中…</span><span id="day-phase" class="phase">—</span></div>
+    <div class="controls"><div class="budget"><span>今日模型用量</span><strong id="budget">—</strong><div class="meter"><i id="meter-fill"></i></div></div><button id="pause-btn" class="button button-dark">暂停</button><label class="speed-label">速度<select id="speed" aria-label="模拟速度"><option value="1">1×</option><option value="2">2×</option><option value="4">4×</option></select></label><button id="tick-btn" class="button button-light">前进一步</button></div>
   </header>
   <main class="layout">
-    <section class="town-panel panel"><div class="section-head"><div><p class="eyebrow">THE LITTLE TOWN</p><h1>小镇日常</h1><p class="subhead">十二位居民，正在过着自己的生活。</p></div><span class="sun-badge">☀ 今日晴</span></div><div id="map" class="map" aria-label="小镇地图"></div><div class="map-legend"><span><i class="legend-pin"></i>居民所在</span><span id="resident-count">12 位居民</span></div></section>
-    <aside class="side-column"><section class="panel feed-panel"><div class="section-head compact"><div><p class="eyebrow">HAPPENING NOW</p><h2>小镇消息</h2></div><span class="live-label">实时</span></div><div id="feed" class="feed"><div class="empty">小镇正在醒来…</div></div></section><section class="panel report-panel"><div class="section-head compact"><div><p class="eyebrow">THE TOWN JOURNAL</p><h2>小镇日报</h2></div><span>✦</span></div><div id="reports" class="reports"><p class="empty">一天结束后，日报会在这里更新。</p></div></section></aside>
-    <section class="panel residents-panel"><div class="section-head compact"><div><p class="eyebrow">OUR NEIGHBORS</p><h2>居民图鉴</h2></div><span id="resident-total" class="resident-total">12 位居民</span></div><div id="residents" class="resident-grid"></div></section>
+    <section class="town-panel panel"><div class="section-head"><div><p class="eyebrow">一个正在生活的小镇</p><h1>小镇日常</h1><p class="subhead">看看邻居们此刻在哪里，又在忙些什么。</p></div><span class="town-sign"><span class="sign-sun" aria-hidden="true"></span><span id="weather-label">四季如常</span></span></div>
+      <div id="map" class="map" aria-label="小镇地图"><svg class="map-landscape" viewBox="0 0 1000 700" preserveAspectRatio="none" aria-hidden="true"><path class="meadow" d="M0 0h1000v700H0z"/><path class="road-shadow" d="M160 120 C310 190 380 120 500 120 S690 180 840 100 M130 285 C270 330 360 280 500 290 S720 345 860 285 M145 460 C330 405 380 480 535 480 S690 410 850 480 M500 110 C470 220 530 300 500 400 S470 560 510 650 M250 160 C300 250 280 360 310 450 M740 150 C690 240 730 370 700 460"/><path class="road" d="M160 120 C310 190 380 120 500 120 S690 180 840 100 M130 285 C270 330 360 280 500 290 S720 345 860 285 M145 460 C330 405 380 480 535 480 S690 410 850 480 M500 110 C470 220 530 300 500 400 S470 560 510 650 M250 160 C300 250 280 360 310 450 M740 150 C690 240 730 370 700 460"/><path class="river-bank" d="M-20 385 C130 330 190 420 320 380 S520 345 610 395 S820 465 1030 390"/><path class="river" d="M-20 385 C130 330 190 420 320 380 S520 345 610 395 S820 465 1030 390"/></svg><div id="places" class="places"></div><div id="map-residents" class="map-residents"></div><span class="map-compass" aria-hidden="true">N</span><span class="map-scale">AI 小镇 · 邻里地图</span></div>
+      <div class="map-legend"><span><i class="legend-pin"></i>居民位置 · 点击头像查看详情</span><span id="resident-count">12 位居民</span></div></section>
+    <aside class="side-column"><section class="panel feed-panel"><div class="section-head compact"><div><p class="eyebrow">此刻正在发生</p><h2>小镇消息</h2></div><span class="live-label">实时更新</span></div><div id="feed" class="feed"><div class="empty">小镇正在醒来…</div></div></section><section class="panel report-panel"><div class="section-head compact"><div><p class="eyebrow">写给明天的我们</p><h2>小镇日报</h2></div><svg class="heading-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3.5h11l3 3V21H5zM16 3.5V7h3M8 11h8M8 14h8M8 17h5"/></svg></div><div id="reports" class="reports"><p class="empty">一天结束后，日报会在这里更新。</p></div></section></aside>
+    <section class="panel residents-panel"><div class="section-head compact"><div><p class="eyebrow">熟悉的邻居们</p><h2>居民图鉴</h2></div><span id="resident-total" class="resident-total">12 位居民</span></div><div id="residents" class="resident-grid"></div></section>
   </main>
-  <div id="modal" class="modal" hidden><div class="modal-backdrop" data-close></div><section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-name"><button class="modal-close" data-close aria-label="关闭">×</button><div id="modal-content"></div></section></div>
-  <footer>AI 小镇 <span>·</span> 世界每次心跳，都是平凡生活的一小步。</footer>
-  <script src="/app.js" defer></script>
-</body>
-</html>
+  <div id="modal" class="modal" hidden><div class="modal-backdrop" data-close></div><section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-name" tabindex="-1"><button class="modal-close" data-close aria-label="关闭详情"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button><div id="modal-content"></div></section></div>
+  <footer>AI 小镇 <span>·</span> 世界每次心跳，都是平凡生活的一小步。</footer><script src="/app.js" defer></script>
+</body></html>

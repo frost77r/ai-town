@@ -6,6 +6,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { once } = require('node:events');
+const http = require('node:http');
 
 // 固定为无效的本地端点，所有模型请求使用测试注入的 fetch mock。
 process.env.ZIRO_API_KEY = 'node-test-placeholder';
@@ -41,6 +42,57 @@ test.beforeEach(async () => {
 test.afterEach(async () => {
   await closeServer();
   fs.rmSync(tempDir, { recursive: true, force: true });
+});
+
+test('静态资源可达且返回正确内容类型', async () => {
+  const cases = [
+    ['/', 'text/html; charset=utf-8', '<!doctype html>'],
+    ['/style.css', 'text/css; charset=utf-8', '.map'],
+    ['/app.js', 'text/javascript; charset=utf-8', 'renderMap'],
+  ];
+  for (const [route, contentType, marker] of cases) {
+    const response = await fetch(`${baseUrl}${route}`);
+    assert.equal(response.status, 200, route);
+    assert.equal(response.headers.get('content-type'), contentType, route);
+    assert.ok((await response.text()).includes(marker), route);
+  }
+});
+
+test('首页没有 emoji 图标且使用内嵌 SVG', async () => {
+  const response = await fetch(`${baseUrl}/`);
+  const html = await response.text();
+  assert.doesNotMatch(html, /\p{Extended_Pictographic}/u);
+  assert.match(html, /<svg\b/);
+});
+
+test('/api/state 暴露完整的小镇状态结构', async () => {
+  const response = await fetch(`${baseUrl}/api/state`);
+  assert.equal(response.status, 200);
+  assert.match(response.headers.get('content-type'), /^application\/json/);
+  const snapshot = await response.json();
+  assert.equal(snapshot.residents.length, 12);
+  assert.equal(snapshot.locations.length, 12);
+  assert.ok(Array.isArray(snapshot.events));
+  assert.ok(snapshot.budget && typeof snapshot.gameTime === 'string');
+  for (const resident of snapshot.residents) {
+    assert.ok(resident.id && resident.name && resident.location);
+    assert.ok(snapshot.locations.some((location) => location.id === resident.location));
+  }
+});
+
+test('静态资源路径穿越请求被拒绝', async () => {
+  const paths = ['/..%2fserver.js', '/%2e%2e%2fserver.js', '/%252e%252e%252fserver.js'];
+  for (const route of paths) {
+    const status = await new Promise((resolve, reject) => {
+      const request = http.request({ hostname: '127.0.0.1', port: server.address().port, path: route, method: 'GET' }, (response) => {
+        response.resume();
+        response.on('end', () => resolve(response.statusCode));
+      });
+      request.on('error', reject);
+      request.end();
+    });
+    assert.ok(status === 400 || status === 404, `${route} returned ${status}`);
+  }
 });
 
 test('预算护栏达到上限后停止新模型请求，居民继续由本地规则模拟', async () => {
