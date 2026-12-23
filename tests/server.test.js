@@ -1,0 +1,147 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { once } = require('node:events');
+
+// 固定为无效的本地端点，所有模型请求使用测试注入的 fetch mock。
+process.env.ZIRO_API_KEY = 'node-test-placeholder';
+process.env.BASE_URL = 'http://127.0.0.1:1';
+const town = require('../server.js');
+
+let tempDir;
+let server;
+let baseUrl;
+
+function responseFor(decision, usage = 50) {
+  return { ok: true, json: async () => ({ output_text: typeof decision === 'string' ? decision : JSON.stringify(decision), usage: { total_tokens: usage } }) };
+}
+async function postTick() {
+  const response = await fetch(`${baseUrl}/api/tick`, { method: 'POST' });
+  assert.equal(response.status, 200);
+  return response.json();
+}
+async function closeServer() {
+  if (!server?.listening) return;
+  const closed = once(server, 'close');
+  server.close();
+  await closed;
+}
+
+test.beforeEach(async () => {
+  tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ai-town-test-'));
+  server = town.createServer({ dataDir: tempDir, budget: 100, fetch: async () => responseFor({ action: 'work', target_location: 'homes' }) });
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  baseUrl = `http://127.0.0.1:${server.address().port}`;
+});
+test.afterEach(async () => {
+  await closeServer();
+  fs.rmSync(tempDir, { recursive: true, force: true });
+});
+
+test('预算护栏达到上限后停止新模型请求，居民继续由本地规则模拟', async () => {
+  let calls = 0;
+  await closeServer();
+  server = town.createServer({ dataDir: tempDir, budget: 10000, fetch: async () => { calls++; return responseFor({ action: 'work', target_location: 'homes' }, 5000); } });
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  baseUrl = `http://127.0.0.1:${server.address().port}`;
+
+  const snapshot = await postTick();
+  assert.equal(calls, 2);
+  assert.equal(snapshot.budget.used, 10000);
+  assert.equal(snapshot.budget.calls, 2);
+  assert.equal(snapshot.budget.pausedByBudget, true);
+  assert.ok(snapshot.events.some((event) => event.type === 'budget'));
+  assert.equal(snapshot.tick, 1);
+});
+
+test('状态原子持久化，并可从存档恢复', async () => {
+  const changed = await (await fetch(`${baseUrl}/api/speed?value=4`, { method: 'POST' })).json();
+  assert.equal(changed.speed, 4);
+  const statePath = path.join(tempDir, 'state.json');
+  assert.equal(JSON.parse(fs.readFileSync(statePath, 'utf8')).speed, 4);
+  assert.equal(fs.existsSync(`${statePath}.${process.pid}.tmp`), false);
+
+  await closeServer();
+  server = town.createServer({ dataDir: tempDir, budget: 100, fetch: async () => responseFor({ action: 'work', target_location: 'homes' }) });
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  baseUrl = `http://127.0.0.1:${server.address().port}`;
+  assert.equal((await (await fetch(`${baseUrl}/api/state`)).json()).speed, 4);
+});
+
+test('无效 JSON 与无效决策都回退到合法的本地决策', async () => {
+  const resident = town.RESIDENTS[0];
+  const state = town._getState();
+  state.gameMinutes = 8 * 60;
+  const own = state.residents[resident.id];
+  own.location = resident.home;
+  for (const output of ['{not-json', { action: 'teleport', target_location: 'moon' }]) {
+    const result = await town.requestDecision(resident, own, async () => responseFor(output));
+    assert.ok(['move', 'talk', 'work', 'rest', 'sleep', 'wake'].includes(result.decision.action));
+    assert.ok(result.modelError);
+  }
+});
+
+test('Responses API 的 output content JSON 可被解析', async () => {
+  const resident = town.RESIDENTS[0];
+  const result = await town.requestDecision(resident, town._getState().residents[resident.id], async () => ({
+    ok: true,
+    json: async () => ({ output: [{ content: [{ type: 'output_text', text: JSON.stringify({ action: 'move', target_location: 'bakery', say: '早上好', thought: '去工作' }) }] }], usage: { total_tokens: 9 } }),
+  }));
+  assert.equal(result.decision.action, 'move');
+  assert.equal(result.decision.target_location, 'bakery');
+  assert.equal(result.usage, 9);
+  assert.equal(result.modelError, null);
+});
+
+test('tick 推进半小时，进入夜间时居民回家睡觉', async () => {
+  const state = town._getState();
+  state.gameMinutes = 21 * 60 + 30;
+  const resident = town.RESIDENTS[0];
+  state.residents[resident.id].location = 'square';
+  await postTick();
+  const updated = await (await fetch(`${baseUrl}/api/state`)).json();
+  assert.equal(updated.gameTime, '第1天 22:00');
+  assert.equal(updated.residents.find((r) => r.id === resident.id).action, 'sleep');
+  assert.equal(updated.residents.find((r) => r.id === resident.id).location, resident.home);
+});
+
+test('清晨唤醒居民并恢复白天决策', async () => {
+  let calls = 0;
+  await closeServer();
+  server = town.createServer({ dataDir: tempDir, budget: 10000, fetch: async () => {
+    calls++;
+    return responseFor({ action: 'work', target_location: 'homes' }, 50);
+  } });
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  baseUrl = `http://127.0.0.1:${server.address().port}`;
+
+  const state = town._getState();
+  state.gameMinutes = 5 * 60 + 30;
+  state.residents[town.RESIDENTS[0].id].action = 'sleep';
+  const snapshot = await postTick();
+  assert.equal(snapshot.gameTime, '第1天 06:00');
+  assert.equal(calls, town.RESIDENTS.length);
+  assert.equal(snapshot.residents.find((r) => r.id === town.RESIDENTS[0].id).action, 'work');
+});
+
+test('跨午夜生成前一日小镇日报并写入日志', async () => {
+  const state = town._getState();
+  state.gameMinutes = 23 * 60 + 30;
+  state.residents[town.RESIDENTS[0].id].action = 'sleep';
+  state.events.push({ id: 'yesterday-event', day: 1, type: 'speech', text: '昨日有居民聊天' });
+  const snapshot = await postTick();
+  assert.equal(snapshot.day, 2);
+  assert.equal(snapshot.reports[0].day, 1);
+  assert.match(snapshot.reports[0].text, /第2天/);
+  assert.match(snapshot.reports[0].text, /昨天共发生 1 件/);
+  const log = fs.readFileSync(path.join(tempDir, 'logs', `${new Date().toISOString().slice(0, 10)}.md`), 'utf8');
+  assert.match(log, /小镇日报/);
+});

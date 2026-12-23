@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f4f2e9"><title>AI 小镇 · 一起生活的地方</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/"><span class="brand-mark">⌂</span><span><strong>AI 小镇</strong><small>一起生活的地方</small></span></a>
+    <div class="clock"><span class="live-dot"></span><span id="game-time">连接中…</span></div>
+    <div class="controls"><div class="budget"><span>今日模型用量</span><strong id="budget">—</strong><div class="meter"><i id="meter-fill"></i></div></div><button id="pause-btn" class="button button-dark">暂停</button><label class="speed-label">速度<select id="speed"><option value="1">1×</option><option value="2">2×</option><option value="4">4×</option></select></label></div>
+  </header>
+  <main class="layout">
+    <section class="town-panel panel"><div class="section-head"><div><p class="eyebrow">THE LITTLE TOWN</p><h1>小镇日常</h1><p class="subhead">十二位居民，正在过着自己的生活。</p></div><span class="sun-badge">☀ 今日晴</span></div><div id="map" class="map" aria-label="小镇地图"></div><div class="map-legend"><span><i class="legend-pin"></i>居民所在</span><span id="resident-count">12 位居民</span></div></section>
+    <aside class="side-column"><section class="panel feed-panel"><div class="section-head compact"><div><p class="eyebrow">HAPPENING NOW</p><h2>小镇消息</h2></div><span class="live-label">实时</span></div><div id="feed" class="feed"><div class="empty">小镇正在醒来…</div></div></section><section class="panel report-panel"><div class="section-head compact"><div><p class="eyebrow">THE TOWN JOURNAL</p><h2>小镇日报</h2></div><span>✦</span></div><div id="reports" class="reports"><p class="empty">一天结束后，日报会在这里更新。</p></div></section></aside>
+    <section class="panel residents-panel"><div class="section-head compact"><div><p class="eyebrow">OUR NEIGHBORS</p><h2>居民图鉴</h2></div><span id="resident-total" class="resident-total">12 位居民</span></div><div id="residents" class="resident-grid"></div></section>
+  </main>
+  <div id="modal" class="modal" hidden><div class="modal-backdrop" data-close></div><section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-name"><button class="modal-close" data-close aria-label="关闭">×</button><div id="modal-content"></div></section></div>
+  <footer>AI 小镇 <span>·</span> 世界每次心跳，都是平凡生活的一小步。</footer>
+  <script src="/app.js" defer></script>
+</body>
+</html>
