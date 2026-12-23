@@ -58,11 +58,47 @@ test('静态资源可达且返回正确内容类型', async () => {
   }
 });
 
+test('首页包含 Canvas 像素地图主视图', async () => {
+  const response = await fetch(`${baseUrl}/`);
+  const html = await response.text();
+  assert.match(html, /<canvas\b[^>]*id="town-canvas"/);
+  assert.match(html, /aria-label="俯视像素小镇动画地图/);
+
+  const script = await (await fetch(`${baseUrl}/app.js`)).text();
+  assert.match(script, /getContext\(['"]2d['"]/);
+  assert.match(script, /imageSmoothingEnabled\s*=\s*false/);
+});
+
 test('首页没有 emoji 图标且使用内嵌 SVG', async () => {
   const response = await fetch(`${baseUrl}/`);
   const html = await response.text();
   assert.doesNotMatch(html, /\p{Extended_Pictographic}/u);
   assert.match(html, /<svg\b/);
+});
+
+test('public 静态文件不含外部 URL 或 emoji 图标', () => {
+  const publicDir = path.join(__dirname, '..', 'public');
+  const files = fs.readdirSync(publicDir, { withFileTypes: true })
+    .filter((entry) => entry.isFile())
+    .map((entry) => path.join(publicDir, entry.name));
+  assert.ok(files.length > 0);
+  for (const file of files) {
+    const content = fs.readFileSync(file, 'utf8');
+    assert.doesNotMatch(content, /https?:\/\//i, file);
+    assert.doesNotMatch(content, /\p{Extended_Pictographic}/u, file);
+  }
+});
+
+test('HTTP API 保持暂停、继续、速度和手动 tick 兼容', async () => {
+  const paused = await (await fetch(`${baseUrl}/api/pause`, { method: 'POST' })).json();
+  assert.equal(paused.paused, true);
+  const resumed = await (await fetch(`${baseUrl}/api/resume`, { method: 'POST' })).json();
+  assert.equal(resumed.paused, false);
+  const sped = await (await fetch(`${baseUrl}/api/speed?value=2`, { method: 'POST' })).json();
+  assert.equal(sped.speed, 2);
+  const before = sped.tick;
+  const ticked = await postTick();
+  assert.equal(ticked.tick, before + 1);
 });
 
 test('/api/state 暴露完整的小镇状态结构', async () => {
@@ -76,6 +112,7 @@ test('/api/state 暴露完整的小镇状态结构', async () => {
   assert.ok(snapshot.budget && typeof snapshot.gameTime === 'string');
   for (const resident of snapshot.residents) {
     assert.ok(resident.id && resident.name && resident.location);
+    assert.ok(resident.currentLocation);
     assert.ok(snapshot.locations.some((location) => location.id === resident.location));
   }
 });
