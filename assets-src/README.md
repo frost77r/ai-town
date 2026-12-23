@@ -1,16 +1,16 @@
-# Sculta 地点资产说明
+# Sculta 地点与居民资产说明
 
-本目录包含阶段 3a 的 12 个地点建筑源脚本。源脚本仅用于离线建模；网站运行时只读取 `public/models/*.glb`，不会加载本目录，也不包含 Sculta 引擎/WASM/运行时代码。
+本目录包含阶段 3a 的 12 个地点建筑，以及阶段 3b 的 12 位居民和一组城镇道具源脚本。源脚本仅用于离线建模；网站运行时只读取 `public/models/*.glb`，不会加载本目录，也不包含 Sculta 引擎/WASM/运行时代码。
 
 ## 工具、来源与授权
 
 - 生成工具：`sculta-3d@0.4.7`，通过本地 `npx -y` 临时调用；Sculta 项目来源为 `wrong-nebula/sculta`，工具许可证为 GPL-3.0。
-- 资产内容：本阶段的几何、材质和脚本为本仓库为 AI 小镇制作的原创低多边形地点资产；没有外部贴图或远程资源。
+- 资产内容：几何、材质和脚本为本仓库为 AI 小镇制作的原创低多边形资产；没有外部贴图或远程资源。
 - GPL 工具只参与离线生成，不随本仓库分发，不把工具实现复制到仓库。若分发或改造导出资产，应继续核对 Sculta 项目对导出物的权利和分发要求。
 
-## 重新生成
+## 重新生成与检查
 
-从仓库根目录执行（需要可用的 Node 22 与网络/本地 npm 缓存来解析指定 npm 包）：
+从仓库根目录执行（需要 Node 22 与网络/本地 npm 缓存来解析指定 npm 包）：
 
 ```sh
 mkdir -p public/models /tmp/ai-town-model-check
@@ -19,24 +19,27 @@ for f in assets-src/*.sculta; do
   slug=${slug%.sculta}
   npx -y sculta-3d@0.4.7 eval --scene \
     --out "public/models/$slug.glb" \
-    --render "/tmp/ai-town-model-check/$slug.png" "$f" || exit 1
+    --render "/tmp/ai-town-model-check/$slug.png" --view iso --size 512 "$f" || exit 1
 done
 ```
 
-命令使用 `--scene`，因此会导出脚本中的全部命名部件，而不是最后一个部件。预览放在 `/tmp`，不提交到仓库。
-
-## 检查
-
-逐个检查导出日志必须为 `OK`，部件必须为非空网格并显示 `WT=ok`；预览 PNG 必须存在。确认文件预算：
+命令使用 `--scene`，因此会导出脚本中的全部命名部件，而不是最后一个部件。预览放在 `/tmp`，不提交到仓库。检查导出日志为 `OK`，每个网格为非空且 `WT=ok`，预览 PNG 存在。确认 GLB 非空且小于 200 KB：
 
 ```sh
 find public/models -name '*.glb' -size +199k -print
 find public/models -name '*.glb' -size 0 -print
 ```
 
-上述命令均应无输出。每个 GLB 都是独立静态场景，无外部贴图，约定为 Z 轴向上、地面接近 `Z=0`、入口朝向 `-Y`。原计划中的世界坐标说明使用了通用 Y-up 表述；Sculta 实际导出以其规范的 Z-up 坐标为准，Three.js 集成时应做统一轴向适配。
+上述命令均应无输出。源脚本按 Sculta 坐标约定建模为 Z 轴向上、地面接近 `Z=0`；GLB 导出时转换为 glTF 常用的 Y 轴向上，实测落地高度在 `Y=0` 附近。地点入口朝向源坐标 `-Y`（居民不适用入口约定）。Three.js 集成时以 GLB 的 Y-up 坐标为准，不要重复旋转轴向。
 
-## 资产清单
+## 居民与城镇道具（阶段 3b）
+
+- 居民 GLB 以 `resident-<id>.glb` 命名，ID 对应 `server.js` 的 12 位居民。每个模型至少包含独立命名的 `body`、`head`、`hair`、`left_arm`、`right_arm`、`left_leg`、`right_leg`，可分别驱动；脚和职业小道具也独立命名。人物身高约 3.3 个建模单位，地面位于 Z=0 附近。
+- `town-props.glb` 是可复用道具组，包含树、路灯、长椅和桥的命名分件；地图放置时按节点名称复用/拆分。
+- 居民模型静态无骨骼动画，Three.js 阶段用独立分件变换实现动作；衣色和职业小道具用于辨识。
+- 阶段 3b 实际逐个导出并生成 `/tmp/ai-town-3b-previews/*.png` 预览；日志、节点名、GLB 容器头、体积和预览均实际检查。预览仅保留在 `/tmp`，不提交。
+
+## 地点资产清单
 
 | slug | 地点 | 识别部件 |
 |---|---|---|
@@ -52,22 +55,16 @@ find public/models -name '*.glb' -size 0 -print
 | `park-pavilion` | 公园凉亭 | 四柱开敞凉亭、草地和树 |
 | `square-fountain` | 广场喷泉 | 铺地、圆形水池、中央水柱、边缘环饰 |
 | `riverside-pier` | 河边码头 | 河面、木栈桥、系船柱、河边小亭 |
-|
 
 ## 版本提交边界
 
 不要在 `data/` 下生成或提交模拟存档；不要把预览 PNG 复制到网站静态目录；不要把 npm 缓存、`node_modules/`、Sculta 二进制或 WASM 纳入提交。
 
-## 审查记录（阶段 3a）
-
-- 计划：已在 `PLAN.md` 定义 12 个造型/配色、尺度、命名和验收标准。
-- 开发：12 个 `.sculta` 和 12 个 `.glb` 均已生成。
-- 审查：使用 `sculta-3d@0.4.7 eval --scene --render` 逐个导出；全部日志为 `OK`，部件为非空且 `WT=ok`，预览文件全部生成。
-- 优化：采用基础几何和纯色材质；最大 GLB 为 `square-fountain.glb`（40,356 bytes），低于 200 KB。
-- 验证：导出目录无 0 字节或超过 199 KB 的 GLB；没有修改 `data/`，未启动服务。
-
-后续 Three.js 阶段应以 GLB 实测加载结果为准，补充 MIME、坐标轴适配和资源缓存策略；本文件不替代 Three.js 场景验收。
-
 ## 版权声明
 
 本目录中的资产脚本和导出资产由本项目生成。Sculta 工具是独立的 GPL-3.0 项目，仅作为离线工具使用；本仓库不重新分发该工具本身。
+
+阶段 3a 原地点资产检查记录保留在 `PLAN.md`；阶段 3b 居民与道具验证记录在该文件追加。
+
+后续 Three.js 阶段应以 GLB 实测加载结果为准，补充 MIME、坐标轴适配和资源缓存策略。
+```

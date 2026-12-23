@@ -1,0 +1,12 @@
+# Resident wei — 市场摊主; Z-up; independently named meshes for animation.
+body = box(0.9, 0.5, 1.25, at=(0, 0, 1.75)) | mat("coat-orange", color=(0.83, 0.35, 0.12))
+head = icosphere(0.43, at=(0, 0, 2.72)) | mat("skin-warm", color=(0.78, 0.54, 0.38))
+hair = icosphere(0.45, at=(0, 0, 3.02)) | mat("hair-brown", color=(0.28, 0.16, 0.09))
+left_arm = cyl(0.16, 0.92, at=(-0.62, 0, 1.78), rot=(0, 0, 0)) | mat("coat-orange", color=(0.83, 0.35, 0.12))
+right_arm = cyl(0.16, 0.92, at=(0.62, 0, 1.78), rot=(0, 0, 0)) | mat("coat-orange", color=(0.83, 0.35, 0.12))
+left_leg = cyl(0.19, 0.82, at=(-0.25, 0, 0.76)) | mat("trousers-navy", color=(0.16, 0.20, 0.28))
+right_leg = cyl(0.19, 0.82, at=(0.25, 0, 0.76)) | mat("trousers-navy", color=(0.16, 0.20, 0.28))
+left_foot = box(0.32, 0.52, 0.18, at=(-0.25, -0.12, 0.18)) | mat("boots", color=(0.22, 0.14, 0.10))
+right_foot = box(0.32, 0.52, 0.18, at=(0.25, -0.12, 0.18)) | mat("boots", color=(0.22, 0.14, 0.10))
+market_apron = box(0.56, 0.08, 0.72, at=(0, -0.29, 1.62)) | mat("apron-market", color=(0.25, 0.42, 0.32))
+produce_basket = box(0.42, 0.32, 0.3, at=(0.72, -0.05, 1.18)) | mat("basket-wicker", color=(0.66, 0.43, 0.20))
