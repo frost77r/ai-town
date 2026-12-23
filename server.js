@@ -46,7 +46,7 @@ const RESIDENTS = [
 ];
 const LOCATION_IDS = new Set(LOCATIONS.map((l) => l.id));
 const RESIDENT_IDS = new Set(RESIDENTS.map((r) => r.id));
-const DEFAULT_STATE = () => ({ version: 1, tick: 0, gameMinutes: 8 * 60, day: 1, paused: false, speed: 1, updatedAt: new Date().toISOString(), weather: '晴', residents: Object.fromEntries(RESIDENTS.map((r) => [r.id, { location: r.home, action: 'sleep', activity: '休息', thought: '', memory: [], summary: '', relationships: { ...r.relations }, relationshipProgress: {}, mood: 60, energy: 75, hunger: 25, social: 35, recentActivities: [], recentSpeech: [] }])), events: [], daily: { date: new Date().toISOString().slice(0, 10), tokens: 0, calls: 0, pausedByBudget: false }, reports: [] });
+const DEFAULT_STATE = () => ({ version: 1, tick: 0, gameMinutes: 8 * 60, day: 1, paused: false, speed: 1, updatedAt: new Date().toISOString(), weather: '晴', residents: Object.fromEntries(RESIDENTS.map((r) => [r.id, { location: r.home, action: 'sleep', activity: '休息', thought: '', memory: [], summary: '', relationships: { ...r.relations }, relationshipProgress: {}, mood: 60, energy: 75, hunger: 25, social: 35, recentActivities: [], recentSpeech: [], lastMoveEventTick: null }])), events: [], daily: { date: new Date().toISOString().slice(0, 10), tokens: 0, calls: 0, pausedByBudget: false }, reports: [] });
 let state;
 let ticking = false;
 let timer;
@@ -309,15 +309,19 @@ async function runTick(fetchImpl = global.fetch) {
       else if (d.action === 'sleep') own.location = def.home;
       else if (d.action === 'wake') own.location = def.home;
       own.action = d.action; own.activity = d.activity || d.action; own.thought = d.thought;
-      own.energy = clamp((own.energy ?? 75) + (['sleep', 'rest'].includes(d.action) ? 9 : -4));
-      own.hunger = clamp((own.hunger ?? 25) + (d.activity === '吃点东西' ? -28 : 4));
-      own.social = clamp((own.social ?? 35) + (d.action === 'talk' ? -25 : 3));
+      own.energy = clamp((own.energy ?? 75) + (d.action === 'sleep' ? 12 : d.action === 'rest' ? 7 : d.action === 'work' ? -6 : -3) + ((55 - (own.energy ?? 75)) * 0.025));
+      own.hunger = clamp((own.hunger ?? 25) + (d.activity === '吃点东西' ? -24 : d.action === 'work' ? 3 : 1.5) + (((own.hunger ?? 25) < 45 ? 45 : 0) - (own.hunger ?? 25)) * 0.025);
+      own.social = clamp((own.social ?? 35) + (d.action === 'talk' ? -18 : ['sleep', 'rest'].includes(d.action) ? 1 : 2) + (((own.social ?? 35) < 42 ? 42 : 0) - (own.social ?? 35)) * 0.035);
       const moodDelta = (d.action === 'talk' ? 2 : d.action === 'work' ? -2 : d.action === 'rest' ? 1 : 0) + (d.action === 'rest' && state.weather === '晴' ? 1 : 0) - (state.weather === '雨' && d.action === 'move' ? 1 : 0);
       own.mood = clamp((own.mood ?? 60) + (55 - (own.mood ?? 60)) * 0.06 + moodDelta);
       own.recentActivities ||= [];
       own.recentActivities.push({ day: state.day, tick: state.tick, location: own.location, activity: own.activity });
       own.recentActivities = own.recentActivities.slice(-8);
-      if (before !== own.location) addEvent('move', `${def.name}从${LOCATIONS.find((l) => l.id === before)?.name}前往${LOCATIONS.find((l) => l.id === own.location)?.name}。`, [def.id], own.location);
+      if (before !== own.location && (own.lastMoveEventTick == null || state.tick - own.lastMoveEventTick >= 24)) {
+        addEvent('move', `${def.name}从${LOCATIONS.find((l) => l.id === before)?.name}前往${LOCATIONS.find((l) => l.id === own.location)?.name}。`, [def.id], own.location);
+        own.lastMoveEventLocation = own.location;
+        own.lastMoveEventTick = state.tick;
+      }
       if (d.action === 'talk' && d.target_resident && state.residents[d.target_resident] && d.target_resident !== def.id && decisionSnapshot[d.target_resident]?.location === own.location) {
         const other = state.residents[d.target_resident];
         own.lastTalkTick = state.tick;
