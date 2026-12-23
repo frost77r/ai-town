@@ -34,7 +34,7 @@ async function closeServer() {
 
 test.beforeEach(async () => {
   tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ai-town-test-'));
-  server = town.createServer({ dataDir: tempDir, budget: 100, fetch: async () => responseFor({ action: 'work', target_location: 'homes' }) });
+  server = town.createServer({ dataDir: tempDir, budget: 100, useModelDecisions: true, fetch: async () => responseFor({ action: 'work', target_location: 'homes' }) });
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
   baseUrl = `http://127.0.0.1:${server.address().port}`;
@@ -135,7 +135,7 @@ test('静态资源路径穿越请求被拒绝', async () => {
 test('预算护栏达到上限后停止新模型请求，居民继续由本地规则模拟', async () => {
   let calls = 0;
   await closeServer();
-  server = town.createServer({ dataDir: tempDir, budget: 10000, fetch: async () => { calls++; return responseFor({ action: 'work', target_location: 'homes' }, 5000); } });
+  server = town.createServer({ dataDir: tempDir, budget: 10000, useModelDecisions: true, fetch: async () => { calls++; return responseFor({ action: 'work', target_location: 'homes' }, 5000); } });
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
   baseUrl = `http://127.0.0.1:${server.address().port}`;
@@ -157,7 +157,7 @@ test('状态原子持久化，并可从存档恢复', async () => {
   assert.equal(fs.existsSync(`${statePath}.${process.pid}.tmp`), false);
 
   await closeServer();
-  server = town.createServer({ dataDir: tempDir, budget: 100, fetch: async () => responseFor({ action: 'work', target_location: 'homes' }) });
+  server = town.createServer({ dataDir: tempDir, budget: 100, useModelDecisions: true, fetch: async () => responseFor({ action: 'work', target_location: 'homes' }) });
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
   baseUrl = `http://127.0.0.1:${server.address().port}`;
@@ -204,7 +204,7 @@ test('tick 推进半小时，进入夜间时居民回家睡觉', async () => {
 test('清晨唤醒居民并恢复白天决策', async () => {
   let calls = 0;
   await closeServer();
-  server = town.createServer({ dataDir: tempDir, budget: 10000, fetch: async () => {
+  server = town.createServer({ dataDir: tempDir, budget: 10000, useModelDecisions: true, fetch: async () => {
     calls++;
     return responseFor({ action: 'work', target_location: 'homes' }, 50);
   } });
@@ -221,6 +221,43 @@ test('清晨唤醒居民并恢复白天决策', async () => {
   assert.equal(snapshot.residents.find((r) => r.id === town.RESIDENTS[0].id).action, 'work');
 });
 
+test('旧存档迁移新增天气、状态与近期记忆字段', async () => {
+  const legacy = {
+    version: 1, tick: 7, gameMinutes: 8 * 60, day: 3, paused: false, speed: 1,
+    residents: Object.fromEntries(town.RESIDENTS.map((resident) => [resident.id, {
+      location: resident.home, action: 'rest', thought: '旧想法', memory: [], summary: '', relationships: { ...resident.relations },
+    }])),
+    events: [], daily: { date: new Date().toISOString().slice(0, 10), tokens: 0, calls: 0, pausedByBudget: false }, reports: [],
+  };
+  fs.writeFileSync(path.join(tempDir, 'state.json'), JSON.stringify(legacy));
+  await closeServer();
+  server = town.createServer({ dataDir: tempDir, budget: 100 });
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  baseUrl = `http://127.0.0.1:${server.address().port}`;
+  const snapshot = await (await fetch(`${baseUrl}/api/state`)).json();
+  assert.equal(snapshot.tick, 7);
+  assert.equal(snapshot.weather, '晴');
+  assert.equal(snapshot.residents[0].mood, 60);
+  assert.equal(snapshot.residents[0].energy, 75);
+  assert.deepEqual(snapshot.residents[0].recentActivities, []);
+});
+
+test('本地决策连续多日变化并产生天气、事件与状态', async () => {
+  const state = town._getState();
+  state.gameMinutes = 8 * 60;
+  const initial = state.residents[town.RESIDENTS[0].id];
+  initial.action = 'wake';
+  initial.location = 'homes';
+  for (let i = 0; i < 32; i++) await town.runTick();
+  assert.ok(town.snapshot().events.some((event) => event.type === 'town'));
+  for (let i = 32; i < 7 * 48; i++) await town.runTick();
+  const snapshot = town.snapshot();
+  assert.ok(['晴', '雨', '雪', '雾'].includes(snapshot.weather));
+  assert.ok(snapshot.residents.every((resident) => resident.recentActivities.length > 0));
+  assert.ok(snapshot.residents.every((resident) => resident.energy >= 0 && resident.energy <= 100));
+  assert.ok(snapshot.residents.some((resident) => new Set(resident.recentActivities.map((entry) => entry.activity)).size > 1));
+});
 test('跨午夜生成前一日小镇日报并写入日志', async () => {
   const state = town._getState();
   state.gameMinutes = 23 * 60 + 30;

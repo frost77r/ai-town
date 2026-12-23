@@ -46,10 +46,11 @@ const RESIDENTS = [
 ];
 const LOCATION_IDS = new Set(LOCATIONS.map((l) => l.id));
 const RESIDENT_IDS = new Set(RESIDENTS.map((r) => r.id));
-const DEFAULT_STATE = () => ({ version: 1, tick: 0, gameMinutes: 8 * 60, day: 1, paused: false, speed: 1, updatedAt: new Date().toISOString(), residents: Object.fromEntries(RESIDENTS.map((r) => [r.id, { location: r.home, action: 'sleep', thought: '', memory: [], summary: '', relationships: { ...r.relations } }])), events: [], daily: { date: new Date().toISOString().slice(0, 10), tokens: 0, calls: 0, pausedByBudget: false }, reports: [] });
+const DEFAULT_STATE = () => ({ version: 1, tick: 0, gameMinutes: 8 * 60, day: 1, paused: false, speed: 1, updatedAt: new Date().toISOString(), weather: '晴', residents: Object.fromEntries(RESIDENTS.map((r) => [r.id, { location: r.home, action: 'sleep', activity: '休息', thought: '', memory: [], summary: '', relationships: { ...r.relations }, mood: 60, energy: 75, hunger: 25, social: 35, recentActivities: [], recentSpeech: [] }])), events: [], daily: { date: new Date().toISOString().slice(0, 10), tokens: 0, calls: 0, pausedByBudget: false }, reports: [] });
 let state;
 let ticking = false;
 let timer;
+let useModelDecisions = false;
 let lastError = null;
 
 function ensureDirs() { fs.mkdirSync(LOG_DIR, { recursive: true }); }
@@ -58,7 +59,19 @@ function loadState() {
   try {
     const saved = JSON.parse(fs.readFileSync(STATE_FILE, 'utf8'));
     if (saved.version !== 1 || !saved.residents || !saved.daily) throw new Error('存档版本或结构不兼容');
-    for (const r of RESIDENTS) if (!saved.residents[r.id]) saved.residents[r.id] = DEFAULT_STATE().residents[r.id];
+    const defaults = DEFAULT_STATE();
+    for (const r of RESIDENTS) {
+      const base = defaults.residents[r.id];
+      saved.residents[r.id] = { ...base, ...(saved.residents[r.id] || {}) };
+      const own = saved.residents[r.id];
+      own.relationships = { ...base.relationships, ...(own.relationships || {}) };
+      own.memory = Array.isArray(own.memory) ? own.memory : [];
+      own.recentActivities = Array.isArray(own.recentActivities) ? own.recentActivities : [];
+      own.recentSpeech = Array.isArray(own.recentSpeech) ? own.recentSpeech : [];
+      for (const key of ['mood', 'energy', 'hunger', 'social']) own[key] = Number.isFinite(own[key]) ? Math.max(0, Math.min(100, own[key])) : base[key];
+      if (!LOCATION_IDS.has(own.location)) own.location = r.home;
+    }
+    saved.weather = ['晴', '雨', '雪', '雾'].includes(saved.weather) ? saved.weather : '晴';
     saved.events ||= []; saved.reports ||= [];
     return saved;
   } catch (err) {
@@ -83,16 +96,68 @@ function addEvent(type, text, people = [], location = null, extra = {}) {
 }
 function getResident(id) { return RESIDENTS.find((r) => r.id === id); }
 function awake(mins = state.gameMinutes) { return mins >= 6 * 60 && mins < 22 * 60; }
-function fallbackDecision(def, own) {
-  const mins = state.gameMinutes % 1440;
-  if (!awake()) return { action: 'sleep', target_location: def.home, say: '', thought: '夜深了，回家休息。' };
-  if (mins < 9 * 60 && def.workplace) return { action: 'move', target_location: def.workplace, say: '', thought: '准备开始今天的工作。' };
-  const here = LOCATIONS.find((l) => l.id === own.location);
-  const other = RESIDENTS.filter((r) => r.id !== def.id && state.residents[r.id].location === own.location && awake()).sort((a, b) => a.id.localeCompare(b.id))[0];
-  if (other && own.memory.length % 3 === 0) return { action: 'talk', target_location: own.location, say: `${other.name}，${def.catchphrase}`, thought: `很高兴在${here?.name || '这里'}遇见熟人。`, target_resident: other.id };
-  if (def.workplace && own.location !== def.workplace && mins >= 9 * 60 && mins < 17 * 60) return { action: 'move', target_location: def.workplace, say: '', thought: '该去工作了。' };
-  return { action: mins >= 17 * 60 ? 'rest' : 'work', target_location: own.location, say: '', thought: '按自己的节奏过好今天。' };
+const ACTIVITIES = {
+  square: ['散步', '看公告', '和邻居闲聊', '晒太阳'], cafe: ['喝咖啡', '读报', '聊天', '尝试新品'],
+  library: ['整理书架', '安静阅读', '查找资料', '给人推荐书'], park: ['照料花草', '散步', '观察鸟儿', '长椅休息'],
+  market: ['挑选食材', '摆摊经营', '交换消息', '帮忙搬货'], bakery: ['烤面包', '准备明日食材', '招待客人', '清洁烤炉'],
+  clinic: ['接诊', '整理药品', '健康巡访', '阅读医学笔记'], school: ['备课学习', '上课', '画画做题', '整理教室'],
+  workshop: ['制作木器', '修理物件', '打磨作品', '整理工具'], river: ['捕鱼', '观察水流', '修补渔网', '河边散心'],
+  homes: ['收拾屋子', '做饭', '午休', '读书放松'], townhall: ['处理镇务', '阅读来信', '规划活动', '接待居民'],
+};
+const WEATHER = ['晴', '雨', '雪', '雾'];
+function clamp(value) { return Math.max(0, Math.min(100, value)); }
+function hash(text) { let h = 2166136261; for (const char of text) { h ^= char.codePointAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
+function weatherForDay(day) { return WEATHER[hash(`weather:${day}`) % WEATHER.length]; }
+function weightedPick(items, seed) {
+  const total = items.reduce((sum, item) => sum + item.weight, 0);
+  let cursor = (hash(seed) / 0x1_0000_0000) * total;
+  for (const item of items) { cursor -= item.weight; if (cursor <= 0) return item; }
+  return items.at(-1);
 }
+function fallbackDecision(def, own, context = {}) {
+  const mins = (context.gameMinutes ?? state.gameMinutes) % 1440;
+  const day = context.day ?? state.day;
+  const weather = context.weather ?? state.weather ?? '晴';
+  if (!awake(mins)) return { action: 'sleep', target_location: def.home, say: '', thought: '夜深了，回家休息。', activity: '睡觉' };
+  const weekend = day % 7 === 6 || day % 7 === 0;
+  const socialNeed = own.social ?? 35;
+  const energy = own.energy ?? 75;
+  const hunger = own.hunger ?? 25;
+  const candidates = [];
+  const add = (action, location, activity, weight) => {
+    const recent = (own.recentActivities || []).slice(-4).filter((entry) => entry.activity === activity || entry.location === location).length;
+    const weatherPenalty = ['雨', '雪', '雾'].includes(weather) && ['park', 'river', 'square'].includes(location) ? 0.45 : 1;
+    const repeatPenalty = Math.max(0.2, 1 - recent * 0.22);
+    candidates.push({ action, target_location: location, activity, weight: Math.max(0.1, weight * weatherPenalty * repeatPenalty) });
+  };
+  if (mins < 9 * 60) add('move', def.workplace, '开始工作', weekend ? 0.35 : 5);
+  if (mins >= 9 * 60 && mins < 17 * 60 && !weekend) add('work', def.workplace, def.job === '学生' ? '上课学习' : `从事${def.job}工作`, 5);
+  if (mins >= 17 * 60 || weekend) add('rest', own.location, '休闲放松', 2);
+  add('rest', def.home, '回家休息', energy < 30 ? 7 : 1.4);
+  if (hunger > 50) add('rest', def.job === '面包师' ? 'bakery' : 'market', '吃点东西', hunger / 14);
+  if (socialNeed > 45) add('talk', own.location, '找人聊天', socialNeed / 13);
+  for (const place of LOCATIONS) {
+    const workplace = place.id === def.workplace;
+    if (place.id !== own.location && !workplace && place.id !== def.home) {
+      const preference = (def.job === '园丁' && place.id === 'park') || (def.job === '渔夫' && place.id === 'river') || (def.job === '学生' && place.id === 'library') ? 1.8 : 0.45;
+      const outdoor = ['park', 'river', 'square'].includes(place.id);
+      add('move', place.id, `${place.name}${outdoor && weather !== '晴' ? '躲雨避雪' : '走走看看'}`, (weekend ? 1.25 : 0.55) * preference);
+      continue;
+    }
+    const activityWeight = workplace && !weekend && mins >= 9 * 60 && mins < 17 * 60 ? 1.8 : 0.6;
+    for (const activity of ACTIVITIES[place.id] || []) add(workplace && !weekend && mins >= 9 * 60 && mins < 17 * 60 ? 'work' : 'rest', place.id, activity, activityWeight);
+  }
+  if (mins < 9 * 60 && def.workplace) add('move', def.workplace, '开始工作', weekend ? 0.35 : 5);
+  if (mins >= 9 * 60 && mins < 17 * 60 && !weekend && def.workplace && own.location !== def.workplace) add('move', def.workplace, '前往工作地点', 2.2);
+  const selected = weightedPick(candidates, `${context.seed ?? state.tick}:${day}:${def.id}:${own.location}:${own.mood ?? 60}`);
+  const companions = (context.residents || RESIDENTS).filter((r) => r.id !== def.id && (context.snapshot || state.residents)[r.id]?.location === selected.target_location);
+  const other = companions.length ? companions.sort((a, b) => hash(`${def.id}:${a.id}:${day}`) - hash(`${def.id}:${b.id}:${day}`))[0] : null;
+  const phrases = ['最近镇上挺热闹的。', '这天气让人想起小时候。', '你今天过得怎么样？', '刚才遇到一件有趣的小事。', '改天一起去走走吧。', '我发现了一处新风景。'];
+  const say = selected.action === 'talk' && other ? `${other.name}，${phrases[hash(`${state.tick}:${day}:${def.id}:${own.recentSpeech?.length || 0}`) % phrases.length]}` : '';
+  const thought = selected.activity === '吃点东西' ? '肚子有点饿，先找点吃的。' : selected.activity === '找人聊天' ? '想和熟人聊聊近况。' : `${selected.activity}，${weather}天也有自己的节奏。`;
+  return { action: selected.action, target_location: selected.target_location, say, thought, target_resident: other?.id || null, activity: selected.activity };
+}
+
 async function requestDecision(def, own, fetchImpl = global.fetch) {
   const key = process.env.TOWN_API_KEY || process.env.ZIRO_API_KEY;
   if (!key) return { decision: fallbackDecision(def, own), usage: 0, modelError: '未设置 TOWN_API_KEY，使用本地规则' };
@@ -149,6 +214,19 @@ async function runTick(fetchImpl = global.fetch) {
   try {
     const previousDay = state.day; state.tick += 1; state.gameMinutes += 30;
     if (state.gameMinutes >= 1440) { state.gameMinutes -= 1440; state.day += 1; }
+    if (state.day !== previousDay) {
+      const oldWeather = state.weather;
+      state.weather = weatherForDay(state.day);
+      if (oldWeather !== state.weather) addEvent('weather', `天气转为${state.weather}，居民开始调整今天的安排。`, [], null, { weather: state.weather });
+      if (hash(`town-event:${state.day}`) % 3 === 0 || state.day - previousDay > 1 || state.day === 2) {
+        const townEvents = ['广场举办了邻里集市', '镇图书馆推出了旧书交换日', '居民们一起整理了河岸步道', '面包房送来一批分享点心'];
+        const text = townEvents[hash(`town-event-text:${state.day}`) % townEvents.length];
+        addEvent('town', text, [], 'square', { impact: 'social' });
+        for (const resident of Object.values(state.residents)) resident.mood = clamp((resident.mood ?? 60) + 5);
+      }
+    }
+    const decisionSnapshot = structuredClone(state.residents);
+    const decisionContext = { gameMinutes: state.gameMinutes, day: state.day, weather: state.weather, snapshot: decisionSnapshot, residents: RESIDENTS, seed: state.tick };
     if (!awake()) {
       for (const def of RESIDENTS) {
         const own = state.residents[def.id];
@@ -174,25 +252,25 @@ async function runTick(fetchImpl = global.fetch) {
     // 所有居民并发决策；预算耗尽后改由内置规则继续生活。
       const requests = RESIDENTS.filter((def) => awake() || state.residents[def.id].action !== 'sleep').slice(0, 12);
       const results = [];
-    // 单条居民决策顺序完成，使每次请求前的预算判断看到最新用量；usage 缺失时保守按输出上限计费。
+    // 本地规则统一读取 tick 开始快照，避免先后顺序影响选择。
     const batch = [];
     let reservedTokens = state.daily.tokens;
     for (const def of requests) {
-      const own = state.residents[def.id];
+      const own = decisionSnapshot[def.id];
       if (reservedTokens + MAX_DECISION_USAGE > DAILY_TOKEN_BUDGET) {
-        batch.push({ def, own, decision: fallbackDecision(def, own), usage: 0, budget: true });
+        batch.push({ def, own: state.residents[def.id], decision: fallbackDecision(def, own, decisionContext), usage: 0, budget: true });
         continue;
       }
-      const result = { def, own, ...(await requestDecision(def, own, fetchImpl)) };
+      const result = useModelDecisions && (process.env.TOWN_API_KEY || process.env.ZIRO_API_KEY) ? { ...(await requestDecision(def, own, fetchImpl)), modelUsed: true } : { decision: fallbackDecision(def, own, decisionContext), usage: 0, modelError: null, modelUsed: false };
       reservedTokens += Math.max(0, Number(result.usage) || 0);
-      batch.push(result);
+      batch.push({ def, own: state.residents[def.id], ...result });
     }
     results.push(...batch);
     const budgetNoted = state.daily.pausedByBudget;
     for (const result of results) {
       if (result.skipped) continue;
       const { def, own } = result; const d = result.decision;
-      state.daily.calls += result.modelError?.includes('未设置') ? 0 : (result.budget ? 0 : 1);
+      state.daily.calls += result.modelUsed && !result.budget ? 1 : 0;
       state.daily.tokens += result.usage || 0;
       if (result.budget && !budgetNoted) { state.daily.pausedByBudget = true; addEvent('budget', `今日模型预算已达 ${DAILY_TOKEN_BUDGET.toLocaleString()} tokens；居民切换为本地规则继续生活。`); }
       if (result.modelError && !result.modelError.includes('未设置')) lastError = result.modelError;
@@ -201,10 +279,30 @@ async function runTick(fetchImpl = global.fetch) {
       if (d.action === 'move') own.location = target;
       else if (d.action === 'sleep') own.location = def.home;
       else if (d.action === 'wake') own.location = def.home;
-      own.action = d.action; own.thought = d.thought;
-      addMemory(def.id, { type: 'thought', text: d.thought || `${def.name}继续生活。`, source: 'self' });
+      own.action = d.action; own.activity = d.activity || d.action; own.thought = d.thought;
+      own.energy = clamp((own.energy ?? 75) + (['sleep', 'rest'].includes(d.action) ? 9 : -4));
+      own.hunger = clamp((own.hunger ?? 25) + (d.activity === '吃点东西' ? -28 : 4));
+      own.social = clamp((own.social ?? 35) + (d.action === 'talk' ? -25 : 3));
+      own.mood = clamp((own.mood ?? 60) + (d.action === 'talk' ? 4 : d.action === 'work' ? -1 : 1) + (state.weather === '晴' ? 1 : 0));
+      own.recentActivities ||= [];
+      own.recentActivities.push({ day: state.day, tick: state.tick, location: own.location, activity: own.activity });
+      own.recentActivities = own.recentActivities.slice(-8);
       if (before !== own.location) addEvent('move', `${def.name}从${LOCATIONS.find((l) => l.id === before)?.name}前往${LOCATIONS.find((l) => l.id === own.location)?.name}。`, [def.id], own.location);
-      if (d.say) { addMemory(def.id, { type: 'speech', text: d.say, source: def.id }); addEvent('speech', `${def.name}：「${d.say}」`, [def.id], own.location); }
+      if (d.say) {
+        own.recentSpeech ||= [];
+        if (!own.recentSpeech.slice(-8).includes(d.say)) {
+          own.recentSpeech.push(d.say); own.recentSpeech = own.recentSpeech.slice(-8);
+          addMemory(def.id, { type: 'speech', text: d.say, source: def.id });
+          addEvent('speech', `${def.name}：「${d.say}」`, [def.id], own.location);
+        }
+      }
+      if (d.action === 'talk' && d.target_resident && state.residents[d.target_resident]) {
+        const other = state.residents[d.target_resident];
+        const relation = other.relationships[def.id];
+        other.relationships[def.id] = typeof relation === 'number' ? Math.min(100, relation + 1) : relation || '熟人';
+        own.relationships[d.target_resident] ||= '熟人';
+      }
+      addMemory(def.id, { type: 'thought', text: d.thought || `${def.name}继续生活。`, source: 'self' });
     }
     // 同地点自然相遇；对话由实际在场居民的台词构成，互相写入短期记忆。
     for (const place of LOCATIONS) {
@@ -229,7 +327,7 @@ async function runTick(fetchImpl = global.fetch) {
   finally { ticking = false; }
 }
 function snapshot() {
-  return { version: state.version, tick: state.tick, gameTime: dateLabel(), day: state.day, paused: state.paused, speed: state.speed, budget: { used: state.daily.tokens, limit: DAILY_TOKEN_BUDGET, calls: state.daily.calls, pausedByBudget: state.daily.pausedByBudget }, residents: RESIDENTS.map((r) => ({ ...r, ...state.residents[r.id], currentLocation: LOCATIONS.find((l) => l.id === state.residents[r.id].location)?.name || '未知' })), locations: LOCATIONS, events: state.events.slice(0, 100), reports: state.reports, error: lastError, tickMs: TICK_MS, models: MODELS };
+  return { version: state.version, tick: state.tick, gameTime: dateLabel(), day: state.day, weather: state.weather, paused: state.paused, speed: state.speed, budget: { used: state.daily.tokens, limit: DAILY_TOKEN_BUDGET, calls: state.daily.calls, pausedByBudget: state.daily.pausedByBudget }, residents: RESIDENTS.map((r) => ({ ...r, ...state.residents[r.id], currentLocation: LOCATIONS.find((l) => l.id === state.residents[r.id].location)?.name || '未知' })), locations: LOCATIONS, events: state.events.slice(0, 100), reports: state.reports, error: lastError, tickMs: TICK_MS, models: MODELS };
 }
 function sendJson(res, status, value) { const text = JSON.stringify(value); res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Content-Length': Buffer.byteLength(text), 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }); res.end(text); }
 function safeStaticPath(urlPath) { let decoded; try { decoded = decodeURIComponent(urlPath.split('?')[0]); } catch { return null; } const rel = decoded === '/' ? 'index.html' : decoded.replace(/^\/+/, ''); const file = path.resolve(ROOT, 'public', rel); return file.startsWith(path.resolve(ROOT, 'public') + path.sep) ? file : null; }
@@ -238,6 +336,7 @@ function createServer(options = {}) {
   STATE_FILE = path.join(DATA_DIR, 'state.json'); LOG_DIR = path.join(DATA_DIR, 'logs');
   DAILY_TOKEN_BUDGET = options.budget === undefined ? (Number.isFinite(BUDGET_VALUE) ? Math.max(0, BUDGET_VALUE) : 30_000_000) : Math.max(0, Number(options.budget) || 0);
   const fetchImpl = options.fetch || global.fetch;
+  useModelDecisions = options.useModelDecisions === true;
   state = loadState();
   return http.createServer(async (req, res) => {
   const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
@@ -276,4 +375,4 @@ if (require.main === module) {
   process.on('SIGINT', shutdown);
   process.on('SIGTERM', shutdown);
 }
-module.exports = { RESIDENTS, LOCATIONS, fallbackDecision, createServer, requestDecision, generateDailyReport, _getState() { return state; } };
+module.exports = { RESIDENTS, LOCATIONS, fallbackDecision, createServer, requestDecision, runTick, snapshot, generateDailyReport, _getState() { return state; } };
