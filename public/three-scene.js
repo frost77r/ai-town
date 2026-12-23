@@ -123,6 +123,23 @@ function updateResidents() {
     model.rotation.y += ((model.position.x < target.x ? Math.PI / 2 : -Math.PI / 2) - model.rotation.y) * 0.08;
   }
 }
+function projectOverlays() {
+  if (!camera || !renderer) return;
+  const rect = renderer.domElement.getBoundingClientRect();
+  const project = (element, position) => {
+    const point = position.clone().project(camera);
+    element.style.setProperty('--x', `${(point.x + 1) * 50}%`);
+    element.style.setProperty('--y', `${(1 - point.y) * 50}%`);
+  };
+  for (const element of document.querySelectorAll('#places [data-location]')) {
+    const model = locations.get(element.dataset.location);
+    if (model) project(element, model.position.clone().add(new THREE.Vector3(0, 0, 0)));
+  }
+  for (const element of document.querySelectorAll('#map-residents [data-resident]')) {
+    const model = residents.get(element.dataset.resident);
+    if (model) project(element, model.position.clone().add(new THREE.Vector3(0, 1.8, 0)));
+  }
+}
 function resolveClick(event) {
   if (!renderer || !camera) return;
   const rect = renderer.domElement.getBoundingClientRect(); pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1; pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1; raycaster.setFromCamera(pointer, camera);
