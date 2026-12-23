@@ -78,7 +78,6 @@ node /root/.npm/_npx/25a423798c737677/node_modules/sculta-3d/bin/sculta.mjs eval
 
 ### Loop Engineer 提交约定
 
-计划单独提交为 `8a48835 docs: plan fifth-round map audit`。本轮资产/证据作为后续独立提交，提交前再检查允许路径与 `git diff --check`。不推送 GitHub。
+计划单独提交为 `8a48835 docs: plan fifth-round map audit`。本轮资产/证据已独立提交为 `d571a14 feat: add fifth-round civic square variant`。只改允许路径；未推送 GitHub。
 
 > 本文件记录实际 CLI、结构与预览证据；不声称未执行的独立 viewer、Three.js、碰撞/导航、动画或许可审查通过。
-}
