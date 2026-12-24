@@ -289,9 +289,9 @@
       const floatDrift = Math.sin(cycle * Math.PI) * 0.55;
       mark(hand + side * 2 + floatDrift, 10 + floatBob, 1, 1, ink);
       mark(hand + side * 2 + floatDrift, 11 + floatBob, 1, 4, '#78c7db');
-      mark(hand + side + floatDrift, 15 + phase, 2, 1, '#e9d29a');
-      // Alternating glints imply small ripples without a timer or new state.
-      mark(hand + side * (3 + Math.sin(cycle * Math.PI / 2) * 0.5), 15.5, 1, 1, '#bfe8ee');
+      mark(hand + side + floatDrift, 15 + floatBob, 2, 1, '#e9d29a');
+      // Ripples drift through the full phase rather than stepping at frame edges.
+      mark(hand + side * (3 + Math.sin(cycle * Math.PI / 2) * 0.5), 15.5 + Math.cos(cycle * Math.PI / 2) * 0.35, 1, 1, '#bfe8ee');
     } else if (activity === 'exercising') {
       // A gentle alternating arm raise and knee lift reads clearly at sprite scale.
       mark(4, 11 + (phase === 1 ? -2 : 0), 2, 4, p.shirt);
@@ -324,7 +324,8 @@
       mark(hand, 15, 1, 2, green); mark(hand + side * 2, 14, 2, 1, green);
     } else if (activity === 'watering') {
       mark(hand, 11, 4, 3, metal); mark(hand + side * 2, 10, 2, 1, metal);
-      mark(far, 12, 2, 1, '#78c7db'); mark(far + side, 11 + cycle * 2, 1, 1, '#bfe8ee');
+      const waterArc = (1 - Math.cos(cycle * Math.PI / 2)) * 1.5;
+      mark(far, 12, 2, 1, '#78c7db'); mark(far + side, 11 + waterArc, 1, 1, '#bfe8ee');
     } else if (activity === 'chopping') {
       mark(hand, 6 - toolLift, 1, 9, wood); mark(hand - side, 5 - toolLift, 4, 2, metal);
       mark(hand + side * 3, 7 - toolLift, 1, 2, metal);
@@ -588,44 +589,82 @@
 
   function drawActionEffects(ctx, activity, dir, frame, rect) {
     if (!activity) return;
-    const phase = ((Math.trunc(Number(frame) || 0) % 4) + 4) % 4;
+    const cycle = loopPhase(frame);
+    const wave = (Math.sin(cycle * Math.PI / 2) + 1) / 2;
+    const pulse = Math.sin(cycle * Math.PI / 2);
     const side = dir === 'left' ? -1 : 1;
-    const mark = (x, y, color, size) => rect(x, y, size || 1, size || 1, color);
-    // Small, phase-locked accents make stationary work read as a living loop.
-    // They stay in logical pixels and never create timers or mutate resident state.
-    if (activity === 'fishing' && (phase === 1 || phase === 3)) {
-      mark(14 + side * (phase === 1 ? 1 : 3), 10 + phase, '#bfe8ee');
-      mark(13 + side * 3, 13 + (phase === 1 ? 1 : 0), '#78c7db');
-    } else if ((activity === 'chopping' || activity === 'mining') && phase === 1) {
-      mark(14 + side * 2, 5, '#f4d66f'); mark(15 + side * 3, 7, '#e8d8b8');
-    } else if (activity === 'watering' && (phase === 1 || phase === 3)) {
-      mark(14 + side * 2, 13 + (phase === 1 ? 0 : 2), '#bfe8ee');
-      mark(12 + side * 3, 15 + (phase === 1 ? 1 : 0), '#78c7db');
-    } else if (activity === 'cooking' && phase !== 0) {
-      mark(6 + (phase % 2) * 3, 7 - (phase % 2), '#f2d17b');
-      if (phase === 3) mark(9, 5, '#f2d17b');
-    } else if ((activity === 'planting' || activity === 'harvesting' || activity === 'gathering') && phase === 2) {
-      mark(3, 11, '#a8ce73'); mark(13, 13, '#e8bf62');
-    } else if (activity === 'reading' && phase === 2) {
-      mark(13, 9, '#f3d66b'); mark(14, 8, '#fff0c2');
-    } else if (activity === 'animalCare' && (phase === 1 || phase === 3)) {
-      mark(15, 15 + (phase === 1 ? 0 : 1), '#e8bf62');
-    } else if (activity === 'sewing' && phase === 2) {
-      mark(13, 10, '#e87570'); mark(14, 9, '#fff0c2');
-    } else if (activity === 'playing' && phase === 1) {
-      mark(3, 5, '#f3d66b'); mark(14, 7, '#b48bc3');
-    } else if (activity === 'drinking' && (phase === 1 || phase === 3)) {
-      mark(13 + side, 8 - (phase === 1 ? 0 : 2), '#bfe8ee');
-      mark(14 + side, 6 - (phase === 1 ? 0 : 2), '#fff0c2');
-    } else if (activity === 'writing' && phase === 2) {
-      mark(13, 15, '#6d86a1'); mark(14, 14, '#e7d7a4');
-    } else if (activity === 'repairing' && phase === 1) {
-      mark(14 + side, 10, '#f4d66f'); mark(15 + side, 11, '#e8d8b8');
-    } else if (activity === 'cleaning' && (phase === 1 || phase === 3)) {
-      mark(14 + side, 12 + (phase === 1 ? 0 : 2), '#d7e6ce');
-      mark(15 + side, 10 + (phase === 1 ? 1 : 0), '#fff0c2');
-    } else if (activity === 'resting' && phase === 2) {
-      mark(13, 3, '#b7a9d2'); mark(15, 1, '#d7cbe8');
+    const mark = (x, y, color, size, alpha) => {
+      ctx.save();
+      ctx.globalAlpha = alpha == null ? 1 : alpha;
+      rect(x, y, size || 1, size || 1, color);
+      ctx.restore();
+    };
+    // Feedback is phase-driven rather than tied to integer frame boundaries. The
+    // accents remain crisp rectangles, but their positions/opacity ease through
+    // the whole four-beat loop so a 60fps caller never sees a sparkle teleport.
+    if (activity === 'fishing') {
+      mark(14 + side * (1 + wave * 2), 10.5 + wave * 1.5, '#bfe8ee', 1, .35 + wave * .45);
+      mark(13 + side * (2.2 + wave * 1.5), 13.5 - wave, '#78c7db', 1, .28 + wave * .4);
+    } else if (activity === 'chopping' || activity === 'mining') {
+      const lift = (1 - Math.cos(cycle * Math.PI / 2)) * 1.5;
+      mark(14 + side * (1.2 + wave), 5 + lift, '#f4d66f', 1, .25 + wave * .55);
+      mark(15 + side * (2 + wave), 7 + lift * .7, '#e8d8b8', 1, .2 + wave * .45);
+    } else if (activity === 'watering') {
+      mark(14 + side * (1.2 + wave), 13 + (1 - wave) * 2, '#bfe8ee', 1, .3 + wave * .5);
+      mark(12 + side * (2 + wave), 15 + wave, '#78c7db', 1, .25 + wave * .4);
+    } else if (activity === 'cooking') {
+      mark(6 + wave * 3, 10 - wave * 2, '#f2d17b', 1, .3 + wave * .45);
+      mark(9 - wave * 2, 7 - wave * 2, '#f2d17b', 1, .2 + wave * .35);
+    } else if (activity === 'planting' || activity === 'harvesting' || activity === 'gathering') {
+      mark(3 + wave, 11 - wave, '#a8ce73', 1, .25 + wave * .45);
+      mark(13 - wave, 13 + wave, '#e8bf62', 1, .25 + wave * .4);
+    } else if (activity === 'reading') {
+      mark(13 + pulse * .5, 9 - wave, '#f3d66b', 1, .2 + wave * .45);
+      mark(14 + pulse * .5, 8 - wave, '#fff0c2', 1, .15 + wave * .4);
+    } else if (activity === 'animalCare') {
+      mark(15 + side * wave, 15 + wave, '#e8bf62', 1, .25 + wave * .45);
+    } else if (activity === 'sewing') {
+      mark(13 + side * wave, 10 - wave * 2, '#e87570', 1, .25 + wave * .5);
+      mark(14 + side * wave, 9 - wave * 2, '#fff0c2', 1, .15 + wave * .4);
+    } else if (activity === 'playing') {
+      mark(3 + wave, 5 - wave, '#f3d66b', 1, .2 + wave * .45);
+      mark(14 - wave, 7 + wave, '#b48bc3', 1, .2 + wave * .4);
+    } else if (activity === 'drinking') {
+      mark(13 + side * (1 + wave), 8 - wave * 2, '#bfe8ee', 1, .25 + wave * .45);
+      mark(14 + side * (1 + wave), 6 - wave * 2, '#fff0c2', 1, .15 + wave * .35);
+    } else if (activity === 'writing') {
+      mark(13 + wave, 15 - wave, '#6d86a1', 1, .2 + wave * .4);
+      mark(14 + wave, 14 - wave, '#e7d7a4', 1, .15 + wave * .35);
+    } else if (activity === 'repairing') {
+      mark(14 + side * (1 + wave), 10 - wave, '#f4d66f', 1, .25 + wave * .5);
+      mark(15 + side * (1 + wave), 11 - wave, '#e8d8b8', 1, .18 + wave * .4);
+    } else if (activity === 'cleaning') {
+      mark(14 + side * (1 + wave), 12 + wave, '#d7e6ce', 1, .2 + wave * .4);
+      mark(15 + side * (1 + wave), 10 + wave, '#fff0c2', 1, .15 + wave * .35);
+    } else if (activity === 'resting') {
+      mark(13 + pulse * .4, 3 - wave, '#b7a9d2', 1, .2 + wave * .35);
+      mark(15 + pulse * .4, 1 - wave, '#d7cbe8', 1, .15 + wave * .3);
+    } else if (activity === 'sleeping') {
+      // Sleep Zs rise and fade on a loop; both return to the same baseline
+      // at wraparound, keeping the cue calm instead of popping between frames.
+      const rise = (1 - Math.cos(cycle * Math.PI / 2)) * 1.4;
+      mark(13 + wave, 4 - rise, '#b7a9d2', 1, .18 + wave * .34);
+      mark(15 + wave, 2 - rise, '#d7cbe8', 1, .12 + wave * .28);
+    } else if (activity === 'gifting' || activity === 'socializing') {
+      // A pair of softly drifting pixels reads as a heart/speech sparkle without
+      // adding legible text or assuming who the resident is interacting with.
+      mark(13 + pulse * .65, 5 - wave * 1.5, activity === 'gifting' ? '#e87570' : '#fff0c2', 1, .2 + wave * .5);
+      mark(15 - pulse * .45, 7 - wave, '#f3d66b', 1, .15 + wave * .4);
+    } else if (activity === 'building' || activity === 'crafting' || activity === 'repairing') {
+      // Fine wood/metal flecks accompany the existing tool pose, following a
+      // shallow smooth arc and fading before each new strike.
+      const lift = (1 - Math.cos(cycle * Math.PI / 2)) * 1.2;
+      mark(14 + side * (1 + wave), 11 - lift, '#d7b475', 1, .16 + wave * .42);
+      mark(15 + side * (2 + wave), 9 - lift * .6, '#c9d0b5', 1, .12 + wave * .32);
+    } else if (activity === 'healing') {
+      const glow = (Math.sin(cycle * Math.PI / 2) + 1) / 2;
+      mark(14 + pulse * .45, 7 - wave, '#fff0c2', 1, .18 + glow * .42);
+      mark(15 - pulse * .35, 5 - wave * .5, '#e87570', 1, .12 + glow * .3);
     }
   }
 
@@ -661,20 +700,34 @@
     }
   }
 
+  function movementBlendFor(r) {
+    if (!r || typeof r !== 'object') return 1;
+    // Movement owners may provide a smoothed stop/start envelope. Keep this
+    // optional and caller-driven so the sprite never adds its own clock.
+    const value = r.movementBlend != null ? r.movementBlend
+      : r.gaitBlend != null ? r.gaitBlend
+        : r.walkBlend;
+    if (value == null || value === '') return 1;
+    const blend = Number(value);
+    return Number.isFinite(blend) ? Math.max(0, Math.min(1, blend)) : 1;
+  }
+
   function drawResident(ctx, r, px, py, dir, frame, scale) {
     if (!ctx) return;
     const p = paletteFor(r);
     const s = Math.max(1, Number(scale) || 1);
     const rawFrame = Number(frame);
     const phase = Number.isFinite(rawFrame) ? ((rawFrame % 4) + 4) % 4 : 0;
+    const movementBlend = movementBlendFor(r);
     // Four-step gait: phase 0 rests, 1/3 are opposing strides, and 2 is
     // the passing pose. Fractional phases are intentionally preserved so a
     // distance-driven caller can blend the body and limbs without frame pops.
-    const gait = Math.sin(phase * Math.PI / 2);
+    // The optional movement envelope softens starts/stops without a sprite clock.
+    const gait = Math.sin(phase * Math.PI / 2) * movementBlend;
     // A continuous opposing foot lift keeps the step readable while avoiding
     // a one-pixel snap when a walk phase crosses an integer boundary.
     const stepLift = -gait;
-    const bob = -(1 - Math.cos(phase * Math.PI / 2)) / 2;
+    const bob = -(1 - Math.cos(phase * Math.PI / 2)) / 2 * movementBlend;
     const pose = Math.trunc(phase);
     const d = ['down', 'up', 'left', 'right'].includes(dir) ? dir : 'down';
     const activity = activityFor(r);
