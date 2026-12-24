@@ -21,6 +21,7 @@
     let aimZoom = 1, aimCamX = 0, aimCamY = 0;
     let drag = null, suppressClickUntil = 0, raf = 0, last = 0, elapsed = 0, state;
     let panInertia = null;
+    let staticCanvas = null, staticCtx = null, staticDirty = true;
     const reduceMotionQuery = window.matchMedia?.('(prefers-reduced-motion: reduce)');
     let reduceMotion = !!reduceMotionQuery?.matches;
     let autoFollow = true, followedResident = null;
@@ -51,7 +52,7 @@
 
     try {
       tileset = new Image();
-      tileset.onload = () => { atlasReady = true; draw(); };
+      tileset.onload = () => { atlasReady = true; staticDirty = true; draw(); };
       tileset.onerror = () => { tileset = null; };
       tileset.src = '/assets/kenney/tiles.png';
       characters = new Image();
@@ -315,6 +316,44 @@
       ctx.fillStyle = buildingData.door || '#644b35'; ctx.fillRect(x + w / 2 - 4, y + h - 11, 8, 11);
       ctx.fillStyle = '#fff0bb'; ctx.font = '10px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(buildingData.name, x + w / 2, y + h + 11);
     }
+    function renderStaticLayer() {
+      if (!staticDirty) return;
+      if (!staticCanvas) staticCanvas = document.createElement('canvas');
+      const pixelWidth = cols * tile, pixelHeight = rows * tile;
+      if (staticCanvas.width !== pixelWidth || staticCanvas.height !== pixelHeight) {
+        staticCanvas.width = pixelWidth; staticCanvas.height = pixelHeight;
+        staticCtx = staticCanvas.getContext('2d', { alpha: true });
+      }
+      if (!staticCtx) return;
+      const sceneCtx = ctx;
+      ctx = staticCtx;
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.imageSmoothingEnabled = false;
+      ctx.clearRect(0, 0, pixelWidth, pixelHeight);
+      for (let y = 0; y < rows; y += 1) for (let x = 0; x < cols; x += 1) drawTile(map.tiles?.[y]?.[x] || 'G', x, y);
+      for (let i = 0; i < 12; i += 1) {
+        const x = (i * 19 + 3) % cols, y = (i * 11 + 8) % rows;
+        if (map.tiles?.[y]?.[x] === 'W' || (x > 14 && x < 30 && y > 3 && y < 24)) continue;
+        tree(x * tile, y * tile, i % 3);
+      }
+      // Render the map's marked bridge tiles as a crossing over the eastern river.
+      ctx.fillStyle = '#6b5138'; ctx.fillRect(32 * tile, 20 * tile, 4 * tile, 3 * tile);
+      ctx.fillStyle = '#d8c28f'; ctx.fillRect(32 * tile + 2, 20 * tile + 3, 4 * tile - 4, 3);
+      ctx.fillRect(32 * tile + 2, 23 * tile - 6, 4 * tile - 4, 3);
+      for (let x = 32; x < 36; x += 1) {
+        ctx.fillStyle = '#8b6947'; ctx.fillRect(x * tile + 3, 20 * tile + 6, 2, 3 * tile - 12);
+        ctx.fillRect(x * tile + 11, 20 * tile + 6, 2, 3 * tile - 12);
+      }
+      for (const [from, to] of map.paths || []) {
+        const points = route(from, to); if (points.length < 2) continue;
+        ctx.lineCap = 'square'; ctx.strokeStyle = '#806a4d'; ctx.lineWidth = tile * .92; ctx.beginPath(); ctx.moveTo(points[0].x, points[0].y); for (const point of points.slice(1)) ctx.lineTo(point.x, point.y); ctx.stroke();
+        ctx.strokeStyle = '#cfb987'; ctx.lineWidth = tile * .67; ctx.beginPath(); ctx.moveTo(points[0].x, points[0].y); for (const point of points.slice(1)) ctx.lineTo(point.x, point.y); ctx.stroke();
+      }
+      for (let x = 17; x < 27; x += 1) { ctx.fillStyle = '#91b75d'; ctx.fillRect(x * tile, 25 * tile, tile, 2); ctx.fillStyle = '#d6c488'; ctx.fillRect(x * tile + 4, 25 * tile + 3, 2, 8); ctx.fillRect(x * tile + 10, 25 * tile + 3, 2, 8); }
+      for (const buildingData of map.buildings || []) building(buildingData);
+      ctx = sceneCtx;
+      staticDirty = false;
+    }
     function tone(gameTime) {
       const match = String(gameTime || '').match(/(\d{2}):(\d{2})/);
       const value = Number(match?.[1] || 12) + Number(match?.[2] || 0) / 60;
@@ -394,28 +433,9 @@
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.imageSmoothingEnabled = false;
       ctx.fillStyle = colors.G; ctx.fillRect(0, 0, width, height);
       ctx.save(); ctx.translate(width / 2 + camX, height / 2 + camY); ctx.scale(scale, scale); ctx.translate(-cols * tile / 2, -rows * tile / 2);
-      for (let y = 0; y < rows; y += 1) for (let x = 0; x < cols; x += 1) drawTile(map.tiles?.[y]?.[x] || 'G', x, y);
+      renderStaticLayer();
+      ctx.drawImage(staticCanvas, 0, 0);
       drawWater(elapsed);
-      for (let i = 0; i < 12; i += 1) {
-        const x = (i * 19 + 3) % cols, y = (i * 11 + 8) % rows;
-        if (map.tiles?.[y]?.[x] === 'W' || (x > 14 && x < 30 && y > 3 && y < 24)) continue;
-        tree(x * tile, y * tile, i % 3);
-      }
-      // Render the map's marked bridge tiles as a crossing over the eastern river.
-      ctx.fillStyle = '#6b5138'; ctx.fillRect(32 * tile, 20 * tile, 4 * tile, 3 * tile);
-      ctx.fillStyle = '#d8c28f'; ctx.fillRect(32 * tile + 2, 20 * tile + 3, 4 * tile - 4, 3);
-      ctx.fillRect(32 * tile + 2, 23 * tile - 6, 4 * tile - 4, 3);
-      for (let x = 32; x < 36; x += 1) {
-        ctx.fillStyle = '#8b6947'; ctx.fillRect(x * tile + 3, 20 * tile + 6, 2, 3 * tile - 12);
-        ctx.fillRect(x * tile + 11, 20 * tile + 6, 2, 3 * tile - 12);
-      }
-      for (const [from, to] of map.paths || []) {
-        const points = route(from, to); if (points.length < 2) continue;
-        ctx.lineCap = 'square'; ctx.strokeStyle = '#806a4d'; ctx.lineWidth = tile * .92; ctx.beginPath(); ctx.moveTo(points[0].x, points[0].y); for (const point of points.slice(1)) ctx.lineTo(point.x, point.y); ctx.stroke();
-        ctx.strokeStyle = '#cfb987'; ctx.lineWidth = tile * .67; ctx.beginPath(); ctx.moveTo(points[0].x, points[0].y); for (const point of points.slice(1)) ctx.lineTo(point.x, point.y); ctx.stroke();
-      }
-      for (let x = 17; x < 27; x += 1) { ctx.fillStyle = '#91b75d'; ctx.fillRect(x * tile, 25 * tile, tile, 2); ctx.fillStyle = '#d6c488'; ctx.fillRect(x * tile + 4, 25 * tile + 3, 2, 8); ctx.fillRect(x * tile + 10, 25 * tile + 3, 2, 8); }
-      for (const buildingData of map.buildings || []) building(buildingData);
       drawWindowGlow(state.gameTime);
       const actors = [];
       // Sort by the residents' interpolated ground position so the lower sprite
