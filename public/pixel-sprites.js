@@ -28,6 +28,14 @@
     return typeof value === 'string' ? value.trim() : value;
   }
 
+  function activityText(value) {
+    if (!value || typeof value !== 'object') return value;
+    // API adapters sometimes wrap the activity as { key, label } or
+    // { activity, name }. Keep that transport detail at the renderer edge.
+    return value.key || value.id || value.type || value.activity || value.action
+      || value.name || value.label || value.text || '';
+  }
+
   function paletteFor(r) {
     if (r && typeof r === 'object') {
       const ids = [r.id, r.residentId, r.name].map(residentKey).filter(Boolean);
@@ -89,7 +97,7 @@
   };
 
   function normalizeActivity(value) {
-    const key = String(value == null ? '' : value).toLowerCase().trim();
+    const key = String(activityText(value) == null ? '' : activityText(value)).toLowerCase().trim();
     if (activityAliases[key]) return activityAliases[key];
     // Descriptive English status strings are also accepted, matching the server's
     // Chinese descriptions without turning this renderer into a behavior layer.
