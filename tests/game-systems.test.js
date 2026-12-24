@@ -181,6 +181,49 @@ test('market candidates include partial sale choices and settle only the selecte
   assert.equal(own.inventory.berry, 2);
   assert.equal(own.coins, 15);
 });
+test('market prices stay stable in the first week, vary deterministically later, and refresh with daily stock', async () => {
+  const state = town._getState();
+  const own = state.residents.mei;
+  own.location = 'market'; own.inventory = { fish: 2 }; own.coins = 0;
+  state.market.prices = { ...state.market.prices, fish: 13 };
+  assert.equal(town.sellItem('mei', 'fish', 1), true);
+  assert.equal(own.coins, 13, 'sale uses the current market quote');
+
+  state.day = 8;
+  state.market.resetDay = 7;
+  state.market.inventory.meal = 0;
+  town.advanceWorldDay(8);
+  const firstQuotes = { ...state.market.prices };
+  assert.equal(state.market.priceDay, 8);
+  assert.equal(state.market.inventory.meal, 4);
+  assert.ok(Object.values(firstQuotes).every((price) => Number.isInteger(price) && price > 0));
+  assert.equal(firstQuotes.wooden_rod, 18, 'tool pricing remains fixed');
+  assert.ok(Object.entries(firstQuotes).some(([id, price]) => town.ITEMS[id].category !== 'tool' && price !== town.ITEMS[id].sell), 'later-day quotes should vary from base price');
+  state.market.prices = {};
+  state.market.priceDay = 0;
+  const savePath = path.join(tempDir, 'state.json');
+  fs.writeFileSync(savePath, JSON.stringify(state));
+  const closed = once(server, 'close'); server.close(); await closed;
+  server = town.createServer({ dataDir: tempDir, budget: 0 });
+  server.listen(0, '127.0.0.1'); await once(server, 'listening');
+  const migrated = town._getState().market.prices;
+  assert.equal(town._getState().market.priceDay, 8);
+  assert.ok(Object.values(migrated).every((price) => Number.isInteger(price) && price > 0));
+});
+
+test('market purchase candidates require the full current buy price', () => {
+  const state = town._getState();
+  const def = town.RESIDENTS.find((resident) => resident.id === 'mei');
+  const own = state.residents.mei;
+  own.location = 'market'; own.inventory = {}; own.coins = 20; own.hunger = 80;
+  state.market.inventory = { meal: 4 };
+  state.market.prices = { meal: 12 };
+  let decision = town.fallbackDecision(def, own, { gameMinutes: 12 * 60, day: state.day, weather: '晴', seed: 'price-filter', world: state, residents: town.RESIDENTS, snapshot: state.residents });
+  assert.ok(!decision.candidates.some((candidate) => candidate.activity === 'buy:meal'));
+  own.coins = 24;
+  decision = town.fallbackDecision(def, own, { gameMinutes: 12 * 60, day: state.day, weather: '晴', seed: 'price-available', world: state, residents: town.RESIDENTS, snapshot: state.residents });
+  assert.ok(decision.candidates.some((candidate) => candidate.activity === 'buy:meal'));
+});
 test('market candidates include affordable food when hungry and daily restock restores food supply', () => {
   const state = town._getState();
   const def = town.RESIDENTS.find((resident) => resident.id === 'mei');
