@@ -169,6 +169,8 @@
   ];
   const buildingById = Object.create(null);
   const buildingTileIndex = Object.create(null);
+  const buildingDoorIndex = Object.create(null);
+  const buildingAccessIndex = Object.create(null);
   for (const building of buildings) {
     buildingById[building.id] = building;
     for (let y = building.y; y < building.y + building.h; y += 1) {
@@ -176,6 +178,8 @@
         buildingTileIndex[`${x},${y}`] = building;
       }
     }
+    buildingDoorIndex[`${building.door.x},${building.door.y}`] = building;
+    buildingAccessIndex[`${building.entry.access.x},${building.entry.access.y}`] = building;
   }
   const pathById = Object.create(null);
   for (const path of paths) pathById[path.id] = path;
@@ -447,5 +451,5 @@
     events: eventTemplates,
   };
 
-  window.PixelMap = { tile: 16, cols, rows, tiles, buildings, buildingById, buildingTileIndex, anchors, paths, pathById, crossings, interactables, interactableIndex, interactableAccessIndex, interactableById, interactablesByLocation, interactablesByAction, interactablesByType, interactablesByLocationAndAction, terrainRules, tileMetadata, decorations, decorationIndex, decorationsByType, spawnZones, locationProfiles, regions, sandbox };
+  window.PixelMap = { tile: 16, cols, rows, tiles, buildings, buildingById, buildingTileIndex, buildingDoorIndex, buildingAccessIndex, anchors, paths, pathById, crossings, interactables, interactableIndex, interactableAccessIndex, interactableById, interactablesByLocation, interactablesByAction, interactablesByType, interactablesByLocationAndAction, terrainRules, tileMetadata, decorations, decorationIndex, decorationsByType, spawnZones, locationProfiles, regions, sandbox };
 })();
