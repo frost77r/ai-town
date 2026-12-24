@@ -91,9 +91,10 @@
   for (const y of [21, 23, 25]) for (let x = 2; x <= 4; x += 1) put(x, y, 'c');
   for (let x = 1; x <= 5; x += 1) { put(x, 19, 'F'); put(x, 26, 'F'); }
   for (let y = 20; y < 26; y += 1) { put(1, y, 'F'); put(5, y, 'F'); }
-  // Gate on the east garden edge: open a three-tile passage so each bed's
-  // access cell can be reached without walking through a fence tile.
-  for (const y of [22, 23, 24]) put(5, y, 'r');
+  // Three east-side gate tiles align with each crop row so residents can stand
+  // directly beside the bed they tend, without crossing crops or fence.
+  for (const y of [21, 23, 25]) put(5, y, 'r');
+  road(5, 21, 5, 25, 1);
   for (const [x, y] of [[38, 4], [39, 4], [38, 5], [39, 5]]) put(x, y, 'm');
 
   // Perimeter fences and small orchard clusters, kept off the road network.
@@ -120,7 +121,7 @@
     { id: 'river-crossing-north', nodes: [[35, 12], [43, 12], [48, 12]] },
     { id: 'river-crossing-middle', nodes: [[35, 21], [43, 21], [48, 21]] },
     { id: 'river-crossing-south', nodes: [[35, 35], [43, 35], [48, 35]] },
-    { id: 'garden-link', nodes: [[7, 22], [7, 25], [5, 23], [4, 21], [4, 25]] },
+    { id: 'garden-link', nodes: [[7, 22], [7, 25], [5, 23], [5, 21], [5, 25], [4, 21], [4, 25]] },
     { id: 'market-crates-link', nodes: [[14, 30], [18, 30], [18, 39]] },
     { id: 'river-lookout-link', nodes: [[35, 12], [40, 12], [40, 17]] },
     { id: 'orchard-herbs-link', nodes: [[49, 28], [53, 28], [57, 27]] },
@@ -148,9 +149,9 @@
   const interactables = [
     { id: 'town-noticeboard', type: 'noticeboard', name: '镇公告栏', x: 12, y: 15, access: { x: 12, y: 14 }, location: 'square', actions: ['read', 'post'] },
     { id: 'community-garden', type: 'farm', name: '社区菜园', x: 3, y: 23, access: { x: 5, y: 23 }, location: 'park', actions: ['till', 'plant', 'water', 'harvest'] },
-    { id: 'garden-bed-north', type: 'crop-plot', name: '北侧菜畦', x: 3, y: 21, access: { x: 5, y: 22 }, location: 'park', actions: ['plant', 'water', 'harvest'] },
+    { id: 'garden-bed-north', type: 'crop-plot', name: '北侧菜畦', x: 3, y: 21, access: { x: 5, y: 21 }, location: 'park', actions: ['plant', 'water', 'harvest'] },
     { id: 'garden-bed-middle', type: 'crop-plot', name: '中间菜畦', x: 3, y: 23, access: { x: 5, y: 23 }, location: 'park', actions: ['plant', 'water', 'harvest'] },
-    { id: 'garden-bed-south', type: 'crop-plot', name: '南侧菜畦', x: 3, y: 25, access: { x: 5, y: 24 }, location: 'park', actions: ['plant', 'water', 'harvest'] },
+    { id: 'garden-bed-south', type: 'crop-plot', name: '南侧菜畦', x: 3, y: 25, access: { x: 5, y: 25 }, location: 'park', actions: ['plant', 'water', 'harvest'] },
     { id: 'river-fishing-west', type: 'fishing', name: '西岸钓点', x: 40, y: 16, access: { x: 40, y: 15 }, location: 'river', actions: ['fish'] },
     { id: 'river-fishing-east', type: 'fishing', name: '东岸钓点', x: 48, y: 28, access: { x: 49, y: 28 }, location: 'river', actions: ['fish'] },
     { id: 'market-counter', type: 'stall', name: '集市摊位', x: 14, y: 30, access: { x: 14, y: 31 }, location: 'market', actions: ['trade', 'sell', 'buy'] },
