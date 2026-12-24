@@ -226,7 +226,26 @@ function normalizeWorldState(saved, defaults) {
     saved.resources[node.id] = { remaining: Number.isInteger(entry?.remaining) ? Math.max(0, Math.min(node.capacity, entry.remaining)) : node.capacity, nextDay: Number.isInteger(entry?.nextDay) ? entry.nextDay : 1 };
   }
   saved.farmland = Array.isArray(saved.farmland) && saved.farmland.length ? saved.farmland.slice(0, 24) : defaults.farmland;
-  saved.farmland = saved.farmland.map((plot, index) => ({ ...defaults.farmland[index % defaults.farmland.length], ...plot, id: typeof plot?.id === 'string' ? plot.id : `plot-${index + 1}`, cropId: CROPS[plot?.cropId] ? plot.cropId : null, growth: Number.isInteger(plot?.growth) ? Math.max(0, plot.growth) : 0, wateredDay: Number.isInteger(plot?.wateredDay) ? plot.wateredDay : null, plantedDay: Number.isInteger(plot?.plantedDay) ? plot.plantedDay : null, ready: plot?.ready === true }));
+  saved.farmland = saved.farmland.map((plot, index) => {
+    const base = defaults.farmland[index % defaults.farmland.length];
+    const cropId = CROPS[plot?.cropId] ? plot.cropId : null;
+    const crop = cropId ? CROPS[cropId] : null;
+    const growth = crop ? Math.max(0, Math.min(crop.days, Number.isInteger(plot?.growth) ? plot.growth : 0)) : 0;
+    const soil = plot?.soil === 'tilled' || plot?.soil === 'untilled' ? plot.soil : (crop ? 'tilled' : base.soil);
+    const ready = !!crop && (plot?.ready === true || growth >= crop.days);
+    return {
+      ...base,
+      ...plot,
+      id: typeof plot?.id === 'string' ? plot.id : `plot-${index + 1}`,
+      location: LOCATION_IDS.has(plot?.location) ? plot.location : base.location,
+      soil: crop ? 'tilled' : soil,
+      cropId,
+      growth,
+      wateredDay: Number.isInteger(plot?.wateredDay) ? plot.wateredDay : null,
+      plantedDay: crop && Number.isInteger(plot?.plantedDay) ? plot.plantedDay : null,
+      ready,
+    };
+  });
   saved.market = saved.market && typeof saved.market === 'object' && !Array.isArray(saved.market) ? { ...defaults.market, ...saved.market } : { ...defaults.market };
   saved.market.inventory = { ...defaults.market.inventory, ...normalizeMarketInventory(saved.market.inventory) };
   saved.market.prices = saved.market.prices && typeof saved.market.prices === 'object' && !Array.isArray(saved.market.prices) ? saved.market.prices : {};

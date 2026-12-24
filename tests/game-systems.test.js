@@ -39,6 +39,27 @@ test('legacy save receives season, resource, farm, market and resident economy d
   assert.equal(view.residents[0].coins, 20);
 });
 
+test('save migration clamps crop growth and repairs inconsistent plot state', async () => {
+  const state = town._getState();
+  state.farmland = [
+    { id: 'ripe-plot', location: 'park', soil: 'untilled', cropId: 'turnip', growth: 999, ready: false, plantedDay: 2 },
+    { id: 'empty-plot', location: 'not-a-place', soil: 'corrupt', cropId: 'unknown-crop', growth: 8, ready: true, wateredDay: 3 },
+  ];
+  fs.writeFileSync(path.join(tempDir, 'state.json'), JSON.stringify(state));
+  const closed = once(server, 'close'); server.close(); await closed;
+  server = town.createServer({ dataDir: tempDir, budget: 0 });
+  server.listen(0, '127.0.0.1'); await once(server, 'listening');
+  const [ripe, empty] = town._getState().farmland;
+  assert.equal(ripe.growth, town.CROPS.turnip.days);
+  assert.equal(ripe.ready, true);
+  assert.equal(ripe.soil, 'tilled');
+  assert.equal(empty.cropId, null);
+  assert.equal(empty.growth, 0);
+  assert.equal(empty.ready, false);
+  assert.equal(empty.soil, 'untilled');
+  assert.equal(empty.location, 'park');
+});
+
 test('market save migration preserves explicitly depleted zero stock', async () => {
   const state = town._getState();
   state.market.inventory = { berry: 0, meal: 0, turnip_seed: 4 };
