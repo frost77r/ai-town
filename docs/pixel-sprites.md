@@ -14,7 +14,7 @@ PixelSprites.residentPalette;
 
 - `ctx` 是 Canvas 2D context；角色 `px/py` 是脚底中心坐标，`scale` 是逻辑像素放大倍数（默认 1）。
 - `resident` 可传 `mei`、`jun`、`an`、`bo`、`qing`、`lin`、`wei`、`tao`、`yue`、`ke`、`ning`、`mo`，对应中文姓名，或含 `id` / `residentId` / `name` 的对象。未知值回退为林梅。
-- `dir` 为 `down` / `up` / `left` / `right`；`frame=0` 为站立，连续帧号会交替腿、鞋与手臂位置。四向均绘制约 16×20 逻辑像素的大头小身角色，视角俯视略带正面。每人拥有独立的肤色、发色/发型、衣色和装饰细节。
+- `dir` 为 `down` / `up` / `left` / `right`；`frame=0` 为站立，帧号按 4 帧循环（站立、左/右跨步、起伏过渡、反向跨步）。调用方可按移动速度推进帧号，停止时重置为 0。四向均绘制约 16×20 逻辑像素的大头小身角色，视角俯视略带正面。每人拥有独立的肤色、发色/发型、衣色和装饰细节。
 - 脚下有两层椭圆接触阴影（不支持 `ellipse` 时用像素矩形兜底）。`drawResident` 使用 `save/restore` 隔离 Canvas 状态；调用方控制角色移动、朝向、待机与动画帧。
 - `drawActivity` 接收活动 key：`fishing`、`farming`、`planting`、`watering`、`chopping`、`cooking`、`reading`、`mining`、`building`、`crafting`、`harvesting`、`gathering`、`collecting`、`exploring`、`socializing`、`resting`、`sleeping`，绘制简洁像素道具/活动徽章。未知活动不绘制。徽章是状态提示，不替代场景层的姿态或物品逻辑。
 - `drawBubble` 会把换行/制表空白折成空格，按 Canvas 实际字体宽度截断到约 96px，超长以 `…` 结尾；空文本不绘制。泡泡为圆角浅白底、深色边框和小尾巴，因此中英文混排都不会因字符宽度不同而挤出气泡。
@@ -54,6 +54,6 @@ if (showNames) sprites.drawName(ctx, '林梅', 80, 96);
 ## 验收要点
 
 - 12 个居民有专属调色板、发型轮廓和衣着标记；无网络请求、外部图像或新增 npm 依赖。
-- 四方向都可绘制，走路帧交替摆动、站立帧稳定，阴影随角色绘制，绘制状态不泄漏。
+- 四方向都可绘制，站立帧稳定、走路帧包含交替摆腿摆臂与过渡起伏，阴影随角色绘制，绘制状态不泄漏。
 - 活动徽章只在已知活动 key 下绘制；泡泡覆盖短文本、超长截断、空文本和换行；名字牌可选。
 - 场景层负责根据真实居民状态选择活动/帧，精灵模块不寻路、不推断作息、不写服务端状态。

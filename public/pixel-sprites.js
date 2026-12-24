@@ -36,7 +36,10 @@
     if (!ctx) return;
     const p = paletteFor(r);
     const s = Math.max(1, Number(scale) || 1);
-    const walk = Math.max(0, Number(frame) || 0) === 0 ? 0 : ((Number(frame) || 0) & 1 ? 1 : -1);
+    const phase = ((Math.trunc(Number(frame) || 0) % 4) + 4) % 4;
+    // Four-step gait: frame 0 rests; the three walking poses alternate stride and bob.
+    const gait = phase === 0 ? 0 : (phase % 2 ? 1 : -1);
+    const bob = phase === 2 ? -1 : 0;
     const d = ['down', 'up', 'left', 'right'].includes(dir) ? dir : 'down';
     ctx.save();
     ctx.translate(Math.round(px), Math.round(py));
@@ -55,14 +58,17 @@
     }
 
     // Local character canvas: 16x20 logical pixels, anchored at the feet.
+    // Walking uses distinct stride and passing poses in every direction.
+    ctx.translate(0, bob);
     const rect = (x, y, w, h, color) => { ctx.fillStyle = color; ctx.fillRect(x - 8, y - 20, w, h); };
-    const leg = walk ? (walk === 1 ? 1 : -1) : 0;
+    const leg = gait;
+    const arm = -gait;
     // Feet and legs visibly alternate while the body stays planted.
     if (d === 'down' || d === 'up') {
       rect(4 + leg, 16, 3, 3, p.pants); rect(9 - leg, 16, 3, 3, p.pants);
       rect(3 + leg, 18, 4, 2, p.shoes); rect(9 - leg, 18, 4, 2, p.shoes);
-      rect(3, 10, 10, 7, p.shirt); rect(2, 12 + leg, 2, 4, p.shirt); rect(12, 12 - leg, 2, 4, p.shirt);
-      rect(1, 15 + leg, 2, 2, p.skin); rect(13, 15 - leg, 2, 2, p.skin);
+      rect(3 + arm, 12 + leg, 2, 4, p.shirt); rect(12 - arm, 12 - leg, 2, 4, p.shirt);
+      rect(2 + arm, 15 + leg, 2, 2, p.skin); rect(13 - arm, 15 - leg, 2, 2, p.skin);
       rect(4, 11, 8, 1, p.trim);
       if (d === 'down') {
         rect(3, 2, 10, 8, p.hair); rect(4, 3, 8, 7, p.skin);
@@ -83,7 +89,7 @@
       if (d === 'left') { ctx.translate(0, 0); ctx.scale(-1, 1); }
       rect(4 + leg, 16, 3, 3, p.pants); rect(9 - leg, 16, 3, 3, p.pants);
       rect(3 + leg, 18, 4, 2, p.shoes); rect(9 - leg, 18, 4, 2, p.shoes);
-      rect(4, 10, 9, 7, p.shirt); rect(3, 12 + leg, 2, 4, p.shirt); rect(11, 11 - leg, 2, 4, p.shirt);
+      rect(4, 10, 9, 7, p.shirt); rect(3 + arm, 12 + leg, 2, 4, p.shirt); rect(11 - arm, 11 - leg, 2, 4, p.shirt);
       rect(4, 11, 8, 1, p.trim);
       rect(4, 2, 9, 8, p.hair); rect(5, 3, 7, 7, p.skin); rect(4, 2, 8, 2, p.hair); rect(4, 4, 2, 4, p.hair);
       rect(10, 6, 1, 1, dark);
