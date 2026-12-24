@@ -429,6 +429,7 @@ function updateLighting() {
   const sunIntensity = morning ? THREE.MathUtils.lerp(0.12, 2.4, dawnBlend)
     : dusk ? THREE.MathUtils.lerp(2.4, 0.12, duskBlend) : night ? 0.12 : 2.4;
   sun.intensity = sunIntensity;
+  if (residentShadowMesh) residentShadowMesh.material.opacity = 0.08 + sunIntensity * 0.07;
   const sunMorning = new THREE.Color(0xffdfaa);
   const sunDay = new THREE.Color(0xfff2d0);
   const sunDusk = new THREE.Color(0xffa77c);
@@ -561,7 +562,7 @@ function onCanvasClick(event) {
 }
 async function init() {
   const canvas = document.querySelector('#town-scene'); if (!canvas) return;
-  if (!window.WebGLRenderingContext) { setSceneStatus('当前设备不支持 WebGL，已切换为兼容地图。', true); return; }
+  if (!window.WebGLRenderingContext) { canvas.classList.add('scene-failed'); setSceneStatus('当前设备不支持 WebGL，已切换为兼容地图。', true); return; }
   try {
     renderer = new THREE.WebGLRenderer({ canvas, antialias: !lowPowerDevice, alpha: false }); renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, renderPixelRatio)); renderer.setSize(canvas.clientWidth, canvas.clientHeight, false); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true; renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.08;
     scene = new THREE.Scene(); scene.background = new THREE.Color(0x9fb99b); scene.fog = new THREE.Fog(0x9fb99b, 26, 60); world = new THREE.Group(); scene.add(world); clock = new THREE.Clock();
@@ -569,7 +570,7 @@ async function init() {
     controls = new OrbitControls(camera, canvas); controls.enableDamping = true; controls.minDistance = 12; controls.maxDistance = 48; controls.maxPolarAngle = Math.PI / 2.15; controls.target.set(0, 0, 0); controls.update(); controls.saveState(); controls.listenToKeyEvents(canvas); controls.addEventListener('change', onControlChange);
     addGround(); addLights(); addProps(); addResidentShadows(); addWeather(); canvas.addEventListener('pointerdown', onPointerDown); canvas.addEventListener('pointermove', onPointerMove); canvas.addEventListener('pointerup', onPointerUp); canvas.addEventListener('pointercancel', onPointerUp); canvas.addEventListener('click', onCanvasClick); const resetButton = document.querySelector('#map-reset'); if (resetButton) { resetButton.hidden = false; resetButton.addEventListener('click', resetCamera); } window.addEventListener('resize', resize); if (window.ResizeObserver) { resizeObserver = new ResizeObserver(resize); resizeObserver.observe(canvas.parentElement); } resize(); matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', onMotionPreferenceChange); ready = true; canvas.classList.add('scene-ready'); document.querySelector('#town-canvas')?.classList.add('scene-fallback-hidden'); window.__townSceneReady = true; window.dispatchEvent(new CustomEvent('town-scene-ready'));
     state = window.__townState || state; if (state) await loadStateAssets(); render();
-  } catch (error) { console.error('Three.js 场景初始化失败', error); setSceneStatus('三维场景不可用，已切换为兼容地图。', true); }
+  } catch (error) { canvas.classList.add('scene-failed'); console.error('Three.js 场景初始化失败', error); setSceneStatus('三维场景不可用，已切换为兼容地图。', true); }
 }
 async function loadStateAssets() {
   if (!state || !ready) return;
