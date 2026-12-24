@@ -700,20 +700,34 @@
     }
   }
 
+  function movementBlendFor(r) {
+    if (!r || typeof r !== 'object') return 1;
+    // Movement owners may provide a smoothed stop/start envelope. Keep this
+    // optional and caller-driven so the sprite never adds its own clock.
+    const value = r.movementBlend != null ? r.movementBlend
+      : r.gaitBlend != null ? r.gaitBlend
+        : r.walkBlend;
+    if (value == null || value === '') return 1;
+    const blend = Number(value);
+    return Number.isFinite(blend) ? Math.max(0, Math.min(1, blend)) : 1;
+  }
+
   function drawResident(ctx, r, px, py, dir, frame, scale) {
     if (!ctx) return;
     const p = paletteFor(r);
     const s = Math.max(1, Number(scale) || 1);
     const rawFrame = Number(frame);
     const phase = Number.isFinite(rawFrame) ? ((rawFrame % 4) + 4) % 4 : 0;
+    const movementBlend = movementBlendFor(r);
     // Four-step gait: phase 0 rests, 1/3 are opposing strides, and 2 is
     // the passing pose. Fractional phases are intentionally preserved so a
     // distance-driven caller can blend the body and limbs without frame pops.
-    const gait = Math.sin(phase * Math.PI / 2);
+    // The optional movement envelope softens starts/stops without a sprite clock.
+    const gait = Math.sin(phase * Math.PI / 2) * movementBlend;
     // A continuous opposing foot lift keeps the step readable while avoiding
     // a one-pixel snap when a walk phase crosses an integer boundary.
     const stepLift = -gait;
-    const bob = -(1 - Math.cos(phase * Math.PI / 2)) / 2;
+    const bob = -(1 - Math.cos(phase * Math.PI / 2)) / 2 * movementBlend;
     const pose = Math.trunc(phase);
     const d = ['down', 'up', 'left', 'right'].includes(dir) ? dir : 'down';
     const activity = activityFor(r);
