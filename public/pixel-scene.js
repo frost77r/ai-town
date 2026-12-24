@@ -337,7 +337,17 @@
       for (let x = 17; x < 27; x += 1) { ctx.fillStyle = '#91b75d'; ctx.fillRect(x * tile, 25 * tile, tile, 2); ctx.fillStyle = '#d6c488'; ctx.fillRect(x * tile + 4, 25 * tile + 3, 2, 8); ctx.fillRect(x * tile + 10, 25 * tile + 3, 2, 8); }
       for (const buildingData of map.buildings || []) building(buildingData);
       const actors = [];
-      for (const resident of state.residents || []) {
+      // Sort by the residents' interpolated ground position so the lower sprite
+      // is drawn in front, just like an overhead 2D game. Stable ID ordering
+      // keeps residents at the same depth from flickering across state polls.
+      const residents = [...(state.residents || [])].map(resident => {
+        const walk = walks.get(resident.id);
+        const point = walk
+          ? pointAt(walk, clamp((elapsed - walk.start) / walk.duration, 0, 1))
+          : pos(resident.location);
+        return { resident, depth: point.y };
+      }).sort((a, b) => a.depth - b.depth || String(a.resident.id).localeCompare(String(b.resident.id)));
+      for (const { resident } of residents) {
         const old = previous.get(resident.id);
         if (old && old !== resident.location) {
           const activeWalk = walks.get(resident.id);
