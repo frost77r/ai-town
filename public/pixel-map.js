@@ -365,7 +365,7 @@
   // size a canvas or validate a saved tile coordinate without duplicating the
   // coordinate convention in PixelScene or a future interaction layer.
   const mapMeta = {
-    version: 4,
+    version: 5,
     name: '柳影小镇',
     coordinateSystem: 'top-left tile grid; x east, y south',
     tileSize: 16,
@@ -619,8 +619,32 @@
     gathering: 'wild-plants', civic: 'town-services', rest: 'resting-place', scenic: 'viewpoint', storage: 'shared-storage',
     social: 'social-space', library: 'library-service', service: 'clinic-service', home: 'home-space',
   };
+  // Regeneration hints keep the map useful for a sandbox simulation: a future
+  // server rule can consume, respawn, or season-gate a node without hard-coding
+  // those decisions into the renderer. These are defaults, not live resource state.
+  const resourceRules = {
+    noticeboard: { renewable: true, respawnDays: 0, seasonal: false },
+    farm: { renewable: true, respawnDays: 0, seasonal: true, growthCycle: 'crop' },
+    'crop-plot': { renewable: true, respawnDays: 0, seasonal: true, growthCycle: 'crop' },
+    fishing: { renewable: true, respawnDays: 0, seasonal: true, weatherAware: true },
+    stall: { renewable: true, respawnDays: 0, seasonal: true },
+    tree: { renewable: true, respawnDays: 2, seasonal: true },
+    mine: { renewable: true, respawnDays: 2, seasonal: false },
+    crafting: { renewable: true, respawnDays: 0, seasonal: false },
+    shop: { renewable: true, respawnDays: 0, seasonal: true },
+    gathering: { renewable: true, respawnDays: 2, seasonal: true },
+    civic: { renewable: true, respawnDays: 0, seasonal: false },
+    rest: { renewable: true, respawnDays: 0, seasonal: false },
+    scenic: { renewable: true, respawnDays: 0, seasonal: false },
+    storage: { renewable: true, respawnDays: 0, seasonal: false },
+    social: { renewable: true, respawnDays: 0, seasonal: false },
+    library: { renewable: true, respawnDays: 0, seasonal: false },
+    service: { renewable: true, respawnDays: 0, seasonal: false },
+    home: { renewable: true, respawnDays: 0, seasonal: false },
+  };
   for (const item of interactables) {
     item.resource = interactionResourceByType[item.type] || item.type;
+    item.resourceRule = resourceRules[item.type] || { renewable: true, respawnDays: 0, seasonal: false };
     item.capabilities = item.actions.map((action) => ({
       action,
       ...(interactionRules[action] || { label: action, duration: 20, energy: 1, tool: null, output: [], repeatable: true }),
@@ -854,5 +878,5 @@
     events: eventTemplates,
   };
 
-  window.PixelMap = { tile: 16, cols, rows, tiles, tileVariants, renderHints, mapMeta, tileLegend, locationOrder, buildings, buildingById, buildingTileIndex, buildingDoorIndex, buildingAccessIndex, anchors, locationAnchorIndex, paths, pathById, pathNodeIndex, pathTileIndex, pathTilesById, pathStepsById, pathStepIndex, pathDistanceById, pathSegmentsById, pathGraph, locationPathIndex, locationRouteIndex, crossings, interactables, landmarks, landmarkById, landmarksByTile, interactionRules, interactionResourceByType, interactableIndex, interactableAccessIndex, interactableById, interactablesByLocation, interactablesByAction, interactablesByType, interactablesByLocationAndAction, terrainRules, tileMetadata, decorations, decorationIndex, decorationsByType, spawnZones, districts, districtById, districtsByTile, districtsByLandmark, farmPlots, waterway, locationDirectory, locationProfiles, regions, sandbox };
+  window.PixelMap = { tile: 16, cols, rows, tiles, tileVariants, renderHints, mapMeta, tileLegend, locationOrder, buildings, buildingById, buildingTileIndex, buildingDoorIndex, buildingAccessIndex, anchors, locationAnchorIndex, paths, pathById, pathNodeIndex, pathTileIndex, pathTilesById, pathStepsById, pathStepIndex, pathDistanceById, pathSegmentsById, pathGraph, locationPathIndex, locationRouteIndex, crossings, interactables, landmarks, landmarkById, landmarksByTile, interactionRules, interactionResourceByType, resourceRules, interactableIndex, interactableAccessIndex, interactableById, interactablesByLocation, interactablesByAction, interactablesByType, interactablesByLocationAndAction, terrainRules, tileMetadata, decorations, decorationIndex, decorationsByType, spawnZones, districts, districtById, districtsByTile, districtsByLandmark, farmPlots, waterway, locationDirectory, locationProfiles, regions, sandbox };
 })();
