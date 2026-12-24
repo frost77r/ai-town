@@ -280,6 +280,38 @@
     p: { surface: 'stone', walkable: true, solid: false, atlas: 'stone' },
     h: { surface: 'building', walkable: false, solid: true, atlas: 'building' },
   };
+  // Stable per-cell variants prevent a tiled atlas from looking like a flat
+  // checkerboard. The value is deterministic, so saved interaction coordinates
+  // and screenshots remain reproducible without storing another map layer.
+  const tileVariants = tiles.map((row, y) => row.map((tile, x) => {
+    const variantCount = { g: 4, G: 4, f: 3, t: 2, c: 2, r: 3, w: 4, b: 2, F: 2, T: 3, m: 2, l: 1, p: 2, h: 2 }[tile] || 1;
+    return (x * 13 + y * 19 + x * y * 3) % variantCount;
+  }));
+  // Rendering hints are intentionally data-only: PixelScene may use the CC0
+  // atlas first and fall back to these colors/easing periods for missing art.
+  const renderHints = {
+    pixelated: true,
+    atlas: { tileSize: 16, step: 17, source: 'assets/kenney/tiles.png', characters: 'assets/kenney/characters.png' },
+    layers: ['terrain', 'water-animation', 'paths', 'props', 'buildings', 'residents', 'bubbles', 'lighting'],
+    palette: {
+      grass: ['#6f9d55', '#79a85c', '#668f4e', '#84ad63'],
+      meadow: ['#83ad5d', '#91b968', '#789f52', '#9bc372'],
+      road: ['#b8875d', '#c29466', '#a97952'],
+      soil: ['#936242', '#a66e49'],
+      water: ['#4e91a1', '#5ba6b0', '#38798f', '#73b9bb'],
+      bridge: ['#9a643f', '#b87847'],
+      stone: ['#a8a48d', '#c0b99a'],
+      nightOverlay: 'rgba(21, 31, 62, 0.34)',
+    },
+    animation: {
+      waterPeriodMs: 1800,
+      waterShimmerPeriodMs: 950,
+      foliagePeriodMs: 1350,
+      lampGlowPeriodMs: 2200,
+      dayNightTransitionMs: 1200,
+    },
+    building: { drawOrder: 'footprint-then-roof-then-sign', roofOverhangPx: 2, signBaseline: 'upper-edge' },
+  };
   // Keep prop semantics beside the tile grid so renderers can draw a layered
   // decoration pass without reverse-engineering the character legend. IDs are
   // coordinate-stable, making them safe keys for hover state and future saves.
@@ -660,5 +692,5 @@
     events: eventTemplates,
   };
 
-  window.PixelMap = { tile: 16, cols, rows, tiles, buildings, buildingById, buildingTileIndex, buildingDoorIndex, buildingAccessIndex, anchors, locationAnchorIndex, paths, pathById, pathNodeIndex, pathTileIndex, pathTilesById, pathGraph, locationPathIndex, crossings, interactables, interactionRules, interactionResourceByType, interactableIndex, interactableAccessIndex, interactableById, interactablesByLocation, interactablesByAction, interactablesByType, interactablesByLocationAndAction, terrainRules, tileMetadata, decorations, decorationIndex, decorationsByType, spawnZones, districts, districtById, districtsByTile, districtsByLandmark, farmPlots, waterway, locationDirectory, locationProfiles, regions, sandbox };
+  window.PixelMap = { tile: 16, cols, rows, tiles, tileVariants, renderHints, buildings, buildingById, buildingTileIndex, buildingDoorIndex, buildingAccessIndex, anchors, locationAnchorIndex, paths, pathById, pathNodeIndex, pathTileIndex, pathTilesById, pathGraph, locationPathIndex, crossings, interactables, interactionRules, interactionResourceByType, interactableIndex, interactableAccessIndex, interactableById, interactablesByLocation, interactablesByAction, interactablesByType, interactablesByLocationAndAction, terrainRules, tileMetadata, decorations, decorationIndex, decorationsByType, spawnZones, districts, districtById, districtsByTile, districtsByLandmark, farmPlots, waterway, locationDirectory, locationProfiles, regions, sandbox };
 })();

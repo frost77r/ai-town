@@ -4,7 +4,7 @@
 
 ## 地形与建筑
 
-`tiles` 是 48 行、每行 64 格的字符网格：`g` 草地、`G` 草甸、`f` 花草、`t` 耕地、`c` 作物、`r` 土路、`w` 河流、`b` 木桥、`F` 栅栏、`T` 树、`m` 矿石露头、`l` 路灯、`p` 石铺地、`h` 建筑占地。草地由确定性散点与成片草甸形成变化；河流南北贯穿地图，在约 y=12、21、35 处设三座木桥，桥头均连入土路网。地图另有田垄、花丛、树木、围栏、路灯和石铺门廊。
+`tiles` 是 48 行、每行 64 格的字符网格：`g` 草地、`G` 草甸、`f` 花草、`t` 耕地、`c` 作物、`r` 土路、`w` 河流、`b` 木桥、`F` 栅栏、`T` 树、`m` 矿石露头、`l` 路灯、`p` 石铺地、`h` 建筑占地。草地由确定性散点与成片草甸形成变化；河流南北贯穿地图，在约 y=12、21、35 处设三座木桥，桥头均连入土路网。地图另有田垄、花丛、树木、围栏、路灯和石铺门廊。`tileVariants[y][x]` 为每格确定性的图块变体序号，用于同一图集族内错开草纹、土路、水面和装饰，不改变碰撞或寻路。
 
 `buildings` 有 12 栋建筑，建筑的屋顶、墙面、门、窗、窗光、招牌和边框色字段可供 Canvas 分别绘制。`roof`、`wall`、`door.color`、`windowColor`、`signColor`、`trim` 让每栋建筑拥有独立的色区；`door` 是建筑边缘门格，`entry:{x,y,access:{x,y},facing}` 复述门格、紧邻的室外可站立接驳格和朝向（`up/down/left/right`），朝向由门格指向接驳格，便于渲染器绘制门槛或让居民到达后朝外。`sign` 是招牌短文本；`anchors` 是居民抵达/停留的路边格，不是室内位置。每栋建筑门口都接可行走土路或石铺地，并有对应的 `*-doorstep` 路径。`buildingTileIndex` 是本轮增加的建筑占地坐标索引，以 `"x,y"` 为键映射到对应建筑对象，方便按鼠标命中坐标查询建筑，不必逐栋检查矩形边界；`buildingDoorIndex` 与 `buildingAccessIndex` 分别按门格和门外站立格坐标直接定位建筑，适合门口命中、朝向渲染和居民到达判定。索引值与 `buildings` / `buildingById` 中对象引用一致；非建筑格或非门口坐标查询结果为 `undefined`。树丛与花簇分布在北侧草甸、公园边缘、村镇空地和东岸果园，装饰点避开主干路、桥面与交互点的站立格；菜园围栏与田垄内不放置装饰树，保证作物操作带连续。重复载入地图会得到相同的地形和装饰布局。
 
@@ -32,7 +32,7 @@
 
 `districts`、`farmPlots`、`waterway` 和 `locationDirectory` 是地图目录：`districts` 为北侧草甸、中央村绿地、社区农田、河谷和东岸果园提供显示边界、氛围色调与地标 ID；`districtById` 按稳定 ID 直接定位单个区块，`districtsByTile` 以 `"x,y"` 为键返回覆盖该格的区块数组（区块允许重叠，按声明顺序排列），`districtsByLandmark` 按地标 ID 返回相关区块；`farmPlots` 显式记录三块可种植田垄的边界、作物行、操作门和接驳路径，后续生长状态可覆盖在静态字符图上；`waterway` 提供河流中心线、宽度、两岸标签、桥 ID 与钓点目录，便于连续水面动画和交互提示；`locationDirectory` 由 `buildings`、`anchors`、`locationPathIndex` 和 `interactables` 派生，按 server.js 地点 ID 直接取得地点名、建筑、门口、路径和交互点。`locationAnchorIndex` 以 `"x,y"` 为键返回 anchor 对应地点目录项数组，使用数组以兼容未来地点共用停留格。它们都是地图元数据，不改变服务器状态。
 
-`terrainRules` 是前端地图层的移动/碰撞词汇：`walkable` 为允许居民经过的字符，`blocked` 为阻挡字符，`bridge` 标明允许跨水的格子，`interactionOnly`（`t` 耕地、`c` 作物）用于避免把农田格当一般通道；`movement` 明确网格移动、禁止对角线和只能经木桥过水。`tileMetadata` 为每个图例字符提供统一的 `surface/walkable/solid/atlas` 语义（河水额外标记 `water`，木桥额外标记 `bridge`），渲染器可据此选择 CC0 图集切片或代码补画，而不必重复维护字符判断。`decorationsByType` 是本轮新增的类型分组索引，按 `tree`、`fence`、`flower`、`lamp`、`mineral` 返回对应装饰数组，便于渲染层分批绘制或交互层按类型筛选，无需扫描全部装饰。其成员与 `decorations`、`decorationIndex` 中的对象为同一引用；没有该类型时键不存在。该索引和坐标索引由同一 tiles 网格构建，坐标与字符图例保持一致。`spawnZones` 给测试、场景初始化或后续玩家生成提供带 bounds 与允许地形的候选区域；这些是静态地图元数据，不会覆盖服务端居民决策。
+`terrainRules` 是前端地图层的移动/碰撞词汇：`walkable` 为允许居民经过的字符，`blocked` 为阻挡字符，`bridge` 标明允许跨水的格子，`interactionOnly`（`t` 耕地、`c` 作物）用于避免把农田格当一般通道；`movement` 明确网格移动、禁止对角线和只能经木桥过水。`tileMetadata` 为每个图例字符提供统一的 `surface/walkable/solid/atlas` 语义（河水额外标记 `water`，木桥额外标记 `bridge`），渲染器可据此选择 CC0 图集切片或代码补画，而不必重复维护字符判断。`renderHints` 提供图集步长、分层顺序、像素化开关、补画调色板与水面/树叶/灯光/昼夜过渡周期；这些是连续动画的渲染建议，不影响地图状态。`decorationsByType` 是本轮新增的类型分组索引，按 `tree`、`fence`、`flower`、`lamp`、`mineral` 返回对应装饰数组，便于渲染层分批绘制或交互层按类型筛选，无需扫描全部装饰。其成员与 `decorations`、`decorationIndex` 中的对象为同一引用；没有该类型时键不存在。该索引和坐标索引由同一 tiles 网格构建，坐标与字符图例保持一致。`spawnZones` 给测试、场景初始化或后续玩家生成提供带 bounds 与允许地形的候选区域；这些是静态地图元数据，不会覆盖服务端居民决策。
 
 建筑占地在所有道路、门前石铺地和装饰图层完成后再次写回 `h`，因此建筑内部不会因路宽或花草装饰变成可走格；门格也保持 `h`，居民只能站在 `entry.access` 的室外格。门外接驳格由 `entry.access` 和对应 `*-doorstep` 路径共同声明，始终是 `r` 土路。这样地图字符碰撞、建筑元数据和居民到达位置保持同一套边界。
 
@@ -76,4 +76,4 @@
 
 ## 验证
 
-本轮静态自检确认：tiles 为 48×64；`buildings`、`anchors`、`locationProfiles` 均覆盖 server.js 的 12 个地点 ID；25 个交互点的地点引用有效，access 可走且目标与 access 的曼哈顿距离不超过 1；每个交互点都有 `resource` 与和 `actions` 一一对应的 `capabilities`，每个能力包含时长、能量、工具和产出提示；33 条显式路径逐段展开均落在可走地形且没有对角段，`pathTileIndex` 覆盖全部 380 个路径格并为同一路径去重；`pathGraph` 由共享路径格自动生成，各邻接记录都包含有效路径 ID 和至少一个 junction；每个交互点的 `access` 都落在其 `path` 推荐路径上；3 座桥都有两岸可走接驳格和关联路径。以 `square` anchor 为起点按四方向遍历可达 2279 格，12 个 anchor 与 25 个交互点的 access 均在同一可走连通分量。12 个门格保持建筑占地 `h`，门外 access 与门格正交相邻且为 `r`。`tileMetadata` 为 14 种图例字符提供地形、碰撞和图集族语义。地图与路径属于静态导航提示；实际移动时仍应以碰撞地形为准，不可把建筑、河水或农田交互格当普通通道。项目测试命令为 `npm test`。
+本轮静态自检确认：tiles 为 48×64；`tileVariants` 同样为 48×64 且变体值按图例范围确定；`buildings`、`anchors`、`locationProfiles` 均覆盖 server.js 的 12 个地点 ID；25 个交互点的地点引用有效，access 可走且目标与 access 的曼哈顿距离不超过 1；每个交互点都有 `resource` 与和 `actions` 一一对应的 `capabilities`，每个能力包含时长、能量、工具和产出提示；33 条显式路径逐段展开均落在可走地形且没有对角段，`pathTileIndex` 覆盖全部 380 个路径格并为同一路径去重；`pathGraph` 由共享路径格自动生成，各邻接记录都包含有效路径 ID 和至少一个 junction；每个交互点的 `access` 都落在其 `path` 推荐路径上；3 座桥都有两岸可走接驳格和关联路径。以 `square` anchor 为起点按四方向遍历可达 2279 格，12 个 anchor 与 25 个交互点的 access 均在同一可走连通分量。12 个门格保持建筑占地 `h`，门外 access 与门格正交相邻且为 `r`。`tileMetadata` 为 14 种图例字符提供地形、碰撞和图集族语义。地图与路径属于静态导航提示；实际移动时仍应以碰撞地形为准，不可把建筑、河水或农田交互格当普通通道。项目测试命令为 `npm test`。
