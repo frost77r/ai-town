@@ -116,14 +116,16 @@
     }
     function continueRoute(walk, progress, destination) {
       const normalized = clamp(progress, 0, 1);
-      const targetDistance = walk.length * easedProgress(normalized);
+      const travelledTarget = walk.length * easedProgress(normalized);
       const current = pointAt(walk, normalized);
       const points = [{ x: current.x, y: current.y }];
       let travelled = 0;
       for (let i = 1; i < walk.points.length; i += 1) {
         const a = walk.points[i - 1], b = walk.points[i];
         const length = Math.hypot(b.x - a.x, b.y - a.y);
-        if (targetDistance < travelled + length - 0.001) {
+        if (travelledTarget < travelled + length - 0.001) {
+          // The first segment starts at the old route origin, so only keep
+          // its endpoint when the resident is still inside that segment.
           points.push(b, ...walk.points.slice(i + 1));
           break;
         }
@@ -290,6 +292,34 @@
         ctx.beginPath(); ctx.moveTo(point.x + 5, point.y - 2); ctx.lineTo(rodTipX, rodTipY); ctx.stroke();
         ctx.fillStyle = '#f1c46d'; ctx.fillRect(rodTipX - 1, rodTipY, 3, 2);
         ctx.fillStyle = '#b9e4d1'; ctx.fillRect(point.x + 10 + Math.round(swing * 2), point.y + 2 + Math.round(pulse * 2), 3, 1);
+      } else if (/min(e|ing)|ore|采矿|挖矿/.test(activity)) {
+        const pickX = point.x + 8 + Math.round(swing * 2);
+        const pickY = point.y - 9 - lift;
+        ctx.strokeStyle = '#9b6a48'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(point.x + 4, point.y - 1); ctx.lineTo(pickX, pickY); ctx.stroke();
+        ctx.strokeStyle = '#d8e2c0'; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(pickX - 4, pickY + 1); ctx.lineTo(pickX + 4, pickY - 1); ctx.stroke();
+        ctx.fillStyle = '#88b6a4'; ctx.fillRect(point.x - 9, point.y + 1, 3, 3);
+      } else if (/gather|forage|采集|采摘|harvest|收/.test(activity)) {
+        ctx.fillStyle = '#9b6a48'; ctx.fillRect(point.x + 5, point.y - 2 - lift, 2, 7);
+        ctx.fillStyle = '#d76f62'; ctx.fillRect(point.x + 7 + Math.round(swing), point.y - 6 - lift, 3, 3);
+        ctx.fillStyle = '#7ca653'; ctx.fillRect(point.x + 8, point.y - 3 - lift, 2, 3);
+        ctx.fillStyle = '#e6c875'; ctx.fillRect(point.x - 8, point.y + 3, 5, 2);
+      } else if (/craft|build|制作|合成|建造/.test(activity)) {
+        ctx.fillStyle = '#b77b4f'; ctx.fillRect(point.x + 6, point.y - 4 - lift, 2, 8);
+        ctx.fillStyle = '#d6a45d'; ctx.fillRect(point.x + 8 + Math.round(swing), point.y - 6 - lift, 5, 4);
+        ctx.fillStyle = '#e4d198'; ctx.fillRect(point.x + 9 + Math.round(swing), point.y - 5 - lift, 2, 2);
+      } else if (/cook|烘焙|做饭|烹饪/.test(activity)) {
+        ctx.fillStyle = '#d6a55a'; ctx.fillRect(point.x + 6, point.y - 2 - lift, 5, 4);
+        ctx.fillStyle = '#fff0bd'; ctx.fillRect(point.x + 7, point.y - 5 - lift, 3, 2);
+        ctx.fillStyle = '#d8e8d2'; ctx.fillRect(point.x + 10, point.y - 8 - lift, 2, 3);
+      } else if (/read|study|阅读|学习/.test(activity)) {
+        ctx.fillStyle = '#e7d39a'; ctx.fillRect(point.x + 4, point.y - 3 - lift, 7, 5);
+        ctx.fillStyle = '#8a6a4c'; ctx.fillRect(point.x + 7, point.y - 3 - lift, 1, 5);
+      } else if (/water|浇水/.test(activity)) {
+        ctx.fillStyle = '#79a9b2'; ctx.fillRect(point.x + 5, point.y - 3 - lift, 5, 4);
+        ctx.fillStyle = '#d0ece4'; ctx.fillRect(point.x + 10, point.y - 1 - lift, 3, 1);
+        ctx.fillRect(point.x + 12, point.y + 1 - lift, 2, 1);
       } else if (/plant|farm|种|浇|harvest|收/.test(activity)) {
         ctx.fillStyle = '#86b95c'; ctx.fillRect(point.x + 6, point.y - 4 - lift, 2, 5);
         ctx.fillStyle = '#d9bd6e'; ctx.fillRect(point.x + 4, point.y - 1, 6, 2);
