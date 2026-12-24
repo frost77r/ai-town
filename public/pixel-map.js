@@ -635,6 +635,56 @@
       ? (dx < 0 ? 'left' : 'right')
       : (dy < 0 ? 'up' : 'down');
   }
+  // A unified landmark catalog lets a renderer, minimap, or discovery layer draw
+  // stable labels without knowing which source collection owns a point. The
+  // references remain source IDs; this catalog never becomes a second stateful
+  // copy of buildings, bridges, fields, or interaction affordances.
+  const landmarks = [
+    ...buildings.map((building) => ({
+      id: `building-${building.id}`,
+      kind: 'building',
+      refId: building.id,
+      name: building.name,
+      position: anchors[building.id],
+      tags: ['location', 'service'],
+    })),
+    ...crossings.map((crossing) => ({
+      id: `bridge-${crossing.id}`,
+      kind: 'bridge',
+      refId: crossing.id,
+      name: crossing.name,
+      position: crossing.west,
+      bounds: crossing.bounds,
+      tags: ['crossing', 'waterway'],
+    })),
+    ...farmPlots.map((plot) => ({
+      id: `farm-${plot.id}`,
+      kind: 'farm-plot',
+      refId: plot.id,
+      name: plot.id === 'garden-bed-north' ? '北侧菜畦' : plot.id === 'garden-bed-middle' ? '中间菜畦' : '南侧菜畦',
+      position: plot.gate,
+      bounds: plot.bounds,
+      tags: ['planting', 'seasonal'],
+    })),
+    ...interactables.map((item) => ({
+      id: `resource-${item.id}`,
+      kind: 'interactable',
+      refId: item.id,
+      name: item.name,
+      position: { x: item.x, y: item.y },
+      access: item.access,
+      tags: [item.type, ...item.actions],
+    })),
+  ];
+  const landmarkById = Object.create(null);
+  const landmarksByTile = Object.create(null);
+  for (const landmark of landmarks) {
+    landmarkById[landmark.id] = landmark;
+    const key = `${landmark.position.x},${landmark.position.y}`;
+    if (!landmarksByTile[key]) landmarksByTile[key] = [];
+    landmarksByTile[key].push(landmark);
+  }
+
   // Coordinate indexes let the interaction layer resolve a clicked resource or
   // an arriving resident without scanning the full affordance list. Values are
   // arrays because multiple affordances may intentionally share a tile.
@@ -804,5 +854,5 @@
     events: eventTemplates,
   };
 
-  window.PixelMap = { tile: 16, cols, rows, tiles, tileVariants, renderHints, mapMeta, tileLegend, locationOrder, buildings, buildingById, buildingTileIndex, buildingDoorIndex, buildingAccessIndex, anchors, locationAnchorIndex, paths, pathById, pathNodeIndex, pathTileIndex, pathTilesById, pathStepsById, pathStepIndex, pathDistanceById, pathSegmentsById, pathGraph, locationPathIndex, locationRouteIndex, crossings, interactables, interactionRules, interactionResourceByType, interactableIndex, interactableAccessIndex, interactableById, interactablesByLocation, interactablesByAction, interactablesByType, interactablesByLocationAndAction, terrainRules, tileMetadata, decorations, decorationIndex, decorationsByType, spawnZones, districts, districtById, districtsByTile, districtsByLandmark, farmPlots, waterway, locationDirectory, locationProfiles, regions, sandbox };
+  window.PixelMap = { tile: 16, cols, rows, tiles, tileVariants, renderHints, mapMeta, tileLegend, locationOrder, buildings, buildingById, buildingTileIndex, buildingDoorIndex, buildingAccessIndex, anchors, locationAnchorIndex, paths, pathById, pathNodeIndex, pathTileIndex, pathTilesById, pathStepsById, pathStepIndex, pathDistanceById, pathSegmentsById, pathGraph, locationPathIndex, locationRouteIndex, crossings, interactables, landmarks, landmarkById, landmarksByTile, interactionRules, interactionResourceByType, interactableIndex, interactableAccessIndex, interactableById, interactablesByLocation, interactablesByAction, interactablesByType, interactablesByLocationAndAction, terrainRules, tileMetadata, decorations, decorationIndex, decorationsByType, spawnZones, districts, districtById, districtsByTile, districtsByLandmark, farmPlots, waterway, locationDirectory, locationProfiles, regions, sandbox };
 })();
