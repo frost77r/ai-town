@@ -205,3 +205,15 @@
 - 仅修改 `public/app.js` 的 Canvas 视觉绘制，不改变 API、模拟状态、居民移动、Three.js 场景或交互行为。
 
 **验证：**`PATH=/opt/node22/bin:$PATH node --check public/app.js`、`PATH=/opt/node22/bin:$PATH node --check public/three-scene.js`、`PATH=/opt/node22/bin:$PATH npm test`、`git diff --check`。未启动服务，未做真实浏览器截图验证。
+
+## 第 30 轮 Three.js 清晨天空连续过渡（2026-12-25）
+
+- 清晨雾色/天空背景此前只使用夜间到晨间的 `dawnBlend`，到 09:00 结束清晨分支后直接切换到日间天空色；现复用已有的 `dawnDayBlend`，在 07:00–09:00 将晨色继续平滑混合到日间颜色。
+- 其他光照、居民、天气和相机的昼夜逻辑不变；没有增加逐帧颜色运算、对象或循环。
+
+## 第 30 轮 Three.js 清晨天空连续过渡（2026-12-25）
+
+- 清晨雾色/天空背景此前只使用夜间到晨间的 `dawnBlend`，到 09:00 结束清晨分支后直接切换到日间天空色；现复用已有的 `dawnDayBlend`，在 07:00–09:00 将晨色继续平滑混合到日间颜色。
+- 其他光照、居民、天气和相机的昼夜逻辑不变；没有增加逐帧颜色运算、对象或循环。
+
+**验证：**`PATH=/opt/node22/bin:$PATH node --check public/three-scene.js`、`PATH=/opt/node22/bin:$PATH node --check public/app.js`、`PATH=/opt/node22/bin:$PATH npm test`（78 项通过）、`git diff --check`。未启动服务，未做真实浏览器截图验证。
