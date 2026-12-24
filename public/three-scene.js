@@ -73,6 +73,7 @@ const weatherParticles = new THREE.Group();
 const weatherParticleCount = lowPowerDevice ? 96 : 180;
 const weatherBasePositions = new Float32Array(weatherParticleCount * 3);
 let weatherElapsed = 0;
+let currentWeather = null;
 const raycaster = new THREE.Raycaster();
 const pointer = new THREE.Vector2();
 const lights = {};
@@ -391,11 +392,19 @@ function addWeather() {
 }
 function updateWeather() {
   if (!state) return;
-  const weather = state.weather; weatherParticles.visible = weather === '雨' || weather === '雪';
+  const weather = state.weather;
+  if (weather !== currentWeather) {
+    currentWeather = weather;
+    weatherParticles.visible = weather === '雨' || weather === '雪';
+    const particles = weatherParticles.children[0];
+    if (particles) {
+      const snow = weather === '雪';
+      particles.material.color.set(snow ? 0xffffff : 0xb8d8ec);
+      particles.material.size = snow ? 0.16 : 0.07;
+    }
+  }
   const particles = weatherParticles.children[0]; if (!particles) return;
   const snow = weather === '雪';
-  particles.material.color.set(snow ? 0xffffff : 0xb8d8ec);
-  particles.material.size = snow ? 0.16 : 0.07;
   if (!weatherParticles.visible || state.paused || reduceMotion) return;
   const positions = particles.geometry.attributes.position;
   const elapsed = clock.getElapsedTime();
