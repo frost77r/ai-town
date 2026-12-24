@@ -71,8 +71,10 @@
     trade: 'socializing', gift: 'gifting', give: 'gifting', write: 'writing', repair: 'repairing',
     work: 'crafting', rest: 'resting', sleep: 'sleeping', wake: 'resting', move: 'exploring',
     exercise: 'exercising', train: 'exercising', training: 'exercising', workout: 'exercising',
-    nap: 'sleeping', napping: 'sleeping', doze: 'sleeping', dozing: 'sleeping', snooze: 'sleeping',
-    dance: 'dancing', meditate: 'meditating', swim: 'swimming',
+    nap: 'sleeping', napping: 'sleeping', doze: 'sleeping', dozing: 'sleeping', snooze: 'sleeping', dream: 'sleeping', dreaming: 'sleeping',
+    '做梦': 'sleeping', '深睡': 'sleeping', '浅睡': 'sleeping', '翻身休息': 'resting', '休闲放松': 'resting',
+    '挑选食材': 'gathering', '采购日常用品': 'gathering', '和邻居闲聊': 'socializing', '听取居民想法': 'socializing', '给孩子讲故事': 'reading',
+    '沿屋檐避雨': 'exploring', '看雪景': 'exploring', '走走看看': 'exploring', '前往工作地点': 'exploring',
     heal: 'healing', healing: 'healing', diagnose: 'healing', diagnosing: 'healing', clinic: 'healing', consultation: 'healing', checkup: 'healing', 'check-up': 'healing', nurse: 'healing', nursing: 'healing', prescribe: 'healing', prescription: 'healing',
     serve: 'socializing', serving: 'socializing', host: 'socializing', hospitality: 'socializing', teach: 'reading', teaching: 'reading', lesson: 'reading', lecture: 'reading',
     organize: 'cleaning', organizing: 'cleaning', tidy: 'cleaning', tidying: 'cleaning',
@@ -174,10 +176,30 @@
 
   function activityPhaseFor(r, gaitPhase) {
     if (!r || typeof r !== 'object') return gaitPhase;
-    const value = r.activityFrame != null ? r.activityFrame
-      : (r.actionFrame != null ? r.actionFrame : r.animationFrame);
-    const frame = Number(value);
-    return Number.isFinite(frame) ? ((Math.trunc(frame) % 4) + 4) % 4 : gaitPhase;
+    const directFields = ['activityFrame', 'actionFrame', 'animationFrame'];
+    for (const field of directFields) {
+      if (r[field] == null || r[field] === '') continue;
+      const frame = Number(r[field]);
+      if (Number.isFinite(frame)) return ((Math.trunc(frame) % 4) + 4) % 4;
+    }
+    // Activity adapters sometimes keep the phase alongside the structured
+    // record rather than flattening it onto the resident. Read that optional
+    // metadata without making the renderer depend on a particular state shape.
+    const nestedFrame = nestedActivityFrame(r.activity || r.subActivity || r.currentActivity || r.action, 0);
+    if (nestedFrame != null) return ((Math.trunc(nestedFrame) % 4) + 4) % 4;
+    return gaitPhase;
+  }
+
+  function nestedActivityFrame(value, depth) {
+    if (!value || typeof value !== 'object' || depth >= 3) return null;
+    const fields = ['activityFrame', 'actionFrame', 'animationFrame', 'frame', 'phase', 'frameIndex'];
+    for (const field of fields) {
+      if (value[field] == null || value[field] === '') continue;
+      const frame = Number(value[field]);
+      if (Number.isFinite(frame)) return frame;
+    }
+    const nested = value.activity || value.subActivity || value.currentActivity || value.action;
+    return nestedActivityFrame(nested, depth + 1);
   }
 
   function drawActionPose(ctx, activity, dir, frame, p, rect) {
