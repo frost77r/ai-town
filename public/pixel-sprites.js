@@ -621,14 +621,17 @@
     if (!ctx) return;
     const p = paletteFor(r);
     const s = Math.max(1, Number(scale) || 1);
-    const phase = ((Math.trunc(Number(frame) || 0) % 4) + 4) % 4;
-    // Four-step gait: frame 0 rests; frame 1 and 3 are opposing strides,
-    // while frame 2 is the centered passing pose with a small body bob.
-    const gait = phase === 1 ? 1 : (phase === 3 ? -1 : 0);
-    // A one-pixel lift on the advancing foot makes the alternating stride read
-    // as a step instead of a sideways shuffle at the native 16px scale.
-    const stepLift = phase === 1 ? -1 : (phase === 3 ? 1 : 0);
-    const bob = phase === 2 ? -1 : 0;
+    const rawFrame = Number(frame);
+    const phase = Number.isFinite(rawFrame) ? ((rawFrame % 4) + 4) % 4 : 0;
+    // Four-step gait: phase 0 rests, 1/3 are opposing strides, and 2 is
+    // the passing pose. Fractional phases are intentionally preserved so a
+    // distance-driven caller can blend the body and limbs without frame pops.
+    const gait = Math.sin(phase * Math.PI / 2);
+    // A continuous opposing foot lift keeps the step readable while avoiding
+    // a one-pixel snap when a walk phase crosses an integer boundary.
+    const stepLift = -gait;
+    const bob = -(1 - Math.cos(phase * Math.PI / 2)) / 2;
+    const pose = Math.trunc(phase);
     const d = ['down', 'up', 'left', 'right'].includes(dir) ? dir : 'down';
     const activity = activityFor(r);
     const seated = ['reading', 'writing', 'resting', 'sleeping', 'meditating'].includes(activity);
@@ -690,7 +693,7 @@
           // Quiet poses close the eyes so sleep and meditation read differently
           // from a resident who is merely standing still.
           rect(5, 6, 2, 1, dark); rect(9, 6, 2, 1, dark);
-        } else if (phase === 2) { rect(5, 6, 2, 1, dark); rect(9, 6, 2, 1, dark); }
+        } else if (pose === 2) { rect(5, 6, 2, 1, dark); rect(9, 6, 2, 1, dark); }
         else { rect(5, 6, 1, 1, dark); rect(10, 6, 1, 1, dark); }
         rect(7, 8, 2, 1, '#b66f68');
         // Tiny personal face marks provide another readable cue at close zoom.
