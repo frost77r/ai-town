@@ -47,9 +47,11 @@
     const rawPaths = Array.isArray(map.paths) ? map.paths : [];
     const roadPaths = [], pathSegments = [], coordinateNodes = new Map();
     const pointFor = value => {
-      if (Array.isArray(value) && value.length >= 2) return { x: Number(value[0]), y: Number(value[1]) };
-      if (typeof value === 'string' && anchors[value]) return { x: Number(anchors[value].x), y: Number(anchors[value].y) };
-      return null;
+      let point = null;
+      if (Array.isArray(value) && value.length >= 2) point = { x: Number(value[0]), y: Number(value[1]) };
+      else if (value && typeof value === 'object') point = { x: Number(value.x), y: Number(value.y) };
+      else if (typeof value === 'string' && anchors[value]) point = { x: Number(anchors[value].x), y: Number(anchors[value].y) };
+      return point && Number.isFinite(point.x) && Number.isFinite(point.y) ? point : null;
     };
     const pointKey = point => `${point.x},${point.y}`;
     const addCoordinateEdge = (a, b) => {
@@ -62,19 +64,24 @@
     };
     for (const path of rawPaths) {
       if (Array.isArray(path) && path.length >= 2) {
-        const from = path[0], to = path[1];
-        if (typeof from === 'string' && typeof to === 'string') roadPaths.push([from, to]);
-        const a = pointFor(from), b = pointFor(to);
-        if (a && b) {
-          const bend = { x: Math.round((a.x + b.x) / 2), y: a.y };
-          addCoordinateEdge(a, bend); addCoordinateEdge(bend, b);
+        const allIds = path.every(value => typeof value === 'string');
+        const nodes = path.map(pointFor).filter(Boolean);
+        if (allIds) {
+          for (let i = 1; i < path.length; i += 1) roadPaths.push([path[i - 1], path[i]]);
+        }
+        for (let i = 1; i < nodes.length; i += 1) {
+          const a = nodes[i - 1], b = nodes[i];
+          if (allIds) {
+            const bend = { x: Math.round((a.x + b.x) / 2), y: a.y };
+            addCoordinateEdge(a, bend); addCoordinateEdge(bend, b);
+          } else addCoordinateEdge(a, b);
         }
         continue;
       }
       const nodes = Array.isArray(path?.nodes) ? path.nodes.map(pointFor).filter(Boolean) : [];
       for (let i = 1; i < nodes.length; i += 1) addCoordinateEdge(nodes[i - 1], nodes[i]);
     }
-    const modernLegend = rawPaths.some(path => !Array.isArray(path))
+    const modernLegend = rawPaths.some(path => !Array.isArray(path) || path.some?.(value => typeof value !== 'string'))
       || (map.tiles || []).some(row => row?.some(code => ['g', 'r', 'w', 'b', 'h', 't', 'c'].includes(code)));
     const canonicalTile = code => modernLegend
       ? ({ g: 'G', G: 'G', f: 'G', r: 'D', w: 'W', b: 'B', t: 'F', c: 'F', F: 'f', T: 'T', m: 'S', l: 'S', p: 'S', h: 'G' }[code] || code)
@@ -342,7 +349,15 @@
       } else {
         ctx.fillStyle = colors[code] || colors.G; ctx.fillRect(x * tile, y * tile, tile, tile);
       }
-      // Deterministic tufts and stones add texture without per-frame randomness.
+      // Tree tiles are explicit terrain objects. They are drawn from their tile
+      // cell here and are excluded from the legacy scatter pass below, so a
+      // richer map cannot accidentally grow a second tree on top of them.
+      if (code === 'T') {
+        tree(x * tile, y * tile, (x + y) % 3);
+        return;
+      }
+      // Deterministic legacy scatter only fills empty grass. Explicit farms,
+      // fences, stones, water and bridges keep their supplied semantics.
       if (code === 'G' && (x * 17 + y * 29) % 23 === 0) {
         ctx.fillStyle = '#a4bf70'; ctx.fillRect(x * tile + 4, y * tile + 5, 2, 1); ctx.fillRect(x * tile + 6, y * tile + 7, 1, 2);
       }
@@ -541,7 +556,7 @@
       for (let y = 0; y < rows; y += 1) for (let x = 0; x < cols; x += 1) drawTile(map.tiles?.[y]?.[x] || 'G', x, y);
       for (let i = 0; i < 12; i += 1) {
         const x = (i * 19 + 3) % cols, y = (i * 11 + 8) % rows;
-        if (canonicalTile(map.tiles?.[y]?.[x]) === 'W' || isHomeLand(x, y) || (x > 14 && x < 30 && y > 3 && y < 24)) continue;
+        if (canonicalTile(map.tiles?.[y]?.[x]) === 'W' || canonicalTile(map.tiles?.[y]?.[x]) === 'T' || isHomeLand(x, y) || (x > 14 && x < 30 && y > 3 && y < 24)) continue;
         tree(x * tile, y * tile, i % 3);
       }
       // Render the map's marked bridge tiles as a crossing over the eastern river.
