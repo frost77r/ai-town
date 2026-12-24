@@ -45,13 +45,14 @@
   // callers may also pass a compact English key. Normalize both forms at this edge
   // so the sprite layer can show a prop without changing the behavior/state API.
   const activityAliases = {
-    plant: 'planting', water: 'watering', fish: 'fishing', chop: 'chopping',
+    plant: 'planting', farm: 'planting', farming: 'planting', garden: 'planting', gardening: 'planting', water: 'watering', fish: 'fishing', chop: 'chopping', woodcutting: 'chopping', forage: 'gathering', foraging: 'gathering',
     cook: 'cooking', read: 'reading', mine: 'mining', build: 'building',
     craft: 'crafting', harvest: 'harvesting', gather: 'gathering', collect: 'collecting',
     clean: 'cleaning', eat: 'eating', drink: 'drinking', walk: 'exploring', talk: 'socializing',
     trade: 'socializing', gift: 'gifting', give: 'gifting', write: 'writing', repair: 'repairing',
     work: 'crafting', rest: 'resting', sleep: 'sleeping', wake: 'resting', move: 'exploring',
-    feed: 'animalCare', tend: 'animalCare', sew: 'sewing', stitch: 'sewing',
+    feed: 'animalCare', tend: 'animalCare', 'animal care': 'animalCare', animals: 'animalCare', 'care animals': 'animalCare', sew: 'sewing', stitch: 'sewing',
+    socialize: 'socializing', social: 'socializing', chat: 'socializing',
     music: 'playing', play: 'playing', perform: 'playing', singing: 'playing',
     'playing music': 'playing', 'play music': 'playing', 'practice music': 'playing',
     '弹琴': 'playing', '演奏': 'playing', '吹笛': 'playing', '吹奏': 'playing', '拉琴': 'playing', '唱歌': 'playing', '练习乐器': 'playing',
@@ -88,14 +89,14 @@
     if (/gift(?:ing)?|offer(?:ing)?|present(?:ing)?|give(?:ing)?|送礼|赠礼|礼物|送给/.test(key)) return 'gifting';
     if (/fish(?:ing)?|cast(?:ing)? a line/.test(key)) return 'fishing';
     if (/water(?:ing)?|irrigat/.test(key)) return 'watering';
-    if (/plant(?:ing)?|sow(?:ing)?|farm(?:ing)?/.test(key)) return 'planting';
+    if (/plant(?:ing)?|sow(?:ing)?|farm(?:ing)?|garden(?:ing)?/.test(key)) return 'planting';
     if (/harvest(?:ing)?|pick(?:ing)? crops/.test(key)) return 'harvesting';
-    if (/chop(?:ping)?|fell(?:ing)? trees|lumber/.test(key)) return 'chopping';
+    if (/chop(?:ping)?|woodcut(?:ting)?|fell(?:ing)? trees|lumber/.test(key)) return 'chopping';
     if (/min(?:e|ing)|prospect/.test(key)) return 'mining';
     if (/cook(?:ing)?|bake(?:ing)?/.test(key)) return 'cooking';
     if (/read(?:ing)?|study(?:ing)?/.test(key)) return 'reading';
     if (/craft(?:ing)?|build(?:ing)?|construct(?:ing)?/.test(key)) return 'crafting';
-    if (/gather(?:ing)?|forag(?:ing)?|collect(?:ing)?/.test(key)) return 'gathering';
+    if (/gather(?:ing)?|forag(?:e|ing)|collect(?:ing)?/.test(key)) return 'gathering';
     if (/repair(?:ing)?|fix(?:ing)?/.test(key)) return 'repairing';
     if (/clean(?:ing)?|sweep(?:ing)?/.test(key)) return 'cleaning';
     if (/sew(?:ing)?|knit(?:ting)?|weav(?:ing)?/.test(key)) return 'sewing';
@@ -379,6 +380,49 @@
     }
   }
 
+  function drawActionEffects(ctx, activity, dir, frame, rect) {
+    if (!activity) return;
+    const phase = ((Math.trunc(Number(frame) || 0) % 4) + 4) % 4;
+    const side = dir === 'left' ? -1 : 1;
+    const mark = (x, y, color, size) => rect(x, y, size || 1, size || 1, color);
+    // Small, phase-locked accents make stationary work read as a living loop.
+    // They stay in logical pixels and never create timers or mutate resident state.
+    if (activity === 'fishing' && (phase === 1 || phase === 3)) {
+      mark(14 + side * (phase === 1 ? 1 : 3), 10 + phase, '#bfe8ee');
+      mark(13 + side * 3, 13 + (phase === 1 ? 1 : 0), '#78c7db');
+    } else if ((activity === 'chopping' || activity === 'mining') && phase === 1) {
+      mark(14 + side * 2, 5, '#f4d66f'); mark(15 + side * 3, 7, '#e8d8b8');
+    } else if (activity === 'watering' && (phase === 1 || phase === 3)) {
+      mark(14 + side * 2, 13 + (phase === 1 ? 0 : 2), '#bfe8ee');
+      mark(12 + side * 3, 15 + (phase === 1 ? 1 : 0), '#78c7db');
+    } else if (activity === 'cooking' && phase !== 0) {
+      mark(6 + (phase % 2) * 3, 7 - (phase % 2), '#f2d17b');
+      if (phase === 3) mark(9, 5, '#f2d17b');
+    } else if ((activity === 'planting' || activity === 'harvesting' || activity === 'gathering') && phase === 2) {
+      mark(3, 11, '#a8ce73'); mark(13, 13, '#e8bf62');
+    } else if (activity === 'reading' && phase === 2) {
+      mark(13, 9, '#f3d66b'); mark(14, 8, '#fff0c2');
+    } else if (activity === 'animalCare' && (phase === 1 || phase === 3)) {
+      mark(15, 15 + (phase === 1 ? 0 : 1), '#e8bf62');
+    } else if (activity === 'sewing' && phase === 2) {
+      mark(13, 10, '#e87570'); mark(14, 9, '#fff0c2');
+    } else if (activity === 'playing' && phase === 1) {
+      mark(3, 5, '#f3d66b'); mark(14, 7, '#b48bc3');
+    } else if (activity === 'drinking' && (phase === 1 || phase === 3)) {
+      mark(13 + side, 8 - (phase === 1 ? 0 : 2), '#bfe8ee');
+      mark(14 + side, 6 - (phase === 1 ? 0 : 2), '#fff0c2');
+    } else if (activity === 'writing' && phase === 2) {
+      mark(13, 15, '#6d86a1'); mark(14, 14, '#e7d7a4');
+    } else if (activity === 'repairing' && phase === 1) {
+      mark(14 + side, 10, '#f4d66f'); mark(15 + side, 11, '#e8d8b8');
+    } else if (activity === 'cleaning' && (phase === 1 || phase === 3)) {
+      mark(14 + side, 12 + (phase === 1 ? 0 : 2), '#d7e6ce');
+      mark(15 + side, 10 + (phase === 1 ? 1 : 0), '#fff0c2');
+    } else if (activity === 'resting' && phase === 2) {
+      mark(13, 3, '#b7a9d2'); mark(15, 1, '#d7cbe8');
+    }
+  }
+
   function drawResident(ctx, r, px, py, dir, frame, scale) {
     if (!ctx) return;
     const p = paletteFor(r);
@@ -550,6 +594,7 @@
     // idle sprite, and the scene remains responsible for choosing the state.
     drawActionPose(ctx, activityFor(r), d, activityPhaseFor(r, phase), p, rect);
     drawCarriedItem(ctx, r, d, rect);
+    drawActionEffects(ctx, activityFor(r), d, activityPhaseFor(r, phase), rect);
     ctx.restore();
   }
 
