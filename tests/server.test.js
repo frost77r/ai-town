@@ -534,6 +534,9 @@ test('对话互动会推进双方关系等级并写入双方记忆', async () =>
   state.residents[mei.id].relationshipScores ||= {};
   state.residents[mei.id].relationshipScores[jun.id] = 69;
   state.residents[mei.id].relationships[jun.id] = '熟人';
+  // Keep this test focused on conversation; gift actions are now autonomous candidates.
+  state.residents[mei.id].inventory = {};
+  state.residents[jun.id].inventory = {};
   await town.runTick(async () => responseFor({ action: 'talk', target_location: 'square', target_resident: 'jun', say: '最近过得怎么样？' }));
   const updated = town._getState();
   assert.equal(updated.residents[mei.id].relationshipScores[jun.id], 71);

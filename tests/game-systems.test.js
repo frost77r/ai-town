@@ -115,6 +115,28 @@ test('gifts update reciprocal relationship once per resident pair per day', () =
   assert.equal(town.giveGift('mei', 'jun', 'berry'), false);
 });
 
+test('local chooser exposes travel opportunities and reciprocal gift candidates from state', () => {
+  const state = town._getState();
+  const def = town.RESIDENTS.find((resident) => resident.id === 'mei');
+  const own = state.residents.mei;
+  own.location = 'homes'; own.inventory = { berry: 1 }; own.energy = 80;
+  state.residents.jun.location = 'homes';
+  const snapshot = Object.fromEntries(town.RESIDENTS.map((resident) => [resident.id, { ...state.residents[resident.id] }]));
+  const decision = town.fallbackDecision(def, own, { gameMinutes: 12 * 60, day: state.day, tick: 20, weather: '晴', seed: 'candidate-coverage', snapshot, residents: town.RESIDENTS, world: state });
+  assert.ok(decision.candidates.some((candidate) => candidate.target_location === 'park' && candidate.activity === '前往公园采集'));
+  assert.ok(decision.candidates.some((candidate) => candidate.activity === 'gift:jun:berry'));
+});
+
+test('gift system action executes through the same atomic relationship rules', () => {
+  const state = town._getState(); const from = state.residents.mei; const to = state.residents.jun;
+  from.location = to.location = 'square'; from.inventory = { berry: 1 }; from.giftsToday = {};
+  const before = town._getState().residents.mei.relationshipScores.jun || 75;
+  const result = town.executeSystemActivity('mei', 'gift:jun:berry');
+  assert.ok(result);
+  assert.equal(from.inventory.berry, 0);
+  assert.equal(from.relationshipScores.jun, Math.min(100, before + 8));
+  assert.equal(town.executeSystemActivity('mei', 'gift:jun:berry'), null);
+});
 test('state API exposes public world-system fields and season weather follow the calendar', async () => {
   const response = await fetch(`${baseUrl}/api/state`); const view = await response.json();
   assert.equal(view.season, 'spring');
