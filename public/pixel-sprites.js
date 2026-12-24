@@ -302,6 +302,20 @@
     if (p.style === 'curl') { rect(2, 3, 2, 3, p.hair); rect(12, 3, 2, 3, p.hair); rect(3, 1, 2, 2, p.hair); rect(11, 1, 2, 2, p.hair); }
     if (p.style === 'spike') { rect(5, 0, 2, 2, p.hair); rect(9, 0, 2, 2, p.hair); }
     if (p.style === 'wave' || p.style === 'part') rect(10, 2, 3, 2, p.hair);
+    // Give every remaining cut a genuinely different silhouette, not just a
+    // different palette. These small locks stay inside the 16px head and read
+    // from the back/profile as well as the front; the left-side transform above
+    // mirrors them together with the rest of the resident's hair.
+    if (p.style === 'short') { rect(4, 5, 2, 2, p.hair); rect(10, 4, 2, 2, p.hairLight); }
+    if (p.style === 'part') { rect(4, 3, 3, 1, p.hairLight); rect(5, 4, 2, 2, p.hair); }
+    if (p.style === 'tie') { rect(4, 3, 2, 2, p.hair); rect(10, 3, 2, 2, p.hairLight); }
+    if (p.style === 'pony') { rect(12, 5, 2, 2, p.hairLight); rect(13, 7, 2, 3, p.hair); }
+    if (p.style === 'cap') { rect(2, 3, 12, 1, p.hairLight); rect(4, 0, 8, 1, p.hair); }
+    if (p.style === 'fluff') { rect(3, 6, 2, 2, p.hairLight); rect(11, 6, 2, 2, p.hairLight); }
+    if (p.style === 'spike') { rect(4, 2, 2, 2, p.hair); rect(10, 2, 2, 2, p.hairLight); }
+    if (p.style === 'curl') { rect(4, 5, 2, 2, p.hairLight); rect(10, 5, 2, 2, p.hairLight); rect(6, 8, 2, 1, p.hair); }
+    if (p.style === 'wave') { rect(3, 4, 2, 2, p.hairLight); rect(9, 2, 3, 1, p.hairLight); }
+    if (p.style === 'bob') { rect(4, 4, 2, 2, p.hairLight); rect(10, 4, 2, 2, p.hair); }
     // Back-facing and profile silhouettes also get a highlight, so hair identity
     // remains visible from every direction rather than becoming a flat block.
     if (d === 'up') { rect(5, 3, 2, 1, p.hairLight); rect(9, 5, 2, 1, p.hairLight); }
