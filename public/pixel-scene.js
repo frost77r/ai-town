@@ -150,6 +150,38 @@
         ctx.fillStyle = colors[code] || colors.G; ctx.fillRect(x * tile, y * tile, tile, tile);
       }
     }
+    function drawWater(now) {
+      const time = now / 1000;
+      ctx.fillStyle = '#a7d9ca';
+      for (let y = 0; y < rows; y += 1) for (let x = 0; x < cols; x += 1) {
+        if (map.tiles?.[y]?.[x] !== 'W' || (x * 7 + y * 11) % 5 > 1) continue;
+        const drift = Math.floor((time * 3 + x * 2 + y) % 4);
+        ctx.fillRect(x * tile + 3 + drift, y * tile + 4 + ((x + y) % 8), 4, 1);
+      }
+    }
+    function drawWater(now) {
+      const time = now / 1000;
+      ctx.fillStyle = '#a7d9ca';
+      for (let y = 0; y < rows; y += 1) for (let x = 0; x < cols; x += 1) {
+        if (map.tiles?.[y]?.[x] !== 'W' || (x * 7 + y * 11) % 5 > 1) continue;
+        const drift = Math.floor((time * 3 + x * 2 + y) % 4);
+        ctx.fillRect(x * tile + 3 + drift, y * tile + 4 + ((x + y) % 8), 4, 1);
+      }
+    }
+    function drawActivity(resident, point, walking) {
+      if (walking || !['work', 'rest', 'sleep', 'talk'].includes(resident.action)) return;
+      const pulse = Math.sin(elapsed / 360 + String(resident.id).length) * 0.5 + 0.5;
+      if (resident.action === 'work') {
+        ctx.fillStyle = '#f3dc91';
+        const lift = Math.round(pulse * 2);
+        ctx.fillRect(point.x + 5, point.y - 2 - lift, 2, 3);
+        ctx.fillStyle = '#856444'; ctx.fillRect(point.x + 7, point.y - 1 - lift, 2, 2);
+      } else if (resident.action === 'talk') {
+        ctx.fillStyle = '#fff1b8'; ctx.fillRect(point.x + 5, point.y - 12 - Math.round(pulse * 2), 2, 2);
+      } else if (resident.action === 'rest' || resident.action === 'sleep') {
+        ctx.fillStyle = '#d8c78d'; ctx.fillRect(point.x - 5, point.y + 10, 10, 2);
+      }
+    }
     function tree(x, y, variant = 0) {
       ctx.fillStyle = '#554332'; ctx.fillRect(x + tile / 2 - 2, y + tile / 2, 4, 9);
       ctx.fillStyle = variant ? '#35633d' : '#427746'; ctx.fillRect(x + 2, y + 1, 12, 9);
@@ -191,6 +223,7 @@
       ctx.fillStyle = colors.G; ctx.fillRect(0, 0, width, height);
       ctx.save(); ctx.translate(width / 2 + camX, height / 2 + camY); ctx.scale(scale, scale); ctx.translate(-cols * tile / 2, -rows * tile / 2);
       for (let y = 0; y < rows; y += 1) for (let x = 0; x < cols; x += 1) drawTile(map.tiles?.[y]?.[x] || 'G', x, y);
+      drawWater(elapsed);
       for (let i = 0; i < 12; i += 1) {
         const x = (i * 19 + 3) % cols, y = (i * 11 + 8) % rows;
         if (map.tiles?.[y]?.[x] === 'W' || (x > 14 && x < 30 && y > 3 && y < 24)) continue;
@@ -227,6 +260,7 @@
         }
         const frame = walking ? Math.floor((point.distance || 0) / 5) % 4 : 0;
         drawResidentSprite(resident, point, direction, frame);
+        drawActivity(resident, point, walking);
         actors.push({ resident, point });
       }
       const lighting = tone(state.gameTime);
