@@ -89,6 +89,7 @@ const waterRippleColor = new THREE.Color();
 const waterRippleSlots = [];
 const weatherBasePositions = new Float32Array(weatherParticleCount * 3);
 let weatherElapsed = 0;
+let weatherOpacity = 0;
 let currentWeather = null;
 const raycaster = new THREE.Raycaster();
 const pointer = new THREE.Vector2();
@@ -479,7 +480,7 @@ async function loadResident(def) {
     disposeObjectTree(model);
     return;
   }
-  model.position.copy(scenePoint(def.location)); model.position.y = 0.08; model.userData.baseY = model.position.y; model.userData.idlePhase = [...def.id].reduce((sum, char) => sum + char.charCodeAt(0), 0) * 0.73 % (Math.PI * 2); model.userData.clickTarget = { kind: 'resident', id: def.id };
+  model.position.copy(scenePoint(def.location)); model.position.y = 0.08; model.userData.baseY = model.position.y; model.userData.targetLocation = def.location; model.userData.idlePhase = [...def.id].reduce((sum, char) => sum + char.charCodeAt(0), 0) * 0.73 % (Math.PI * 2); model.userData.clickTarget = { kind: 'resident', id: def.id };
   const parts = {}; model.traverse((node) => { if (node.name) parts[node.name.toLowerCase()] = node; });
   model.userData.parts = parts; world.add(model); residents.set(def.id, model); interactiveObjects.add(model); updateResidentShadows();
 }
@@ -495,12 +496,12 @@ function addWeather() {
   const material = new THREE.PointsMaterial({ color: 0xe8f2ff, size: 0.11, transparent: true, opacity: 0.8, depthWrite: false });
   weatherParticles.add(new THREE.Points(geometry, material)); weatherParticles.visible = false; world.add(weatherParticles);
 }
-function updateWeather() {
+function updateWeather(delta = 1 / 60) {
   if (!state) return;
   const weather = state.weather;
+  const isPrecipitating = weather === '雨' || weather === '雪';
   if (weather !== currentWeather) {
     currentWeather = weather;
-    weatherParticles.visible = weather === '雨' || weather === '雪';
     const particles = weatherParticles.children[0];
     if (particles) {
       const snow = weather === '雪';
@@ -508,7 +509,15 @@ function updateWeather() {
       particles.material.size = snow ? 0.16 : 0.07;
     }
   }
+  if (reduceMotion || state.paused) weatherOpacity = isPrecipitating ? 1 : 0;
+  else {
+    const targetOpacity = isPrecipitating ? 1 : 0;
+    weatherOpacity += (targetOpacity - weatherOpacity) * (1 - Math.exp(-Math.min(delta, 0.05) * 2.8));
+    if (Math.abs(targetOpacity - weatherOpacity) < 0.002) weatherOpacity = targetOpacity;
+  }
+  weatherParticles.visible = weatherOpacity > 0.002;
   const particles = weatherParticles.children[0]; if (!particles) return;
+  particles.material.opacity = 0.8 * weatherOpacity;
   const snow = weather === '雪';
   if (!weatherParticles.visible || state.paused || reduceMotion) return;
   const positions = particles.geometry.attributes.position;
@@ -591,6 +600,17 @@ function updateResidents(delta = 1 / 60) {
   for (const def of state?.residents || []) {
     const model = residents.get(def.id); if (!model) continue;
     const target = setMapPoint(residentTarget, def.location);
+    const targetChanged = model.userData.targetLocation !== def.location;
+    if (targetChanged) {
+      model.userData.targetLocation = def.location;
+      if (directPosition || paused) {
+        model.position.copy(target);
+        model.position.y = model.userData.baseY ?? 0.08;
+        model.userData.moveSpeed = 0;
+        model.userData.gaitBlend = 0;
+        model.userData.facingYaw = undefined;
+      }
+    }
     const dx = target.x - model.position.x, dz = target.z - model.position.z;
     const distance = Math.hypot(dx, dz);
     const cruiseSpeed = 2.6;
@@ -613,6 +633,9 @@ function updateResidents(delta = 1 / 60) {
     if (walking) {
       model.userData.facingYaw = Math.atan2(dx, dz);
       model.userData.walkDistance = (model.userData.walkDistance || 0) + travel;
+    } else if (!directPosition && !paused && distance <= settleDistance) {
+      const anchor = activityAnchors[def.location];
+      if (anchor) model.userData.facingYaw = Math.atan2(anchor[0], anchor[1]);
     }
     if (walking || model.userData.facingYaw !== undefined) {
       const targetYaw = model.userData.facingYaw ?? model.rotation.y;
@@ -722,7 +745,7 @@ function render() {
   if (!renderer || !scene || document.hidden) { raf = 0; return; }
   const delta = Math.min(Math.max(clock.getDelta(), 0), 0.05);
   if (!state?.paused && !reduceMotion) visualTime += delta;
-  updateLighting(); updateWeather(); updateWaterRipples(); updateResidents(delta);
+  updateLighting(); updateWeather(delta); updateWaterRipples(); updateResidents(delta);
   const controlsDelta = Math.max(1 / 240, delta);
   if (controls) controls.dampingFactor = 1 - (1 - cameraDampingAt60Hz) ** (controlsDelta * 60);
   const controlsChanged = controls?.update(controlsDelta) || false;

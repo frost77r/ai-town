@@ -335,3 +335,11 @@
 - 不改变树木摆动、云影、水面、居民路线或 DOM 覆盖层行为；仅修改 Canvas 绘制热路径与本记录。
 
 **验证：**`PATH=/opt/node22/bin:$PATH node --check public/app.js`、`PATH=/opt/node22/bin:$PATH node --check public/three-scene.js`、`PATH=/opt/node22/bin:$PATH npm test`（78 项通过）、`git diff --check`。未启动服务，未做真实浏览器/设备截图验证。
+
+## 第 52 轮 Canvas 垂直航段与 Three.js 目标同步（2026-12-24）
+
+- Canvas 路线的朝向不再把垂直航段默认判为向右；优先沿用相邻水平航段的行进方向，避免拐入上下道路时工具/脸部标记突然跳到错误一侧。
+- Three.js 居民记录当前目标地点；暂停或减少动态效果期间收到新地点时，立即将模型、速度和步态状态同步到目标，避免 3D 人物继续停留在旧位置。
+- 正常播放仍从当前位置按恒速、转向平滑地继续行走；路线位置、距离驱动步态、覆盖按钮同步和 API 行为保持不变。
+
+**验证：**`PATH=/opt/node22/bin:$PATH node --check public/app.js`、`PATH=/opt/node22/bin:$PATH node --check public/three-scene.js`、`PATH=/opt/node22/bin:$PATH npm test`、`git diff --check`。未启动服务，未做真实浏览器/设备截图验证。
