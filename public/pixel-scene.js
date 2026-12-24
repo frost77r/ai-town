@@ -150,24 +150,6 @@
         ctx.fillStyle = colors[code] || colors.G; ctx.fillRect(x * tile, y * tile, tile, tile);
       }
     }
-    function drawWater(now) {
-      const time = now / 1000;
-      ctx.fillStyle = '#a7d9ca';
-      for (let y = 0; y < rows; y += 1) for (let x = 0; x < cols; x += 1) {
-        if (map.tiles?.[y]?.[x] !== 'W' || (x * 7 + y * 11) % 5 > 1) continue;
-        const drift = Math.floor((time * 3 + x * 2 + y) % 4);
-        ctx.fillRect(x * tile + 3 + drift, y * tile + 4 + ((x + y) % 8), 4, 1);
-      }
-    }
-    function drawWater(now) {
-      const time = now / 1000;
-      ctx.fillStyle = '#a7d9ca';
-      for (let y = 0; y < rows; y += 1) for (let x = 0; x < cols; x += 1) {
-        if (map.tiles?.[y]?.[x] !== 'W' || (x * 7 + y * 11) % 5 > 1) continue;
-        const drift = Math.floor((time * 3 + x * 2 + y) % 4);
-        ctx.fillRect(x * tile + 3 + drift, y * tile + 4 + ((x + y) % 8), 4, 1);
-      }
-    }
     function drawActivity(resident, point, walking) {
       if (walking || !['work', 'rest', 'sleep', 'talk'].includes(resident.action)) return;
       const pulse = Math.sin(elapsed / 360 + String(resident.id).length) * 0.5 + 0.5;
