@@ -85,6 +85,12 @@
   road(5, 33, 7, 33, 2); road(14, 37, 14, 39, 2); road(31, 31, 31, 39, 2);
   road(41, 21, 49, 21, 2); road(41, 35, 49, 35, 2); road(20, 39, 20, 41, 2);
 
+  // Doorstep lanes stop on the exterior access tile; restore each actual door
+  // after the lane pass so a door never becomes a walkable road tile. The
+  // renderer can draw the door from building metadata while collision keeps
+  // the footprint solid and residents remain outside.
+  for (const building of buildings) put(building.door.x, building.door.y, 'h');
+
   // Small stone aprons give the square, market, and town hall distinct civic
   // gathering spaces while leaving the packed-dirt route continuous.
   patch(9, 14, 3, 2, 'p'); patch(13, 14, 2, 2, 'p');
@@ -109,8 +115,9 @@
   // Perimeter fences and small orchard clusters, kept off the road network.
   for (let x = 49; x <= 59; x += 1) { put(x, 30, 'F'); put(x, 41, 'F'); }
   for (let y = 30; y <= 41; y += 1) { put(48, y, 'F'); put(60, y, 'F'); }
-  // West-facing home entrance doubles as a fence gate; keep the door tile open.
-  put(48, 35, 'r'); put(49, 35, 'r');
+  // West-facing home entrance has a fence gate on the exterior access tile;
+  // the building door remains a solid footprint tile.
+  put(48, 35, 'r'); put(49, 35, 'h');
   for (const [x, y] of [[8, 3], [11, 3], [3, 9], [24, 12], [37, 18], [8, 28], [23, 33], [37, 42], [56, 10], [59, 15], [58, 27], [5, 43], [2, 5], [5, 6], [2, 20], [3, 27], [25, 11], [23, 18], [53, 7], [61, 20], [61, 25]]) put(x, y, 'T');
   for (const [x, y] of [[8, 12], [24, 8], [24, 22], [8, 39], [36, 18], [36, 30], [37, 12], [37, 35], [26, 39]]) put(x, y, 'l');
   for (const [x, y] of [[9, 16], [24, 16], [25, 22], [8, 25], [24, 30], [19, 37], [36, 38], [47, 27], [50, 42], [40, 17], [50, 28], [4, 13], [10, 4], [26, 10], [32, 11], [55, 6], [60, 8], [53, 30], [61, 37], [3, 37]]) put(x, y, 'f');
@@ -145,15 +152,15 @@
     { id: 'square-doorstep', nodes: [[12, 14], [12, 22]] },
     { id: 'cafe-doorstep', nodes: [[20, 7], [20, 8]] },
     { id: 'library-doorstep', nodes: [[31, 7], [31, 8]] },
-    { id: 'park-doorstep', nodes: [[5, 15], [7, 15]] },
+    { id: 'park-doorstep', nodes: [[6, 15], [7, 15]] },
     { id: 'market-doorstep', nodes: [[14, 30], [14, 32]] },
     { id: 'bakery-doorstep', nodes: [[31, 20], [31, 22]] },
-    { id: 'clinic-doorstep', nodes: [[5, 33], [7, 33]] },
+    { id: 'clinic-doorstep', nodes: [[6, 33], [7, 33]] },
     { id: 'school-doorstep', nodes: [[14, 37], [14, 39]] },
     { id: 'workshop-doorstep', nodes: [[31, 31], [31, 39]] },
-    { id: 'river-doorstep', nodes: [[41, 21], [49, 21]] },
-    { id: 'homes-doorstep', nodes: [[41, 35], [49, 35]] },
-    { id: 'townhall-doorstep', nodes: [[20, 39], [20, 41]] },
+    { id: 'river-doorstep', nodes: [[41, 21], [48, 21]] },
+    { id: 'homes-doorstep', nodes: [[41, 35], [48, 35]] },
+    { id: 'townhall-doorstep', nodes: [[20, 39], [20, 40]] },
   ];
   const crossings = [
     { id: 'north-wood-bridge', name: '北木桥', bounds: { x: 39, y: 11, w: 9, h: 3 }, west: { x: 38, y: 12 }, east: { x: 48, y: 12 }, path: 'river-crossing-north' },
