@@ -45,13 +45,14 @@
   // callers may also pass a compact English key. Normalize both forms at this edge
   // so the sprite layer can show a prop without changing the behavior/state API.
   const activityAliases = {
-    plant: 'planting', water: 'watering', fish: 'fishing', chop: 'chopping',
+    plant: 'planting', garden: 'planting', gardening: 'planting', water: 'watering', fish: 'fishing', chop: 'chopping',
     cook: 'cooking', read: 'reading', mine: 'mining', build: 'building',
     craft: 'crafting', harvest: 'harvesting', gather: 'gathering', collect: 'collecting',
     clean: 'cleaning', eat: 'eating', drink: 'drinking', walk: 'exploring', talk: 'socializing',
     trade: 'socializing', gift: 'gifting', give: 'gifting', write: 'writing', repair: 'repairing',
     work: 'crafting', rest: 'resting', sleep: 'sleeping', wake: 'resting', move: 'exploring',
-    feed: 'animalCare', tend: 'animalCare', sew: 'sewing', stitch: 'sewing',
+    feed: 'animalCare', tend: 'animalCare', 'animal care': 'animalCare', animals: 'animalCare', 'care animals': 'animalCare', sew: 'sewing', stitch: 'sewing',
+    socialize: 'socializing', social: 'socializing', chat: 'socializing',
     music: 'playing', play: 'playing', perform: 'playing', singing: 'playing',
     'playing music': 'playing', 'play music': 'playing', 'practice music': 'playing',
     '弹琴': 'playing', '演奏': 'playing', '吹笛': 'playing', '吹奏': 'playing', '拉琴': 'playing', '唱歌': 'playing', '练习乐器': 'playing',
@@ -407,6 +408,18 @@
       mark(13, 10, '#e87570'); mark(14, 9, '#fff0c2');
     } else if (activity === 'playing' && phase === 1) {
       mark(3, 5, '#f3d66b'); mark(14, 7, '#b48bc3');
+    } else if (activity === 'drinking' && (phase === 1 || phase === 3)) {
+      mark(13 + side, 8 - (phase === 1 ? 0 : 2), '#bfe8ee');
+      mark(14 + side, 6 - (phase === 1 ? 0 : 2), '#fff0c2');
+    } else if (activity === 'writing' && phase === 2) {
+      mark(13, 15, '#6d86a1'); mark(14, 14, '#e7d7a4');
+    } else if (activity === 'repairing' && phase === 1) {
+      mark(14 + side, 10, '#f4d66f'); mark(15 + side, 11, '#e8d8b8');
+    } else if (activity === 'cleaning' && (phase === 1 || phase === 3)) {
+      mark(14 + side, 12 + (phase === 1 ? 0 : 2), '#d7e6ce');
+      mark(15 + side, 10 + (phase === 1 ? 1 : 0), '#fff0c2');
+    } else if (activity === 'resting' && phase === 2) {
+      mark(13, 3, '#b7a9d2'); mark(15, 1, '#d7cbe8');
     }
   }
 
