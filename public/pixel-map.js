@@ -183,13 +183,33 @@
   }
   const pathById = Object.create(null);
   const pathNodeIndex = Object.create(null);
+  const pathTileIndex = Object.create(null);
+  const addPathTile = (path, x, y, segment, step) => {
+    const key = `${x},${y}`;
+    if (!pathTileIndex[key]) pathTileIndex[key] = [];
+    // A node belongs to one path only once even when two adjacent segments
+    // meet there; retaining the first segment keeps the lookup deterministic.
+    if (pathTileIndex[key].some((entry) => entry.path === path)) return;
+    pathTileIndex[key].push({ path, pathId: path.id, segment, step, x, y });
+  };
   for (const path of paths) {
     pathById[path.id] = path;
     path.nodes.forEach(([x, y], index) => {
       const key = `${x},${y}`;
       if (!pathNodeIndex[key]) pathNodeIndex[key] = [];
       pathNodeIndex[key].push({ path, pathId: path.id, index, x, y });
+      addPathTile(path, x, y, index, 0);
     });
+    for (let segment = 0; segment < path.nodes.length - 1; segment += 1) {
+      const [x1, y1] = path.nodes[segment];
+      const [x2, y2] = path.nodes[segment + 1];
+      const dx = Math.sign(x2 - x1);
+      const dy = Math.sign(y2 - y1);
+      const distance = Math.abs(x2 - x1) + Math.abs(y2 - y1);
+      for (let step = 1; step < distance; step += 1) {
+        addPathTile(path, x1 + dx * step, y1 + dy * step, segment, step);
+      }
+    }
   }
   const crossings = [
     { id: 'north-wood-bridge', name: '北木桥', bounds: { x: 39, y: 11, w: 9, h: 3 }, west: { x: 38, y: 12 }, east: { x: 48, y: 12 }, path: 'river-crossing-north' },
@@ -459,5 +479,5 @@
     events: eventTemplates,
   };
 
-  window.PixelMap = { tile: 16, cols, rows, tiles, buildings, buildingById, buildingTileIndex, buildingDoorIndex, buildingAccessIndex, anchors, paths, pathById, pathNodeIndex, crossings, interactables, interactableIndex, interactableAccessIndex, interactableById, interactablesByLocation, interactablesByAction, interactablesByType, interactablesByLocationAndAction, terrainRules, tileMetadata, decorations, decorationIndex, decorationsByType, spawnZones, locationProfiles, regions, sandbox };
+  window.PixelMap = { tile: 16, cols, rows, tiles, buildings, buildingById, buildingTileIndex, buildingDoorIndex, buildingAccessIndex, anchors, paths, pathById, pathNodeIndex, pathTileIndex, crossings, interactables, interactableIndex, interactableAccessIndex, interactableById, interactablesByLocation, interactablesByAction, interactablesByType, interactablesByLocationAndAction, terrainRules, tileMetadata, decorations, decorationIndex, decorationsByType, spawnZones, locationProfiles, regions, sandbox };
 })();
