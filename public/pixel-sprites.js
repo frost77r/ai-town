@@ -51,6 +51,7 @@
     clean: 'cleaning', eat: 'eating', drink: 'drinking', walk: 'exploring', talk: 'socializing',
     trade: 'socializing', gift: 'gifting', give: 'gifting', write: 'writing', repair: 'repairing',
     work: 'crafting', rest: 'resting', sleep: 'sleeping', wake: 'resting', move: 'exploring',
+    exercise: 'exercising', train: 'exercising', training: 'exercising', workout: 'exercising',
     feed: 'animalCare', tend: 'animalCare', 'animal care': 'animalCare', animals: 'animalCare', 'care animals': 'animalCare', sew: 'sewing', stitch: 'sewing',
     socialize: 'socializing', social: 'socializing', chat: 'socializing',
     music: 'playing', play: 'playing', perform: 'playing', singing: 'playing',
@@ -85,6 +86,7 @@
     if (activityAliases[key]) return activityAliases[key];
     // Descriptive English status strings are also accepted, matching the server's
     // Chinese descriptions without turning this renderer into a behavior layer.
+    if (/exercis|workout|train(?:ing)?|jog(?:ging)?/.test(key)) return 'exercising';
     if (/play(?:ing)? music|perform(?:ing)?|sing(?:ing)?|practice.*instrument/.test(key)) return 'playing';
     if (/gift(?:ing)?|offer(?:ing)?|present(?:ing)?|give(?:ing)?|送礼|赠礼|礼物|送给/.test(key)) return 'gifting';
     if (/fish(?:ing)?|cast(?:ing)? a line/.test(key)) return 'fishing';
@@ -166,6 +168,13 @@
       mark(hand, 10, 1, 7, wood); mark(hand + side, 9, 1, 1, wood);
       mark(hand + side * 2, 10, 1, 1, ink); mark(hand + side * 2, 11, 1, 4, '#78c7db');
       mark(hand + side, 15 + phase, 2, 1, '#e9d29a');
+    } else if (activity === 'exercising') {
+      // A gentle alternating arm raise and knee lift reads clearly at sprite scale.
+      mark(4, 11 + (phase === 1 ? -2 : 0), 2, 4, p.shirt);
+      mark(10, 11 + (phase === 3 ? -2 : 0), 2, 4, p.shirt);
+      mark(4, 15 + (phase === 3 ? -1 : 0), 3, 2, p.skin);
+      mark(9, 15 + (phase === 1 ? -1 : 0), 3, 2, p.skin);
+      mark(6, 6, 4, 1, '#f3d66b');
     } else if (activity === 'farming' || activity === 'planting') {
       mark(hand, 10, 2, 6, wood); mark(hand - side, 9, 4, 1, metal);
       mark(hand, 15, 1, 2, green); mark(hand + side * 2, 14, 2, 1, green);
@@ -684,6 +693,7 @@
       drinking: ['#78c7db', '#4d8993', 'cup'], writing: ['#e7d7a4', '#735647', 'book'],
       repairing: ['#c9d0b5', '#76513b', 'hammer'], cleaning: ['#c9d0b5', '#76513b', 'broom'], painting: ['#e87570', '#735647', 'palette'],
       animalCare: ['#d8b75f', '#9b6b48', 'basket'], sewing: ['#e87570', '#b48bc3', 'craft'],
+      exercising: ['#e87570', '#f3d66b', 'exercise'],
       gifting: ['#e8bf62', '#e87570', 'gift'], playing: ['#d7b475', '#76513b', 'instrument'], resting: ['#b7a9d2', '#645b7a', 'zzz'], sleeping: ['#b7a9d2', '#645b7a', 'zzz']
     };
     const icon = icons[key];
@@ -710,6 +720,7 @@
     else if (icon[2] === 'broom') { ctx.fillStyle = icon[1]; ctx.fillRect(-1, -4, 2, 7); ctx.fillStyle = icon[0]; ctx.fillRect(-4, 2, 8, 2); ctx.fillRect(-3, 4, 6, 1); }
     else if (icon[2] === 'instrument') { ctx.fillStyle = icon[1]; ctx.fillRect(-1, -4, 2, 8); ctx.fillRect(-4, 2, 8, 2); ctx.fillStyle = icon[0]; ctx.fillRect(1, -3, 3, 2); ctx.fillRect(1, 0, 3, 2); }
     else if (icon[2] === 'palette') { ctx.fillRect(-4, -3, 8, 7); ctx.fillStyle = icon[1]; ctx.fillRect(-3, -2, 2, 2); ctx.fillRect(1, -2, 2, 2); ctx.fillRect(-2, 2, 2, 1); ctx.fillStyle = icon[0]; ctx.fillRect(2, 2, 2, 2); }
+    else if (icon[2] === 'exercise') { ctx.fillRect(-4, -4, 8, 2); ctx.fillRect(-3, -2, 6, 4); ctx.fillRect(-4, 2, 8, 2); ctx.fillStyle = icon[1]; ctx.fillRect(-1, -3, 2, 6); }
     else if (icon[2] === 'zzz') { ctx.fillRect(-4, -3, 6, 1); ctx.fillRect(0, -2, 2, 1); ctx.fillRect(-3, -1, 5, 1); ctx.fillRect(0, 1, 5, 1); ctx.fillRect(-1, 2, 2, 1); ctx.fillRect(-2, 3, 6, 1); }
     else { ctx.fillRect(-4, -3, 3, 7); ctx.fillStyle = icon[1]; ctx.fillRect(-1, -3, 5, 7); ctx.fillRect(-1, -2, 1, 5); }
     ctx.restore();
