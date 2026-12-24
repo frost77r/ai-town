@@ -211,6 +211,28 @@ test('tick 推进半小时，进入夜间时居民回家睡觉', async () => {
   assert.equal(updated.residents.find((r) => r.id === resident.id).hunger, hungerBeforeSleep + 1);
 });
 
+test('模型上下文包含服务端候选行动与可见世界状态', async () => {
+  const resident = town.RESIDENTS.find((item) => item.id === 'ning');
+  let requestBody;
+  const result = await town.requestDecision(resident, town._getState().residents[resident.id], async (_url, options) => {
+    requestBody = JSON.parse(options.body);
+    const candidates = JSON.parse(requestBody.input).candidates;
+    assert.ok(candidates.length > 0);
+    assert.ok(candidates.every((candidate) => candidate.id && candidate.action && candidate.target_location));
+    assert.ok(JSON.parse(requestBody.input).world.resources);
+    return responseFor({ candidate_id: candidates[0].id, say: '', thought: '按当前可选行动决定' });
+  });
+  assert.equal(result.modelError, null);
+  assert.equal(result.decision.candidate_id, JSON.parse(requestBody.input).candidates[0].id);
+});
+
+test('模型不能选择候选集之外的行动且回退到本地规则', async () => {
+  const resident = town.RESIDENTS.find((item) => item.id === 'ning');
+  const result = await town.requestDecision(resident, town._getState().residents[resident.id], async () => responseFor({ candidate_id: 'forged|teleport|moon' }));
+  assert.ok(result.modelError);
+  assert.notEqual(result.decision.candidate_id, 'forged|teleport|moon');
+  assert.ok(town.LOCATIONS.some((location) => location.id === result.decision.target_location));
+});
 test('清晨唤醒居民并恢复白天决策', async () => {
   let calls = 0;
   await closeServer();
