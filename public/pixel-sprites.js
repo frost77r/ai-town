@@ -45,9 +45,14 @@
 
     // Soft, two-tone oval contact shadow.
     ctx.fillStyle = 'rgba(37,48,34,.24)';
-    ctx.fillRect(-8, 7, 16, 2);
-    ctx.fillStyle = 'rgba(37,48,34,.18)';
-    ctx.fillRect(-6, 6, 12, 1);
+    if (typeof ctx.ellipse === 'function') {
+      ctx.beginPath(); ctx.ellipse(0, 8, 8, 2, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(37,48,34,.18)';
+      ctx.beginPath(); ctx.ellipse(0, 7, 6, 1, 0, 0, Math.PI * 2); ctx.fill();
+    } else {
+      ctx.fillRect(-8, 7, 16, 2);
+      ctx.fillStyle = 'rgba(37,48,34,.18)'; ctx.fillRect(-6, 6, 12, 1);
+    }
 
     // Local character canvas: 16x20 logical pixels, anchored at the feet.
     const rect = (x, y, w, h, color) => { ctx.fillStyle = color; ctx.fillRect(x - 8, y - 20, w, h); };
@@ -56,8 +61,8 @@
     if (d === 'down' || d === 'up') {
       rect(4 + leg, 16, 3, 3, p.pants); rect(9 - leg, 16, 3, 3, p.pants);
       rect(3 + leg, 18, 4, 2, p.shoes); rect(9 - leg, 18, 4, 2, p.shoes);
-      rect(3, 10, 10, 7, p.shirt); rect(2, 12 + (walk ? 1 : 0), 2, 4, p.shirt); rect(12, 12 + (walk ? 0 : 1), 2, 4, p.shirt);
-      rect(1, 15 + (walk ? 1 : 0), 2, 2, p.skin); rect(13, 15 + (walk ? 0 : 1), 2, 2, p.skin);
+      rect(3, 10, 10, 7, p.shirt); rect(2, 12 + leg, 2, 4, p.shirt); rect(12, 12 - leg, 2, 4, p.shirt);
+      rect(1, 15 + leg, 2, 2, p.skin); rect(13, 15 - leg, 2, 2, p.skin);
       rect(4, 11, 8, 1, p.trim);
       if (d === 'down') {
         rect(3, 2, 10, 8, p.hair); rect(4, 3, 8, 7, p.skin);
