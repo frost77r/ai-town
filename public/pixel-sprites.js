@@ -71,8 +71,10 @@
     trade: 'socializing', gift: 'gifting', give: 'gifting', write: 'writing', repair: 'repairing',
     work: 'crafting', rest: 'resting', sleep: 'sleeping', wake: 'resting', move: 'exploring',
     exercise: 'exercising', train: 'exercising', training: 'exercising', workout: 'exercising',
-    nap: 'sleeping', napping: 'sleeping', doze: 'sleeping', dozing: 'sleeping', snooze: 'sleeping',
-    dance: 'dancing', meditate: 'meditating', swim: 'swimming',
+    nap: 'sleeping', napping: 'sleeping', doze: 'sleeping', dozing: 'sleeping', snooze: 'sleeping', dream: 'sleeping', dreaming: 'sleeping',
+    '做梦': 'sleeping', '深睡': 'sleeping', '浅睡': 'sleeping', '翻身休息': 'resting', '休闲放松': 'resting',
+    '挑选食材': 'gathering', '采购日常用品': 'gathering', '和邻居闲聊': 'socializing', '听取居民想法': 'socializing', '给孩子讲故事': 'reading',
+    '沿屋檐避雨': 'exploring', '看雪景': 'exploring', '走走看看': 'exploring', '前往工作地点': 'exploring',
     heal: 'healing', healing: 'healing', diagnose: 'healing', diagnosing: 'healing', clinic: 'healing', consultation: 'healing', checkup: 'healing', 'check-up': 'healing', nurse: 'healing', nursing: 'healing', prescribe: 'healing', prescription: 'healing',
     serve: 'socializing', serving: 'socializing', host: 'socializing', hospitality: 'socializing', teach: 'reading', teaching: 'reading', lesson: 'reading', lecture: 'reading',
     organize: 'cleaning', organizing: 'cleaning', tidy: 'cleaning', tidying: 'cleaning',
@@ -169,15 +171,74 @@
 
   function activityFor(r) {
     if (!r || typeof r !== 'object') return '';
-    return normalizeActivity(r.activity || r.subActivity || r.currentActivity || r.action || '');
+    const fields = ['activity', 'subActivity', 'currentActivity', 'action', 'activityState', 'currentAction', 'task'];
+    const unwrap = (value, depth) => {
+      if (value == null || value === '' || depth > 3) return '';
+      if (typeof value !== 'object') return value;
+      const text = activityText(value, depth);
+      if (text) return text;
+      // Some state adapters put the activity record below a generic state node.
+      for (const field of ['state', 'behavior', 'currentState', 'statusState']) {
+        const nested = value[field];
+        const result = unwrap(nested, depth + 1);
+        if (result) return result;
+      }
+      return '';
+    };
+    for (const field of fields) {
+      const value = unwrap(r[field], 0);
+      if (value) return normalizeActivity(value);
+    }
+    for (const field of ['state', 'behavior', 'currentState', 'statusState']) {
+      const value = unwrap(r[field], 0);
+      if (value) return normalizeActivity(value);
+    }
+    return '';
   }
 
   function activityPhaseFor(r, gaitPhase) {
     if (!r || typeof r !== 'object') return gaitPhase;
-    const value = r.activityFrame != null ? r.activityFrame
-      : (r.actionFrame != null ? r.actionFrame : r.animationFrame);
-    const frame = Number(value);
-    return Number.isFinite(frame) ? ((Math.trunc(frame) % 4) + 4) % 4 : gaitPhase;
+    const directFields = ['activityFrame', 'actionFrame', 'animationFrame'];
+    for (const field of directFields) {
+      if (r[field] == null || r[field] === '') continue;
+      const frame = Number(r[field]);
+      if (Number.isFinite(frame)) return ((Math.trunc(frame) % 4) + 4) % 4;
+    }
+    // Activity adapters sometimes keep the phase alongside the structured
+    // record rather than flattening it onto the resident. Read that optional
+    // metadata without making the renderer depend on a particular state shape.
+    const nestedFrame = nestedActivityFrame(
+      r.activity || r.subActivity || r.currentActivity || r.action || r.activityState || r.currentAction || r.task,
+      0
+    );
+    if (nestedFrame != null) return ((Math.trunc(nestedFrame) % 4) + 4) % 4;
+    // Keep phase metadata aligned when the adapter stores both the activity and
+    // its frame inside a generic state node (the same fallback as activityFor).
+    for (const field of ['state', 'behavior', 'currentState', 'statusState']) {
+      const stateFrame = nestedActivityFrame(r[field], 0);
+      if (stateFrame != null) return ((Math.trunc(stateFrame) % 4) + 4) % 4;
+    }
+    return gaitPhase;
+  }
+
+  function nestedActivityFrame(value, depth) {
+    if (!value || typeof value !== 'object' || depth >= 3) return null;
+    const fields = ['activityFrame', 'actionFrame', 'animationFrame', 'frame', 'phase', 'frameIndex'];
+    for (const field of fields) {
+      if (value[field] == null || value[field] === '') continue;
+      const frame = Number(value[field]);
+      if (Number.isFinite(frame)) return frame;
+    }
+    const nested = value.activity || value.subActivity || value.currentActivity || value.action;
+    const direct = nestedActivityFrame(nested, depth + 1);
+    if (direct != null) return direct;
+    // Mirror activityFor's tolerant state-node lookup so a wrapped activity's
+    // phase stays synchronized with its pose as well as its activity key.
+    for (const field of ['state', 'behavior', 'currentState', 'statusState']) {
+      const stateFrame = nestedActivityFrame(value[field], depth + 1);
+      if (stateFrame != null) return stateFrame;
+    }
+    return null;
   }
 
   function drawActionPose(ctx, activity, dir, frame, p, rect) {
@@ -331,12 +392,29 @@
     }
   }
 
+  function carriedItemText(value, depth) {
+    if (value == null || depth >= 4) return '';
+    if (typeof value !== 'object') return String(value);
+    // Item adapters may wrap a payload (for example { item: { id: 'fish' } }).
+    // Keep this renderer tolerant of those shapes without traversing inventories.
+    for (const field of ['id', 'name', 'type', 'label', 'item', 'heldItem', 'currentItem']) {
+      const candidate = value[field];
+      if (candidate == null || candidate === '') continue;
+      const text = typeof candidate === 'object'
+        ? carriedItemText(candidate, depth + 1)
+        : String(candidate);
+      if (text) return text;
+    }
+    return '';
+  }
+
   function drawCarriedItem(ctx, resident, dir, rect) {
     if (!resident || typeof resident !== 'object') return;
     const value = resident.carriedItem || resident.heldItem || resident.currentItem || resident.item;
     if (!value) return;
-    const label = typeof value === 'object' ? (value.id || value.name || value.type || '') : value;
-    const item = String(label).toLowerCase();
+    const label = carriedItemText(value, 0);
+    if (!label) return;
+    const item = label.toLowerCase().trim();
     let kind = '';
     let variant = '';
     if (/鱼|fish/.test(item)) kind = 'fish';
@@ -507,18 +585,63 @@
     }
   }
 
+  function moodFor(r) {
+    if (!r || typeof r !== 'object') return '';
+    const value = r.mood || r.emotion || r.feeling || r.status;
+    const text = String(activityText(value) || '').toLowerCase().trim();
+    if (!text) return '';
+    if (/开心|高兴|快乐|喜悦|兴奋|happy|joy|excited|cheerful/.test(text)) return 'happy';
+    if (/难过|伤心|低落|悲伤|sad|down|blue/.test(text)) return 'sad';
+    if (/疲惫|困倦|累|疲劳|tired|exhausted|sleepy/.test(text)) return 'tired';
+    if (/生病|不适|受伤|疼痛|病|sick|ill|hurt|injured/.test(text)) return 'unwell';
+    if (/生气|愤怒|恼火|angry|mad|annoyed/.test(text)) return 'angry';
+    if (/惊讶|吃惊|震惊|surpris|amazed|astonished/.test(text)) return 'surprised';
+    return '';
+  }
+
+  function drawMoodCue(mood, rect) {
+    // A compact pixel mark above the hair gives social/condition state a glanceable
+    // cue without changing the face, behavior, or palette of the resident.
+    if (mood === 'happy') {
+      rect(6, -2, 1, 2, '#f3d66b'); rect(9, -2, 1, 2, '#f3d66b'); rect(7, -3, 2, 1, '#fff0c2');
+    } else if (mood === 'sad') {
+      rect(12, 4, 1, 2, '#78c7db'); rect(12, 6, 1, 1, '#bfe8ee');
+    } else if (mood === 'tired') {
+      rect(12, -2, 3, 1, '#d7cbe8'); rect(13, -1, 1, 1, '#d7cbe8'); rect(12, 0, 3, 1, '#d7cbe8');
+    } else if (mood === 'unwell') {
+      rect(12, 4, 2, 2, '#8fc5d0'); rect(13, 6, 1, 1, '#bfe8ee');
+    } else if (mood === 'angry') {
+      rect(5, 0, 1, 2, '#e87570'); rect(10, -2, 1, 2, '#e87570'); rect(6, -1, 1, 1, '#e87570');
+    } else if (mood === 'surprised') {
+      rect(7, -3, 2, 2, '#fff0c2'); rect(7, -2, 2, 1, '#f3d66b');
+    }
+  }
+
   function drawResident(ctx, r, px, py, dir, frame, scale) {
     if (!ctx) return;
     const p = paletteFor(r);
     const s = Math.max(1, Number(scale) || 1);
-    const phase = ((Math.trunc(Number(frame) || 0) % 4) + 4) % 4;
-    // Four-step gait: frame 0 rests; frame 1 and 3 are opposing strides,
-    // while frame 2 is the centered passing pose with a small body bob.
-    const gait = phase === 1 ? 1 : (phase === 3 ? -1 : 0);
-    const bob = phase === 2 ? -1 : 0;
+    const rawFrame = Number(frame);
+    const phase = Number.isFinite(rawFrame) ? ((rawFrame % 4) + 4) % 4 : 0;
+    // Four-step gait: phase 0 rests, 1/3 are opposing strides, and 2 is
+    // the passing pose. Fractional phases are intentionally preserved so a
+    // distance-driven caller can blend the body and limbs without frame pops.
+    const gait = Math.sin(phase * Math.PI / 2);
+    // A continuous opposing foot lift keeps the step readable while avoiding
+    // a one-pixel snap when a walk phase crosses an integer boundary.
+    const stepLift = -gait;
+    const bob = -(1 - Math.cos(phase * Math.PI / 2)) / 2;
+    const pose = Math.trunc(phase);
     const d = ['down', 'up', 'left', 'right'].includes(dir) ? dir : 'down';
+    const activity = activityFor(r);
+    const seated = ['reading', 'writing', 'resting', 'sleeping', 'meditating'].includes(activity);
     ctx.save();
-    ctx.translate(Math.round(px), Math.round(py));
+    // Preserve the interpolated anchor supplied by PixelScene. Rounding here
+    // makes a resident pause for a frame whenever smooth movement crosses a
+    // logical pixel, which reads as jitter at 60 fps. The body remains made of
+    // integer logical pixels while the whole sprite glides with the world.
+    const anchorX = Number(px), anchorY = Number(py);
+    ctx.translate(Number.isFinite(anchorX) ? anchorX : 0, Number.isFinite(anchorY) ? anchorY : 0);
     ctx.scale(s, s);
     ctx.imageSmoothingEnabled = false;
 
@@ -537,22 +660,40 @@
     // Walking uses distinct stride and passing poses in every direction.
     ctx.translate(0, bob);
     const rect = (x, y, w, h, color) => { ctx.fillStyle = color; ctx.fillRect(x - 8, y - 20, w, h); };
-    const leg = gait;
-    const arm = -gait;
-    // Feet and legs visibly alternate while the body stays planted.
-    if (d === 'down' || d === 'up') {
-      rect(4 + leg, 16, 3, 3, p.pants); rect(9 - leg, 16, 3, 3, p.pants);
-      rect(3 + leg, 18, 4, 2, p.shoes); rect(9 - leg, 18, 4, 2, p.shoes);
-      // Keep the front/back torso solid: the previous silhouette only drew
-      // sleeves, which made most residents look like floating heads and arms.
-      rect(4, 10, 8, 7, p.shirt);
+    const leg = seated ? 0 : gait;
+    const arm = seated ? 0 : -gait;
+    // Seated/quiet activities keep a planted lower body and bring the arms
+    // inward; their action loop is layered afterward without foot shuffling.
+    if (seated) {
+      rect(3, 16, 5, 2, p.pants); rect(8, 16, 5, 2, p.pants);
+      rect(2, 18, 5, 1, p.shoes); rect(9, 18, 5, 1, p.shoes);
+    } else {
+      rect(4 + leg, 16 + stepLift, 3, 3, p.pants); rect(9 - leg, 16 - stepLift, 3, 3, p.pants);
+      rect(3 + leg, 18 + stepLift, 4, 2, p.shoes); rect(9 - leg, 18 - stepLift, 4, 2, p.shoes);
+    }
+    // Keep the front/back torso solid; profile gets the same planted core.
+    if (d === 'down' || d === 'up') rect(4, 10, 8, 7, p.shirt);
+    else rect(4, 10, 9, 7, p.shirt);
+    if (seated) {
+      rect(2, 13, 3, 3, p.shirt); rect(11, 13, 3, 3, p.shirt);
+      rect(3, 15, 2, 2, p.skin); rect(11, 15, 2, 2, p.skin);
+    } else if (d === 'down' || d === 'up') {
       rect(3 + arm, 12 + leg, 2, 4, p.shirt); rect(12 - arm, 12 - leg, 2, 4, p.shirt);
       rect(2 + arm, 15 + leg, 2, 2, p.skin); rect(13 - arm, 15 - leg, 2, 2, p.skin);
-      rect(4, 11, 8, 1, p.trim);
+    } else {
+      rect(3 + arm, 12 + leg, 2, 4, p.shirt); rect(11 - arm, 11 - leg, 2, 4, p.shirt);
+      rect(2 + arm, 15 + leg, 2, 2, p.skin); rect(13 - arm, 14 - leg, 2, 2, p.skin);
+    }
+    rect(4, 11, 8, 1, p.trim);
+    if (d === 'down' || d === 'up') {
       if (d === 'down') {
         rect(3, 2, 10, 8, p.hair); rect(4, 3, 8, 7, p.skin);
         rect(4, 2, 8, 2, p.hair); rect(3, 4, 2, 4, p.hair); rect(11, 4, 2, 4, p.hair);
-        if (phase === 2) { rect(5, 6, 2, 1, dark); rect(9, 6, 2, 1, dark); }
+        if (activity === 'sleeping' || activity === 'meditating') {
+          // Quiet poses close the eyes so sleep and meditation read differently
+          // from a resident who is merely standing still.
+          rect(5, 6, 2, 1, dark); rect(9, 6, 2, 1, dark);
+        } else if (pose === 2) { rect(5, 6, 2, 1, dark); rect(9, 6, 2, 1, dark); }
         else { rect(5, 6, 1, 1, dark); rect(10, 6, 1, 1, dark); }
         rect(7, 8, 2, 1, '#b66f68');
         // Tiny personal face marks provide another readable cue at close zoom.
@@ -581,9 +722,14 @@
       // Profile silhouette; mirror the same readable profile to either side.
       ctx.save();
       if (d === 'left') { ctx.translate(0, 0); ctx.scale(-1, 1); }
-      rect(4 + leg, 16, 3, 3, p.pants); rect(9 - leg, 16, 3, 3, p.pants);
-      rect(3 + leg, 18, 4, 2, p.shoes); rect(9 - leg, 18, 4, 2, p.shoes);
-      rect(4, 10, 9, 7, p.shirt); rect(3 + arm, 12 + leg, 2, 4, p.shirt); rect(11 - arm, 11 - leg, 2, 4, p.shirt);
+      if (seated) {
+        rect(4, 10, 9, 7, p.shirt); rect(2, 13, 3, 3, p.shirt); rect(11, 13, 3, 3, p.shirt);
+        rect(3, 15, 2, 2, p.skin); rect(11, 15, 2, 2, p.skin);
+      } else {
+        rect(4 + leg, 16 + stepLift, 3, 3, p.pants); rect(9 - leg, 16 - stepLift, 3, 3, p.pants);
+        rect(3 + leg, 18 + stepLift, 4, 2, p.shoes); rect(9 - leg, 18 - stepLift, 4, 2, p.shoes);
+        rect(4, 10, 9, 7, p.shirt); rect(3 + arm, 12 + leg, 2, 4, p.shirt); rect(11 - arm, 11 - leg, 2, 4, p.shirt);
+      }
       rect(4, 11, 8, 1, p.trim);
       rect(4, 2, 9, 8, p.hair); rect(5, 3, 7, 7, p.skin); rect(4, 2, 8, 2, p.hair); rect(4, 4, 2, 4, p.hair);
       rect(10, 6, 1, 1, dark);
@@ -674,9 +820,8 @@
     // A shared pair of tiny sleeve pixels gives the shirt a finished edge;
     // resident-specific trim color keeps the cue consistent with each palette.
     rect(3, 14, 1, 1, p.trim); rect(12, 14, 1, 1, p.trim);
-    // An object resident may carry the server's current activity. Keep the pose
-    // additive and read-only: callers passing a palette key still get a clean
-    // idle sprite, and the scene remains responsible for choosing the state.
+    // An optional, read-only mood cue can be supplied by the behavior state.
+    drawMoodCue(moodFor(r), rect);
     drawActionPose(ctx, activityFor(r), d, activityPhaseFor(r, phase), p, rect);
     drawCarriedItem(ctx, r, d, rect);
     drawActionEffects(ctx, activityFor(r), d, activityPhaseFor(r, phase), rect);
@@ -710,7 +855,10 @@
     const label = fitText(ctx, content, maxWidth, 256);
     const width = Math.max(24, Math.min(112, ctx.measureText(label).width + 12));
     const height = 20;
-    const x = Math.round(px - width / 2), y = Math.round(py - height - 5);
+    const anchorX = Number(px), anchorY = Number(py);
+    const bubbleX = Number.isFinite(anchorX) ? anchorX : 0;
+    const bubbleY = Number.isFinite(anchorY) ? anchorY : 0;
+    const x = bubbleX - width / 2, y = bubbleY - height - 5;
     ctx.fillStyle = '#fffdf4'; ctx.strokeStyle = '#564b3d'; ctx.lineWidth = 1;
     ctx.beginPath();
     if (typeof ctx.roundRect === 'function') ctx.roundRect(x, y, width, height, 5);
@@ -724,15 +872,15 @@
       ctx.lineTo(x, y + radius); ctx.quadraticCurveTo(x, y, x + radius, y);
     }
     ctx.fill(); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(px - 3, y + height - 1); ctx.lineTo(px, y + height + 4); ctx.lineTo(px + 3, y + height - 1);
+    ctx.beginPath(); ctx.moveTo(bubbleX - 3, y + height - 1); ctx.lineTo(bubbleX, y + height + 4); ctx.lineTo(bubbleX + 3, y + height - 1);
     ctx.fillStyle = '#fffdf4'; ctx.fill();
     // Stroke only the two tail edges, then mask the bubble's bottom border at
     // the join so the pointer reads as one clean speech balloon, not a diamond.
-    ctx.beginPath(); ctx.moveTo(px - 3, y + height - 1); ctx.lineTo(px, y + height + 4); ctx.lineTo(px + 3, y + height - 1);
+    ctx.beginPath(); ctx.moveTo(bubbleX - 3, y + height - 1); ctx.lineTo(bubbleX, y + height + 4); ctx.lineTo(bubbleX + 3, y + height - 1);
     ctx.strokeStyle = '#564b3d'; ctx.lineWidth = 1; ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(px - 2, y + height - 1); ctx.lineTo(px + 2, y + height - 1);
+    ctx.beginPath(); ctx.moveTo(bubbleX - 2, y + height - 1); ctx.lineTo(bubbleX + 2, y + height - 1);
     ctx.strokeStyle = '#fffdf4'; ctx.lineWidth = 2; ctx.stroke();
-    ctx.fillStyle = '#3b352e'; ctx.fillText(label, px, y + height / 2 + .5, width - 8);
+    ctx.fillStyle = '#3b352e'; ctx.fillText(label, bubbleX, y + height / 2 + .5, width - 8);
     ctx.restore();
   }
 
@@ -744,8 +892,11 @@
     const label = fitText(ctx, chars.join(''), maxWidth, 128);
     if (!label) { ctx.restore(); return; }
     const w = Math.min(maxWidth + 8, ctx.measureText(label).width + 8);
-    ctx.fillStyle = 'rgba(41,49,39,.78)'; ctx.fillRect(px - w / 2, py - 25, w, 12);
-    ctx.fillStyle = '#fff7dc'; ctx.fillText(label, px, py - 19, maxWidth);
+    const anchorX = Number(px), anchorY = Number(py);
+    const labelX = Number.isFinite(anchorX) ? anchorX : 0;
+    const labelY = Number.isFinite(anchorY) ? anchorY : 0;
+    ctx.fillStyle = 'rgba(41,49,39,.78)'; ctx.fillRect(labelX - w / 2, labelY - 25, w, 12);
+    ctx.fillStyle = '#fff7dc'; ctx.fillText(label, labelX, labelY - 19, maxWidth);
     ctx.restore();
   }
 
@@ -772,7 +923,7 @@
     const icon = icons[key];
     if (!icon) return;
     const s = Math.max(1, Number(scale) || 1);
-    ctx.save(); ctx.translate(Math.round(px), Math.round(py - 25 * s)); ctx.scale(s, s);
+    ctx.save(); ctx.translate(Number.isFinite(Number(px)) ? Number(px) : 0, Number.isFinite(Number(py)) ? Number(py) - 25 * s : -25 * s); ctx.scale(s, s);
     ctx.fillStyle = 'rgba(35,40,34,.18)'; ctx.fillRect(-6, -6, 12, 12);
     ctx.fillStyle = '#fff8df'; ctx.fillRect(-7, -7, 14, 12);
     ctx.fillStyle = '#5a4b39'; ctx.fillRect(-7, -7, 14, 1); ctx.fillRect(-7, 4, 14, 1);
