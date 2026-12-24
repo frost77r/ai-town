@@ -42,6 +42,8 @@ let ready = false;
 let rendering = false;
 let currentPhase = '';
 let lightingVisualMinutes = null;
+let lastLightingTime = null;
+let targetLightingMinutes = 720;
 const motionPreference = matchMedia('(prefers-reduced-motion: reduce)');
 let reduceMotion = motionPreference.matches;
 const lowPowerDevice = (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4)
@@ -80,6 +82,7 @@ const loadingResidents = new Set();
 const failedLocations = new Set();
 const loader = new GLTFLoader();
 const weatherParticles = new THREE.Group();
+let weatherParticlesObject = null;
 const weatherParticleCount = lowPowerDevice ? 96 : 180;
 const waterRipples = new THREE.Group();
 const waterRippleMaterial = new THREE.MeshBasicMaterial({ color: 0xffffff, vertexColors: true, transparent: true, opacity: 0.48, depthWrite: false, toneMapped: false });
@@ -506,7 +509,9 @@ function addWeather() {
   geometry.computeBoundingSphere();
   geometry.boundingSphere.radius += 0.4; // Include the small snow drift so edge particles remain visible.
   const material = new THREE.PointsMaterial({ color: 0xe8f2ff, size: 0.11, transparent: true, opacity: 0.8, depthWrite: false });
-  weatherParticles.add(new THREE.Points(geometry, material)); weatherParticles.visible = false; world.add(weatherParticles);
+  weatherParticlesObject = new THREE.Points(geometry, material);
+  weatherParticlesObject.visible = false;
+  weatherParticles.add(weatherParticlesObject); world.add(weatherParticles);
 }
 function updateWeather(delta = 1 / 60) {
   if (!state) return;
@@ -514,7 +519,7 @@ function updateWeather(delta = 1 / 60) {
   const isPrecipitating = weather === '雨' || weather === '雪';
   if (weather !== currentWeather) {
     currentWeather = weather;
-    const particles = weatherParticles.children[0];
+    const particles = weatherParticlesObject;
     if (particles) {
       const snow = weather === '雪';
       particles.material.color.set(snow ? 0xffffff : 0xb8d8ec);
@@ -527,11 +532,12 @@ function updateWeather(delta = 1 / 60) {
     weatherOpacity += (targetOpacity - weatherOpacity) * (1 - Math.exp(-Math.min(delta, 0.05) * 2.8));
     if (Math.abs(targetOpacity - weatherOpacity) < 0.002) weatherOpacity = targetOpacity;
   }
-  weatherParticles.visible = weatherOpacity > 0.002;
-  const particles = weatherParticles.children[0]; if (!particles) return;
+  const particles = weatherParticlesObject;
+  if (!particles) return;
+  particles.visible = weatherOpacity > 0.002;
   particles.material.opacity = 0.8 * weatherOpacity;
   const snow = weather === '雪';
-  if (!weatherParticles.visible || state.paused || reduceMotion) return;
+  if (!particles.visible || state.paused || reduceMotion) return;
   const positions = particles.geometry.attributes.position;
   const elapsed = visualTime;
   for (let i = 0; i < positions.count; i++) {
@@ -546,8 +552,12 @@ function updateWeather(delta = 1 / 60) {
 }
 function updateLighting(delta = 1 / 60) {
   const time = String(state?.gameTime || '12:00');
-  const match = time.match(/(\d{2}):(\d{2})/);
-  const targetMinutes = Number(match?.[1] || 12) * 60 + Number(match?.[2] || 0);
+  if (time !== lastLightingTime) {
+    lastLightingTime = time;
+    const match = time.match(/(\d{2}):(\d{2})/);
+    targetLightingMinutes = Number(match?.[1] || 12) * 60 + Number(match?.[2] || 0);
+  }
+  const targetMinutes = targetLightingMinutes;
   if (lightingVisualMinutes === null) lightingVisualMinutes = targetMinutes;
   if (reduceMotion || state?.paused) lightingVisualMinutes = targetMinutes;
   else {
