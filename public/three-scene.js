@@ -127,17 +127,39 @@ function addGround() {
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(42, 31), makeMaterial(0x78966b));
   ground.rotation.x = -Math.PI / 2; ground.position.y = -0.08; ground.name = 'town-ground'; ground.receiveShadow = true; world.add(ground);
   const roadMaterial = makeMaterial(0xcdbb91);
+  const roadShoulderMaterial = makeMaterial(0xa99a76);
   const roadGeometry = new THREE.BoxGeometry(1, 0.06, 1.25);
+  const roadShoulderGeometry = new THREE.BoxGeometry(1, 0.035, 1.5);
+  const roadShoulders = new THREE.InstancedMesh(roadShoulderGeometry, roadShoulderMaterial, edges.length);
   const roads = new THREE.InstancedMesh(roadGeometry, roadMaterial, edges.length);
+  roadShoulders.name = 'town-road-shoulders';
   roads.name = 'town-roads';
   edges.forEach(([from, to], index) => {
     const a = scenePoint(from); const b = scenePoint(to); const mid = a.clone().add(b).multiplyScalar(0.5);
-    instanceTransform.position.set(mid.x, 0, mid.z);
-    instanceTransform.rotation.set(0, Math.atan2(a.z - b.z, b.x - a.x), 0);
+    const angle = Math.atan2(a.z - b.z, b.x - a.x);
+    instanceTransform.position.set(mid.x, -0.025, mid.z);
+    instanceTransform.rotation.set(0, angle, 0);
     instanceTransform.scale.set(a.distanceTo(b), 1, 1);
+    instanceTransform.updateMatrix(); roadShoulders.setMatrixAt(index, instanceTransform.matrix);
+    instanceTransform.position.y = 0.01;
     instanceTransform.updateMatrix(); roads.setMatrixAt(index, instanceTransform.matrix);
   });
-  roads.instanceMatrix.needsUpdate = true; world.add(roads);
+  roadShoulders.instanceMatrix.needsUpdate = true;
+  roads.instanceMatrix.needsUpdate = true;
+  world.add(roadShoulders, roads);
+  const forecourtMaterial = makeMaterial(0xd7c89f);
+  const forecourts = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.86, 0.86, 0.035, 12), forecourtMaterial, Object.keys(locationLayout).length);
+  forecourts.name = 'location-forecourts';
+  Object.keys(locationLayout).forEach((id, index) => {
+    const point = scenePoint(id);
+    instanceTransform.position.set(point.x, -0.005, point.z);
+    instanceTransform.rotation.set(0, 0, 0);
+    instanceTransform.scale.set(1, 1, 1);
+    instanceTransform.updateMatrix(); forecourts.setMatrixAt(index, instanceTransform.matrix);
+  });
+  forecourts.instanceMatrix.needsUpdate = true;
+  forecourts.receiveShadow = true;
+  world.add(forecourts);
   // Trace the pixel map's west-bank bends and carry the channel to the eastern town edge.
   const riverGeometry = new THREE.BufferGeometry();
   const riverRows = [
