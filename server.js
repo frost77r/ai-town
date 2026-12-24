@@ -485,7 +485,8 @@ function fallbackDecision(def, own, context = {}) {
     ];
     for (const itemId of new Set(desiredItems)) {
       const price = ITEMS[itemId]?.category === 'tool' ? 18 : (ITEMS[itemId]?.sell || 0) * 2;
-      if (price > 0 && own.coins >= price && (world.market?.inventory?.[itemId] || 0) > (inventory[itemId] || 0)) {
+      if (price > 0 && own.coins >= price && (world.market?.inventory?.[itemId] || 0) > (inventory[itemId] || 0)
+        && canAddItems(inventory, { [itemId]: 1 }, own.inventoryCapacity)) {
         const foodNeed = ITEMS[itemId]?.category === 'food' ? Math.min(2.5, 0.7 + hunger / 45) : 1;
         addSystem('work', 'market', `buy:${itemId}`, (ITEMS[itemId]?.category === 'tool' ? 0.7 : 0.35) * foodNeed);
       }
