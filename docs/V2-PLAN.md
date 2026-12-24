@@ -103,6 +103,8 @@ Three.js 固定为 `0.188.0`（MIT）；将 `three.module.js`、`GLTFLoader` 等
 **前端渲染迭代记录（2026-12-24，第 1 轮 loop）：**回看最近的场景接管、静态道具批处理、相机交互和罗盘提交，基线为 `npm test` 56 项通过。审计状态轮询与异步 GLB 载入的生命周期时发现，居民/地点从 API 状态中移除后，Three.js 场景仍会保留旧模型和交互引用；模型请求在状态切换期间完成时，也可能把已经失效的资源重新挂回场景。现在在状态资产同步前清理过期模型、交互集合和可释放的几何/材质/纹理，并在异步加载完成后再次校验当前状态，丢弃过期结果；不改变模拟、路线或现有点击行为。最终验证：`npm test` 全部 56 项通过，`node --check public/three-scene.js`、`node --check public/app.js` 与 `git diff --check` 均通过；未启动服务。
 
 
+**前端渲染迭代记录（2026-12-24，第 2 轮 loop）：**回看最近的渲染生命周期、罗盘和昼夜提交，基线 `npm test` 全部 56 项通过。本轮审计高 DPI 显示与窗口尺寸变化时发现 renderer 的像素比只在初始化设置；页面跨显示器移动或浏览器缩放后，如果设备像素比变化而 CSS 尺寸不变，WebGL drawing buffer 可能继续使用旧分辨率。现让统一 resize 路径同步检查受设备上限约束的 `devicePixelRatio`，并仅在像素比或画布 CSS 尺寸变化时更新 renderer 和相机投影，避免普通 ResizeObserver 重复重设尺寸。未启动服务、未做浏览器实机/GPU 实测；本轮最终测试与语法检查结果见提交前验证。仅改前端渲染与计划文档，不触及模拟行为。
+
 - `assets-src/*.sculta`：仅保存离线建模源文件；不作为网站静态资源提供。
 - `public/models/*.glb`：构建后运行时资产，由本地静态服务器提供；实现阶段补充正确 GLB MIME 类型和资源缓存策略。
 - `public/vendor/`：本地 Three.js `0.188.0` ES module、必要加载器和 MIT LICENSE；所有导入均为本地相对路径。
