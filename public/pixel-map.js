@@ -31,7 +31,7 @@
     }
   };
 
-  // Soft S-shaped river runs north-south; the two crossings are timber bridges.
+  // Soft S-shaped river runs north-south; three crossings are timber bridges.
   for (let y = 0; y < rows; y += 1) {
     const center = 43 + Math.round(Math.sin(y / 5) * 2);
     for (let dx = -2; dx <= 2; dx += 1) put(center + dx, y, 'w');
@@ -143,6 +143,11 @@
     { id: 'river-doorstep', nodes: [[41, 21], [49, 21]] },
     { id: 'homes-doorstep', nodes: [[41, 35], [49, 35]] },
     { id: 'townhall-doorstep', nodes: [[20, 39], [20, 41]] },
+  ];
+  const crossings = [
+    { id: 'north-wood-bridge', name: '北木桥', bounds: { x: 39, y: 11, w: 9, h: 3 }, west: { x: 38, y: 12 }, east: { x: 48, y: 12 }, path: 'river-crossing-north' },
+    { id: 'village-wood-bridge', name: '村中木桥', bounds: { x: 39, y: 20, w: 9, h: 3 }, west: { x: 38, y: 21 }, east: { x: 48, y: 21 }, path: 'river-crossing-middle' },
+    { id: 'south-wood-bridge', name: '南木桥', bounds: { x: 39, y: 34, w: 9, h: 3 }, west: { x: 38, y: 35 }, east: { x: 48, y: 35 }, path: 'river-crossing-south' },
   ];
   // Map-side movement metadata keeps the renderer and future interaction layer
   // on the same collision vocabulary without changing the server API.
@@ -333,5 +338,5 @@
     events: eventTemplates,
   };
 
-  window.PixelMap = { tile: 16, cols, rows, tiles, buildings, anchors, paths, interactables, terrainRules, spawnZones, locationProfiles, regions, sandbox };
+  window.PixelMap = { tile: 16, cols, rows, tiles, buildings, anchors, paths, crossings, interactables, terrainRules, spawnZones, locationProfiles, regions, sandbox };
 })();
