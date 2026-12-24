@@ -73,8 +73,8 @@
       characters = new Image();
       characters.onload = () => {
         charactersReady = true;
-        characterColumns = Math.floor(characters.width / 17);
-        characterRows = Math.floor(characters.height / 17);
+        characterColumns = Math.ceil(characters.width / 17);
+        characterRows = Math.ceil(characters.height / 17);
         atlasCells.length = 0;
         for (let row = 0; row < characterRows; row += 1) {
           for (let column = 0; column < characterColumns; column += 1) {
@@ -448,6 +448,21 @@
       }
       for (let x = 17; x < 27; x += 1) { ctx.fillStyle = '#91b75d'; ctx.fillRect(x * tile, 25 * tile, tile, 2); ctx.fillStyle = '#d6c488'; ctx.fillRect(x * tile + 4, 25 * tile + 3, 2, 8); ctx.fillRect(x * tile + 10, 25 * tile + 3, 2, 8); }
       for (const buildingData of map.buildings || []) building(buildingData);
+      // Non-building places still need a readable in-canvas label. Keeping this
+      // in the static layer avoids recreating DOM labels every state poll and
+      // makes the park/river targets discoverable when the semantic controls are
+      // visually clipped for keyboard and screen-reader access.
+      const buildingIds = new Set((map.buildings || []).map(item => item.id));
+      for (const [id, anchor] of Object.entries(anchors)) {
+        if (buildingIds.has(id) || !Object.prototype.hasOwnProperty.call(placeNames, id)) continue;
+        const label = placeNames[id];
+        const x = anchor.x * tile, y = anchor.y * tile + 12;
+        ctx.font = '10px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        const labelWidth = Math.ceil(ctx.measureText(label).width) + 8;
+        ctx.fillStyle = '#354a38e8'; ctx.fillRect(x - labelWidth / 2, y - 7, labelWidth, 14);
+        ctx.strokeStyle = '#d5c58e'; ctx.lineWidth = 1; ctx.strokeRect(x - labelWidth / 2, y - 7, labelWidth, 14);
+        ctx.fillStyle = '#fff8dc'; ctx.fillText(label, x, y + 1);
+      }
       ctx = sceneCtx;
       staticDirty = false;
     }
