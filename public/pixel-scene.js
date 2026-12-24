@@ -31,6 +31,7 @@
     const spriteGroups = [];
     let characterColumns = 0, characterRows = 0;
     const spriteSeeds = new Map();
+    const atlasKey = (x, y) => `${x}:${y}`;
     const eventKey = event => event?.id ?? [event?.type, event?.day, event?.time, event?.text, ...(event?.people || [])].join('|');
     const activityText = value => {
       if (!value || typeof value !== 'object') return value;
@@ -93,19 +94,20 @@
             if (visible) atlasCells.push({ x: column, y: row });
           }
         }
-        // The sheet is packed as character blocks: four gait frames per
-        // direction row. Keep blocks together so a resident never changes
-        // body/colour when their walk frame advances.
+        // Accept only complete 4×4 character blocks: four gait frames in each
+        // direction. Incomplete atlas blocks can otherwise sample transparent
+        // padding or another character when a gait frame advances.
         const blockStarts = [6, 10, 14, 19, 23, 28, 33, 37, 42, 46, 50];
+        const visibleCells = new Set(atlasCells.map(cell => atlasKey(cell.x, cell.y)));
         for (const y of [0, 4, 8]) {
           for (const x of blockStarts) {
             const cells = [];
             for (let row = y; row < y + 4 && row < characterRows; row += 1) {
               for (let column = x; column < x + 4 && column < characterColumns; column += 1) {
-                if (atlasCells.some(cell => cell.x === column && cell.y === row)) cells.push({ x: column, y: row });
+                if (visibleCells.has(atlasKey(column, row))) cells.push({ x: column, y: row });
               }
             }
-            if (cells.length >= 8) spriteGroups.push({ x, y, cells });
+            if (cells.length === 16) spriteGroups.push({ x, y, cells });
           }
         }
         draw();
