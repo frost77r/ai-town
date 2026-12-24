@@ -140,6 +140,32 @@ test('disliked gifts reduce appreciation while ordinary gifts remain positive', 
   assert.equal(town.giftRelationshipDelta('jun', 'fiber'), 3, 'ordinary gifts still build rapport');
   assert.equal(town.giftRelationshipDelta('jun', 'wood'), 8, 'preferred gifts remain strongest');
 });
+
+test('hungry residents do not offer their last food as a gift', () => {
+  const state = town._getState();
+  const giver = state.residents.mei;
+  const recipient = state.residents.jun;
+  giver.location = recipient.location = 'square';
+  giver.inventory = { berry: 2 };
+  giver.hunger = 75;
+  giver.lastTalkTick = -10;
+  giver.giftsToday = {};
+  const def = town.RESIDENTS.find((resident) => resident.id === 'mei');
+  const decision = town.fallbackDecision(def, giver, {
+    gameMinutes: 12 * 60, day: state.day, tick: 100, weather: '晴', seed: 'preserve-last-meal',
+    snapshot: state.residents, residents: town.RESIDENTS, world: state,
+  });
+  assert.ok(decision.candidates.some((candidate) => candidate.activity === 'gift:jun:berry'), 'surplus food remains giftable');
+  assert.deepEqual(giver.inventory, { berry: 2 }, 'candidate filtering does not spend inventory');
+  giver.inventory.berry = 1;
+  const protectedDecision = town.fallbackDecision(def, giver, {
+    gameMinutes: 12 * 60, day: state.day, tick: 100, weather: '晴', seed: 'preserve-last-meal',
+    snapshot: state.residents, residents: town.RESIDENTS, world: state,
+  });
+  assert.ok(!protectedDecision.candidates.some((candidate) => candidate.activity === 'gift:jun:berry'));
+  assert.deepEqual(giver.inventory, { berry: 1 }, 'protected food stays in inventory');
+});
+
 test('gifts update reciprocal relationship once per resident pair per day', () => {
   const state = town._getState(); const a = state.residents.mei; const b = state.residents.jun;
   a.location = b.location = 'square'; a.inventory = { berry: 1 };

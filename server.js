@@ -605,7 +605,8 @@ function fallbackDecision(def, own, context = {}) {
   for (const resident of nearbyResidents) {
     if ((context.tick ?? state.tick) - (own.lastTalkTick ?? -10) >= 2) {
       for (const itemId of ['berry', 'fish', 'meal', 'turnip', 'beans']) {
-          if ((inventory[itemId] || 0) > 0 && own.giftsToday?.[resident.id] !== day && canAddItems(snapshot[resident.id]?.inventory || {}, { [itemId]: 1 }, snapshot[resident.id]?.inventoryCapacity)) {
+          const protectsLastMeal = hunger >= 70 && ITEMS[itemId]?.category === 'food' && (inventory[itemId] || 0) <= 1;
+          if (!protectsLastMeal && (inventory[itemId] || 0) > 0 && own.giftsToday?.[resident.id] !== day && canAddItems(snapshot[resident.id]?.inventory || {}, { [itemId]: 1 }, snapshot[resident.id]?.inventoryCapacity)) {
             const appreciation = giftRelationshipDelta(resident.id, itemId);
             addSystem('talk', own.location, `gift:${resident.id}:${itemId}`, (0.35 + relationScore(own, resident.id) / 100) * (appreciation < 0 ? 0.55 : appreciation > 3 ? 1.15 : 0.9));
           }
