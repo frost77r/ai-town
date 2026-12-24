@@ -12,4 +12,13 @@ window_right = box(1.2, 0.2, 1.1, at=(2.3, -3.12, 1.9)) | mat("glass-blue", colo
 window_mullion_left = box(0.1, 0.08, 1.1, at=(-2.3, -3.25, 1.9)) | mat("window-frame", color=(0.92, 0.80, 0.56))
 window_mullion_right = box(0.1, 0.08, 1.1, at=(2.3, -3.25, 1.9)) | mat("window-frame", color=(0.92, 0.80, 0.56))
 chimney_cap = box(1.0, 1.0, 0.18, at=(2.6, -1.1, 6.32)) | mat("chimney-cap", color=(0.40, 0.19, 0.13))
+# The service frontage gets a clear framed doorway and divided display glazing.
+door_jamb_left = box(0.14, 0.18, 2.18, at=(-0.62, -3.22, 1.09)) | mat("door-trim", color=(0.96, 0.78, 0.43))
+door_jamb_right = box(0.14, 0.18, 2.18, at=(0.62, -3.22, 1.09)) | mat("door-trim", color=(0.96, 0.78, 0.43))
+door_lintel = box(1.38, 0.18, 0.16, at=(0, -3.22, 2.18)) | mat("door-trim", color=(0.96, 0.78, 0.43))
+window_crossbar_left = box(1.2, 0.08, 0.10, at=(-2.3, -3.25, 1.9)) | mat("window-frame", color=(0.92, 0.80, 0.56))
+window_crossbar_right = box(1.2, 0.08, 0.10, at=(2.3, -3.25, 1.9)) | mat("window-frame", color=(0.92, 0.80, 0.56))
+window_sill_left = box(1.38, 0.30, 0.16, at=(-2.3, -3.18, 1.28)) | mat("window-sill", color=(0.78, 0.65, 0.47))
+window_sill_right = box(1.38, 0.30, 0.16, at=(2.3, -3.18, 1.28)) | mat("window-sill", color=(0.78, 0.65, 0.47))
+entrance_threshold = box(1.52, 0.48, 0.12, at=(0, -3.34, 0.08)) | mat("threshold-stone", color=(0.72, 0.68, 0.57))
 # Parts are placed with their lowest Z at 0; entrance faces -Y.
