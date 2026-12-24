@@ -148,10 +148,18 @@ function addProps() {
   });
   trunks.instanceMatrix.needsUpdate = true; crowns.instanceMatrix.needsUpdate = true; world.add(trunks, crowns);
   const shrubMaterial = makeMaterial(0x668653);
-  for (const [x, z] of [[-13.8, -7.3], [-12.6, -7.3], [-11.4, -7.3], [-13.8, 0.4], [-13.8, 1.7]]) {
-    const shrub = new THREE.Mesh(new THREE.IcosahedronGeometry(0.48, 0), shrubMaterial);
-    shrub.position.set(x, 0.42, z); shrub.scale.set(1.15, 0.8, 0.9); shrub.name = 'town-shrub'; world.add(shrub);
-  }
+  const shrubPositions = [[-13.8, -7.3], [-12.6, -7.3], [-11.4, -7.3], [-13.8, 0.4], [-13.8, 1.7]];
+  const shrubs = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.48, 0), shrubMaterial, shrubPositions.length);
+  shrubs.name = 'town-shrubs';
+  shrubPositions.forEach(([x, z], index) => {
+    instanceTransform.position.set(x, 0.42, z);
+    instanceTransform.rotation.set(0, 0, 0);
+    instanceTransform.scale.set(1.15, 0.8, 0.9);
+    instanceTransform.updateMatrix();
+    shrubs.setMatrixAt(index, instanceTransform.matrix);
+  });
+  shrubs.instanceMatrix.needsUpdate = true;
+  world.add(shrubs);
   const wood = makeMaterial(0x805a39); const iron = makeMaterial(0x4a514d);
   const benchPositions = [[-12.2, 0.2], [-10.4, 1.0], [-1.4, 2.2]];
   const benchSeat = new THREE.InstancedMesh(new THREE.BoxGeometry(1.8, 0.16, 0.56), wood, benchPositions.length);
