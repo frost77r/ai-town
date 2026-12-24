@@ -86,7 +86,9 @@
   // Perimeter fences and small orchard clusters, kept off the road network.
   for (let x = 49; x <= 59; x += 1) { put(x, 30, 'F'); put(x, 41, 'F'); }
   for (let y = 30; y <= 41; y += 1) { put(48, y, 'F'); put(60, y, 'F'); }
-  for (const [x, y] of [[8, 3], [11, 3], [38, 4], [3, 9], [24, 12], [37, 18], [8, 28], [23, 33], [37, 42], [57, 10], [59, 15], [58, 27], [5, 43]]) put(x, y, 'T');
+  // Leave the west fence gate open at the homes anchor.
+  put(48, 35, 'r');
+  for (const [x, y] of [[8, 3], [11, 3], [38, 4], [3, 9], [24, 12], [37, 18], [8, 28], [23, 33], [37, 42], [56, 10], [59, 15], [58, 27], [5, 43]]) put(x, y, 'T');
   for (const [x, y] of [[8, 12], [24, 8], [24, 22], [8, 39], [36, 18], [36, 30], [46, 12], [46, 35], [26, 39]]) put(x, y, 'l');
   for (const [x, y] of [[9, 16], [24, 16], [25, 22], [8, 25], [24, 30], [19, 37], [36, 38], [47, 27], [47, 41]]) put(x, y, 'f');
 
@@ -117,7 +119,7 @@
     { id: 'river-fishing-west', type: 'fishing', name: '西岸钓点', x: 40, y: 16, location: 'river', actions: ['fish'] },
     { id: 'river-fishing-east', type: 'fishing', name: '东岸钓点', x: 48, y: 28, location: 'river', actions: ['fish'] },
     { id: 'market-counter', type: 'stall', name: '集市摊位', x: 14, y: 30, location: 'market', actions: ['trade', 'sell', 'buy'] },
-    { id: 'orchard-tree-a', type: 'tree', name: '果园树木', x: 57, y: 10, location: 'homes', actions: ['gather', 'chop'] },
+    { id: 'orchard-tree-a', type: 'tree', name: '果园树木', x: 56, y: 10, location: 'homes', actions: ['gather', 'chop'] },
     { id: 'orchard-tree-b', type: 'tree', name: '河东树木', x: 59, y: 15, location: 'river', actions: ['gather', 'chop'] },
     { id: 'quarry-stone', type: 'mine', name: '旧采石点', x: 38, y: 4, location: 'library', actions: ['mine', 'inspect'] },
     { id: 'workshop-bench', type: 'crafting', name: '木工台', x: 31, y: 30, location: 'workshop', actions: ['craft', 'repair', 'build'] },
