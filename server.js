@@ -488,12 +488,17 @@ function fallbackDecision(def, own, context = {}) {
   if (own.location !== 'river' && riverResourceOpportunity) add('move', 'river', '前往河边采集', (profile.interests.includes('river') ? 0.85 : 0.35) * Math.min(1.5, 0.7 + riverResourceOpportunity * 0.2));
   const workshopResourceOpportunity = availableNodesAt('workshop').length;
   if (own.location !== 'workshop' && workshopResourceOpportunity) add('move', 'workshop', '前往工坊搜集材料', (0.2 + Math.min(workshopResourceOpportunity, 3) * 0.18) * (profile.interests.includes('workshop') ? 1.8 : 0.8));
-  const farmOpportunity = (world.farmland || []).some((plot) => plot.ready
-    || (plot.cropId && !plot.ready && plot.wateredDay !== day)
-    || (plot.soil === 'tilled' && !plot.cropId && Object.values(CROPS).some((crop) => inventory[crop.seed] && crop.seasons.includes(seasonForDay(day))))
-    || (plot.soil === 'untilled' && inventory.hoe && Object.values(CROPS).some((crop) => inventory[crop.seed] && crop.seasons.includes(seasonForDay(day)))));
+  const farmOpportunity = (world.farmland || []).some((plot) => {
+    if (plot.location !== 'park') return false;
+    if (plot.ready && plot.cropId) return canAddItems(inventory, { [plot.cropId]: CROPS[plot.cropId].yield }, own.inventoryCapacity);
+    if (plot.cropId && !plot.ready) return !!inventory.watering_can && plot.wateredDay !== day;
+    if (plot.soil === 'tilled' && !plot.cropId) return Object.entries(CROPS).some(([cropId, crop]) => inventory[crop.seed] > 0 && crop.seasons.includes(seasonForDay(day)));
+    return plot.soil === 'untilled' && !!inventory.hoe
+      && Object.values(CROPS).some((crop) => inventory[crop.seed] > 0 && crop.seasons.includes(seasonForDay(day)));
+  });
   if (own.location !== 'park' && farmOpportunity) add('move', 'park', '前往农田照料作物', (profile.interests.includes('park') ? 1.1 : 0.5) * (energy > 20 ? 1 : 0.35));
-  const craftOpportunity = Object.values(RECIPES).some((recipe) => Object.entries(recipe.inputs).every(([id, amount]) => (inventory[id] || 0) >= amount));
+  const craftOpportunity = Object.values(RECIPES).some((recipe) => Object.entries(recipe.inputs).every(([id, amount]) => (inventory[id] || 0) >= amount)
+    && canAddItems(inventory, recipe.output, own.inventoryCapacity));
   if (own.location !== 'workshop' && craftOpportunity) add('move', 'workshop', '前往工坊制作物品', profile.interests.includes('workshop') ? 0.9 : 0.3);
   const canReachMarket = own.location === 'market' || LOCATION_IDS.has('market');
   if (own.location !== 'market' && canReachMarket && (
