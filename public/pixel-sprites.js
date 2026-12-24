@@ -656,6 +656,13 @@
     const pose = Math.trunc(phase);
     const d = ['down', 'up', 'left', 'right'].includes(dir) ? dir : 'down';
     const activity = activityFor(r);
+    const actionPhase = activityPhaseFor(r, phase);
+    const actionSwing = Math.sin(loopPhase(actionPhase) * Math.PI / 2);
+    // Stationary work gets a small continuous reach/return in the arms. It is
+    // driven by the same caller-provided activity phase as the tools below, so
+    // a 60fps renderer does not need its own timer or frame-step animation.
+    const working = ['fishing', 'planting', 'watering', 'chopping', 'mining', 'cooking', 'building', 'crafting', 'harvesting', 'gathering', 'collecting', 'repairing', 'cleaning', 'sewing', 'animalCare'].includes(activity);
+    const workReach = working ? actionSwing * 0.7 : 0;
     const seated = ['reading', 'writing', 'resting', 'sleeping', 'meditating'].includes(activity);
     ctx.save();
     // Preserve the interpolated anchor supplied by PixelScene. Rounding here
@@ -683,7 +690,7 @@
     ctx.translate(0, bob);
     const rect = (x, y, w, h, color) => { ctx.fillStyle = color; ctx.fillRect(x - 8, y - 20, w, h); };
     const leg = seated ? 0 : gait;
-    const arm = seated ? 0 : -gait;
+    const arm = seated ? 0 : -gait + workReach;
     // Seated/quiet activities keep a planted lower body and bring the arms
     // inward; their action loop is layered afterward without foot shuffling.
     if (seated) {
