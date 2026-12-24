@@ -215,6 +215,32 @@
       }
     }
   }
+  // `pathTilesById` is a coordinate lookup bucket and is intentionally built
+  // while indexing nodes. Keep a second, traversal-ordered view for smooth
+  // resident movement: consecutive entries are always neighboring tiles, and
+  // a shared node appears only once at a segment junction.
+  const pathStepsById = Object.create(null);
+  const pathDistanceById = Object.create(null);
+  for (const path of paths) {
+    const steps = [];
+    const appendStep = (x, y) => {
+      const entry = (pathTileIndex[`${x},${y}`] || []).find((candidate) => candidate.path === path);
+      if (entry && steps.at(-1) !== entry) steps.push(entry);
+    };
+    for (let segment = 0; segment < path.nodes.length - 1; segment += 1) {
+      const [x1, y1] = path.nodes[segment];
+      const [x2, y2] = path.nodes[segment + 1];
+      const dx = Math.sign(x2 - x1);
+      const dy = Math.sign(y2 - y1);
+      const distance = Math.abs(x2 - x1) + Math.abs(y2 - y1);
+      for (let step = 0; step < distance; step += 1) appendStep(x1 + dx * step, y1 + dy * step);
+    }
+    const [lastX, lastY] = path.nodes.at(-1);
+    appendStep(lastX, lastY);
+    pathStepsById[path.id] = steps;
+    pathDistanceById[path.id] = Math.max(0, steps.length - 1);
+  }
+
   // Build a compact path-to-path graph from shared walkable tiles. Each edge
   // retains all junction coordinates so a navigator can route between named
   // paths without rescanning the expanded coordinate index.
@@ -735,5 +761,5 @@
     events: eventTemplates,
   };
 
-  window.PixelMap = { tile: 16, cols, rows, tiles, tileVariants, renderHints, mapMeta, tileLegend, locationOrder, buildings, buildingById, buildingTileIndex, buildingDoorIndex, buildingAccessIndex, anchors, locationAnchorIndex, paths, pathById, pathNodeIndex, pathTileIndex, pathTilesById, pathGraph, locationPathIndex, locationRouteIndex, crossings, interactables, interactionRules, interactionResourceByType, interactableIndex, interactableAccessIndex, interactableById, interactablesByLocation, interactablesByAction, interactablesByType, interactablesByLocationAndAction, terrainRules, tileMetadata, decorations, decorationIndex, decorationsByType, spawnZones, districts, districtById, districtsByTile, districtsByLandmark, farmPlots, waterway, locationDirectory, locationProfiles, regions, sandbox };
+  window.PixelMap = { tile: 16, cols, rows, tiles, tileVariants, renderHints, mapMeta, tileLegend, locationOrder, buildings, buildingById, buildingTileIndex, buildingDoorIndex, buildingAccessIndex, anchors, locationAnchorIndex, paths, pathById, pathNodeIndex, pathTileIndex, pathTilesById, pathStepsById, pathDistanceById, pathGraph, locationPathIndex, locationRouteIndex, crossings, interactables, interactionRules, interactionResourceByType, interactableIndex, interactableAccessIndex, interactableById, interactablesByLocation, interactablesByAction, interactablesByType, interactablesByLocationAndAction, terrainRules, tileMetadata, decorations, decorationIndex, decorationsByType, spawnZones, districts, districtById, districtsByTile, districtsByLandmark, farmPlots, waterway, locationDirectory, locationProfiles, regions, sandbox };
 })();
