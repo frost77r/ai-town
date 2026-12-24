@@ -468,6 +468,7 @@ function activityCategory(action, activity = '') {
   const kind = String(activity).split(':', 1)[0];
   if (['gather'].includes(kind)) return 'gather';
   if (kind === 'explore') return 'explore';
+  if (kind === 'eat') return 'needs';
   if (['harvest', 'water', 'till', 'plant'].includes(kind)) return 'farming';
   if (['craft'].includes(kind)) return 'craft';
   if (['sell', 'buy'].includes(kind)) return 'trade';
@@ -580,20 +581,18 @@ function settleWorkWage(residentId, workplace) {
 function executeSystemActivity(residentId, activity) {
   const own = state?.residents?.[residentId];
   if (!own) return null;
-  const match = /^(gather|explore|craft|harvest|water|till|plant|sell|buy|gift):(.+?)(?::(.+))?$/.exec(activity);
-  if (!match) {
-    if (activity === 'eat:best') {
-      const item = ['meal', 'fish', 'berry'].find((id) => (own.inventory?.[id] || 0) > 0);
-      if (!item) return null;
-      own.inventory[item]--;
-      own.energy = needClamp((own.energy || 0) + (item === 'meal' ? 22 : 10), needCeiling(residentId));
-      own.hunger = needClamp((own.hunger || 0) - (item === 'meal' ? 32 : 18), needCeiling(residentId));
-      return { energyCost: 0, item, message: `${getResident(residentId).name}吃了${ITEMS[item].name}。` };
-    }
-    return null;
-  }
+  const match = /^(gather|explore|craft|harvest|water|till|plant|sell|buy|gift|eat):(.+?)(?::(.+))?$/.exec(activity);
+  if (!match) return null;
   const [, kind, first, second] = match;
   let ok = false; let item = null;
+  if (kind === 'eat' && first === 'best') {
+    const food = ['meal', 'fish', 'berry'].find((id) => (own.inventory?.[id] || 0) > 0);
+    if (!food) return null;
+    own.inventory[food]--;
+    own.energy = needClamp((own.energy || 0) + (food === 'meal' ? 22 : 10), needCeiling(residentId));
+    own.hunger = needClamp((own.hunger || 0) - (food === 'meal' ? 32 : 18), needCeiling(residentId));
+    return { energyCost: 0, item: food, message: `${getResident(residentId).name}吃了${ITEMS[food].name}。` };
+  }
   if (kind === 'gather') { const node = RESOURCE_DEFINITIONS.find((entry) => entry.id === first); const amount = second ? Number(second) : 1; ok = !!node && Number.isInteger(amount) && amount > 0 && collectResource(residentId, first, amount); item = node?.item; }
   else if (kind === 'explore') { const result = exploreLocation(residentId, first); ok = !!result; item = Object.keys(result?.reward?.items || {})[0] || null; }
   else if (kind === 'craft') { ok = craftItem(residentId, first); item = RECIPES[first] && Object.keys(RECIPES[first].output)[0]; }
