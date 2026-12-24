@@ -220,6 +220,7 @@
   // resident movement: consecutive entries are always neighboring tiles, and
   // a shared node appears only once at a segment junction.
   const pathStepsById = Object.create(null);
+  const pathStepIndex = Object.create(null);
   const pathDistanceById = Object.create(null);
   for (const path of paths) {
     const steps = [];
@@ -239,6 +240,12 @@
     appendStep(lastX, lastY);
     pathStepsById[path.id] = steps;
     pathDistanceById[path.id] = Math.max(0, steps.length - 1);
+    for (let index = 0; index < steps.length; index += 1) {
+      const step = steps[index];
+      const key = `${step.x},${step.y}`;
+      if (!pathStepIndex[key]) pathStepIndex[key] = [];
+      pathStepIndex[key].push({ pathId: path.id, index, step });
+    }
   }
 
   // Build a compact path-to-path graph from shared walkable tiles. Each edge
@@ -761,5 +768,5 @@
     events: eventTemplates,
   };
 
-  window.PixelMap = { tile: 16, cols, rows, tiles, tileVariants, renderHints, mapMeta, tileLegend, locationOrder, buildings, buildingById, buildingTileIndex, buildingDoorIndex, buildingAccessIndex, anchors, locationAnchorIndex, paths, pathById, pathNodeIndex, pathTileIndex, pathTilesById, pathStepsById, pathDistanceById, pathGraph, locationPathIndex, locationRouteIndex, crossings, interactables, interactionRules, interactionResourceByType, interactableIndex, interactableAccessIndex, interactableById, interactablesByLocation, interactablesByAction, interactablesByType, interactablesByLocationAndAction, terrainRules, tileMetadata, decorations, decorationIndex, decorationsByType, spawnZones, districts, districtById, districtsByTile, districtsByLandmark, farmPlots, waterway, locationDirectory, locationProfiles, regions, sandbox };
+  window.PixelMap = { tile: 16, cols, rows, tiles, tileVariants, renderHints, mapMeta, tileLegend, locationOrder, buildings, buildingById, buildingTileIndex, buildingDoorIndex, buildingAccessIndex, anchors, locationAnchorIndex, paths, pathById, pathNodeIndex, pathTileIndex, pathTilesById, pathStepsById, pathStepIndex, pathDistanceById, pathGraph, locationPathIndex, locationRouteIndex, crossings, interactables, interactionRules, interactionResourceByType, interactableIndex, interactableAccessIndex, interactableById, interactablesByLocation, interactablesByAction, interactablesByType, interactablesByLocationAndAction, terrainRules, tileMetadata, decorations, decorationIndex, decorationsByType, spawnZones, districts, districtById, districtsByTile, districtsByLandmark, farmPlots, waterway, locationDirectory, locationProfiles, regions, sandbox };
 })();
