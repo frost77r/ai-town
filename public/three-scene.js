@@ -273,6 +273,7 @@ function updateLighting() {
   const sun = world.getObjectByName('sun'); const moon = world.getObjectByName('moon');
   const night = p === 'night'; const dusk = p === 'dusk'; const morning = p === 'morning';
   const dawnBlend = morning ? THREE.MathUtils.smoothstep(minutes, 5 * 60, 9 * 60) : 1;
+  const dawnDayBlend = morning ? THREE.MathUtils.smoothstep(minutes, 7 * 60, 9 * 60) : 0;
   const duskBlend = dusk ? THREE.MathUtils.smoothstep(minutes, 17 * 60, 20 * 60) : 0;
   const daylightProgress = THREE.MathUtils.clamp((minutes - 5 * 60) / (15 * 60), 0, 1);
   const solarElevation = Math.sin(daylightProgress * Math.PI);
@@ -285,17 +286,34 @@ function updateLighting() {
   const sunMorning = new THREE.Color(0xffdfaa);
   const sunDay = new THREE.Color(0xfff2d0);
   const sunDusk = new THREE.Color(0xffa77c);
-  sun.color.copy(morning ? sunMorning.lerp(sunDay, dawnBlend) : dusk ? sunDusk.lerp(new THREE.Color(0x9baed4), duskBlend) : night ? new THREE.Color(0x9baed4) : sunDay);
+  const sunNight = new THREE.Color(0x9baed4);
+  sun.color.copy(morning ? sunNight.clone().lerp(sunMorning, dawnBlend).lerp(sunDay, dawnDayBlend)
+    : dusk ? sunDay.clone().lerp(sunDusk, Math.sin(duskBlend * Math.PI)).lerp(sunNight, duskBlend)
+      : night ? sunNight : sunDay);
   moon.intensity = morning ? THREE.MathUtils.lerp(0.62, 0, dawnBlend)
     : dusk ? THREE.MathUtils.lerp(0, 0.62, duskBlend) : night ? 0.62 : 0;
+  const nightSky = new THREE.Color(0x1b2940);
+  const morningSky = new THREE.Color(0xb5cbb8);
+  const daySky = new THREE.Color(0x9fb99b);
+  const duskSky = new THREE.Color(0xb99587);
+  const nightHemisphere = new THREE.Color(0x8799c2);
+  const dayHemisphere = new THREE.Color(0xd8ebff);
+  const nightGround = new THREE.Color(0x29394a);
+  const dayGround = new THREE.Color(0x526b46);
+  const duskGround = new THREE.Color(0x735b52);
   lights.hemisphere.intensity = morning ? THREE.MathUtils.lerp(0.48, 1.15, dawnBlend)
     : dusk ? THREE.MathUtils.lerp(1.15, 0.48, duskBlend) : night ? 0.48 : 1.15;
-  lights.hemisphere.color.set(night ? 0x8799c2 : dusk ? 0xffc9aa : 0xd8ebff);
-  lights.hemisphere.groundColor.set(night ? 0x29394a : dusk ? 0x735b52 : 0x526b46);
+  lights.hemisphere.color.copy(morning ? nightHemisphere.clone().lerp(dayHemisphere, dawnBlend)
+    : dusk ? dayHemisphere.clone().lerp(nightHemisphere, duskBlend) : night ? nightHemisphere : dayHemisphere);
+  lights.hemisphere.groundColor.copy(morning ? nightGround.clone().lerp(dayGround, dawnBlend)
+    : dusk ? dayGround.clone().lerp(duskGround, duskBlend).lerp(nightGround, duskBlend)
+      : night ? nightGround : dayGround);
   fallbackWindowMaterial.emissiveIntensity = morning ? THREE.MathUtils.lerp(1.25, 0.04, dawnBlend)
     : dusk ? THREE.MathUtils.lerp(0.04, 1.25, duskBlend) : night ? 1.25 : 0.04;
-  const sky = night ? 0x1b2940 : dusk ? 0xb99587 : morning ? 0xb5cbb8 : 0x9fb99b;
-  scene.fog.color.set(sky); scene.background.set(sky);
+  scene.fog.color.copy(morning ? nightSky.clone().lerp(morningSky, dawnBlend)
+    : dusk ? daySky.clone().lerp(duskSky, duskBlend).lerp(nightSky, duskBlend)
+      : night ? nightSky : daySky);
+  scene.background.copy(scene.fog.color);
   if (renderer?.shadowMap) renderer.shadowMap.needsUpdate = true;
   document.querySelector('#map')?.setAttribute('data-scene-phase', p);
 }
