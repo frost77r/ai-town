@@ -79,6 +79,12 @@ const failedLocations = new Set();
 const loader = new GLTFLoader();
 const weatherParticles = new THREE.Group();
 const weatherParticleCount = lowPowerDevice ? 96 : 180;
+const waterRipples = new THREE.Group();
+const waterRippleMaterial = new THREE.MeshBasicMaterial({ color: 0xffffff, vertexColors: true, transparent: true, opacity: 0.48, depthWrite: false, toneMapped: false });
+const waterRippleBright = new THREE.Color(0xb9eee0);
+const waterRippleDim = new THREE.Color(0x5ba5ad);
+const waterRippleColor = new THREE.Color();
+const waterRippleSlots = [];
 const weatherBasePositions = new Float32Array(weatherParticleCount * 3);
 let weatherElapsed = 0;
 let currentWeather = null;
@@ -133,7 +139,51 @@ function addGround() {
   riverGeometry.computeVertexNormals();
   const river = new THREE.Mesh(riverGeometry, makeMaterial(0x5ba5ad, 0.55));
   river.position.y = -0.02; river.name = 'river'; world.add(river);
+  addWaterRipples();
 
+}
+function addWaterRipples() {
+  const geometry = new THREE.RingGeometry(0.16, 0.23, 8);
+  geometry.rotateX(-Math.PI / 2);
+  const ripplePositions = [
+    [17.4, -13.1], [19.6, -11.0], [18.1, -7.0], [20.0, -4.1],
+    [17.3, -1.0], [19.5, 1.4], [18.0, 4.8], [20.1, 7.1],
+    [17.4, 9.9], [19.6, 12.4], [18.3, 15.0], [20.0, 15.8],
+  ];
+  const ripples = new THREE.InstancedMesh(geometry, waterRippleMaterial, ripplePositions.length);
+  ripples.name = 'river-ripples';
+  ripples.frustumCulled = false;
+  ripples.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(ripplePositions.length * 3), 3);
+  ripplePositions.forEach(([x, z], index) => {
+    instanceTransform.position.set(x, 0.012, z);
+    instanceTransform.rotation.set(0, 0, 0);
+    instanceTransform.scale.set(1, 1, 0.55);
+    instanceTransform.updateMatrix();
+    ripples.setMatrixAt(index, instanceTransform.matrix);
+    waterRippleColor.copy(waterRippleDim).lerp(waterRippleBright, 0.45 + (index % 3) * 0.15);
+    ripples.setColorAt(index, waterRippleColor);
+    waterRippleSlots.push({ x, z, phase: (index * 0.37) % 1 });
+  });
+  ripples.instanceMatrix.needsUpdate = true;
+  ripples.instanceColor.needsUpdate = true;
+  waterRipples.add(ripples);
+  world.add(waterRipples);
+}
+function updateWaterRipples() {
+  if (!waterRipples.visible || !clock || state?.paused || reduceMotion) return;
+  const ripples = waterRipples.children[0];
+  if (!ripples) return;
+  const elapsed = clock.getElapsedTime() * 0.42;
+  waterRippleSlots.forEach(({ x, z, phase }, index) => {
+    const progress = (elapsed + phase) % 1;
+    const scale = 0.62 + progress * 1.7;
+    instanceTransform.position.set(x, 0.012, z);
+    instanceTransform.rotation.set(0, 0, 0);
+    instanceTransform.scale.set(scale, 1, scale * 0.55);
+    instanceTransform.updateMatrix();
+    ripples.setMatrixAt(index, instanceTransform.matrix);
+  });
+  ripples.instanceMatrix.needsUpdate = true;
 }
 function addLights() {
   lights.hemisphere = new THREE.HemisphereLight(0xd8ebff, 0x526b46, 1.15); world.add(lights.hemisphere);
@@ -634,7 +684,7 @@ function resolveClick(event) {
 function render() {
   if (!renderer || !scene || document.hidden) { raf = 0; return; }
   const delta = clock.getDelta();
-  updateLighting(); updateWeather(); updateResidents(delta);
+  updateLighting(); updateWeather(); updateWaterRipples(); updateResidents(delta);
   const controlsChanged = controls?.update() || false;
   projectOverlays(); renderer.render(scene, camera);
   raf = state?.paused || reduceMotion
