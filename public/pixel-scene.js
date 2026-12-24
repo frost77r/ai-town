@@ -328,19 +328,20 @@
     }
     function drawResidentSprite(resident, point, direction, frame) {
       if (charactersReady && characters) {
-        // The Kenney sheet is a grid of individual 16px character designs,
-        // not four direction rows. Give each resident one stable atlas cell;
-        // mirror that silhouette for cardinal facing and keep the fallback
-        // available when the optional local asset fails to load.
         const columns = Math.floor(characters.width / 17), rows = Math.floor(characters.height / 17);
         const seed = [...String(resident.id || '')].reduce((sum, char) => sum * 31 + char.charCodeAt(0), 7) >>> 0;
         const cell = seed % Math.max(1, columns * rows);
         const sourceX = (cell % columns) * 17, sourceY = Math.floor(cell / columns) * 17;
         const bob = frame ? (frame % 2 ? 1 : 0) : 0;
-        const flipX = direction === 'left', flipY = direction === 'up';
+        // The sheet contains one fixed-facing design per cell, not directional
+        // rows. Never vertically flip it for up; use the local back-facing sprite.
+        if (direction === 'up' && sprites.drawResident) {
+          return sprites.drawResident(ctx, resident, point.x, point.y, direction, frame, 1);
+        }
+        const flipX = direction === 'left';
         ctx.save();
         ctx.translate(Math.round(point.x), Math.round(point.y - 4 + bob));
-        ctx.scale(flipX ? -1 : 1, flipY ? -1 : 1);
+        ctx.scale(flipX ? -1 : 1, 1);
         ctx.drawImage(characters, sourceX, sourceY, 16, 16, -8, -8, 16, 16);
         ctx.restore();
         return;
