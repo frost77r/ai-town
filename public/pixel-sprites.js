@@ -52,8 +52,9 @@
     trade: 'socializing', gift: 'gifting', give: 'gifting', write: 'writing', repair: 'repairing',
     work: 'crafting', rest: 'resting', sleep: 'sleeping', wake: 'resting', move: 'exploring',
     exercise: 'exercising', train: 'exercising', training: 'exercising', workout: 'exercising',
+    nap: 'sleeping', napping: 'sleeping', doze: 'sleeping', dozing: 'sleeping', snooze: 'sleeping',
     dance: 'dancing', meditate: 'meditating', swim: 'swimming',
-    heal: 'healing', healing: 'healing', diagnose: 'healing', diagnosing: 'healing', clinic: 'healing', consultation: 'healing',
+    heal: 'healing', healing: 'healing', diagnose: 'healing', diagnosing: 'healing', clinic: 'healing', consultation: 'healing', checkup: 'healing', 'check-up': 'healing', nurse: 'healing', nursing: 'healing', prescribe: 'healing', prescription: 'healing',
     serve: 'socializing', serving: 'socializing', host: 'socializing', hospitality: 'socializing', teach: 'reading', teaching: 'reading', lesson: 'reading', lecture: 'reading',
     organize: 'cleaning', organizing: 'cleaning', tidy: 'cleaning', tidying: 'cleaning',
     bake: 'cooking', baking: 'cooking', sunbathe: 'resting', sunbathing: 'resting',
@@ -278,6 +279,12 @@
       mark(hand, 12, 4, 4, '#8ca76d'); mark(hand + side, 10, 2, 2, '#d7b475');
     } else if (activity === 'resting' || activity === 'sleeping') {
       mark(5, 14, 6, 2, '#b7a9d2'); mark(6 + phase, 13, 2, 1, '#e3d5ee');
+      if (activity === 'sleeping' && phase !== 0) {
+        // A gently cycling Z cue separates actual sleep from an awake rest pose.
+        mark(12, 4 - (phase === 2 ? 1 : 0), 3, 1, '#d7cbe8');
+        mark(14, 5 - (phase === 2 ? 1 : 0), 1, 1, '#d7cbe8');
+        mark(12, 6 - (phase === 2 ? 1 : 0), 3, 1, '#d7cbe8');
+      }
     }
 
     // Tiny phase-driven feedback makes repeated work read as an action loop,
