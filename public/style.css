@@ -11,3 +11,4 @@
 .map[data-scene-phase="dusk"]{border-color:#a57973}
 @media(max-width:760px){#town-scene{min-height:100%}.scene-status{font-size:11px}}
 @media(prefers-reduced-motion:reduce){#town-scene{cursor:default}}
+.place[hidden],.map-person[hidden]{display:none}
