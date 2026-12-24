@@ -76,7 +76,7 @@ function loadState() {
         if (own.relationshipScores[id] === undefined) own.relationshipScores[id] = typeof relation === 'number' ? relation : (RELATION_SCORES[relation] || 25);
         const progress = Number(own.relationshipProgress[id]); own.relationshipProgress[id] = Number.isFinite(progress) ? Math.max(0, Math.min(100, progress)) : 0;
       }
-      for (const key of ['mood', 'energy', 'hunger', 'social']) own[key] = Number.isFinite(own[key]) ? Math.max(0, Math.min(100, own[key])) : base[key];
+      for (const key of ['mood', 'energy', 'hunger', 'social']) own[key] = Number.isFinite(own[key]) ? (key === 'mood' ? clamp(own[key]) : needClamp(own[key], needCeiling(r.id))) : base[key];
       if (!LOCATION_IDS.has(own.location)) own.location = r.home;
     }
     saved.weather = ['晴', '雨', '雪', '雾'].includes(saved.weather) ? saved.weather : '晴';
@@ -139,6 +139,8 @@ const EVENT_DEFINITIONS = [
   { id: 'park-seedlings', text: '公园收到一批新树苗，园丁邀请大家来帮忙', location: 'park', impact: 'community', activities: ['照料花草', '观察鸟儿'] },
 ];
 function clamp(value) { return Math.max(0, Math.min(100, value)); }
+function needCeiling(id) { return 93 + (hash(`need-ceiling:${id}`) % 59) / 10; }
+function needClamp(value, ceiling = 98.5) { return Math.max(0, Math.min(ceiling, value)); }
 function hash(text) { let h = 2166136261; for (const char of text) { h ^= char.codePointAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
 function weatherForDay(day) { return WEATHER[hash(`weather:${day}`) % WEATHER.length]; }
 function weightedPick(items, seed) {
@@ -202,19 +204,24 @@ function dialogueFor(def, other, own, selected, context) {
     `${other.name}，你最近有没有发现一个值得分享的小细节？`, `${other.name}，我觉得${situation}和昨天不太一样，你也这么想吗？`,
     `${other.name}，今天先不急着做决定，听听你怎么说。`, `${other.name}，谢谢你总愿意把近况说给我听。`,
   ];
+  const timeHints = ['清晨', '上午', '午后', '傍晚', '夜色降临前', '刚吃过饭', '忙碌间隙', '散步回来', '开门以后', '工作告一段落', '天气转晴时', '雨声停下后', '午餐之前', '夕阳出现时', '回家路上', '新的一天开始时'];
+  const topics = ['今天的安排', '最近的小发现', '镇上的变化', '手头的进展', '一个新念头', '路上的见闻', '接下来的计划', '值得珍惜的时刻', '最近读到的内容', '一件小小的烦恼', '明天想尝试的事', '大家都在关心的话题', '刚刚学会的技巧', '这周最开心的瞬间', '一个需要帮忙的决定', '让人安心的消息'];
+  const variedLines = lines.map((line, index) => {
+    const variant = hash(`speech-variation:${context.seed ?? 0}:${context.day}:${def.id}:${other.id}:${index}`);
+    return `${line}（${timeHints[variant % timeHints.length]}想起${topics[Math.floor(variant / timeHints.length) % topics.length]}）`;
+  });
   const recent = new Set([
     ...(own.speechHistory || own.recentSpeech || []).slice(-120),
     ...(context.recentDialogue || []).slice(-120).map((entry) => entry.text),
   ]);
-  const start = hash(`speech:${context.seed ?? 0}:${context.day}:${def.id}:${other.id}:${situation}`) % lines.length;
-  for (let offset = 0; offset < lines.length; offset += 1) {
-    const line = lines[(start + offset) % lines.length];
+  const start = hash(`speech:${context.seed ?? 0}:${context.day}:${def.id}:${other.id}:${situation}`) % variedLines.length;
+  for (let offset = 0; offset < variedLines.length; offset += 1) {
+    const line = variedLines[(start + offset) % variedLines.length];
     if (!recent.has(line)) return line;
   }
-  const timeHints = ['清晨', '上午', '午后', '傍晚', '夜色降临前', '刚吃过饭', '忙碌间隙', '散步回来', '开门以后', '工作告一段落', '天气转晴时', '雨声停下后', '午餐之前', '夕阳出现时', '回家路上', '新的一天开始时'];
-  const topics = ['今天的安排', '最近的小发现', '镇上的变化', '手头的进展', '一个新念头', '路上的见闻', '接下来的计划', '值得珍惜的时刻', '最近读到的内容', '一件小小的烦恼', '明天想尝试的事', '大家都在关心的话题', '刚刚学会的技巧', '这周最开心的瞬间', '一个需要帮忙的决定', '让人安心的消息'];
+  const details = ['也许值得记下来', '说不定会有新答案', '我想听听你的看法', '这让我想起了昨天', '下次可以一起验证', '先从小事开始吧', '慢慢来就好', '这件事挺有意思', '我还在琢磨其中的道理', '或许能换个角度看看', '今天正适合聊这个', '等有空再继续说', '这会成为不错的回忆', '我希望你也会喜欢', '听起来值得期待', '这让我觉得很踏实', '我们可以留意一下', '也许明天会更清楚', '我很想知道你的答案', '这正是我最近在想的事', '先把这个念头放在心上', '说到这里我又有了灵感', '这让平常的一天有了变化', '我会把它记在心里'];
   const variant = hash(`speech-variant:${context.seed ?? 0}:${context.day}:${def.id}:${other.id}:${own.speechHistory?.length || own.recentSpeech?.length || 0}`);
-  return `${other.name}，${timeHints[variant % timeHints.length]}聊聊${topics[Math.floor(variant / timeHints.length) % topics.length]}吧。`;
+  return `${other.name}，${timeHints[variant % timeHints.length]}聊聊${topics[Math.floor(variant / timeHints.length) % topics.length]}吧，${details[Math.floor(variant / (timeHints.length * topics.length)) % details.length]}。`;
 }
 function fallbackDecision(def, own, context = {}) {
   const mins = (context.gameMinutes ?? state.gameMinutes) % 1440;
@@ -268,8 +275,8 @@ function fallbackDecision(def, own, context = {}) {
     // Exhausted residents avoid extra work; low mood nudges toward restorative activities.
     const energyFactor = action === 'work' && energy < 35 ? 0.3 : action === 'rest' && energy < 35 ? 2.2 : 1;
     const moodFactor = own.mood < 35 && action === 'rest' ? 2.1 : own.mood > 75 && action === 'talk' ? 1.35 : 1;
-    const activityCooldown = Math.pow(0.62, recent);
-    const locationCooldown = Math.pow(0.72, samePlace);
+    const activityCooldown = Math.pow(0.55, recent);
+    const locationCooldown = Math.pow(0.65, samePlace);
     const repeatPenalty = activityCooldown * locationCooldown * Math.pow(0.12, exactRepeatCount);
     candidates.push({ action, target_location: location, activity, weight: Math.max(0.05, weight * weatherPenalty * preference * activityPreference * goalBonus * daypartFactor * weekdayFactor * energyFactor * moodFactor * repeatPenalty) });
   };
@@ -282,13 +289,13 @@ function fallbackDecision(def, own, context = {}) {
         add('work', def.workplace, activity, 1.65);
       }
     } else {
+      add('work', own.location, '准备工作', 9);
       add('move', def.workplace, '前往工作地点', 7);
     }
   }
   if (beforeWork) add('move', def.workplace, '开始工作', 5);
   if (afterWork) add('rest', own.location, '休闲放松', 2 * (weekend ? 1.35 : 1));
 
-  if (afterWork) add('rest', own.location, '休闲放松', 2 * (weekend ? 1.35 : 1));
   // An exhausted or low-mood resident should prefer recovery even when at work.
   const needRecovery = energy < 35 || own.mood < 35;
   if (needRecovery) add('rest', own.location, '休闲放松', energy < 35 ? 4.5 : 3.2);
@@ -328,12 +335,15 @@ function fallbackDecision(def, own, context = {}) {
   let available = candidates.filter((candidate) => !previous || candidate.target_location !== previous.location || candidate.activity !== previous.activity);
   if (!available.length) available = candidates;
   const selected = weightedPick(available, `${context.seed ?? state.tick}:${day}:${def.id}:${own.location}:${own.mood ?? 60}:${weather}`);
+  if (selected.action === 'move' && selected.target_location === own.location) {
+    const alternative = available.find((candidate) => candidate.target_location !== own.location);
+    if (alternative) return fallbackDecision(def, { ...own, recentActivities: [...recentActivities, { location: own.location, activity: selected.activity }] }, { ...context, seed: `${context.seed ?? state.tick}:move-away` });
+  }
   const companions = residents.filter((r) => r.id !== def.id && snapshot[r.id]?.location === selected.target_location);
   const other = companions.length ? companions.sort((a, b) => hash(`${def.id}:${a.id}:${day}:${context.seed ?? state.tick}`) - hash(`${def.id}:${b.id}:${day}:${context.seed ?? state.tick}`))[0] : null;
   const greetings = ['最近镇上挺热闹的', '这天气让人想起小时候', '你今天过得怎么样', '刚才遇到一件有趣的小事', '改天一起去走走吧', '我发现了一处新风景', '忙完之后想歇一会儿', '今天学到了一点新东西', '路上碰到熟人了', '我正想找人聊聊', '你觉得这里最近有变化吗', '有空的话一起喝杯茶', '我今天心情还不错', '刚才看到一只小猫', '最近有没有读到好书', '我想试试新的做法', '这条路今天很安静', '你看起来有点忙', '我记得你上次说过这件事', '下周镇上应该更热闹', '今天的阳光刚刚好', '我刚从街那头过来', '附近好像多了些新面孔', '做完手头的事就轻松了', '刚才有人提起你了', '我喜欢这样的慢节奏', '有空来我工作的地方看看', '今天遇到不少熟人', '这阵子大家都挺努力', '我正想听听你的意见', '晚些时候天气会变吗', '每一天都有点新发现'];
   const topics = ['广场的公告好像更新了', '河边风有点大', '咖啡馆今天闻起来很香', '市场上来了新鲜食材', '图书馆有本书挺有意思', '公园里的花开得不错', '街坊们都在忙自己的事', '今天的安排比想象中顺利', '天气转凉记得多穿一点', '下次可以一起去看看', '最近大家精神都不错', '这会儿正适合慢慢聊', '早上路过时看见了新摊位', '附近的孩子玩得很开心', '镇上的小路该修整一下了', '我发现了一个安静的角落', '新做的点心大家都喜欢', '今天工作时碰到个难题', '最近几天雨水不算多', '晚上可以早点回家休息', '这附近的树长高了不少', '有人把长椅擦得很干净', '今天学到的东西挺实用', '我想起小时候的一件事', '大家互相帮忙真不错', '最近的事情终于有了进展', '河面上今天有几只水鸟', '我准备换个方法试试', '街角的灯已经修好了', '下次集市一定会更热闹', '这本书让我想到很多事', '今天做的活比预想中顺手'];
-  const phraseSeed = `${context.seed ?? state.tick}:${day}:${def.id}:${other?.id || 'none'}:${own.recentSpeech?.length || 0}`;
-  const say = selected.action === 'talk' && other ? `${other.name}，${greetings[hash(`g:${phraseSeed}`) % greetings.length]}；${topics[hash(`t:${phraseSeed}`) % topics.length]}。` : '';
+  const say = selected.action === 'talk' && other ? dialogueFor(def, other, own, selected, { ...context, day, weather }) : '';
   const thought = selected.activity === '吃点东西' ? '肚子有点饿，先找点吃的。' : selected.activity === '找人聊天' ? '想和熟人聊聊近况。' : `${selected.activity}，${weather}天也有自己的节奏。`;
   return { action: selected.action, target_location: selected.target_location, say, thought, target_resident: other?.id || null, activity: selected.activity, goal: goal.text, goalActivity: goal.activity };
 }
@@ -423,10 +433,11 @@ async function runTick(fetchImpl = global.fetch) {
           own.location = def.home;
           addEvent('move', `${def.name}回到${LOCATIONS.find((l) => l.id === def.home)?.name}休息。`, [def.id], def.home);
         }
+        const wasSleeping = own.action === 'sleep';
         own.action = 'sleep';
-        own.activity = '睡觉';
-        own.energy = clamp((own.energy ?? 75) + 12);
-        own.hunger = clamp((own.hunger ?? 25) + 1);
+        own.activity = wasSleeping ? sleepActivity(def, state.day, state.tick) : '睡觉';
+        own.energy = needClamp((own.energy ?? 75) + 12, needCeiling(def.id));
+        own.hunger = needClamp((own.hunger ?? 25) + 1, needCeiling(def.id));
         own.status = updateStatus(own, 'sleep');
         own.thought = '夜深了，回家休息。';
       }
@@ -464,7 +475,8 @@ async function runTick(fetchImpl = global.fetch) {
       // to every decision source so a deterministic model cannot pin a resident.
       const previousActivity = own.recentActivities?.at(-1);
       const proposedLocation = LOCATION_IDS.has(d.target_location) ? d.target_location : own.location;
-      if (previousActivity && previousActivity.location === proposedLocation && previousActivity.activity === d.activity) {
+      const proposedActivity = d.activity || d.action;
+      if (previousActivity && previousActivity.location === proposedLocation && previousActivity.activity === proposedActivity) {
         d = fallbackDecision(def, decisionSnapshot[def.id], { ...decisionContext, seed: `${state.tick}:repeat-guard` });
       }
       state.daily.calls += result.modelUsed && !result.budget ? 1 : 0;
@@ -479,9 +491,9 @@ async function runTick(fetchImpl = global.fetch) {
       own.action = d.action; own.activity = d.activity || d.action; own.thought = d.thought;
       own.goal = d.goal || own.goal; own.goalActivity = d.goalActivity || own.goalActivity;
       if (own.goalActivity && own.activity === own.goalActivity) own.goalProgress = clamp((own.goalProgress ?? 0) + 1);
-      own.energy = clamp((own.energy ?? 75) + (d.action === 'sleep' ? 5 : d.action === 'rest' ? 5 : d.action === 'work' ? -6 : -3) + ((55 - (own.energy ?? 75)) * 0.025));
-      own.hunger = clamp((own.hunger ?? 25) + (d.activity === '吃点东西' ? -24 : d.action === 'work' ? 3 : 1.5) + (((own.hunger ?? 25) < 45 ? 45 : 0) - (own.hunger ?? 25)) * 0.025);
-      own.social = clamp((own.social ?? 35) + (d.action === 'talk' ? -18 : ['sleep', 'rest'].includes(d.action) ? 1 : 2) + (((own.social ?? 35) < 42 ? 42 : 0) - (own.social ?? 35)) * 0.035);
+      own.energy = needClamp((own.energy ?? 75) + (d.action === 'sleep' ? 5 : d.action === 'rest' ? 5 : d.action === 'work' ? -6 : -3) + ((55 - (own.energy ?? 75)) * 0.025), needCeiling(def.id));
+      own.hunger = needClamp((own.hunger ?? 25) + (d.activity === '吃点东西' ? -24 : d.action === 'work' ? 3 : 1.5) + (((own.hunger ?? 25) < 45 ? 45 : 0) - (own.hunger ?? 25)) * 0.025, needCeiling(def.id));
+      own.social = needClamp((own.social ?? 35) + (d.action === 'talk' ? -18 : ['sleep', 'rest'].includes(d.action) ? 1 : 2) + (((own.social ?? 35) < 42 ? 42 : 0) - (own.social ?? 35)) * 0.035, needCeiling(def.id));
       const moodDelta = (d.action === 'talk' ? 2 : d.action === 'work' ? -2 : d.action === 'rest' ? 1 : 0) + (d.action === 'rest' && state.weather === '晴' ? 1 : 0) - (state.weather === '雨' && d.action === 'move' ? 1 : 0);
       own.mood = clamp((own.mood ?? 60) + (55 - (own.mood ?? 60)) * 0.06 + moodDelta);
       own.status = updateStatus(own, d.action);
