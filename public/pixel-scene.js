@@ -27,6 +27,8 @@
     let autoFollow = true, followedResident = null;
     const previous = new Map(), walks = new Map(), facing = new Map(), turns = new Map(), bubbles = new Map();
     let lastEvents = new Set(), tileset = null, atlasReady = false, characters = null, charactersReady = false;
+    const residentSpriteCells = new Map();
+    let characterColumns = 0, characterRows = 0;
     const eventKey = event => event?.id ?? [event?.type, event?.day, event?.time, event?.text, ...(event?.people || [])].join('|');
     const activityText = value => {
       if (!value || typeof value !== 'object') return value;
@@ -62,7 +64,13 @@
       tileset.onerror = () => { tileset = null; };
       tileset.src = '/assets/kenney/tiles.png';
       characters = new Image();
-      characters.onload = () => { charactersReady = true; draw(); };
+      characters.onload = () => {
+        charactersReady = true;
+        characterColumns = Math.floor(characters.width / 17);
+        characterRows = Math.floor(characters.height / 17);
+        staticDirty = true;
+        draw();
+      };
       characters.onerror = () => { characters = null; };
       characters.src = '/assets/kenney/characters.png';
     } catch (_) { tileset = null; characters = null; }
@@ -405,16 +413,23 @@
       clampCamera();
     }
     function drawResidentSprite(resident, point, direction, frame) {
-      if (charactersReady && characters) {
-        const columns = Math.floor(characters.width / 17), rows = Math.floor(characters.height / 17);
-        const seed = [...String(resident.id || '')].reduce((sum, char) => sum * 31 + char.charCodeAt(0), 7) >>> 0;
-        const cell = seed % Math.max(1, columns * rows);
-        const sourceX = (cell % columns) * 17, sourceY = Math.floor(cell / columns) * 17;
-        const bob = frame ? (frame % 2 ? 1 : 0) : 0;
+      if (charactersReady && characters && characterColumns > 0 && characterRows > 0) {
+        const id = String(resident.id || '');
+        let cell = residentSpriteCells.get(id);
+        if (cell === undefined) {
+          const seed = [...id].reduce((sum, char) => sum * 31 + char.charCodeAt(0), 7) >>> 0;
+          cell = seed % (characterColumns * characterRows);
+          residentSpriteCells.set(id, cell);
+        }
+        const sourceX = (cell % characterColumns) * 17, sourceY = Math.floor(cell / characterColumns) * 17;
+        const gait = ((frame % 4) + 4) % 4;
+        // Four distance-synchronised poses keep the feet moving with the route
+        // instead of applying an unrelated frame-rate-driven bob.
+        const bob = gait === 1 || gait === 3 ? 1 : 0;
         // The sheet contains one fixed-facing design per cell, not directional
         // rows. Never vertically flip it for up; use the local back-facing sprite.
         if (direction === 'up' && sprites.drawResident) {
-          return sprites.drawResident(ctx, resident, point.x, point.y, direction, frame, 1);
+          return sprites.drawResident(ctx, resident, point.x, point.y, direction, gait, 1);
         }
         const flipX = direction === 'left';
         ctx.save();
@@ -427,9 +442,10 @@
       if (sprites.drawResident) return sprites.drawResident(ctx, resident, point.x, point.y, direction, frame, 1);
       const shirt = palette[resident.id] || '#879';
       ctx.fillStyle = '#324638'; ctx.fillRect(point.x - 5, point.y + 6, 10, 3);
-      ctx.fillStyle = '#4b392e'; const step = frame % 2 ? 1 : 0;
-      ctx.fillRect(point.x - 3, point.y + 6 + step, 3, 3); ctx.fillRect(point.x + 1, point.y + 6 - step, 3, 3);
-      ctx.fillStyle = shirt; ctx.fillRect(point.x - 4, point.y - 2, 8, 8); ctx.fillRect(point.x - 6, point.y - 1, 2, 5); ctx.fillRect(point.x + 4, point.y - 1, 2, 5);
+      ctx.fillStyle = '#4b392e'; const step = frame % 4;
+      const stride = step === 1 ? 1 : step === 3 ? -1 : 0;
+      ctx.fillRect(point.x - 3 + stride, point.y + 6, 3, 3); ctx.fillRect(point.x + 1 - stride, point.y + 6, 3, 3);
+      ctx.fillStyle = shirt; ctx.fillRect(point.x - 4, point.y - 2, 8, 8); ctx.fillRect(point.x - 6, point.y - 1 - stride, 2, 5); ctx.fillRect(point.x + 4, point.y - 1 + stride, 2, 5);
       ctx.fillStyle = '#f0c298'; ctx.fillRect(point.x - 3, point.y - 7, 6, 5); ctx.fillStyle = '#443a32'; ctx.fillRect(point.x - 4, point.y - 8, 8, 3);
     }
     function draw() {
