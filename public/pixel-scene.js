@@ -92,7 +92,7 @@
         ? [{ x: startPoint.x, y: startPoint.y }, ...destination.slice(1)]
         : destination;
       const length = points.slice(1).reduce((sum, point, index) => sum + Math.hypot(point.x - points[index].x, point.y - points[index].y), 0);
-      walks.set(resident.id, { points, start: elapsed, duration: reduceMotion ? 1 : Math.max(1800, length * 8), length });
+      walks.set(resident.id, { points, start: elapsed, duration: reduceMotion ? 1 : Math.max(1, length / 0.09), length });
     }
     function pointAt(walk, t) {
       let remaining = walk.length * t;
@@ -102,7 +102,7 @@
           const ratio = length ? remaining / length : 1;
           const dir = Math.abs(b.x - a.x) > Math.abs(b.y - a.y)
             ? (b.x >= a.x ? 'right' : 'left') : (b.y >= a.y ? 'down' : 'up');
-          return { x: a.x + (b.x - a.x) * ratio, y: a.y + (b.y - a.y) * ratio, dir };
+          return { x: a.x + (b.x - a.x) * ratio, y: a.y + (b.y - a.y) * ratio, dir, distance: walk.length * t };
         }
         remaining -= length;
       }
@@ -163,10 +163,12 @@
     function tone(gameTime) {
       const match = String(gameTime || '').match(/(\d{2}):(\d{2})/);
       const value = Number(match?.[1] || 12) + Number(match?.[2] || 0) / 60;
-      if (value < 5 || value >= 20) return { color: '#182a4d', alpha: 0.36, stars: true };
-      if (value < 9) return { color: '#efaa72', alpha: (9 - value) / 4 * 0.12, stars: false };
-      if (value < 17) return { color: '#fff0bf', alpha: 0, stars: false };
-      return { color: '#a9563b', alpha: Math.min(0.22, (value - 17) / 3 * 0.22), stars: false };
+      const stops = [[0, [24, 42, 77], .36], [5, [239, 170, 114], .24], [9, [255, 240, 191], 0], [17, [255, 230, 199], .04], [20, [24, 42, 77], .36], [24, [24, 42, 77], .36]];
+      let index = stops.findIndex(stop => stop[0] >= value);
+      if (index < 1) index = 1;
+      const a = stops[index - 1], b = stops[index], t = clamp((value - a[0]) / (b[0] - a[0]), 0, 1);
+      const color = `rgb(${a[1].map((channel, i) => Math.round(channel + (b[1][i] - channel) * t)).join(',')})`;
+      return { color, alpha: a[2] + (b[2] - a[2]) * t, stars: value < 5 || value >= 20 };
     }
     function drawResidentSprite(resident, point, direction, frame) {
       if (sprites.drawResident) return sprites.drawResident(ctx, resident, point.x, point.y, direction, frame, 1);
@@ -218,7 +220,7 @@
           facing.set(resident.id, direction);
           if (!walking) { walks.delete(resident.id); point = pos(resident.location); }
         }
-        const frame = walking ? Math.floor(elapsed / 145) % 4 : 0;
+        const frame = walking ? Math.floor((point.distance || 0) / 5) % 4 : 0;
         drawResidentSprite(resident, point, direction, frame);
         actors.push({ resident, point });
       }
@@ -231,7 +233,7 @@
       for (const { resident, point } of actors) { const bubble = bubbles.get(resident.id); if (bubble && bubble.until > elapsed) (sprites.drawBubble || ((c, text, x, y) => { c.fillStyle = '#fff5cd'; c.fillRect(x - 38, y - 30, 76, 17); c.fillStyle = '#423a2d'; c.font = '10px sans-serif'; c.textAlign = 'center'; c.fillText(text, x, y - 19, 70); }))(ctx, bubble.text, point.x, point.y - 8); }
       ctx.restore(); canvas.dataset.phase = phase(state.gameTime);
     }
-    function frame(now) { const current = getState?.(); if (current) state = current; const delta = Math.min(50, now - (last || now)); last = now; if (!state?.paused && !document.hidden) elapsed += delta; draw(); if (!document.hidden) raf = requestAnimationFrame(frame); }
+    function frame(now) { const current = getState?.(); if (current) state = current; const delta = Math.min(50, now - (last || now)); last = now; if (!state?.paused && !document.hidden && !reduceMotion) elapsed += delta; draw(); if (!document.hidden) raf = requestAnimationFrame(frame); }
     const down = event => { if (event.target.closest?.('button')) return; drag = { x: event.clientX, y: event.clientY, cx: camX, cy: camY, id: event.pointerId, moved: false }; canvas.setPointerCapture?.(event.pointerId); };
     const move = event => { if (drag?.id === event.pointerId) { const dx = event.clientX - drag.x, dy = event.clientY - drag.y; if (Math.abs(dx) + Math.abs(dy) > 4) drag.moved = true; camX = drag.cx + dx; camY = drag.cy + dy; clampCamera(); draw(); } };
     const up = event => { if (drag?.id === event.pointerId) { if (drag.moved) suppressClickUntil = performance.now() + 100; drag = null; } };
