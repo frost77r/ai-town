@@ -517,6 +517,8 @@
     const gait = phase === 1 ? 1 : (phase === 3 ? -1 : 0);
     const bob = phase === 2 ? -1 : 0;
     const d = ['down', 'up', 'left', 'right'].includes(dir) ? dir : 'down';
+    const activity = activityFor(r);
+    const seated = ['reading', 'writing', 'resting', 'sleeping', 'meditating'].includes(activity);
     ctx.save();
     ctx.translate(Math.round(px), Math.round(py));
     ctx.scale(s, s);
@@ -537,18 +539,32 @@
     // Walking uses distinct stride and passing poses in every direction.
     ctx.translate(0, bob);
     const rect = (x, y, w, h, color) => { ctx.fillStyle = color; ctx.fillRect(x - 8, y - 20, w, h); };
-    const leg = gait;
-    const arm = -gait;
-    // Feet and legs visibly alternate while the body stays planted.
-    if (d === 'down' || d === 'up') {
+    const leg = seated ? 0 : gait;
+    const arm = seated ? 0 : -gait;
+    // Seated/quiet activities keep a planted lower body and bring the arms
+    // inward; their action loop is layered afterward without foot shuffling.
+    if (seated) {
+      rect(3, 16, 5, 2, p.pants); rect(8, 16, 5, 2, p.pants);
+      rect(2, 18, 5, 1, p.shoes); rect(9, 18, 5, 1, p.shoes);
+    } else {
       rect(4 + leg, 16, 3, 3, p.pants); rect(9 - leg, 16, 3, 3, p.pants);
       rect(3 + leg, 18, 4, 2, p.shoes); rect(9 - leg, 18, 4, 2, p.shoes);
-      // Keep the front/back torso solid: the previous silhouette only drew
-      // sleeves, which made most residents look like floating heads and arms.
-      rect(4, 10, 8, 7, p.shirt);
+    }
+    // Keep the front/back torso solid; profile gets the same planted core.
+    if (d === 'down' || d === 'up') rect(4, 10, 8, 7, p.shirt);
+    else rect(4, 10, 9, 7, p.shirt);
+    if (seated) {
+      rect(2, 13, 3, 3, p.shirt); rect(11, 13, 3, 3, p.shirt);
+      rect(3, 15, 2, 2, p.skin); rect(11, 15, 2, 2, p.skin);
+    } else if (d === 'down' || d === 'up') {
       rect(3 + arm, 12 + leg, 2, 4, p.shirt); rect(12 - arm, 12 - leg, 2, 4, p.shirt);
       rect(2 + arm, 15 + leg, 2, 2, p.skin); rect(13 - arm, 15 - leg, 2, 2, p.skin);
-      rect(4, 11, 8, 1, p.trim);
+    } else {
+      rect(3 + arm, 12 + leg, 2, 4, p.shirt); rect(11 - arm, 11 - leg, 2, 4, p.shirt);
+      rect(2 + arm, 15 + leg, 2, 2, p.skin); rect(13 - arm, 14 - leg, 2, 2, p.skin);
+    }
+    rect(4, 11, 8, 1, p.trim);
+    if (d === 'down' || d === 'up') {
       if (d === 'down') {
         rect(3, 2, 10, 8, p.hair); rect(4, 3, 8, 7, p.skin);
         rect(4, 2, 8, 2, p.hair); rect(3, 4, 2, 4, p.hair); rect(11, 4, 2, 4, p.hair);
@@ -581,9 +597,14 @@
       // Profile silhouette; mirror the same readable profile to either side.
       ctx.save();
       if (d === 'left') { ctx.translate(0, 0); ctx.scale(-1, 1); }
-      rect(4 + leg, 16, 3, 3, p.pants); rect(9 - leg, 16, 3, 3, p.pants);
-      rect(3 + leg, 18, 4, 2, p.shoes); rect(9 - leg, 18, 4, 2, p.shoes);
-      rect(4, 10, 9, 7, p.shirt); rect(3 + arm, 12 + leg, 2, 4, p.shirt); rect(11 - arm, 11 - leg, 2, 4, p.shirt);
+      if (seated) {
+        rect(4, 10, 9, 7, p.shirt); rect(2, 13, 3, 3, p.shirt); rect(11, 13, 3, 3, p.shirt);
+        rect(3, 15, 2, 2, p.skin); rect(11, 15, 2, 2, p.skin);
+      } else {
+        rect(4 + leg, 16, 3, 3, p.pants); rect(9 - leg, 16, 3, 3, p.pants);
+        rect(3 + leg, 18, 4, 2, p.shoes); rect(9 - leg, 18, 4, 2, p.shoes);
+        rect(4, 10, 9, 7, p.shirt); rect(3 + arm, 12 + leg, 2, 4, p.shirt); rect(11 - arm, 11 - leg, 2, 4, p.shirt);
+      }
       rect(4, 11, 8, 1, p.trim);
       rect(4, 2, 9, 8, p.hair); rect(5, 3, 7, 7, p.skin); rect(4, 2, 8, 2, p.hair); rect(4, 4, 2, 4, p.hair);
       rect(10, 6, 1, 1, dark);
