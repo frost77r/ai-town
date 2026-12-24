@@ -211,12 +211,19 @@
     }
     function drawWater(now) {
       const time = now / 1000;
-      const shimmer = reduceMotion ? 0 : Math.floor(time * 3);
+      const shimmer = reduceMotion ? 0 : time * 3;
       for (let y = 0; y < rows; y += 1) for (let x = 0; x < cols; x += 1) {
         if (map.tiles?.[y]?.[x] !== 'W' || (x * 7 + y * 11) % 5 > 1) continue;
-        const drift = (shimmer + x * 2 + y) % 4;
+        const phase = (shimmer + x * 2 + y) % 4;
+        const drift = Math.floor(phase), blend = phase - drift;
         ctx.fillStyle = (x + y) % 3 ? '#a7d9ca' : '#c1e4d0';
+        ctx.globalAlpha = 1 - blend;
         ctx.fillRect(x * tile + 3 + drift, y * tile + 4 + ((x + y) % 8), 4, 1);
+        if (blend > 0.001) {
+          ctx.globalAlpha = blend;
+          ctx.fillRect(x * tile + 3 + ((drift + 1) % 4), y * tile + 4 + ((x + y) % 8), 4, 1);
+        }
+        ctx.globalAlpha = 1;
       }
     }
     function drawWeather(weather, now) {
