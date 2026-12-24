@@ -38,3 +38,10 @@
 - 资源和交互语义不变：GLB 失败仍使用兼容模型，HTML 位置/居民按钮仍是最终详情入口。
 
 **验证：**`node --check public/three-scene.js`、`git diff --check`、`npm test`（16 项通过）。
+
+## 第 6 轮 Three.js 覆盖层更新优化（2026-12-24）
+
+- 投影居民/地点标签时，仅在可见状态或投影坐标实际改变后才写 DOM 属性，避免每个动画帧重复写入相同的 `hidden` 与 CSS 自定义属性。
+- 保持相机投影、标签位置、可见边界和 HTML 原生按钮交互不变；没有引入新循环或改变模拟状态更新。
+
+**验证：**`node --check public/three-scene.js`、`git diff --check`、`npm test`（16 项通过）。

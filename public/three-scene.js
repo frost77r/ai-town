@@ -217,10 +217,12 @@ function projectOverlays() {
     projectedPosition.y += height;
     projectedPosition.project(camera);
     const visible = projectedPosition.z >= -1 && projectedPosition.z <= 1 && Math.abs(projectedPosition.x) <= 1.08 && Math.abs(projectedPosition.y) <= 1.08;
-    element.hidden = !visible;
+    if (element.hidden !== !visible) element.hidden = !visible;
     if (!visible) continue;
-    element.style.setProperty('--x', `${(projectedPosition.x + 1) * 50}%`);
-    element.style.setProperty('--y', `${(1 - projectedPosition.y) * 50}%`);
+    const x = `${(projectedPosition.x + 1) * 50}%`;
+    const y = `${(1 - projectedPosition.y) * 50}%`;
+    if (element.style.getPropertyValue('--x') !== x) element.style.setProperty('--x', x);
+    if (element.style.getPropertyValue('--y') !== y) element.style.setProperty('--y', y);
   }
 }
 function refreshOverlayTargets() {
