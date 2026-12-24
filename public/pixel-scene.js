@@ -22,10 +22,11 @@
     let drag = null, suppressClickUntil = 0, raf = 0, last = 0, elapsed = 0, state;
     let panInertia = null;
     let staticCanvas = null, staticCtx = null, staticDirty = true;
+    let disposed = false;
     const reduceMotionQuery = window.matchMedia?.('(prefers-reduced-motion: reduce)');
     let reduceMotion = !!reduceMotionQuery?.matches;
     let autoFollow = true, followedResident = null;
-    const previous = new Map(), walks = new Map(), facing = new Map(), turns = new Map(), bubbles = new Map();
+    const previous = new Map(), walks = new Map(), arrivals = new Map(), facing = new Map(), turns = new Map(), bubbles = new Map();
     let lastEvents = new Set(), tileset = null, atlasReady = false, characters = null, charactersReady = false;
     const atlasCells = [];
     const spriteGroups = [];
@@ -131,11 +132,12 @@
 
     try {
       tileset = new Image();
-      tileset.onload = () => { atlasReady = true; staticDirty = true; draw(); };
-      tileset.onerror = () => { tileset = null; };
+      tileset.onload = () => { if (disposed) return; atlasReady = true; staticDirty = true; draw(); };
+      tileset.onerror = () => { if (!disposed) tileset = null; };
       tileset.src = '/assets/kenney/tiles.png';
       characters = new Image();
       characters.onload = () => {
+        if (disposed) return;
         charactersReady = true;
         characterColumns = Math.ceil(characters.width / 17);
         characterRows = Math.ceil(characters.height / 17);
@@ -175,7 +177,7 @@
         }
         draw();
       };
-      characters.onerror = () => { characters = null; };
+      characters.onerror = () => { if (!disposed) characters = null; };
       characters.src = '/assets/kenney/characters.png';
     } catch (_) { tileset = null; characters = null; }
 
@@ -253,6 +255,7 @@
       return points.concat(route(walk.destination, destination).slice(1));
     }
     function beginMove(resident, from, to, startPoint, activeWalk, progress = 0) {
+      arrivals.delete(resident.id);
       if (reduceMotion) { walks.delete(resident.id); return; }
       const points = startPoint && activeWalk
         ? continueRoute(activeWalk, progress, to)
@@ -305,7 +308,7 @@
       // A state refresh can remove a resident while an atlas load or route is in
       // flight. Drop those transient entries so a later resident cannot inherit
       // a stale walk, bubble, facing, or atlas slot.
-      for (const collection of [previous, walks, facing, turns, bubbles, spriteSeeds]) {
+      for (const collection of [previous, walks, arrivals, facing, turns, bubbles, spriteSeeds]) {
         for (const id of collection.keys()) if (!active.has(id)) collection.delete(id);
       }
     }
@@ -732,13 +735,23 @@
           }
         }
         previous.set(resident.id, resident.location);
-        let point = pos(resident.location), direction = facing.get(resident.id) || 'down', walking = false;
+        let point = pos(resident.location), direction = facing.get(resident.id) || 'down', walking = false, settling = 1;
         const walk = walks.get(resident.id);
         if (walk) {
           const at = pointAt(walk, clamp((elapsed - walk.start) / walk.duration, 0, 1));
           point = at; direction = at.dir; walking = (elapsed - walk.start) < walk.duration;
-          if (!walking) { walks.delete(resident.id); point = pos(resident.location); }
+          if (!walking) {
+            arrivals.set(resident.id, { start: elapsed, direction });
+            walks.delete(resident.id); point = pos(resident.location);
+          }
         }
+        const arrival = arrivals.get(resident.id);
+        if (arrival) {
+          settling = clamp((elapsed - arrival.start) / 220, 0, 1);
+          direction = arrival.direction || direction;
+          if (settling >= 1) arrivals.delete(resident.id);
+        }
+        const spritePoint = settling < 1 ? { ...point, y: point.y - (1 - settling) * 2 } : point;
         const frame = walking ? Math.floor(((walk.distanceOffset || 0) + (point.distance || 0)) / 5) % 4 : 0;
         const priorDirection = facing.get(resident.id) || direction;
         let turn = turns.get(resident.id);
@@ -753,14 +766,14 @@
         }
         if (turn && turnProgress < 1) {
           ctx.save(); ctx.globalAlpha = 1 - turnProgress;
-          drawResidentSprite(resident, point, turn.from, frame);
+          drawResidentSprite(resident, spritePoint, turn.from, frame);
           ctx.globalAlpha = turnProgress;
-          drawResidentSprite(resident, point, turn.to, frame);
+          drawResidentSprite(resident, spritePoint, turn.to, frame);
           ctx.restore();
-        } else drawResidentSprite(resident, point, direction, frame);
+        } else drawResidentSprite(resident, spritePoint, direction, frame);
         facing.set(resident.id, direction);
-        drawActivity(resident, point, walking);
-        actors.push({ resident, point });
+        drawActivity(resident, spritePoint, walking);
+        actors.push({ resident, point: spritePoint });
       }
       const lighting = tone(state.gameTime);
       if (lighting.alpha) { ctx.fillStyle = lighting.color; ctx.globalAlpha = lighting.alpha; ctx.fillRect(0, 0, cols * tile, rows * tile); ctx.globalAlpha = 1; }
@@ -868,6 +881,12 @@
       }
       drag = null; scheduleFrame();
     };
+    const cancel = event => {
+      if (drag?.id !== event.pointerId) return;
+      // A cancelled touch/pointer must never become a fling: the browser has
+      // already taken over the gesture, so its last velocity is not meaningful.
+      drag = null; panInertia = null; suppressClickUntil = performance.now() + 100;
+    };
     const click = event => {
       if (performance.now() < suppressClickUntil || event.target.closest?.('button')) return;
       const scale = Math.min(width / (cols * tile), height / (rows * tile)) * zoom;
@@ -886,16 +905,16 @@
       if (reduceMotion) { zoom = aimZoom; camX = aimCamX; camY = aimCamY; }
       clampCamera(); draw(); scheduleFrame();
     };
-    canvas.addEventListener('pointerdown', down); canvas.addEventListener('pointermove', move); canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up); canvas.addEventListener('click', click); canvas.addEventListener('wheel', wheel, { passive: false });
+    canvas.addEventListener('pointerdown', down); canvas.addEventListener('pointermove', move); canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', cancel); canvas.addEventListener('click', click); canvas.addEventListener('wheel', wheel, { passive: false });
     const resetButton = document.querySelector('#map-reset');
     resetButton?.addEventListener('click', resetCamera);
-    const motionChanged = event => { reduceMotion = event.matches; if (reduceMotion) walks.clear(); draw(); if (!reduceMotion) scheduleFrame(); };
+    const motionChanged = event => { reduceMotion = event.matches; if (reduceMotion) { walks.clear(); arrivals.clear(); } draw(); if (!reduceMotion) scheduleFrame(); };
     const refresh = () => { const current = getState?.(); if (current) state = current; draw(); scheduleFrame(); };
     const observer = new ResizeObserver(resize); observer.observe(canvas); window.addEventListener('resize', resize); resize(); scheduleFrame();
     if (reduceMotionQuery?.addEventListener) reduceMotionQuery.addEventListener('change', motionChanged);
     document.addEventListener('visibilitychange', resumeFrame);
     canvas.__pixelSceneRefresh = refresh;
-    return () => { cancelAnimationFrame(raf); observer.disconnect(); window.removeEventListener('resize', resize); document.removeEventListener('visibilitychange', resumeFrame); resetButton?.removeEventListener('click', resetCamera); if (reduceMotionQuery?.removeEventListener) reduceMotionQuery.removeEventListener('change', motionChanged); canvas.removeEventListener('pointerdown', down); canvas.removeEventListener('pointermove', move); canvas.removeEventListener('pointerup', up); canvas.removeEventListener('pointercancel', up); canvas.removeEventListener('click', click); canvas.removeEventListener('wheel', wheel); delete canvas.__pixelSceneRefresh; };
+    return () => { disposed = true; cancelAnimationFrame(raf); observer.disconnect(); window.removeEventListener('resize', resize); document.removeEventListener('visibilitychange', resumeFrame); resetButton?.removeEventListener('click', resetCamera); if (reduceMotionQuery?.removeEventListener) reduceMotionQuery.removeEventListener('change', motionChanged); canvas.removeEventListener('pointerdown', down); canvas.removeEventListener('pointermove', move); canvas.removeEventListener('pointerup', up); canvas.removeEventListener('pointercancel', cancel); canvas.removeEventListener('click', click); canvas.removeEventListener('wheel', wheel); delete canvas.__pixelSceneRefresh; };
   }
   window.PixelScene = { mount, refresh: canvas => canvas?.__pixelSceneRefresh?.() };
 })();
