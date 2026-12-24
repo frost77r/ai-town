@@ -194,17 +194,46 @@ function dialogueFor(def, other, own, selected, context) {
     `${other.name}，你的状态看起来不错，辛苦了。`, `${other.name}，要不要交换一下近况？`,
     `${other.name}，我最近在${profile.favoriteActivities[0] || '留意小镇'}，你有什么新发现？`,
     relation >= 70 ? `${other.name}，见到老朋友总是让人安心。` : `${other.name}，和熟人碰面真巧。`,
+    `${other.name}，如果今天只能记住一件事，你会选什么？`,
+    `${other.name}，我把刚才的见闻带来了，想听听你的看法。`,
+    `${other.name}，等忙完这阵，我们去${context.weather === '晴' ? '外面' : '屋檐下'}再聊一会儿。`,
+    `${other.name}，你最近有没有发现一个值得分享的小细节？`,
+    `${other.name}，我觉得${situation}和昨天不太一样，你也这么想吗？`,
+    `${other.name}，今天先不急着做决定，听听你怎么说。`,
+    `${other.name}，谢谢你总愿意把近况说给我听。`,
   ];
   const recent = new Set([
-    ...(own.speechHistory || own.recentSpeech || []).slice(-36),
-    ...(context.recentDialogue || []).slice(-24).map((entry) => entry.text),
+    ...(own.speechHistory || own.recentSpeech || []).slice(-120),
+    ...(context.recentDialogue || []).slice(-120).map((entry) => entry.text),
   ]);
   const start = hash(`speech:${context.seed ?? 0}:${context.day}:${def.id}:${other.id}:${situation}`) % lines.length;
   for (let offset = 0; offset < lines.length; offset += 1) {
     const line = lines[(start + offset) % lines.length];
     if (!recent.has(line)) return line;
   }
-  return `${other.name}，${def.catchphrase}`;
+  const fallbackStart = hash(`speech-fallback:${context.seed ?? 0}:${context.day}:${def.id}:${other.id}`) % 12;
+  const fresh = [
+    `${other.name}，今天的${context.weather}让${situation}多了一点变化。`,
+    `${other.name}，我想把这段${situation}记下来，你愿意一起看看吗？`,
+    `${other.name}，刚才路上有件小事让我想起了你。`,
+    `${other.name}，你觉得今天最值得花时间的事是什么？`,
+    `${other.name}，我们换个话题吧，最近有什么让你开心的事？`,
+    `${other.name}，这次见面让我想到上回我们聊到的那件事。`,
+    `${other.name}，我在${selected.target_location}听到一个有意思的消息。`,
+    `${other.name}，你的经验对我很有用，能再说一点吗？`,
+    `${other.name}，今天先分享一个好消息：我又学会了一点新东西。`,
+    `${other.name}，如果现在出发，你最想去小镇的哪里？`,
+    `${other.name}，我注意到你最近很投入，进展还顺利吗？`,
+    `${other.name}，谢谢你听我说，也告诉我你的想法吧。`,
+  ];
+  for (let offset = 0; offset < fresh.length; offset += 1) {
+    const line = fresh[(fallbackStart + offset) % fresh.length];
+    if (!recent.has(line)) return line;
+  }
+  const timeHints = ['清晨', '上午', '午后', '傍晚', '夜色降临前', '刚吃过饭', '忙碌间隙', '散步回来', '开门以后', '工作告一段落', '天气转晴时', '雨声停下后', '午餐之前', '夕阳出现时', '回家路上', '新的一天开始时'];
+  const topics = ['今天的安排', '最近的小发现', '镇上的变化', '手头的进展', '一个新念头', '路上的见闻', '接下来的计划', '值得珍惜的时刻', '最近读到的内容', '一件小小的烦恼', '明天想尝试的事', '大家都在关心的话题', '刚刚学会的技巧', '这周最开心的瞬间', '一个需要帮忙的决定', '让人安心的消息'];
+  const variant = hash(`speech-variant:${context.seed ?? 0}:${context.day}:${def.id}:${other.id}`);
+  return `${other.name}，${timeHints[variant % timeHints.length]}聊聊${topics[Math.floor(variant / timeHints.length) % topics.length]}吧。`;
 }
 function fallbackDecision(def, own, context = {}) {
   const mins = (context.gameMinutes ?? state.gameMinutes) % 1440;
@@ -229,7 +258,6 @@ function fallbackDecision(def, own, context = {}) {
   const goal = own.goal ? { text: own.goal, activity: own.goalActivity } : chooseGoal(def, day, weather);
   const residents = context.residents || RESIDENTS;
   const snapshot = context.snapshot || state.residents;
-  const hasCompanion = (location) => residents.some((resident) => resident.id !== def.id && snapshot[resident.id]?.location === location);
   const candidates = [];
   const add = (action, location, activity, weight) => {
     if (!location || !activity || weight <= 0) return;
@@ -276,10 +304,10 @@ function fallbackDecision(def, own, context = {}) {
   if (afterWork) add('rest', own.location, '休闲放松', 2 * (weekend ? 1.35 : 1));
   if (!weekend && weekday === 3) add('move', 'market', '采购日常用品', 1.15);
   if (!weekend && weekday === 5) add('talk', 'square', '约人聊聊', 1.2 * profile.social);
-  if (activeEvent && activeEvent.location !== own.location) {
+  if (activeEvent) {
     const eventDefinition = EVENT_DEFINITIONS.find((event) => event.id === activeEvent.id);
     const eventActivity = eventDefinition?.activities?.[hash(`event-activity:${def.id}:${day}`) % eventDefinition.activities.length];
-    if (eventActivity) add('move', activeEvent.location, eventActivity, 2.4);
+    if (eventActivity) add(own.location === activeEvent.location ? 'rest' : 'move', activeEvent.location, eventActivity, own.location === activeEvent.location ? 3.2 : 2.4);
   }
   add('rest', def.home, '回家休息', energy < 30 ? 7 : 1.4);
   if (hunger > 50) add('rest', def.job === '面包师' ? 'bakery' : 'market', '吃点东西', hunger / 14);
@@ -289,7 +317,7 @@ function fallbackDecision(def, own, context = {}) {
       const companionsAtLocation = residents.filter((resident) => resident.id !== def.id && snapshot[resident.id]?.location === location);
       const strongestBond = Math.max(...companionsAtLocation.map((resident) => relationScore(own, resident.id)));
       const relationshipFactor = 0.75 + (strongestBond / 100) * 0.75;
-      add('talk', location, '找人聊天', (socialNeed / 13) * profile.social * relationshipFactor * (hasCompanion(location) ? 1.8 : 0.35));
+      add('talk', location, '找人聊天', (socialNeed / 13) * profile.social * relationshipFactor * 1.8);
     }
   }
   for (const place of LOCATIONS) {
@@ -462,7 +490,7 @@ async function runTick(fetchImpl = global.fetch) {
         if (!own.recentSpeech.slice(-8).includes(d.say)) {
           own.recentSpeech.push(d.say); own.recentSpeech = own.recentSpeech.slice(-8);
           own.speechHistory ||= [];
-          own.speechHistory.push(d.say); own.speechHistory = own.speechHistory.slice(-36);
+          own.speechHistory.push(d.say); own.speechHistory = own.speechHistory.slice(-120);
           state.recentDialogue ||= [];
           state.recentDialogue.push({ day: state.day, tick: state.tick, location: own.location, speaker: def.id, target: d.target_resident || null, text: d.say });
           state.recentDialogue = state.recentDialogue.slice(-60);
@@ -470,7 +498,7 @@ async function runTick(fetchImpl = global.fetch) {
           addEvent('speech', `${def.name}：「${d.say}」`, [def.id], own.location);
         }
       }
-      if (d.action === 'talk' && d.target_resident && state.residents[d.target_resident]) {
+      if (d.action === 'talk' && d.target_resident && state.residents[d.target_resident] && decisionSnapshot[d.target_resident]?.location === own.location) {
         const other = state.residents[d.target_resident];
         const relation = other.relationships[def.id];
         const current = relationScore(other, def.id);

@@ -506,3 +506,44 @@ test('对话互动会推进双方关系等级并写入双方记忆', async () =>
   assert.ok(updated.residents[mei.id].relationshipHistory.some((entry) => entry.resident === jun.id));
   assert.ok(updated.residents[jun.id].memory.some((entry) => entry.type === 'relationship' && entry.source === mei.id));
 });
+
+test('活动事件在居民已到场时仍产生具体子活动', () => {
+  const resident = town.RESIDENTS.find((item) => item.id === 'mei');
+  const own = { location: 'bakery', mood: 60, energy: 70, hunger: 20, social: 35, recentActivities: [], activeEvent: { id: 'bakery-sharing', day: 4, location: 'bakery' } };
+  const snapshot = { [resident.id]: own };
+  const decisions = Array.from({ length: 120 }, (_, seed) => town.fallbackDecision(resident, own, {
+    gameMinutes: 12 * 60, day: 4, weather: '晴', seed, snapshot, residents: [resident],
+  }));
+  assert.ok(decisions.some((decision) => decision.target_location === 'bakery' && decision.activity === '招待客人'), 'an on-site event should remain actionable');
+});
+
+test('本地对话在百句窗口内保持低重复率', () => {
+  const resident = town.RESIDENTS.find((item) => item.id === 'mei');
+  const peer = town.RESIDENTS.find((item) => item.id === 'jun');
+  const own = { location: 'square', mood: 60, social: 100, relationships: { jun: '好友' }, relationshipScores: { jun: 81 }, recentActivities: [], recentSpeech: [], speechHistory: [] };
+  const lines = [];
+  for (let seed = 0; seed < 1000 && lines.length < 100; seed += 1) {
+    const decision = town.fallbackDecision(resident, own, { gameMinutes: 12 * 60, day: 3, weather: seed % 2 ? '雨' : '晴', seed, residents: [resident, peer], snapshot: { mei: { location: 'square' }, jun: { location: 'square' } }, recentDialogue: [] });
+    if (!decision.say) continue;
+    lines.push(decision.say);
+    own.speechHistory.push(decision.say);
+  }
+  const repeats = lines.length - new Set(lines).size;
+  assert.equal(lines.length, 100);
+  assert.ok(repeats / lines.length < 0.1, `dialogue repetition ${(repeats / lines.length * 100).toFixed(1)}% should stay below 10%`);
+});
+
+test('对话关系更新只影响快照中同地点的真实对象', async () => {
+  const state = town._getState();
+  const mei = town.RESIDENTS.find((resident) => resident.id === 'mei');
+  const jun = town.RESIDENTS.find((resident) => resident.id === 'jun');
+  state.gameMinutes = 12 * 60;
+  state.residents[mei.id].location = 'square';
+  state.residents[jun.id].location = 'library';
+  state.residents[mei.id].relationshipScores ||= {};
+  state.residents[mei.id].relationshipScores ||= {};
+  state.residents[mei.id].relationshipScores[jun.id] = 40;
+  state.residents[mei.id].relationships[jun.id] = '熟人';
+  await town.runTick(async () => responseFor({ action: 'talk', target_location: 'square', target_resident: 'jun', say: '不该跨地点更新关系' }));
+  assert.equal(state.residents[mei.id].relationshipScores[jun.id], 40);
+});
