@@ -478,6 +478,8 @@ function updateLighting() {
   const dawnBlend = morning ? THREE.MathUtils.smoothstep(minutes, 5 * 60, 9 * 60) : 1;
   const dawnDayBlend = morning ? THREE.MathUtils.smoothstep(minutes, 7 * 60, 9 * 60) : 0;
   const duskBlend = dusk ? THREE.MathUtils.smoothstep(minutes, 17 * 60, 20 * 60) : 0;
+  const duskWarmth = THREE.MathUtils.smoothstep(duskBlend, 0, 0.55);
+  const duskNight = THREE.MathUtils.smoothstep(duskBlend, 0.45, 1);
   const daylightProgress = THREE.MathUtils.clamp((minutes - 5 * 60) / (15 * 60), 0, 1);
   const solarElevation = Math.sin(daylightProgress * Math.PI);
   const solarAzimuth = (minutes / (24 * 60)) * Math.PI * 2 - Math.PI / 2;
@@ -492,7 +494,7 @@ function updateLighting() {
   const sunDusk = new THREE.Color(0xffa77c);
   const sunNight = new THREE.Color(0x9baed4);
   sun.color.copy(morning ? sunNight.clone().lerp(sunMorning, dawnBlend).lerp(sunDay, dawnDayBlend)
-    : dusk ? sunDay.clone().lerp(sunDusk, Math.sin(duskBlend * Math.PI)).lerp(sunNight, duskBlend)
+    : dusk ? sunDay.clone().lerp(sunDusk, duskWarmth).lerp(sunNight, duskNight)
       : night ? sunNight : sunDay);
   moon.intensity = morning ? THREE.MathUtils.lerp(0.62, 0, dawnBlend)
     : dusk ? THREE.MathUtils.lerp(0, 0.62, duskBlend) : night ? 0.62 : 0;
@@ -636,7 +638,7 @@ async function init() {
   const canvas = document.querySelector('#town-scene'); if (!canvas) return;
   if (!window.WebGLRenderingContext) { canvas.classList.add('scene-failed'); setSceneStatus('当前设备不支持 WebGL，已切换为兼容地图。', true); return; }
   try {
-    renderer = new THREE.WebGLRenderer({ canvas, antialias: !lowPowerDevice, alpha: false }); renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, renderPixelRatio)); renderer.setSize(canvas.clientWidth, canvas.clientHeight, false); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true; renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.08;
+    renderer = new THREE.WebGLRenderer({ canvas, antialias: !lowPowerDevice, alpha: false }); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true; renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.08;
     scene = new THREE.Scene(); scene.background = new THREE.Color(0x9fb99b); scene.fog = new THREE.Fog(0x9fb99b, 26, 60); world = new THREE.Group(); scene.add(world); clock = new THREE.Clock();
     camera = new THREE.PerspectiveCamera(38, canvas.clientWidth / Math.max(1, canvas.clientHeight), 0.1, 100); camera.position.set(18, 24, 25); camera.lookAt(0, 0, 0);
     controls = new OrbitControls(camera, canvas); controls.enableDamping = true; controls.minDistance = 12; controls.maxDistance = 48; controls.maxPolarAngle = Math.PI / 2.15; controls.target.set(0, 0, 0); controls.update(); controls.saveState(); controls.listenToKeyEvents(canvas); controls.addEventListener('change', onControlChange);
