@@ -77,7 +77,13 @@ function addGround() {
   for (const [from, to] of edges) {
     // The river node is an activity point on the west bank; keep its road links
     // on land instead of drawing the graph's center-to-center segment through water.
-    const a = roadPoint(from); const b = roadPoint(to); const mid = a.clone().add(b).multiplyScalar(0.5);
+    const start = roadPoint(from); const end = roadPoint(to);
+    const direction = end.clone().sub(start).normalize();
+    // Stop at the building forecourts rather than laying road slabs through GLB footprints.
+    const forecourtInset = 1.35;
+    const a = start.clone().addScaledVector(direction, forecourtInset);
+    const b = end.clone().addScaledVector(direction, -forecourtInset);
+    const mid = a.clone().add(b).multiplyScalar(0.5);
     const length = a.distanceTo(b); const road = new THREE.Mesh(new THREE.BoxGeometry(length, 0.06, 1.05), roadMaterial);
     road.position.set(mid.x, 0, mid.z); road.rotation.y = Math.atan2(a.z - b.z, b.x - a.x); road.name = `road-${from}-${to}`; world.add(road);
   }
@@ -109,8 +115,8 @@ function addLights() {
 function addProps() {
   const bark = makeMaterial(0x765239); const leaf = makeMaterial(0x4e814e);
   const treeSites = [
-    [-19, -12, 1.0], [-5, -13, 0.82], [19, -12, 0.9], [13, -13, 0.78],
-    [20, -4, 0.92], [-19, 12, 1.08], [-8, 13, 0.72], [3, 13, 0.86],
+    [-19, -12, 1.0], [-5, -13, 0.82], [11.8, -12, 0.9], [13.8, -13.6, 0.78],
+    [12.0, -4, 0.92], [-19, 12, 1.08], [-8, 13, 0.72], [3, 13, 0.86],
   ];
   for (const [x, z, scale] of treeSites) {
     const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.18 * scale, 0.23 * scale, 1.3 * scale, 6), bark);
