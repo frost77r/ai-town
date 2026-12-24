@@ -22,6 +22,10 @@ let rendering = false;
 let currentPhase = '';
 let currentLightingTime = '';
 let reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const lowPowerDevice = (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4)
+  || (navigator.deviceMemory && navigator.deviceMemory <= 4);
+const renderPixelRatio = lowPowerDevice ? 1 : 1.5;
+const shadowMapSize = lowPowerDevice ? 512 : 1024;
 let overlayTargets = [];
 let resizeObserver = null;
 let pointerDown = null;
@@ -30,12 +34,14 @@ const projectedPosition = new THREE.Vector3();
 const instanceTransform = new THREE.Object3D();
 const residents = new Map();
 const locations = new Map();
+const interactiveObjects = new Set();
 const loadingLocations = new Set();
 const loadingResidents = new Set();
 const failedLocations = new Set();
 const loader = new GLTFLoader();
 const weatherParticles = new THREE.Group();
-const weatherBasePositions = new Float32Array(180 * 3);
+const weatherParticleCount = lowPowerDevice ? 96 : 180;
+const weatherBasePositions = new Float32Array(weatherParticleCount * 3);
 let weatherElapsed = 0;
 const raycaster = new THREE.Raycaster();
 const pointer = new THREE.Vector2();
@@ -71,7 +77,7 @@ function addGround() {
 }
 function addLights() {
   lights.hemisphere = new THREE.HemisphereLight(0xd8ebff, 0x526b46, 1.15); world.add(lights.hemisphere);
-  const sun = new THREE.DirectionalLight(0xfff2d0, 2.0); sun.position.set(-12, 18, 10); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); sun.shadow.camera.left = -27; sun.shadow.camera.right = 27; sun.shadow.camera.top = 22; sun.shadow.camera.bottom = -22; sun.shadow.camera.near = 1; sun.shadow.camera.far = 60; sun.shadow.camera.updateProjectionMatrix(); sun.shadow.bias = -0.0005; sun.name = 'sun'; world.add(sun);
+  const sun = new THREE.DirectionalLight(0xfff2d0, 2.0); sun.position.set(-12, 18, 10); sun.castShadow = true; sun.shadow.mapSize.set(shadowMapSize, shadowMapSize); sun.shadow.camera.left = -27; sun.shadow.camera.right = 27; sun.shadow.camera.top = 22; sun.shadow.camera.bottom = -22; sun.shadow.camera.near = 1; sun.shadow.camera.far = 60; sun.shadow.camera.updateProjectionMatrix(); sun.shadow.bias = -0.0005; sun.name = 'sun'; world.add(sun);
   const moon = new THREE.DirectionalLight(0x8aa4d5, 0); moon.position.set(8, 13, -7); moon.name = 'moon'; world.add(moon);
 }
 function addProps() {
@@ -116,7 +122,7 @@ function createFallbackLocation(location) {
 }
 function placeLocationModel(location, model) {
   model.position.copy(scenePoint(location.id)); model.position.y = 0; model.userData.clickTarget = { kind: 'location', id: location.id };
-  world.add(model); locations.set(location.id, model);
+  world.add(model); locations.set(location.id, model); interactiveObjects.add(model);
   if (renderer?.shadowMap) renderer.shadowMap.needsUpdate = true;
 }
 async function loadLocation(location) {
@@ -141,11 +147,11 @@ async function loadResident(def) {
   catch { model = createFallbackResident(def.id); }
   model.position.copy(scenePoint(def.location)); model.position.y = 0.08; model.userData.clickTarget = { kind: 'resident', id: def.id };
   const parts = {}; model.traverse((node) => { if (node.name) parts[node.name.toLowerCase()] = node; });
-  model.userData.parts = parts; world.add(model); residents.set(def.id, model);
+  model.userData.parts = parts; world.add(model); residents.set(def.id, model); interactiveObjects.add(model);
 }
 function addWeather() {
   const geometry = new THREE.BufferGeometry(); const points = [];
-  for (let i = 0; i < 180; i++) points.push((Math.random() - 0.5) * 38, Math.random() * 12, (Math.random() - 0.5) * 26);
+  for (let i = 0; i < weatherParticleCount; i++) points.push((Math.random() - 0.5) * 38, Math.random() * 12, (Math.random() - 0.5) * 26);
   weatherBasePositions.set(points);
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(points, 3));
   const material = new THREE.PointsMaterial({ color: 0xe8f2ff, size: 0.11, transparent: true, opacity: 0.8, depthWrite: false });
@@ -233,7 +239,7 @@ function mapPoint(location) {
 function resolveClick(event) {
   if (!renderer || !camera) return;
   const rect = renderer.domElement.getBoundingClientRect(); pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1; pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1; raycaster.setFromCamera(pointer, camera);
-  const hits = raycaster.intersectObjects(world.children, true);
+  const hits = raycaster.intersectObjects([...interactiveObjects], true);
   let target = null;
   for (const { object } of hits) {
     let hitObject = object;
@@ -275,7 +281,7 @@ async function init() {
   const canvas = document.querySelector('#town-scene'); if (!canvas) return;
   if (!window.WebGLRenderingContext) { setSceneStatus('当前设备不支持 WebGL，已切换为兼容地图。', true); return; }
   try {
-    renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false }); renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5)); renderer.setSize(canvas.clientWidth, canvas.clientHeight, false); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true; renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.08;
+    renderer = new THREE.WebGLRenderer({ canvas, antialias: !lowPowerDevice, alpha: false }); renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, renderPixelRatio)); renderer.setSize(canvas.clientWidth, canvas.clientHeight, false); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true; renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.08;
     scene = new THREE.Scene(); scene.background = new THREE.Color(0x9fb99b); scene.fog = new THREE.Fog(0x9fb99b, 26, 60); world = new THREE.Group(); scene.add(world); clock = new THREE.Clock();
     camera = new THREE.PerspectiveCamera(38, canvas.clientWidth / Math.max(1, canvas.clientHeight), 0.1, 100); camera.position.set(18, 24, 25); camera.lookAt(0, 0, 0);
     controls = new OrbitControls(camera, canvas); controls.enableDamping = true; controls.minDistance = 12; controls.maxDistance = 48; controls.maxPolarAngle = Math.PI / 2.15; controls.target.set(0, 0, 0); controls.addEventListener('change', onControlChange);
