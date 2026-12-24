@@ -69,6 +69,23 @@ function addGround() {
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(42, 31), makeMaterial(0x78966b));
   ground.rotation.x = -Math.PI / 2; ground.position.y = -0.08; ground.name = 'town-ground'; world.add(ground);
   const roadMaterial = makeMaterial(0xcdbb91);
+  const forecourtMaterial = makeMaterial(0xd9c9a5);
+  // Fill the inset between each street-facing activity anchor and the road edge.
+  // This makes the shared resident/building frontage visibly walkable without extending roads through footprints.
+  for (const id of Object.keys(locationLayout)) {
+    const center = scenePoint(id);
+    const [anchorX, anchorZ] = activityAnchors[id] || [0, 0];
+    const anchor = center.clone().add(new THREE.Vector3(anchorX, 0, anchorZ));
+    const outward = new THREE.Vector3(anchorX, 0, anchorZ);
+    if (outward.lengthSq() === 0) continue;
+    outward.normalize();
+    const path = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.045, 1.35), forecourtMaterial);
+    path.position.copy(anchor).addScaledVector(outward, 0.675);
+    path.position.y = -0.005;
+    path.rotation.y = Math.atan2(outward.x, outward.z);
+    path.name = `location-forecourt-${id}`;
+    world.add(path);
+  }
   const roadPoint = (id) => {
     const point = scenePoint(id);
     const [anchorX, anchorZ] = activityAnchors[id] || [0, 0];
@@ -145,7 +162,7 @@ function addProps() {
   }
   const wood = makeMaterial(0x805a39); const iron = makeMaterial(0x4a514d);
   // Build the park benches from readable slats, supports, and armrests instead of solid blocks.
-  for (const [x, z] of [[-12.2, 0.2], [-10.4, 1.0], [-1.4, 2.2]]) {
+  for (const [x, z] of [[-12.2, 0.2], [-10.4, 1.0], [-15.8, -1.8]]) {
     for (let index = 0; index < 4; index++) {
       const slat = new THREE.Mesh(new THREE.BoxGeometry(1.72, 0.12, 0.11), wood);
       slat.position.set(x, 0.78, z - 0.22 + index * 0.145); slat.name = 'park-bench-seat-slat'; world.add(slat);
