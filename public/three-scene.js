@@ -216,7 +216,12 @@ function useModel(gltf, target, scale = 1) {
 async function loadLocation(location) {
   const gltf = await loader.loadAsync(`/models/${locationAssets[location.id]}`);
   const model = useModel(gltf, { kind: 'location', id: location.id }, locationScales[location.id] || 0.7);
-  model.position.copy(scenePoint(location.id)); model.position.y = 0; model.userData.clickTarget = { kind: 'location', id: location.id };
+  model.position.copy(scenePoint(location.id)); model.position.y = 0;
+  // Sculta entrances face source -Y, which exports to Three.js +Z under the
+  // documented Z-up to Y-up conversion. Turn the frontage toward the activity anchor.
+  const [frontX, frontZ] = activityAnchors[location.id] || [0, 0];
+  if (frontX !== 0 || frontZ !== 0) model.rotation.y = Math.atan2(frontX, frontZ);
+  model.userData.clickTarget = { kind: 'location', id: location.id };
   world.add(model); locations.set(location.id, model);
 }
 function createFallbackResident(id) {
