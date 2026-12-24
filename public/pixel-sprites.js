@@ -137,6 +137,14 @@
     return normalizeActivity(r.activity || r.subActivity || r.currentActivity || r.action || '');
   }
 
+  function activityPhaseFor(r, gaitPhase) {
+    if (!r || typeof r !== 'object') return gaitPhase;
+    const value = r.activityFrame != null ? r.activityFrame
+      : (r.actionFrame != null ? r.actionFrame : r.animationFrame);
+    const frame = Number(value);
+    return Number.isFinite(frame) ? ((Math.trunc(frame) % 4) + 4) % 4 : gaitPhase;
+  }
+
   function drawActionPose(ctx, activity, dir, frame, p, rect) {
     if (!activity) return;
     // Pixel props are small silhouettes, not a second behavior system. They make
@@ -540,7 +548,7 @@
     // An object resident may carry the server's current activity. Keep the pose
     // additive and read-only: callers passing a palette key still get a clean
     // idle sprite, and the scene remains responsible for choosing the state.
-    drawActionPose(ctx, activityFor(r), d, phase, p, rect);
+    drawActionPose(ctx, activityFor(r), d, activityPhaseFor(r, phase), p, rect);
     drawCarriedItem(ctx, r, d, rect);
     ctx.restore();
   }
