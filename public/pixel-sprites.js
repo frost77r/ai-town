@@ -24,6 +24,14 @@
   const fallback = residentPalette.mei;
   const dark = '#332c2b';
 
+  function spriteScale(value) {
+    const scale = Number(value);
+    // A bad zoom value should never turn a resident into an infinite canvas
+    // transform. Keep the public default simple while making renderer fallbacks
+    // deterministic for stale state adapters and test doubles.
+    return Number.isFinite(scale) && scale > 0 ? scale : 1;
+  }
+
   function residentKey(value) {
     return typeof value === 'string' ? value.trim() : value;
   }
@@ -251,11 +259,16 @@
     return null;
   }
 
+  function actionSideFor(dir) {
+    // Keep held props on the resident's right hand in every view. That hand
+    // appears on screen-left while facing up or left, and screen-right while
+    // facing down or right.
+    return dir === 'up' || dir === 'left' ? -1 : 1;
+  }
+
   function drawActionPose(ctx, activity, dir, frame, p, rect) {
     if (!activity) return;
-    // Pixel props are small silhouettes, not a second behavior system. They make
-    // the current server-provided activity legible even when the badge is hidden.
-    const side = dir === 'left' ? -1 : 1;
+    const side = actionSideFor(dir);
     const phase = phaseIndex(frame);
     const cycle = loopPhase(frame);
     // Keep the small tool/prop motions continuous when activityFrame is fed from
@@ -263,6 +276,13 @@
     // pixel accents still use the nearest logical frame below.
     const swing = Math.sin(cycle * Math.PI / 2);
     const drift = Math.sin(cycle * Math.PI) * 0.35;
+    // Split the gait into two smooth half-waves.  Activity poses use these
+    // envelopes instead of testing an integer frame, so a caller-supplied
+    // fractional phase never makes an arm/tool teleport at a beat boundary.
+    const leftBeat = Math.max(0, swing);
+    const rightBeat = Math.max(0, -swing);
+    const pulse = (swing + 1) / 2;
+    const breath = Math.sin(cycle * Math.PI / 2) * 0.5;
     // A cosine envelope gives work tools a smooth lift-and-return arc whose
     // velocity eases at both ends of each cycle (including the wrap to zero).
     const toolLift = (1 - Math.cos(cycle * Math.PI / 2)) * 1.5;
@@ -282,47 +302,56 @@
     ctx.translate(swing * 0.35, drift);
     if (activity === 'fishing') {
       mark(hand, 10, 1, 7, wood); mark(hand + side, 9, 1, 1, wood);
-      mark(hand + side * 2, 10, 1, 1, ink); mark(hand + side * 2, 11, 1, 4, '#78c7db');
-      mark(hand + side, 15 + phase, 2, 1, '#e9d29a');
+      // Keep the float gently bobbing and drifting across the water between
+      // logical beats; the line remains a crisp rod silhouette while its end
+      // follows the same caller-driven continuous activity phase.
+      const floatBob = Math.sin(cycle * Math.PI / 2) * 0.7;
+      const floatDrift = Math.sin(cycle * Math.PI) * 0.55;
+      mark(hand + side * 2 + floatDrift, 10 + floatBob, 1, 1, ink);
+      mark(hand + side * 2 + floatDrift, 11 + floatBob, 1, 4, '#78c7db');
+      mark(hand + side + floatDrift, 15 + floatBob, 2, 1, '#e9d29a');
+      // Ripples drift through the full phase rather than stepping at frame edges.
+      mark(hand + side * (3 + Math.sin(cycle * Math.PI / 2) * 0.5), 15.5 + Math.cos(cycle * Math.PI / 2) * 0.35, 1, 1, '#bfe8ee');
     } else if (activity === 'exercising') {
       // A gentle alternating arm raise and knee lift reads clearly at sprite scale.
-      mark(4, 11 + (phase === 1 ? -2 : 0), 2, 4, p.shirt);
-      mark(10, 11 + (phase === 3 ? -2 : 0), 2, 4, p.shirt);
-      mark(4, 15 + (phase === 3 ? -1 : 0), 3, 2, p.skin);
-      mark(9, 15 + (phase === 1 ? -1 : 0), 3, 2, p.skin);
-      mark(6, 6, 4, 1, '#f3d66b');
+      mark(4, 11 - leftBeat * 2, 2, 4, p.shirt);
+      mark(10, 11 - rightBeat * 2, 2, 4, p.shirt);
+      mark(4, 15 - rightBeat, 3, 2, p.skin);
+      mark(9, 15 - leftBeat, 3, 2, p.skin);
+      mark(6, 6 - breath, 4, 1, '#f3d66b');
     } else if (activity === 'dancing') {
       // Broad alternating arm poses and a shifting hem suggest a light dance step.
-      mark(1 + (phase === 1 ? -1 : 0), 9, 3, 2, p.shirt);
-      mark(12 + (phase === 3 ? 1 : 0), 9, 3, 2, p.shirt);
-      mark(2 + (phase === 1 ? -1 : 0), 8, 2, 1, p.skin);
-      mark(12 + (phase === 3 ? 1 : 0), 8, 2, 1, p.skin);
-      mark(4 + (phase === 1 ? 1 : 0), 16, 3, 2, p.pants);
-      mark(9 - (phase === 3 ? 1 : 0), 16, 3, 2, p.pants);
-      mark(6, 5 - (phase === 2 ? 1 : 0), 1, 1, '#f3d66b');
+      mark(1 - leftBeat, 9 - breath, 3, 2, p.shirt);
+      mark(12 + rightBeat, 9 + breath, 3, 2, p.shirt);
+      mark(2 - leftBeat, 8 - breath, 2, 1, p.skin);
+      mark(12 + rightBeat, 8 + breath, 2, 1, p.skin);
+      mark(4 + leftBeat, 16, 3, 2, p.pants);
+      mark(9 - rightBeat, 16, 3, 2, p.pants);
+      mark(6, 5 - pulse, 1, 1, '#f3d66b');
     } else if (activity === 'meditating') {
       // Keep hands and knees tucked in, with a softly changing breath cue.
-      mark(3, 13, 3, 2, p.shirt); mark(10, 13, 3, 2, p.shirt);
+      mark(3, 13 + breath, 3, 2, p.shirt); mark(10, 13 - breath, 3, 2, p.shirt);
       mark(4, 16, 4, 2, p.pants); mark(8, 16, 4, 2, p.pants);
-      mark(6, 5 - (phase === 2 ? 1 : 0), 4, 1, '#b7a9d2');
+      mark(6, 5 - pulse, 4, 1, '#b7a9d2');
     } else if (activity === 'swimming') {
       // Compact alternating strokes are legible even when used as a shore pose.
-      mark(2 + (phase === 1 ? 1 : 0), 12, 4, 2, p.shirt);
-      mark(10 - (phase === 3 ? 1 : 0), 12, 4, 2, p.shirt);
-      mark(1, 15 + (phase % 2), 4, 1, '#78c7db');
-      mark(11, 14 + (phase % 2), 4, 1, '#78c7db');
+      mark(2 + rightBeat, 12 - breath, 4, 2, p.shirt);
+      mark(10 - leftBeat, 12 + breath, 4, 2, p.shirt);
+      mark(1, 15 + pulse, 4, 1, '#78c7db');
+      mark(11, 14 + (1 - pulse), 4, 1, '#78c7db');
     } else if (activity === 'farming' || activity === 'planting') {
       mark(hand, 10, 2, 6, wood); mark(hand - side, 9, 4, 1, metal);
       mark(hand, 15, 1, 2, green); mark(hand + side * 2, 14, 2, 1, green);
     } else if (activity === 'watering') {
       mark(hand, 11, 4, 3, metal); mark(hand + side * 2, 10, 2, 1, metal);
-      mark(far, 12, 2, 1, '#78c7db'); mark(far + side, 11 + cycle * 2, 1, 1, '#bfe8ee');
+      const waterArc = (1 - Math.cos(cycle * Math.PI / 2)) * 1.5;
+      mark(far, 12, 2, 1, '#78c7db'); mark(far + side, 11 + waterArc, 1, 1, '#bfe8ee');
     } else if (activity === 'chopping') {
       mark(hand, 6 - toolLift, 1, 9, wood); mark(hand - side, 5 - toolLift, 4, 2, metal);
       mark(hand + side * 3, 7 - toolLift, 1, 2, metal);
     } else if (activity === 'cooking') {
       mark(5, 14, 6, 3, '#6c5142'); mark(4, 13, 8, 1, metal);
-      mark(6, 12 - phase, 1, 1, '#f2d17b'); mark(9, 11 + phase, 1, 2, '#f2d17b');
+      mark(6, 12 - leftBeat * 1.2, 1, 1, '#f2d17b'); mark(9, 11 + rightBeat * 1.2, 1, 2, '#f2d17b');
     } else if (activity === 'reading') {
       mark(4, 11, 4, 4, '#e7d7a4'); mark(8, 12, 4, 3, '#e7d7a4');
       mark(7, 12, 1, 3, '#735647'); mark(10, 13, 1, 1, '#735647');
@@ -433,9 +462,40 @@
     return '';
   }
 
-  function drawCarriedItem(ctx, resident, dir, rect) {
+  function carriedItemFor(resident) {
+    if (!resident || typeof resident !== 'object') return null;
+    const fields = ['carriedItem', 'heldItem', 'currentItem', 'item'];
+    const unwrap = (value, depth) => {
+      if (value == null || value === '' || depth > 3) return null;
+      if (typeof value !== 'object') return value;
+      const label = carriedItemText(value, depth);
+      if (label) return value;
+      for (const field of ['item', 'heldItem', 'currentItem', 'carriedItem']) {
+        if (value[field] == null || value[field] === '') continue;
+        const nested = unwrap(value[field], depth + 1);
+        if (nested) return nested;
+      }
+      return null;
+    };
+    for (const field of fields) {
+      const value = unwrap(resident[field], 0);
+      if (value) return value;
+    }
+    // State adapters commonly keep the currently held item beside activity in a
+    // snapshot. Read only the known state nodes; never walk arbitrary inventory data.
+    for (const field of ['state', 'behavior', 'currentState', 'statusState']) {
+      const state = resident[field];
+      if (!state || typeof state !== 'object') continue;
+      for (const itemField of fields) {
+        const value = unwrap(state[itemField], 0);
+        if (value) return value;
+      }
+    }
+    return null;
+  }
+  function drawCarriedItem(ctx, resident, dir, rect, frame) {
     if (!resident || typeof resident !== 'object') return;
-    const value = resident.carriedItem || resident.heldItem || resident.currentItem || resident.item;
+    const value = carriedItemFor(resident);
     if (!value) return;
     const label = carriedItemText(value, 0);
     if (!label) return;
@@ -479,9 +539,19 @@
     else if (/食物|菜肴|food|meal/.test(item)) kind = 'food';
     else return;
 
+    // Carried props belong to the same interpolated pose as the resident. A
+    // small gait-synced bob keeps a basket, tool, or fish from looking pinned to
+    // the torso while the caller moves the resident between logical pixels.
+    const motion = Number(frame);
+    const itemBob = Number.isFinite(motion)
+      ? Math.sin(loopPhase(motion) * Math.PI / 2) * 0.35
+      : 0;
+    ctx.save();
+    ctx.translate(0, itemBob);
+
     // A tiny held prop is independent of the activity pose; state owners can
     // expose an inventory item without adding another behavior rule here.
-    const x = dir === 'left' ? 2 : 11;
+    const x = actionSideFor(dir) < 0 ? 2 : 11;
     const y = 13;
     if (kind === 'fish') {
       rect(x, y, 4, 2, '#78c7db'); rect(x + 4, y, 2, 2, '#e9d29a'); rect(x + 1, y, 1, 1, '#3b4947');
@@ -565,62 +635,133 @@
     } else {
       rect(x + 1, y, 3, 4, '#78c7db'); rect(x + 2, y - 1, 1, 1, '#c9d0b5'); rect(x + 2, y + 1, 1, 2, '#d8e8ee');
     }
+    ctx.restore();
   }
 
   function drawActionEffects(ctx, activity, dir, frame, rect) {
     if (!activity) return;
-    const phase = ((Math.trunc(Number(frame) || 0) % 4) + 4) % 4;
-    const side = dir === 'left' ? -1 : 1;
-    const mark = (x, y, color, size) => rect(x, y, size || 1, size || 1, color);
-    // Small, phase-locked accents make stationary work read as a living loop.
-    // They stay in logical pixels and never create timers or mutate resident state.
-    if (activity === 'fishing' && (phase === 1 || phase === 3)) {
-      mark(14 + side * (phase === 1 ? 1 : 3), 10 + phase, '#bfe8ee');
-      mark(13 + side * 3, 13 + (phase === 1 ? 1 : 0), '#78c7db');
-    } else if ((activity === 'chopping' || activity === 'mining') && phase === 1) {
-      mark(14 + side * 2, 5, '#f4d66f'); mark(15 + side * 3, 7, '#e8d8b8');
-    } else if (activity === 'watering' && (phase === 1 || phase === 3)) {
-      mark(14 + side * 2, 13 + (phase === 1 ? 0 : 2), '#bfe8ee');
-      mark(12 + side * 3, 15 + (phase === 1 ? 1 : 0), '#78c7db');
-    } else if (activity === 'cooking' && phase !== 0) {
-      mark(6 + (phase % 2) * 3, 7 - (phase % 2), '#f2d17b');
-      if (phase === 3) mark(9, 5, '#f2d17b');
-    } else if ((activity === 'planting' || activity === 'harvesting' || activity === 'gathering') && phase === 2) {
-      mark(3, 11, '#a8ce73'); mark(13, 13, '#e8bf62');
-    } else if (activity === 'reading' && phase === 2) {
-      mark(13, 9, '#f3d66b'); mark(14, 8, '#fff0c2');
-    } else if (activity === 'animalCare' && (phase === 1 || phase === 3)) {
-      mark(15, 15 + (phase === 1 ? 0 : 1), '#e8bf62');
-    } else if (activity === 'sewing' && phase === 2) {
-      mark(13, 10, '#e87570'); mark(14, 9, '#fff0c2');
-    } else if (activity === 'playing' && phase === 1) {
-      mark(3, 5, '#f3d66b'); mark(14, 7, '#b48bc3');
-    } else if (activity === 'drinking' && (phase === 1 || phase === 3)) {
-      mark(13 + side, 8 - (phase === 1 ? 0 : 2), '#bfe8ee');
-      mark(14 + side, 6 - (phase === 1 ? 0 : 2), '#fff0c2');
-    } else if (activity === 'writing' && phase === 2) {
-      mark(13, 15, '#6d86a1'); mark(14, 14, '#e7d7a4');
-    } else if (activity === 'repairing' && phase === 1) {
-      mark(14 + side, 10, '#f4d66f'); mark(15 + side, 11, '#e8d8b8');
-    } else if (activity === 'cleaning' && (phase === 1 || phase === 3)) {
-      mark(14 + side, 12 + (phase === 1 ? 0 : 2), '#d7e6ce');
-      mark(15 + side, 10 + (phase === 1 ? 1 : 0), '#fff0c2');
-    } else if (activity === 'resting' && phase === 2) {
-      mark(13, 3, '#b7a9d2'); mark(15, 1, '#d7cbe8');
+    const cycle = loopPhase(frame);
+    const wave = (Math.sin(cycle * Math.PI / 2) + 1) / 2;
+    const pulse = Math.sin(cycle * Math.PI / 2);
+    const side = actionSideFor(dir);
+    const mark = (x, y, color, size, alpha) => {
+      ctx.save();
+      ctx.globalAlpha = alpha == null ? 1 : alpha;
+      rect(x, y, size || 1, size || 1, color);
+      ctx.restore();
+    };
+    // Feedback is phase-driven rather than tied to integer frame boundaries. The
+    // accents remain crisp rectangles, but their positions/opacity ease through
+    // the whole four-beat loop so a 60fps caller never sees a sparkle teleport.
+    if (activity === 'fishing') {
+      mark(14 + side * (1 + wave * 2), 10.5 + wave * 1.5, '#bfe8ee', 1, .35 + wave * .45);
+      mark(13 + side * (2.2 + wave * 1.5), 13.5 - wave, '#78c7db', 1, .28 + wave * .4);
+    } else if (activity === 'chopping' || activity === 'mining') {
+      const lift = (1 - Math.cos(cycle * Math.PI / 2)) * 1.5;
+      mark(14 + side * (1.2 + wave), 5 + lift, '#f4d66f', 1, .25 + wave * .55);
+      mark(15 + side * (2 + wave), 7 + lift * .7, '#e8d8b8', 1, .2 + wave * .45);
+    } else if (activity === 'watering') {
+      mark(14 + side * (1.2 + wave), 13 + (1 - wave) * 2, '#bfe8ee', 1, .3 + wave * .5);
+      mark(12 + side * (2 + wave), 15 + wave, '#78c7db', 1, .25 + wave * .4);
+    } else if (activity === 'cooking') {
+      mark(6 + wave * 3, 10 - wave * 2, '#f2d17b', 1, .3 + wave * .45);
+      mark(9 - wave * 2, 7 - wave * 2, '#f2d17b', 1, .2 + wave * .35);
+    } else if (activity === 'planting' || activity === 'harvesting' || activity === 'gathering') {
+      mark(3 + wave, 11 - wave, '#a8ce73', 1, .25 + wave * .45);
+      mark(13 - wave, 13 + wave, '#e8bf62', 1, .25 + wave * .4);
+    } else if (activity === 'reading') {
+      mark(13 + pulse * .5, 9 - wave, '#f3d66b', 1, .2 + wave * .45);
+      mark(14 + pulse * .5, 8 - wave, '#fff0c2', 1, .15 + wave * .4);
+    } else if (activity === 'animalCare') {
+      mark(15 + side * wave, 15 + wave, '#e8bf62', 1, .25 + wave * .45);
+    } else if (activity === 'sewing') {
+      mark(13 + side * wave, 10 - wave * 2, '#e87570', 1, .25 + wave * .5);
+      mark(14 + side * wave, 9 - wave * 2, '#fff0c2', 1, .15 + wave * .4);
+    } else if (activity === 'playing') {
+      mark(3 + wave, 5 - wave, '#f3d66b', 1, .2 + wave * .45);
+      mark(14 - wave, 7 + wave, '#b48bc3', 1, .2 + wave * .4);
+    } else if (activity === 'drinking') {
+      mark(13 + side * (1 + wave), 8 - wave * 2, '#bfe8ee', 1, .25 + wave * .45);
+      mark(14 + side * (1 + wave), 6 - wave * 2, '#fff0c2', 1, .15 + wave * .35);
+    } else if (activity === 'writing') {
+      mark(13 + wave, 15 - wave, '#6d86a1', 1, .2 + wave * .4);
+      mark(14 + wave, 14 - wave, '#e7d7a4', 1, .15 + wave * .35);
+    } else if (activity === 'repairing') {
+      mark(14 + side * (1 + wave), 10 - wave, '#f4d66f', 1, .25 + wave * .5);
+      mark(15 + side * (1 + wave), 11 - wave, '#e8d8b8', 1, .18 + wave * .4);
+    } else if (activity === 'cleaning') {
+      mark(14 + side * (1 + wave), 12 + wave, '#d7e6ce', 1, .2 + wave * .4);
+      mark(15 + side * (1 + wave), 10 + wave, '#fff0c2', 1, .15 + wave * .35);
+    } else if (activity === 'resting') {
+      mark(13 + pulse * .4, 3 - wave, '#b7a9d2', 1, .2 + wave * .35);
+      mark(15 + pulse * .4, 1 - wave, '#d7cbe8', 1, .15 + wave * .3);
+    } else if (activity === 'sleeping') {
+      // Sleep Zs rise and fade on a loop; both return to the same baseline
+      // at wraparound, keeping the cue calm instead of popping between frames.
+      const rise = (1 - Math.cos(cycle * Math.PI / 2)) * 1.4;
+      mark(13 + wave, 4 - rise, '#b7a9d2', 1, .18 + wave * .34);
+      mark(15 + wave, 2 - rise, '#d7cbe8', 1, .12 + wave * .28);
+    } else if (activity === 'gifting' || activity === 'socializing') {
+      // A pair of softly drifting pixels reads as a heart/speech sparkle without
+      // adding legible text or assuming who the resident is interacting with.
+      mark(13 + pulse * .65, 5 - wave * 1.5, activity === 'gifting' ? '#e87570' : '#fff0c2', 1, .2 + wave * .5);
+      mark(15 - pulse * .45, 7 - wave, '#f3d66b', 1, .15 + wave * .4);
+    } else if (activity === 'building' || activity === 'crafting' || activity === 'repairing') {
+      // Fine wood/metal flecks accompany the existing tool pose, following a
+      // shallow smooth arc and fading before each new strike.
+      const lift = (1 - Math.cos(cycle * Math.PI / 2)) * 1.2;
+      mark(14 + side * (1 + wave), 11 - lift, '#d7b475', 1, .16 + wave * .42);
+      mark(15 + side * (2 + wave), 9 - lift * .6, '#c9d0b5', 1, .12 + wave * .32);
+    } else if (activity === 'healing') {
+      const glow = (Math.sin(cycle * Math.PI / 2) + 1) / 2;
+      mark(14 + pulse * .45, 7 - wave, '#fff0c2', 1, .18 + glow * .42);
+      mark(15 - pulse * .35, 5 - wave * .5, '#e87570', 1, .12 + glow * .3);
     }
+  }
+
+  function moodText(value, depth) {
+    if (value == null || value === '') return '';
+    if (typeof value !== 'object') return String(value);
+    const level = Number(depth) || 0;
+    if (level >= 3) return '';
+    // Behavior adapters sometimes wrap the mood in a status record (for example
+    // { status: { mood: 'happy' } }) or expose it only on a state snapshot. Read
+    // the small, mood-specific vocabulary without walking arbitrary state.
+    for (const field of ['mood', 'emotion', 'feeling', 'sentiment', 'condition', 'status', 'value', 'label', 'text']) {
+      const candidate = value[field];
+      if (candidate == null || candidate === '') continue;
+      const text = typeof candidate === 'object'
+        ? moodText(candidate, level + 1)
+        : String(candidate);
+      if (text) return text;
+    }
+    return '';
   }
 
   function moodFor(r) {
     if (!r || typeof r !== 'object') return '';
-    const value = r.mood || r.emotion || r.feeling || r.status;
-    const text = String(activityText(value) || '').toLowerCase().trim();
-    if (!text) return '';
-    if (/开心|高兴|快乐|喜悦|兴奋|happy|joy|excited|cheerful/.test(text)) return 'happy';
-    if (/难过|伤心|低落|悲伤|sad|down|blue/.test(text)) return 'sad';
-    if (/疲惫|困倦|累|疲劳|tired|exhausted|sleepy/.test(text)) return 'tired';
-    if (/生病|不适|受伤|疼痛|病|sick|ill|hurt|injured/.test(text)) return 'unwell';
-    if (/生气|愤怒|恼火|angry|mad|annoyed/.test(text)) return 'angry';
-    if (/惊讶|吃惊|震惊|surpris|amazed|astonished/.test(text)) return 'surprised';
+    const values = [r.mood, r.emotion, r.feeling, r.status];
+    for (const value of values) {
+      const text = moodText(value, 0).toLowerCase().trim();
+      if (!text) continue;
+      if (/开心|高兴|快乐|喜悦|兴奋|happy|joy|excited|cheerful/.test(text)) return 'happy';
+      if (/难过|伤心|低落|悲伤|sad|down|blue/.test(text)) return 'sad';
+      if (/疲惫|困倦|累|疲劳|tired|exhausted|sleepy/.test(text)) return 'tired';
+      if (/生病|不适|受伤|疼痛|病|sick|ill|hurt|injured/.test(text)) return 'unwell';
+      if (/生气|愤怒|恼火|angry|mad|annoyed/.test(text)) return 'angry';
+      if (/惊讶|吃惊|震惊|surpris|amazed|astonished/.test(text)) return 'surprised';
+    }
+    // Keep the renderer tolerant when the state adapter nests condition fields
+    // below its generic state/behavior snapshot instead of flattening them.
+    for (const field of ['state', 'behavior', 'currentState', 'statusState']) {
+      const text = moodText(r[field], 0).toLowerCase().trim();
+      if (/开心|高兴|快乐|喜悦|兴奋|happy|joy|excited|cheerful/.test(text)) return 'happy';
+      if (/难过|伤心|低落|悲伤|sad|down|blue/.test(text)) return 'sad';
+      if (/疲惫|困倦|累|疲劳|tired|exhausted|sleepy/.test(text)) return 'tired';
+      if (/生病|不适|受伤|疼痛|病|sick|ill|hurt|injured/.test(text)) return 'unwell';
+      if (/生气|愤怒|恼火|angry|mad|annoyed/.test(text)) return 'angry';
+      if (/惊讶|吃惊|震惊|surpris|amazed|astonished/.test(text)) return 'surprised';
+    }
     return '';
   }
 
@@ -642,22 +783,58 @@
     }
   }
 
+  function movementBlendFor(r) {
+    if (!r || typeof r !== 'object') return 1;
+    // Movement owners may provide a smoothed stop/start envelope. Keep this
+    // optional and caller-driven so the sprite never adds its own clock.
+    const value = r.movementBlend != null ? r.movementBlend
+      : r.gaitBlend != null ? r.gaitBlend
+        : r.walkBlend;
+    if (value == null || value === '') return 1;
+    const blend = Number(value);
+    return Number.isFinite(blend) ? Math.max(0, Math.min(1, blend)) : 1;
+  }
+
+  function normalizeDirection(value, depth) {
+    const level = Number(depth) || 0;
+    // Some state adapters expose a direction record instead of the bare
+    // contract string (for example { facing: 'east' }). Unwrap only the small
+    // set of directional fields and cap recursion so arbitrary resident state
+    // cannot turn this renderer into a general object walker.
+    if (value && typeof value === 'object' && level < 3) {
+      for (const field of ['dir', 'direction', 'facing', 'orientation']) {
+        if (value[field] != null && value[field] !== '') return normalizeDirection(value[field], level + 1);
+      }
+    }
+    const key = String(value == null ? '' : value).trim().toLowerCase();
+    // Direction adapters are not all shaped alike. Keep the public contract's
+    // four canonical values, but accept common compass aliases at the rendering
+    // edge so a malformed/legacy state cannot silently face everyone south.
+    if (key === 'up' || key === 'north' || key === 'n' || key === '北' || key === '上') return 'up';
+    if (key === 'left' || key === 'west' || key === 'w' || key === '西' || key === '左') return 'left';
+    if (key === 'right' || key === 'east' || key === 'e' || key === '东' || key === '右') return 'right';
+    if (key === 'down' || key === 'south' || key === 's' || key === '南' || key === '下') return 'down';
+    return 'down';
+  }
+
   function drawResident(ctx, r, px, py, dir, frame, scale) {
     if (!ctx) return;
     const p = paletteFor(r);
-    const s = Math.max(1, Number(scale) || 1);
+    const s = spriteScale(scale);
     const rawFrame = Number(frame);
     const phase = Number.isFinite(rawFrame) ? ((rawFrame % 4) + 4) % 4 : 0;
+    const movementBlend = movementBlendFor(r);
     // Four-step gait: phase 0 rests, 1/3 are opposing strides, and 2 is
     // the passing pose. Fractional phases are intentionally preserved so a
     // distance-driven caller can blend the body and limbs without frame pops.
-    const gait = Math.sin(phase * Math.PI / 2);
+    // The optional movement envelope softens starts/stops without a sprite clock.
+    const gait = Math.sin(phase * Math.PI / 2) * movementBlend;
     // A continuous opposing foot lift keeps the step readable while avoiding
     // a one-pixel snap when a walk phase crosses an integer boundary.
     const stepLift = -gait;
-    const bob = -(1 - Math.cos(phase * Math.PI / 2)) / 2;
+    const bob = -(1 - Math.cos(phase * Math.PI / 2)) / 2 * movementBlend;
     const pose = Math.trunc(phase);
-    const d = ['down', 'up', 'left', 'right'].includes(dir) ? dir : 'down';
+    const d = normalizeDirection(dir);
     const activity = activityFor(r);
     const actionPhase = activityPhaseFor(r, phase);
     const actionSwing = Math.sin(loopPhase(actionPhase) * Math.PI / 2);
@@ -676,6 +853,14 @@
     // a 60fps renderer does not need its own timer or frame-step animation.
     const working = ['fishing', 'planting', 'watering', 'chopping', 'mining', 'cooking', 'building', 'crafting', 'harvesting', 'gathering', 'collecting', 'repairing', 'cleaning', 'sewing', 'animalCare'].includes(activity);
     const workReach = working ? actionSwing * 0.7 : 0;
+    // Let the contact shadow breathe with the stride instead of leaving a
+    // perfectly static oval under a moving body. The small range keeps feet
+    // grounded while making the gait read continuously between logical frames.
+    const stride = seated ? 0 : Math.min(1, Math.abs(gait));
+    const shadowWidth = 8 + stride * 0.45;
+    const shadowDepth = 2 - stride * 0.12;
+    const highlightWidth = 6 + stride * 0.25;
+    const highlightDepth = 1 - stride * 0.04;
     ctx.save();
     // Preserve the interpolated anchor supplied by PixelScene. Rounding here
     // makes a resident pause for a frame whenever smooth movement crosses a
@@ -689,9 +874,9 @@
     // Soft, two-tone oval contact shadow.
     ctx.fillStyle = 'rgba(37,48,34,.24)';
     if (typeof ctx.ellipse === 'function') {
-      ctx.beginPath(); ctx.ellipse(0, 8, 8, 2, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(0, 8, shadowWidth, shadowDepth, 0, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = 'rgba(37,48,34,.18)';
-      ctx.beginPath(); ctx.ellipse(0, 7, 6, 1, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(0, 7, highlightWidth, highlightDepth, 0, 0, Math.PI * 2); ctx.fill();
     } else {
       ctx.fillRect(-8, 7, 16, 2);
       ctx.fillStyle = 'rgba(37,48,34,.18)'; ctx.fillRect(-6, 6, 12, 1);
@@ -864,7 +1049,7 @@
     // An optional, read-only mood cue can be supplied by the behavior state.
     drawMoodCue(moodFor(r), rect);
     drawActionPose(ctx, activityFor(r), d, activityPhaseFor(r, phase), p, rect);
-    drawCarriedItem(ctx, r, d, rect);
+    drawCarriedItem(ctx, r, d, rect, phase);
     drawActionEffects(ctx, activityFor(r), d, activityPhaseFor(r, phase), rect);
     ctx.restore();
   }
@@ -963,7 +1148,7 @@
     };
     const icon = icons[key];
     if (!icon) return;
-    const s = Math.max(1, Number(scale) || 1);
+    const s = spriteScale(scale);
     const phase = loopPhase(frame);
     // The activity badge follows the same caller-owned continuous clock as the
     // resident pose: a tiny eased hover avoids a static sticker look without
