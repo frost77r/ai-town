@@ -202,6 +202,15 @@
     p: { surface: 'stone', walkable: true, solid: false, atlas: 'stone' },
     h: { surface: 'building', walkable: false, solid: true, atlas: 'building' },
   };
+  // Keep prop semantics beside the tile grid so renderers can draw a layered
+  // decoration pass without reverse-engineering the character legend. IDs are
+  // coordinate-stable, making them safe keys for hover state and future saves.
+  const decorationTypes = { T: 'tree', F: 'fence', f: 'flower', l: 'lamp', m: 'mineral' };
+  const decorations = [];
+  for (let y = 0; y < rows; y += 1) for (let x = 0; x < cols; x += 1) {
+    const type = decorationTypes[tiles[y][x]];
+    if (type) decorations.push({ id: `${type}-${x}-${y}`, type, x, y, tile: tiles[y][x], solid: tileMetadata[tiles[y][x]].solid });
+  }
 
   const spawnZones = [
     { id: 'village-green', name: '村中央', bounds: { x: 8, y: 9, w: 27, h: 30 }, allowed: ['g', 'G', 'f', 'r', 'p'] },
@@ -393,5 +402,5 @@
     events: eventTemplates,
   };
 
-  window.PixelMap = { tile: 16, cols, rows, tiles, buildings, anchors, paths, crossings, interactables, terrainRules, tileMetadata, spawnZones, locationProfiles, regions, sandbox };
+  window.PixelMap = { tile: 16, cols, rows, tiles, buildings, anchors, paths, crossings, interactables, terrainRules, tileMetadata, decorations, spawnZones, locationProfiles, regions, sandbox };
 })();
