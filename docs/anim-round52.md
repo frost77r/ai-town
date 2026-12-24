@@ -14,3 +14,10 @@
 - 仅修改 `public/three-scene.js` 和本记录，未启动服务。
 
 **验证：**`node --check public/three-scene.js`、`node --check public/app.js`、`npm test`（78 项通过）、`git diff --check`。未做真实浏览器/设备截图验证。
+
+## 第 54 轮 Three.js 水面波纹平滑循环（2026-12-24）
+
+- 将水面波纹尺寸与明暗由线性增长、末端突变的单向进度改为同相位的余弦周期；在视觉循环首尾平滑回到最小尺寸和暗色，避免波纹重置时的跳变，同时保留原有波纹速度、实例数量和暂停/减少动态效果行为。
+- 仅修改 `public/three-scene.js` 与本动画记录；未改变水体或模拟状态。
+
+**验证：**`node --check public/three-scene.js`、`node --check public/app.js`、`npm test`（78 项通过）、`git diff --check`。未启动服务，未做真实浏览器/设备截图验证。
