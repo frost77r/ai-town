@@ -12,11 +12,12 @@ PixelSprites.drawName(ctx, name, px, py); // 可选
 PixelSprites.residentPalette;
 ```
 
-- `ctx` 是 Canvas 2D context；角色 `px/py` 是脚底中心坐标，`scale` 是逻辑像素放大倍数（默认 1）。
+- `ctx` 是 Canvas 2D context；角色 `px/py` 是脚底中心坐标，`scale` 是逻辑像素放大倍数（默认 1）。泡泡宽度按实测文本限制在约 96px，使用圆角白底小尾巴；名字牌为可选绘制。
+
 - `resident` 可传 `mei`、`jun`、`an`、`bo`、`qing`、`lin`、`wei`、`tao`、`yue`、`ke`、`ning`、`mo`，对应中文姓名，或含 `id` / `residentId` / `name` 的对象。对象会按这三个字段依次尝试匹配（字段有多余首尾空格也能识别）；未知值回退为林梅。
 - `dir` 为 `down` / `up` / `left` / `right`；`frame=0` 为站立，帧号按 4 帧循环（站立、前跨步、居中起伏过渡、反向跨步）。走路帧交替摆腿和摆臂，四向绘制约 16×20 逻辑像素的大头小身角色，视角俯视略带正面；每人有独立肤色、发色/发型、衣色和装饰细节。侧身细节随朝向镜像，背面及侧面保留个人发束/发丝亮面。
 - 活动态只读居民对象提供的状态。动作细节默认沿用步态 `frame`，可通过 `activityFrame`、`actionFrame` 或 `animationFrame` 独立驱动并规整为 0–3 循环帧，便于站立作业时继续循环动作。没有独立帧时兼容旧调用。
-- `activity` / `subActivity` / `currentActivity` / `action` 可映射到钓鱼、种植、浇水、砍柴、采矿、烹饪、阅读、建造/制作、采集、社交、送礼、吃喝、写字、修理、清洁、动物照料、缝纫、演奏、探索和休息等姿态。中英文短活动名、常见英文描述和服务端中文文本均可归类；`garden` / `gardening`、`farm` / `farming`、`forage` / `foraging`、`woodcutting`、`socialize` / `chat`、`animal care` 等常见英文变体也会归一化；未知活动不擅自推断。活动姿势会绘制对应小道具；一些姿势再叠加随相位变化的水花、火星、蒸汽/动作点，丰富站定工作的循环反馈。钓鱼、砍柴/采矿、浇水、烹饪、种植/采集、阅读、照料动物、缝纫、演奏、饮水、写字、修理、清洁和休息均有额外的相位反馈。全部依赖传入帧号，不计时、不改变状态、不寻路、不替服务端决策。
+- `activity` / `subActivity` / `currentActivity` / `action` 可映射到钓鱼、种植、浇水、砍柴、采矿、烹饪、阅读、建造/制作、采集、社交、送礼、吃喝、写字、绘画、锻炼、修理、清洁、动物照料、缝纫、演奏、探索和休息等姿态。中英文短活动名、常见英文描述和服务端中文文本均可归类；`garden` / `gardening`、`farm` / `farming`、`forage` / `foraging`、`woodcutting`、`paint` / `draw` / `sketch`、`exercise` / `training` / `workout` / `jogging`、`socialize` / `chat`、`animal care` 等常见变体也会归一化；未知活动不擅自推断。活动姿势会绘制对应小道具；一些姿势再叠加随相位变化的水花、火星、蒸汽/动作点，丰富站定工作的循环反馈。钓鱼、砍柴/采矿、浇水、烹饪、种植/采集、阅读、照料动物、缝纫、演奏、饮水、写字、修理、清洁和休息均有额外的相位反馈。全部依赖传入帧号，不计时、不改变状态、不寻路、不替服务端决策。
 - `carriedItem` / `heldItem` / `currentItem` / `item` 可传当前物品（字符串或含 `id`、`name`、`type` 的对象）；识别后绘制小型像素道具，包括鱼、农产品、木材、书信、矿石、瓶装物、工具、采集篮、针线和食物及常见变体。未知物品不绘制，也不改变居民状态。
 - 礼物/交换活动会显示递出的礼盒/花束动作，是传入状态的视觉提示，不会改变好感度或背包。
 - 脚下绘制两层椭圆接触阴影（不支持 `ellipse` 时使用矩形兜底）。`drawResident` 用 `save/restore` 隔离 Canvas 状态；调用方控制角色移动、朝向、待机与动画帧。
