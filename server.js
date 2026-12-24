@@ -477,6 +477,8 @@ function fallbackDecision(def, own, context = {}) {
   const resourceOpportunity = RESOURCE_DEFINITIONS.filter((node) => (world.resources?.[node.id]?.remaining ?? node.capacity) > 0 && (node.item !== 'fish' || inventory.wooden_rod)).length;
   if (own.location !== 'park' && resourceOpportunity) add('move', 'park', '前往公园采集', (0.25 + Math.min(resourceOpportunity, 4) * 0.2) * (profile.interests.includes('park') ? 1.8 : 1));
   if (own.location !== 'river' && inventory.wooden_rod && (world.resources?.['river-fish']?.remaining ?? 0) > 0) add('move', 'river', '前往河边钓鱼', profile.interests.includes('river') ? 0.85 : 0.35);
+  const workshopResourceOpportunity = RESOURCE_DEFINITIONS.filter((node) => node.location === 'workshop' && (world.resources?.[node.id]?.remaining ?? node.capacity) > 0).length;
+  if (own.location !== 'workshop' && workshopResourceOpportunity) add('move', 'workshop', '前往工坊搜集材料', (0.2 + Math.min(workshopResourceOpportunity, 3) * 0.18) * (profile.interests.includes('workshop') ? 1.8 : 0.8));
   const farmOpportunity = (world.farmland || []).some((plot) => plot.ready
     || (plot.cropId && !plot.ready && plot.wateredDay !== day)
     || (plot.soil === 'tilled' && !plot.cropId && Object.values(CROPS).some((crop) => inventory[crop.seed] && crop.seasons.includes(seasonForDay(day))))
