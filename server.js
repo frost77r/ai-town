@@ -18,6 +18,8 @@ const BUDGET_VALUE = Number(process.env.DAILY_TOKEN_BUDGET || 30_000_000);
 let DAILY_TOKEN_BUDGET = Number.isFinite(BUDGET_VALUE) ? Math.max(0, BUDGET_VALUE) : 30_000_000;
 const UNKNOWN_USAGE_RESERVE = 5_000;
 const MAX_DECISION_USAGE = UNKNOWN_USAGE_RESERVE;
+const WORK_UNITS_FOR_WAGE = 4;
+const DAILY_WORK_WAGE = 4;
 const BASE_URL = (process.env.BASE_URL || '').replace(/\/+$/, '');
 const MODELS = (process.env.TOWN_MODELS || process.env.TOWN_MODEL || 'gpt-6.1-sol').split(',').map((m) => m.trim()).filter(Boolean);
 const MODEL = MODELS[0];
@@ -100,7 +102,7 @@ function marketBuyPrice(itemId, market = state?.market) {
   const sell = market?.prices?.[itemId] || ITEMS[itemId]?.sell || 0;
   return sell > 0 ? sell * 2 : 0;
 }
-const DEFAULT_STATE = () => ({ version: 1, tick: 0, gameMinutes: 8 * 60, day: 1, paused: false, speed: 1, updatedAt: new Date().toISOString(), weather: '晴', season: 'spring', resources: defaultResources(), farmland: emptyFarmland(), market: { inventory: { ...MARKET_DAILY_STOCK }, prices: marketPricesForDay(1), priceDay: 1, resetDay: 1 }, residents: Object.fromEntries(RESIDENTS.map((r) => [r.id, { location: r.home, action: 'sleep', activity: '休息', thought: '', memory: [], summary: '', relationships: { ...r.relations }, relationshipProgress: {}, relationshipScores: {}, mood: 60, energy: 75, hunger: 25, social: 35, status: '平稳', goal: '', goalActivity: '', goalProgress: 0, activeEvent: null, recentActivities: [], recentSpeech: [], speechHistory: [], lastMoveEventTick: null, relationshipHistory: [], activityEvidence: {}, activityLog: [], schedule: null, inventory: { meal: 1 }, coins: 20, inventoryCapacity: 24, giftsToday: {} }])), events: [], recentDialogue: [], daily: { date: new Date().toISOString().slice(0, 10), tokens: 0, calls: 0, pausedByBudget: false }, reports: [] });
+const DEFAULT_STATE = () => ({ version: 1, tick: 0, gameMinutes: 8 * 60, day: 1, paused: false, speed: 1, updatedAt: new Date().toISOString(), weather: '晴', season: 'spring', resources: defaultResources(), farmland: emptyFarmland(), market: { inventory: { ...MARKET_DAILY_STOCK }, prices: marketPricesForDay(1), priceDay: 1, resetDay: 1 }, residents: Object.fromEntries(RESIDENTS.map((r) => [r.id, { location: r.home, action: 'sleep', activity: '休息', thought: '', memory: [], summary: '', relationships: { ...r.relations }, relationshipProgress: {}, relationshipScores: {}, mood: 60, energy: 75, hunger: 25, social: 35, status: '平稳', goal: '', goalActivity: '', goalProgress: 0, activeEvent: null, recentActivities: [], recentSpeech: [], speechHistory: [], lastMoveEventTick: null, relationshipHistory: [], activityEvidence: {}, activityLog: [], schedule: null, inventory: { meal: 1 }, coins: 20, inventoryCapacity: 24, giftsToday: {}, workUnitsToday: 0, workCoinsToday: 0, workDay: 1 }])), events: [], recentDialogue: [], daily: { date: new Date().toISOString().slice(0, 10), tokens: 0, calls: 0, pausedByBudget: false }, reports: [] });
 let state;
 let ticking = false;
 let timer;
@@ -265,6 +267,9 @@ function normalizeWorldState(saved, defaults) {
     resident.coins = Number.isInteger(resident.coins) ? Math.max(0, resident.coins) : 20;
     resident.inventoryCapacity = Number.isInteger(resident.inventoryCapacity) ? Math.max(1, Math.min(200, resident.inventoryCapacity)) : 24;
     resident.giftsToday = resident.giftsToday && typeof resident.giftsToday === 'object' ? resident.giftsToday : {};
+    resident.workUnitsToday = Number.isInteger(resident.workUnitsToday) ? Math.max(0, Math.min(WORK_UNITS_FOR_WAGE, resident.workUnitsToday)) : 0;
+    resident.workCoinsToday = Number.isInteger(resident.workCoinsToday) ? Math.max(0, Math.min(DAILY_WORK_WAGE, resident.workCoinsToday)) : 0;
+    resident.workDay = Number.isInteger(resident.workDay) ? resident.workDay : saved.day;
   }
 }
 function collectResource(residentId, nodeId, amount = 1) {
@@ -342,6 +347,11 @@ function participateInEvent(residentId, activity) {
 
 function advanceWorldDay(day) {
   state.season = seasonForDay(day);
+  for (const resident of Object.values(state.residents)) {
+    resident.workDay = day;
+    resident.workUnitsToday = 0;
+    resident.workCoinsToday = 0;
+  }
   for (const node of RESOURCE_DEFINITIONS) {
     const stored = state.resources[node.id];
     if (stored.remaining < node.capacity && day >= stored.nextDay) stored.remaining = node.capacity;
@@ -500,6 +510,24 @@ function dialogueFor(def, other, own, selected, context) {
   const details = ['也许值得记下来', '说不定会有新答案', '我想听听你的看法', '这让我想起了昨天', '下次可以一起验证', '先从小事开始吧', '慢慢来就好', '这件事挺有意思', '我还在琢磨其中的道理', '或许能换个角度看看', '今天正适合聊这个', '等有空再继续说', '这会成为不错的回忆', '我希望你也会喜欢', '听起来值得期待', '这让我觉得很踏实', '我们可以留意一下', '也许明天会更清楚', '我很想知道你的答案', '这正是我最近在想的事', '先把这个念头放在心上', '说到这里我又有了灵感', '这让平常的一天有了变化', '我会把它记在心里'];
   const variant = hash(`speech-variant:${context.seed ?? 0}:${context.day}:${def.id}:${other.id}:${own.speechHistory?.length || own.recentSpeech?.length || 0}`);
   return `${other.name}，${timeHints[variant % timeHints.length]}聊聊${topics[Math.floor(variant / timeHints.length) % topics.length]}吧，${details[Math.floor(variant / (timeHints.length * topics.length)) % details.length]}。`;
+}
+function settleWorkWage(residentId, workplace = null) {
+  const own = state?.residents?.[residentId];
+  if (!own || (workplace && own.location !== workplace)) return 0;
+  if (own.workDay !== state.day) {
+    own.workDay = state.day;
+    own.workUnitsToday = 0;
+    own.workCoinsToday = 0;
+  }
+  if (own.workCoinsToday >= DAILY_WORK_WAGE) return 0;
+  own.workUnitsToday = Math.min(WORK_UNITS_FOR_WAGE, (own.workUnitsToday || 0) + 1);
+  if (own.workUnitsToday < WORK_UNITS_FOR_WAGE) return 0;
+  const payment = Math.min(DAILY_WORK_WAGE - (own.workCoinsToday || 0), DAILY_WORK_WAGE);
+  own.workCoinsToday += payment;
+  own.workUnitsToday = 0;
+  own.coins = Math.max(0, (own.coins || 0) + payment);
+  addEvent('wage', `${getResident(residentId).name}完成了一段工作，获得${payment}枚金币。`, [residentId], own.location, { coins: payment });
+  return payment;
 }
 function executeSystemActivity(residentId, activity) {
   const own = state?.residents?.[residentId];
@@ -1039,6 +1067,7 @@ async function runTick(fetchImpl = global.fetch) {
       else if (d.action === 'wake') own.location = def.home;
       const systemResult = executeSystemActivity(def.id, d.activity || '');
       const eventResult = participateInEvent(def.id, d.activity || '');
+      if (d.action === 'work') settleWorkWage(def.id, def.workplace);
       if (systemResult) {
         own.energy = needClamp((own.energy ?? 75) - systemResult.energyCost, needCeiling(def.id));
         if (systemResult.item) addMemory(def.id, { type: 'game', text: systemResult.message, source: systemResult.item });
@@ -1186,4 +1215,4 @@ if (require.main === module) {
   process.on('SIGINT', shutdown);
   process.on('SIGTERM', shutdown);
 }
-module.exports = { RESIDENTS, LOCATIONS, ITEMS, CROPS, RECIPES, RESOURCE_DEFINITIONS, seasonForDay, weatherForDay, giftRelationshipDelta, relationshipStage, activityCategory, schedulePhaseFor, collectResource, tillPlot, tillPlots, plantPlot, plantPlots, waterPlot, waterPlots, harvestPlot, harvestPlots, craftItem, sellItem, buyItem, giveGift, participateInEvent, advanceWorldDay, executeSystemActivity, fallbackDecision, createServer, requestDecision, runTick, snapshot, generateDailyReport, _getState() { return state; } };
+module.exports = { RESIDENTS, LOCATIONS, ITEMS, CROPS, RECIPES, RESOURCE_DEFINITIONS, seasonForDay, weatherForDay, giftRelationshipDelta, relationshipStage, activityCategory, schedulePhaseFor, collectResource, tillPlot, tillPlots, plantPlot, plantPlots, waterPlot, waterPlots, harvestPlot, harvestPlots, craftItem, sellItem, buyItem, giveGift, participateInEvent, advanceWorldDay, settleWorkWage, executeSystemActivity, fallbackDecision, createServer, requestDecision, runTick, snapshot, generateDailyReport, _getState() { return state; } };
