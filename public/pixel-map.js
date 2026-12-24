@@ -34,8 +34,8 @@
   // Main village lanes, joined into one walkable network and reaching both bridges.
   road(7, 8, 35, 8, 3); road(7, 8, 7, 39, 3); road(7, 22, 35, 22, 3);
   road(7, 39, 35, 39, 3); road(20, 8, 20, 39, 3); road(35, 8, 35, 39, 3);
-  road(35, 12, 41, 12, 2); road(35, 35, 41, 35, 2);
-  road(20, 22, 20, 39, 2);
+  road(35, 12, 41, 12, 2); road(35, 21, 41, 21, 2); road(35, 35, 41, 35, 2);
+  road(35, 22, 35, 39, 3);
   // Small access spurs make the quarry and east-bank orchard reachable from
   // the connected road/bridge network without routing residents through trees.
   road(35, 8, 38, 5, 2);
@@ -64,8 +64,8 @@
   road(5, 33, 7, 33, 2); road(14, 37, 14, 39, 2); road(31, 31, 31, 39, 2);
   road(41, 21, 49, 21, 2); road(41, 35, 49, 35, 2); road(20, 39, 20, 41, 2);
 
-  // Keep timber deck tiles visible where the packed-dirt lanes cross the river.
   patch(39, 11, 9, 3, 'b');
+  patch(39, 20, 9, 3, 'b');
   patch(39, 34, 9, 3, 'b');
 
   // Community garden: four tilled beds, crop rows, and a fenced perimeter.
@@ -93,7 +93,7 @@
     { id: 'north-lane', nodes: [[7, 8], [20, 8], [35, 8]] },
     { id: 'middle-lane', nodes: [[7, 22], [20, 22], [35, 22]] },
     { id: 'south-lane', nodes: [[7, 39], [20, 39], [35, 39]] },
-    { id: 'river-crossings', nodes: [[35, 12], [43, 12], [43, 35], [35, 35]] },
+    { id: 'river-crossings', nodes: [[35, 12], [43, 12], [43, 21], [35, 21], [43, 35], [35, 35]] },
     { id: 'garden-link', nodes: [[7, 22], [7, 25], [14, 25], [14, 32]] },
     { id: 'quarry-link', nodes: [[35, 8], [38, 5]] },
     { id: 'west-bank-fishing', nodes: [[35, 12], [40, 12], [40, 16]] },
