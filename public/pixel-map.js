@@ -68,6 +68,15 @@
     { id: 'homes', name: '山坡住宅', x: 49, y: 32, w: 10, h: 8, roof: '#a95755', wall: '#e8cda0', door: { x: 49, y: 35, color: '#694733' }, entry: { x: 49, y: 35, access: { x: 48, y: 35 } }, sign: '住家', signColor: '#ffe5b0', windowColor: '#9dc3c0', trim: '#804344', windows: [{ x: 50, y: 34 }, { x: 57, y: 37 }] },
     { id: 'townhall', name: '镇政府', x: 16, y: 41, w: 10, h: 6, roof: '#65718c', wall: '#e4d6b6', door: { x: 20, y: 41, color: '#4c3c36' }, entry: { x: 20, y: 41, access: { x: 20, y: 40 } }, sign: '镇务', signColor: '#e9f0ff', windowColor: '#a6c4cf', trim: '#4b5772', windows: [{ x: 17, y: 44 }, { x: 25, y: 44 }] },
   ];
+  // Door orientation points from the building edge toward the exterior access
+  // tile, so renderers can place the threshold and residents can face outward.
+  for (const building of buildings) {
+    const dx = building.entry.access.x - building.door.x;
+    const dy = building.entry.access.y - building.door.y;
+    building.entry.facing = Math.abs(dx) > Math.abs(dy)
+      ? (dx < 0 ? 'left' : 'right')
+      : (dy < 0 ? 'up' : 'down');
+  }
   for (const building of buildings) patch(building.x, building.y, building.w, building.h, 'h');
 
   // Doorstep paths; every building opens directly onto the packed-dirt lane.
