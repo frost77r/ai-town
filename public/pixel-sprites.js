@@ -143,7 +143,15 @@
     ctx.fillStyle = '#fffdf4'; ctx.strokeStyle = '#564b3d'; ctx.lineWidth = 1;
     ctx.beginPath();
     if (ctx.roundRect) ctx.roundRect(x, y, width, height, 5);
-    else ctx.rect(x, y, width, height);
+    else {
+      // Keep the bubble rounded on older Canvas implementations too.
+      const radius = Math.min(5, width / 2, height / 2);
+      ctx.moveTo(x + radius, y);
+      ctx.lineTo(x + width - radius, y); ctx.quadraticCurveTo(x + width, y, x + width, y + radius);
+      ctx.lineTo(x + width, y + height - radius); ctx.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+      ctx.lineTo(x + radius, y + height); ctx.quadraticCurveTo(x, y + height, x, y + height - radius);
+      ctx.lineTo(x, y + radius); ctx.quadraticCurveTo(x, y, x + radius, y);
+    }
     ctx.fill(); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(px - 3, y + height - 1); ctx.lineTo(px, y + height + 4); ctx.lineTo(px + 3, y + height - 1);
     ctx.fillStyle = '#fffdf4'; ctx.fill(); ctx.stroke();
