@@ -921,6 +921,24 @@ test('work ledger pays one capped wage after four workplace shifts', () => {
   assert.equal(town.settleWorkWage('mei', definition.workplace), 0, 'additional work cannot claim a second daily wage');
 });
 
+test('resident food action is categorized as a need and settles hunger recovery atomically', () => {
+  const resident = town._getState().residents.mei;
+  resident.inventory = { berry: 1, meal: 1 };
+  resident.energy = 30;
+  resident.hunger = 78;
+
+  assert.equal(town.activityCategory('rest', 'eat:best'), 'needs');
+  const result = town.executeSystemActivity('mei', 'eat:best');
+  assert.ok(result);
+  assert.equal(result.item, 'meal', 'the most nourishing available food is used first');
+  assert.equal(resident.inventory.meal, 0);
+  assert.equal(resident.inventory.berry, 1);
+  assert.ok(resident.hunger < 78);
+  assert.ok(resident.energy > 30);
+  assert.equal(town.executeSystemActivity('mei', 'eat:best').item, 'berry');
+  assert.equal(town.executeSystemActivity('mei', 'eat:best'), null, 'no food means no free recovery');
+});
+
 test('exploration spots give deterministic daily discoveries atomically and prevent repeats', () => {
   const state = town._getState();
   const resident = state.residents.mei;
