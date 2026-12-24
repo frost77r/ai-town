@@ -591,6 +591,28 @@ test('residents can choose and atomically settle bundled crop watering', () => {
   assert.equal(town.executeSystemActivity('ning', 'water:plot-2,plot-3'), null, 'a stale bundle fails as a whole');
   assert.equal(plots[2].wateredDay, state.day - 1);
 });
+test('residents can choose and atomically settle bundled crop planting', () => {
+  const state = town._getState();
+  const own = state.residents.ning;
+  const def = town.RESIDENTS.find((resident) => resident.id === 'ning');
+  own.location = 'park'; own.inventory = { turnip_seed: 3 }; own.inventoryCapacity = 24;
+  for (const plot of state.farmland.slice(0, 3)) { plot.soil = 'tilled'; plot.cropId = null; plot.ready = false; }
+  const decision = town.fallbackDecision(def, own, {
+    gameMinutes: 12 * 60, day: state.day, weather: '晴', seed: 'plant-bundle',
+    world: state, residents: town.RESIDENTS, snapshot: state.residents,
+  });
+  assert.ok(decision.candidates.some((candidate) => candidate.activity === 'plant:plot-1,plot-2:turnip'));
+  assert.equal(own.inventory.turnip_seed, 3, 'candidate generation must not spend seeds');
+  assert.equal(town.executeSystemActivity('ning', 'plant:plot-1,plot-2:turnip').item, 'turnip_seed');
+  assert.equal(own.inventory.turnip_seed, 1);
+  assert.equal(state.farmland[0].cropId, 'turnip');
+  assert.equal(state.farmland[1].cropId, 'turnip');
+  assert.equal(state.farmland[2].cropId, null);
+  assert.equal(town.executeSystemActivity('ning', 'plant:plot-2,plot-3:turnip'), null, 'stale mixed bundle fails atomically');
+  assert.equal(own.inventory.turnip_seed, 1);
+  assert.equal(state.farmland[2].cropId, null);
+});
+
 test('batch collection candidates respect stack capacity', () => {
   const state = town._getState();
   const own = state.residents.mei;
