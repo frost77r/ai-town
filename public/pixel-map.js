@@ -306,6 +306,52 @@
     { id: 'east-orchard', name: '河东果园', bounds: { x: 49, y: 8, w: 14, h: 34 }, allowed: ['g', 'G', 'f', 'r', 'p'] },
   ];
 
+  // District metadata gives a renderer and a future sandbox layer a stable way
+  // to frame the map without inferring regions from individual tile characters.
+  // Bounds are inclusive in spirit for display, but remain x/y/w/h tile rectangles.
+  const districts = [
+    { id: 'north-meadow', name: '北风草甸', bounds: { x: 0, y: 0, w: 35, h: 10 }, tone: 'meadow', landmarks: ['cafe', 'library', 'quarry-stone'] },
+    { id: 'village-green', name: '中央村绿地', bounds: { x: 7, y: 8, w: 29, h: 32 }, tone: 'village', landmarks: ['square', 'market', 'bakery', 'workshop'] },
+    { id: 'community-garden', name: '社区农田', bounds: { x: 1, y: 19, w: 5, h: 8 }, tone: 'cultivated', landmarks: ['community-garden'] },
+    { id: 'river-valley', name: '蜿蜒河谷', bounds: { x: 37, y: 0, w: 12, h: 48 }, tone: 'riverbank', landmarks: ['river', 'north-wood-bridge', 'village-wood-bridge', 'south-wood-bridge'] },
+    { id: 'east-orchard', name: '河东果园', bounds: { x: 48, y: 8, w: 15, h: 34 }, tone: 'orchard', landmarks: ['homes', 'orchard-tree-a', 'orchard-tree-b', 'orchard-tree-c'] },
+  ];
+  // Farm rows are deliberately explicit rather than inferred from the c/t
+  // characters. A gameplay layer can rotate crops or save growth state while
+  // the static map keeps the same three access gates and collision boundary.
+  const farmPlots = [
+    { id: 'garden-bed-north', bounds: { x: 2, y: 20, w: 3, h: 2 }, rows: [{ y: 21, x: 2, w: 3 }], gate: { x: 5, y: 21 }, accessPath: 'garden-north-bed-link', seasons: ['spring', 'summer', 'autumn'] },
+    { id: 'garden-bed-middle', bounds: { x: 2, y: 22, w: 3, h: 2 }, rows: [{ y: 23, x: 2, w: 3 }], gate: { x: 5, y: 23 }, accessPath: 'garden-link', seasons: ['spring', 'summer', 'autumn'] },
+    { id: 'garden-bed-south', bounds: { x: 2, y: 24, w: 3, h: 2 }, rows: [{ y: 25, x: 2, w: 3 }], gate: { x: 5, y: 25 }, accessPath: 'garden-south-bed-link', seasons: ['spring', 'summer', 'autumn'] },
+  ];
+  const waterway = {
+    id: 'willow-river',
+    name: '柳影河',
+    flow: 'north-to-south',
+    centerline: Array.from({ length: rows }, (_, y) => ({ x: 43 + Math.round(Math.sin(y / 5) * 2), y })),
+    width: 5,
+    banks: { west: { x: 38, label: '西岸' }, east: { x: 48, label: '东岸' } },
+    crossings: crossings.map((crossing) => crossing.id),
+    fishingSpots: ['river-fishing-west', 'river-fishing-east'],
+  };
+
+  // A compact directory joins server location IDs to the map objects that a
+  // scene or navigation layer needs most often. It is derived from the source
+  // arrays so IDs cannot silently drift apart when a building is renamed.
+  const locationDirectory = Object.create(null);
+  for (const building of buildings) {
+    const anchor = anchors[building.id];
+    locationDirectory[building.id] = {
+      id: building.id,
+      name: building.name,
+      anchor,
+      building,
+      entry: building.entry,
+      paths: locationPathIndex[building.id] || [],
+      interactables: [],
+    };
+  }
+
   // Optional sandbox interaction affordances. These are static suggestions for
   // a future interaction layer; they do not mutate resident or server state.
   const interactables = [
@@ -363,6 +409,9 @@
     'home-porch': 'homes-doorstep',
   };
   for (const item of interactables) item.path = interactablePaths[item.id];
+  for (const item of interactables) {
+    if (locationDirectory[item.location]) locationDirectory[item.location].interactables.push(item);
+  }
   // Action capabilities make each static point useful to a free-form sandbox
   // chooser. They are hints rather than a script: the server still validates
   // inventory, time, weather, and save-state before applying an action.
@@ -589,5 +638,5 @@
     events: eventTemplates,
   };
 
-  window.PixelMap = { tile: 16, cols, rows, tiles, buildings, buildingById, buildingTileIndex, buildingDoorIndex, buildingAccessIndex, anchors, paths, pathById, pathNodeIndex, pathTileIndex, pathTilesById, pathGraph, locationPathIndex, crossings, interactables, interactionRules, interactionResourceByType, interactableIndex, interactableAccessIndex, interactableById, interactablesByLocation, interactablesByAction, interactablesByType, interactablesByLocationAndAction, terrainRules, tileMetadata, decorations, decorationIndex, decorationsByType, spawnZones, locationProfiles, regions, sandbox };
+  window.PixelMap = { tile: 16, cols, rows, tiles, buildings, buildingById, buildingTileIndex, buildingDoorIndex, buildingAccessIndex, anchors, paths, pathById, pathNodeIndex, pathTileIndex, pathTilesById, pathGraph, locationPathIndex, crossings, interactables, interactionRules, interactionResourceByType, interactableIndex, interactableAccessIndex, interactableById, interactablesByLocation, interactablesByAction, interactablesByType, interactablesByLocationAndAction, terrainRules, tileMetadata, decorations, decorationIndex, decorationsByType, spawnZones, districts, farmPlots, waterway, locationDirectory, locationProfiles, regions, sandbox };
 })();
