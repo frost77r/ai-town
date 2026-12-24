@@ -52,6 +52,7 @@
     trade: 'socializing', gift: 'gifting', give: 'gifting', write: 'writing', repair: 'repairing',
     work: 'crafting', rest: 'resting', sleep: 'sleeping', wake: 'resting', move: 'exploring',
     exercise: 'exercising', train: 'exercising', training: 'exercising', workout: 'exercising',
+    dance: 'dancing', meditate: 'meditating', swim: 'swimming',
     feed: 'animalCare', tend: 'animalCare', 'animal care': 'animalCare', animals: 'animalCare', 'care animals': 'animalCare', sew: 'sewing', stitch: 'sewing',
     socialize: 'socializing', social: 'socializing', chat: 'socializing',
     music: 'playing', play: 'playing', perform: 'playing', singing: 'playing',
@@ -59,6 +60,7 @@
     '弹琴': 'playing', '演奏': 'playing', '吹笛': 'playing', '吹奏': 'playing', '拉琴': 'playing', '唱歌': 'playing', '练习乐器': 'playing',
     '喂鸡': 'animalCare', '喂动物': 'animalCare', '照看动物': 'animalCare', '照料动物': 'animalCare', '放牧': 'animalCare', '挤奶': 'animalCare', '收集鸡蛋': 'animalCare',
     '缝纫': 'sewing', '缝衣服': 'sewing', '织布': 'sewing', '编织': 'sewing', '修补衣物': 'sewing', '画画': 'painting', '绘画': 'painting', '素描': 'painting', '画图': 'painting',
+    '跳舞': 'dancing', '舞蹈': 'dancing', '冥想': 'meditating', '打坐': 'meditating', '游泳': 'swimming', '划船': 'swimming',
     '捕鱼': 'fishing', '钓鱼': 'fishing', '观察水流': 'fishing', '修补渔网': 'fishing',
     '砍树': 'chopping', '伐木': 'chopping', '砍柴': 'chopping', '挖矿': 'mining', '采矿': 'mining',
     '种菜': 'planting', '种地': 'planting', '照料花草': 'planting', '种植': 'planting', '播种': 'planting', '浇水': 'watering',
@@ -87,6 +89,9 @@
     // Descriptive English status strings are also accepted, matching the server's
     // Chinese descriptions without turning this renderer into a behavior layer.
     if (/exercis|workout|train(?:ing)?|jog(?:ging)?/.test(key)) return 'exercising';
+    if (/danc(?:e|ing)|ballet/.test(key)) return 'dancing';
+    if (/meditat(?:e|ing)|mindful/.test(key)) return 'meditating';
+    if (/swim(?:ming)?|row(?:ing)? a boat/.test(key)) return 'swimming';
     if (/play(?:ing)? music|perform(?:ing)?|sing(?:ing)?|practice.*instrument/.test(key)) return 'playing';
     if (/gift(?:ing)?|offer(?:ing)?|present(?:ing)?|give(?:ing)?|送礼|赠礼|礼物|送给/.test(key)) return 'gifting';
     if (/fish(?:ing)?|cast(?:ing)? a line/.test(key)) return 'fishing';
@@ -175,6 +180,26 @@
       mark(4, 15 + (phase === 3 ? -1 : 0), 3, 2, p.skin);
       mark(9, 15 + (phase === 1 ? -1 : 0), 3, 2, p.skin);
       mark(6, 6, 4, 1, '#f3d66b');
+    } else if (activity === 'dancing') {
+      // Broad alternating arm poses and a shifting hem suggest a light dance step.
+      mark(1 + (phase === 1 ? -1 : 0), 9, 3, 2, p.shirt);
+      mark(12 + (phase === 3 ? 1 : 0), 9, 3, 2, p.shirt);
+      mark(2 + (phase === 1 ? -1 : 0), 8, 2, 1, p.skin);
+      mark(12 + (phase === 3 ? 1 : 0), 8, 2, 1, p.skin);
+      mark(4 + (phase === 1 ? 1 : 0), 16, 3, 2, p.pants);
+      mark(9 - (phase === 3 ? 1 : 0), 16, 3, 2, p.pants);
+      mark(6, 5 - (phase === 2 ? 1 : 0), 1, 1, '#f3d66b');
+    } else if (activity === 'meditating') {
+      // Keep hands and knees tucked in, with a softly changing breath cue.
+      mark(3, 13, 3, 2, p.shirt); mark(10, 13, 3, 2, p.shirt);
+      mark(4, 16, 4, 2, p.pants); mark(8, 16, 4, 2, p.pants);
+      mark(6, 5 - (phase === 2 ? 1 : 0), 4, 1, '#b7a9d2');
+    } else if (activity === 'swimming') {
+      // Compact alternating strokes are legible even when used as a shore pose.
+      mark(2 + (phase === 1 ? 1 : 0), 12, 4, 2, p.shirt);
+      mark(10 - (phase === 3 ? 1 : 0), 12, 4, 2, p.shirt);
+      mark(1, 15 + (phase % 2), 4, 1, '#78c7db');
+      mark(11, 14 + (phase % 2), 4, 1, '#78c7db');
     } else if (activity === 'farming' || activity === 'planting') {
       mark(hand, 10, 2, 6, wood); mark(hand - side, 9, 4, 1, metal);
       mark(hand, 15, 1, 2, green); mark(hand + side * 2, 14, 2, 1, green);
@@ -257,6 +282,13 @@
         mark(5 + phase, 10, 1, 1, '#f2d17b');
       } else if (activity === 'sewing') {
         mark(hand + side * 2, 9, 1, 1, '#fff0c2');
+      } else if (activity === 'dancing') {
+        mark(2 + (phase === 1 ? 0 : 2), 5, 1, 1, '#f3d66b');
+        mark(13 - (phase === 3 ? 0 : 2), 7, 1, 1, '#e87570');
+      } else if (activity === 'meditating') {
+        mark(7, 3 + (phase === 1 ? 0 : 1), 2, 1, '#e3d5ee');
+      } else if (activity === 'swimming') {
+        mark(4 + phase, 10, 1, 1, '#bfe8ee'); mark(12 - phase, 15, 1, 1, '#78c7db');
       }
     }
   }
@@ -694,6 +726,8 @@
       repairing: ['#c9d0b5', '#76513b', 'hammer'], cleaning: ['#c9d0b5', '#76513b', 'broom'], painting: ['#e87570', '#735647', 'palette'],
       animalCare: ['#d8b75f', '#9b6b48', 'basket'], sewing: ['#e87570', '#b48bc3', 'craft'],
       exercising: ['#e87570', '#f3d66b', 'exercise'],
+      dancing: ['#e87570', '#b48bc3', 'dance'], meditating: ['#b7a9d2', '#645b7a', 'meditate'],
+      swimming: ['#78c7db', '#4d8993', 'swim'],
       gifting: ['#e8bf62', '#e87570', 'gift'], playing: ['#d7b475', '#76513b', 'instrument'], resting: ['#b7a9d2', '#645b7a', 'zzz'], sleeping: ['#b7a9d2', '#645b7a', 'zzz']
     };
     const icon = icons[key];
@@ -721,6 +755,9 @@
     else if (icon[2] === 'instrument') { ctx.fillStyle = icon[1]; ctx.fillRect(-1, -4, 2, 8); ctx.fillRect(-4, 2, 8, 2); ctx.fillStyle = icon[0]; ctx.fillRect(1, -3, 3, 2); ctx.fillRect(1, 0, 3, 2); }
     else if (icon[2] === 'palette') { ctx.fillRect(-4, -3, 8, 7); ctx.fillStyle = icon[1]; ctx.fillRect(-3, -2, 2, 2); ctx.fillRect(1, -2, 2, 2); ctx.fillRect(-2, 2, 2, 1); ctx.fillStyle = icon[0]; ctx.fillRect(2, 2, 2, 2); }
     else if (icon[2] === 'exercise') { ctx.fillRect(-4, -4, 8, 2); ctx.fillRect(-3, -2, 6, 4); ctx.fillRect(-4, 2, 8, 2); ctx.fillStyle = icon[1]; ctx.fillRect(-1, -3, 2, 6); }
+    else if (icon[2] === 'dance') { ctx.fillRect(-4, -3, 3, 3); ctx.fillRect(1, -3, 3, 3); ctx.fillRect(-2, 0, 4, 3); ctx.fillStyle = icon[1]; ctx.fillRect(-5, -4, 2, 1); ctx.fillRect(3, -4, 2, 1); ctx.fillRect(-4, 4, 2, 1); ctx.fillRect(2, 4, 2, 1); }
+    else if (icon[2] === 'meditate') { ctx.fillRect(-1, -4, 2, 3); ctx.fillRect(-3, -1, 6, 2); ctx.fillRect(-5, 2, 10, 2); ctx.fillRect(-4, 4, 8, 1); ctx.fillStyle = icon[1]; ctx.fillRect(-1, -5, 2, 1); }
+    else if (icon[2] === 'swim') { ctx.fillRect(-5, -1, 10, 2); ctx.fillRect(-3, -3, 6, 2); ctx.fillRect(-3, 2, 6, 2); ctx.fillStyle = icon[1]; ctx.fillRect(-5, 4, 3, 1); ctx.fillRect(2, 4, 3, 1); }
     else if (icon[2] === 'zzz') { ctx.fillRect(-4, -3, 6, 1); ctx.fillRect(0, -2, 2, 1); ctx.fillRect(-3, -1, 5, 1); ctx.fillRect(0, 1, 5, 1); ctx.fillRect(-1, 2, 2, 1); ctx.fillRect(-2, 3, 6, 1); }
     else { ctx.fillRect(-4, -3, 3, 7); ctx.fillStyle = icon[1]; ctx.fillRect(-1, -3, 5, 7); ctx.fillRect(-1, -2, 1, 5); }
     ctx.restore();
