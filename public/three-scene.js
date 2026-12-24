@@ -184,8 +184,11 @@ function updateWaterRipples() {
     instanceTransform.scale.set(scale, 1, scale * 0.55);
     instanceTransform.updateMatrix();
     ripples.setMatrixAt(index, instanceTransform.matrix);
+    waterRippleColor.copy(waterRippleDim).lerp(waterRippleBright, Math.sin(progress * Math.PI) * 0.8);
+    ripples.setColorAt(index, waterRippleColor);
   });
   ripples.instanceMatrix.needsUpdate = true;
+  ripples.instanceColor.needsUpdate = true;
 }
 function addLights() {
   lights.hemisphere = new THREE.HemisphereLight(0xd8ebff, 0x526b46, 1.15); world.add(lights.hemisphere);

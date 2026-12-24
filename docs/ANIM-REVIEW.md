@@ -164,4 +164,12 @@
 - 仍保留 50ms 上限与 60Hz 下原有阻尼手感；不改变自动旋转参数、缩放/拖拽边界或其它动画时钟。
 - 仅修改 `public/three-scene.js` 相机视觉更新。
 
-**验证：**`PATH=/opt/node22/bin:$PATH node --check public/three-scene.js`、`PATH=/opt/node22/bin:$PATH node --check public/app.js`、`PATH=/opt/node22/bin:$PATH npm test`、`git diff --check`。未启动服务，未做真实浏览器截图验证。
+**验证：**`PATH=/opt/node22/bin:$PATH npm test`（78 项通过）、`PATH=/opt/node22/bin:$PATH node --check public/three-scene.js`、`PATH=/opt/node22/bin:$PATH node --check public/app.js`、`git diff --check`。未启动服务，未做真实浏览器截图验证。
+
+## 第 25 轮 Three.js 水面微波亮度连续性（2026-12-25）
+
+- 水面错相微波在扩散周期中同步更新实例颜色：波纹从低亮度平滑过渡到高光再回落，避免所有环形微波长期保持同一色阶而显得平铺。
+- 亮度相位继续复用 `visualTime`，与既有尺寸扩散保持一致；暂停、减少动态效果、河道模型、居民/天气动画和交互语义不变。
+- 仅修改 `public/three-scene.js` 水面视觉层，不增加对象或渲染循环。
+
+**验证：**`node --check public/three-scene.js`、`node --check public/app.js`、`npm test`（78 项通过）、`git diff --check`。未启动服务，未做真实浏览器截图验证。
