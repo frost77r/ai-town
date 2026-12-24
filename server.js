@@ -220,6 +220,7 @@ function sellItem(residentId, itemId, amount) { const own = state.residents[resi
 function buyItem(residentId, itemId, amount = 1) { const own = state.residents[residentId]; const price = ITEMS[itemId]?.category === 'tool' ? 18 : ITEMS[itemId]?.sell * 2; if (!own || own.location !== 'market' || !Number.isInteger(amount) || amount < 1 || !price || (state.market.inventory[itemId] || 0) < amount || own.coins < price * amount || !canAddItems(own.inventory, { [itemId]: amount }, own.inventoryCapacity)) return false; own.coins -= price * amount; state.market.inventory[itemId] -= amount; addItems(own.inventory, { [itemId]: amount }, own.inventoryCapacity); return true; }
 function giveGift(fromId, toId, itemId) { const from = state.residents[fromId]; const to = state.residents[toId]; if (!from || !to || fromId === toId || from.location !== to.location || !ITEMS[itemId] || !from.inventory[itemId] || from.giftsToday[toId] === state.day) return false; from.inventory[itemId]--; from.giftsToday[toId] = state.day; const delta = ITEMS[itemId].category === 'food' ? 8 : 3; from.relationshipScores[toId] = clamp(relationScore(from, toId) + delta); to.relationshipScores[fromId] = clamp(relationScore(to, fromId) + delta); from.relationships[toId] = relationLabel(from.relationshipScores[toId]); to.relationships[fromId] = relationLabel(to.relationshipScores[fromId]); from.relationshipHistory.push({ day: state.day, tick: state.tick, resident: toId, type: 'gift', item: itemId, delta }); to.relationshipHistory.push({ day: state.day, tick: state.tick, resident: fromId, type: 'gift', item: itemId, delta }); addEvent('gift', `${getResident(fromId).name}送给${getResident(toId).name}${ITEMS[itemId].name}。`, [fromId, toId], from.location, { item: itemId, delta }); return true; }
 function advanceWorldDay(day) { state.season = seasonForDay(day); for (const node of RESOURCE_DEFINITIONS) { const stored = state.resources[node.id]; if (stored.remaining === 0 && day >= stored.nextDay) stored.remaining = node.capacity; } if (state.market.resetDay < day) { state.market.inventory = { turnip_seed: 12, bean_seed: 12, wooden_rod: 2, hoe: 2, watering_can: 2, lantern: 2 }; state.market.resetDay = day; } for (const plot of state.farmland) { if (!plot.cropId || plot.ready || seasonForDay(day) === 'winter') continue; if (plot.wateredDay === day - 1 || state.weather === '雨') { plot.growth++; if (plot.growth >= CROPS[plot.cropId].days) plot.ready = true; } } }
+function actionCandidateId(candidate) { return `${candidate.action}|${candidate.target_location}|${candidate.activity}`; }
 function weightedPick(items, seed) {
   const total = items.reduce((sum, item) => sum + item.weight, 0);
   let cursor = (hash(seed) / 0x1_0000_0000) * total;
@@ -484,7 +485,12 @@ function fallbackDecision(def, own, context = {}) {
   const topics = ['广场的公告好像更新了', '河边风有点大', '咖啡馆今天闻起来很香', '市场上来了新鲜食材', '图书馆有本书挺有意思', '公园里的花开得不错', '街坊们都在忙自己的事', '今天的安排比想象中顺利', '天气转凉记得多穿一点', '下次可以一起去看看', '最近大家精神都不错', '这会儿正适合慢慢聊', '早上路过时看见了新摊位', '附近的孩子玩得很开心', '镇上的小路该修整一下了', '我发现了一个安静的角落', '新做的点心大家都喜欢', '今天工作时碰到个难题', '最近几天雨水不算多', '晚上可以早点回家休息', '这附近的树长高了不少', '有人把长椅擦得很干净', '今天学到的东西挺实用', '我想起小时候的一件事', '大家互相帮忙真不错', '最近的事情终于有了进展', '河面上今天有几只水鸟', '我准备换个方法试试', '街角的灯已经修好了', '下次集市一定会更热闹', '这本书让我想到很多事', '今天做的活比预想中顺手'];
   const say = selected.action === 'talk' && other ? dialogueFor(def, other, own, selected, { ...context, day, weather }) : '';
   const thought = selected.activity === '吃点东西' ? '肚子有点饿，先找点吃的。' : selected.activity === '找人聊天' ? '想和熟人聊聊近况。' : `${selected.activity}，${weather}天也有自己的节奏。`;
-  return { action: selected.action, target_location: selected.target_location, say, thought, target_resident: other?.id || null, activity: selected.activity, goal: goal.text, goalActivity: goal.activity };
+  return { action: selected.action, target_location: selected.target_location, say, thought, target_resident: other?.id || null, activity: selected.activity, goal: goal.text, goalActivity: goal.activity, candidates: available.map((candidate) => ({ id: actionCandidateId(candidate), action: candidate.action, target_location: candidate.target_location, activity: candidate.activity })) };
+}
+
+function decisionCandidates(def, own, context = {}) {
+  const decision = fallbackDecision(def, own, context);
+  return Array.isArray(decision.candidates) ? decision.candidates : [];
 }
 
 async function requestDecision(def, own, fetchImpl = global.fetch) {
@@ -499,11 +505,39 @@ async function requestDecision(def, own, fetchImpl = global.fetch) {
     return { decision: fallbackDecision(def, own), usage: 0, modelError: err.message || '模型 API 地址无效' };
   }
   const nearby = RESIDENTS.filter((r) => r.id !== def.id && state.residents[r.id].location === own.location).map((r) => ({ id: r.id, name: r.name, job: r.job, relation: own.relationships[r.id] || '熟人' }));
+  const decisionContext = {
+    gameMinutes: state.gameMinutes,
+    day: state.day,
+    weather: state.weather,
+    snapshot: structuredClone(state.residents),
+    residents: RESIDENTS,
+    seed: state.tick,
+    recentDialogue: state.recentDialogue,
+    world: state,
+  };
+  const candidates = decisionCandidates(def, own, decisionContext);
   const model = MODELS[(RESIDENTS.findIndex((r) => r.id === def.id) + (state?.tick || 0)) % MODELS.length] || MODEL;
   const body = {
     model, store: false, max_output_tokens: 300,
-    instructions: '你是 AI 小镇居民的行动决策器。仅根据提供的角色与可见事实作答，输出一个 JSON 对象，不要 Markdown。action 必须为 move/talk/work/rest/sleep/wake；target_location 必须是允许地点 ID；say 是简短中文台词；thought 是不超过40字的内心想法。夜间必须 sleep，白天不得凭空移动或捏造事件。',
-    input: JSON.stringify({ resident: { ...def, current: own, clock: gameClock(), day: state.day }, nearby, recent_memory: own.memory.slice(-10), long_term_summary: own.summary, allowed_locations: LOCATIONS.map((l) => ({ id: l.id, name: l.name })) }),
+    instructions: '你是 AI 小镇居民的行动决策器。仅从 candidates 中选择一个 candidate_id，输出一个 JSON 对象，不要 Markdown。不要自造地点、物品、库存、价格、关系或事件。可补充简短中文台词 say、40字内内心想法 thought、target_resident（必须是同地点候选对象）；服务端会再次校验并结算行动。为兼容旧客户端，candidate_id 缺失时才读取 action/target_location/activity，但仍不得超出候选集。',
+    input: JSON.stringify({
+      resident: { ...def, current: own, clock: gameClock(), day: state.day, season: state.season, weather: state.weather },
+      needs: { energy: own.energy, hunger: own.hunger, social: own.social, mood: own.mood },
+      inventory: own.inventory,
+      coins: own.coins,
+      nearby,
+      recent_memory: own.memory.slice(-10),
+      long_term_summary: own.summary,
+      world: {
+        season: state.season,
+        weather: state.weather,
+        resources: state.resources,
+        farmland: state.farmland,
+        market: state.market,
+        events: state.events.slice(0, 10),
+      },
+      candidates,
+    }),
     text: { format: { type: 'json_object' } },
   };
   try {
@@ -513,7 +547,22 @@ async function requestDecision(def, own, fetchImpl = global.fetch) {
     const raw = data.output_text || data.output?.flatMap((x) => x.content || []).find((x) => x.type === 'output_text')?.text;
     const parsed = JSON.parse(raw || '{}');
     const validActions = new Set(['move', 'talk', 'work', 'rest', 'sleep', 'wake']);
-    if (!validActions.has(parsed.action) || !LOCATION_IDS.has(parsed.target_location)) throw new Error('模型输出含无效行动或地点');
+    const candidateById = new Map(candidates.map((candidate) => [candidate.id, candidate]));
+    let selectedCandidate = parsed.candidate_id ? candidateById.get(parsed.candidate_id) : null;
+    if (parsed.candidate_id && !selectedCandidate) throw new Error('模型选择了不在候选集中的行动');
+    if (!selectedCandidate) {
+      if (!validActions.has(parsed.action) || !LOCATION_IDS.has(parsed.target_location)) throw new Error('模型输出含无效行动或地点');
+      selectedCandidate = candidates.find((candidate) => candidate.action === parsed.action && candidate.target_location === parsed.target_location && (!parsed.activity || candidate.activity === parsed.activity));
+      // Keep accepting the v1 action shape for already deployed model prompts. New
+      // prompts receive candidate_id and take the strict path above; the legacy
+      // shape still cannot invent a location/action and is rechecked at settlement.
+      if (!selectedCandidate && !parsed.candidate_id) selectedCandidate = { id: `legacy|${parsed.action}|${parsed.target_location}`, action: parsed.action, target_location: parsed.target_location, activity: parsed.activity || parsed.action };
+      if (!selectedCandidate) throw new Error('模型行动不在候选集');
+    }
+    parsed.action = selectedCandidate.action;
+    parsed.target_location = selectedCandidate.target_location;
+    parsed.activity = selectedCandidate.activity;
+    parsed.candidate_id = selectedCandidate.id;
     if (!awake() && parsed.action !== 'sleep') parsed.action = 'sleep';
     parsed.say = typeof parsed.say === 'string' ? parsed.say.slice(0, 240) : '';
     parsed.thought = typeof parsed.thought === 'string' ? parsed.thought.slice(0, 160) : '';
@@ -628,7 +677,7 @@ async function runTick(fetchImpl = global.fetch) {
       if (d.action === 'move' || d.action === 'talk') own.location = target;
       else if (d.action === 'sleep') own.location = def.home;
       else if (d.action === 'wake') own.location = def.home;
-      const systemResult = result.modelUsed ? null : executeSystemActivity(def.id, d.activity || '');
+      const systemResult = executeSystemActivity(def.id, d.activity || '');
       if (systemResult) {
         own.energy = needClamp((own.energy ?? 75) - systemResult.energyCost, needCeiling(def.id));
         if (systemResult.item) addMemory(def.id, { type: 'game', text: systemResult.message, source: systemResult.item });
