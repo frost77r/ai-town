@@ -633,7 +633,12 @@
     const activity = activityFor(r);
     const seated = ['reading', 'writing', 'resting', 'sleeping', 'meditating'].includes(activity);
     ctx.save();
-    ctx.translate(Math.round(px), Math.round(py));
+    // Preserve the interpolated anchor supplied by PixelScene. Rounding here
+    // makes a resident pause for a frame whenever smooth movement crosses a
+    // logical pixel, which reads as jitter at 60 fps. The body remains made of
+    // integer logical pixels while the whole sprite glides with the world.
+    const anchorX = Number(px), anchorY = Number(py);
+    ctx.translate(Number.isFinite(anchorX) ? anchorX : 0, Number.isFinite(anchorY) ? anchorY : 0);
     ctx.scale(s, s);
     ctx.imageSmoothingEnabled = false;
 
@@ -847,7 +852,10 @@
     const label = fitText(ctx, content, maxWidth, 256);
     const width = Math.max(24, Math.min(112, ctx.measureText(label).width + 12));
     const height = 20;
-    const x = Math.round(px - width / 2), y = Math.round(py - height - 5);
+    const anchorX = Number(px), anchorY = Number(py);
+    const bubbleX = Number.isFinite(anchorX) ? anchorX : 0;
+    const bubbleY = Number.isFinite(anchorY) ? anchorY : 0;
+    const x = bubbleX - width / 2, y = bubbleY - height - 5;
     ctx.fillStyle = '#fffdf4'; ctx.strokeStyle = '#564b3d'; ctx.lineWidth = 1;
     ctx.beginPath();
     if (typeof ctx.roundRect === 'function') ctx.roundRect(x, y, width, height, 5);
@@ -861,15 +869,15 @@
       ctx.lineTo(x, y + radius); ctx.quadraticCurveTo(x, y, x + radius, y);
     }
     ctx.fill(); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(px - 3, y + height - 1); ctx.lineTo(px, y + height + 4); ctx.lineTo(px + 3, y + height - 1);
+    ctx.beginPath(); ctx.moveTo(bubbleX - 3, y + height - 1); ctx.lineTo(bubbleX, y + height + 4); ctx.lineTo(bubbleX + 3, y + height - 1);
     ctx.fillStyle = '#fffdf4'; ctx.fill();
     // Stroke only the two tail edges, then mask the bubble's bottom border at
     // the join so the pointer reads as one clean speech balloon, not a diamond.
-    ctx.beginPath(); ctx.moveTo(px - 3, y + height - 1); ctx.lineTo(px, y + height + 4); ctx.lineTo(px + 3, y + height - 1);
+    ctx.beginPath(); ctx.moveTo(bubbleX - 3, y + height - 1); ctx.lineTo(bubbleX, y + height + 4); ctx.lineTo(bubbleX + 3, y + height - 1);
     ctx.strokeStyle = '#564b3d'; ctx.lineWidth = 1; ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(px - 2, y + height - 1); ctx.lineTo(px + 2, y + height - 1);
+    ctx.beginPath(); ctx.moveTo(bubbleX - 2, y + height - 1); ctx.lineTo(bubbleX + 2, y + height - 1);
     ctx.strokeStyle = '#fffdf4'; ctx.lineWidth = 2; ctx.stroke();
-    ctx.fillStyle = '#3b352e'; ctx.fillText(label, px, y + height / 2 + .5, width - 8);
+    ctx.fillStyle = '#3b352e'; ctx.fillText(label, bubbleX, y + height / 2 + .5, width - 8);
     ctx.restore();
   }
 
@@ -881,8 +889,11 @@
     const label = fitText(ctx, chars.join(''), maxWidth, 128);
     if (!label) { ctx.restore(); return; }
     const w = Math.min(maxWidth + 8, ctx.measureText(label).width + 8);
-    ctx.fillStyle = 'rgba(41,49,39,.78)'; ctx.fillRect(px - w / 2, py - 25, w, 12);
-    ctx.fillStyle = '#fff7dc'; ctx.fillText(label, px, py - 19, maxWidth);
+    const anchorX = Number(px), anchorY = Number(py);
+    const labelX = Number.isFinite(anchorX) ? anchorX : 0;
+    const labelY = Number.isFinite(anchorY) ? anchorY : 0;
+    ctx.fillStyle = 'rgba(41,49,39,.78)'; ctx.fillRect(labelX - w / 2, labelY - 25, w, 12);
+    ctx.fillStyle = '#fff7dc'; ctx.fillText(label, labelX, labelY - 19, maxWidth);
     ctx.restore();
   }
 
@@ -909,7 +920,7 @@
     const icon = icons[key];
     if (!icon) return;
     const s = Math.max(1, Number(scale) || 1);
-    ctx.save(); ctx.translate(Math.round(px), Math.round(py - 25 * s)); ctx.scale(s, s);
+    ctx.save(); ctx.translate(Number.isFinite(Number(px)) ? Number(px) : 0, Number.isFinite(Number(py)) ? Number(py) - 25 * s : -25 * s); ctx.scale(s, s);
     ctx.fillStyle = 'rgba(35,40,34,.18)'; ctx.fillRect(-6, -6, 12, 12);
     ctx.fillStyle = '#fff8df'; ctx.fillRect(-7, -7, 14, 12);
     ctx.fillStyle = '#5a4b39'; ctx.fillRect(-7, -7, 14, 1); ctx.fillRect(-7, 4, 14, 1);
