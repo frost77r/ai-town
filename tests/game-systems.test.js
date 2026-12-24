@@ -536,6 +536,39 @@ test('resource candidates offer feasible batch sizes and settle only the chosen 
   assert.equal(state.resources['park-wood'].remaining, 2);
 });
 
+test('residents can choose and atomically settle bundled crop harvests', () => {
+  const state = town._getState();
+  const own = state.residents.ning;
+  const def = town.RESIDENTS.find((resident) => resident.id === 'ning');
+  own.location = 'park'; own.inventory = { turnip: 97 }; own.inventoryCapacity = 1;
+  state.farmland[0].cropId = 'turnip'; state.farmland[0].ready = true; state.farmland[0].growth = town.CROPS.turnip.days;
+  state.farmland[1].cropId = 'turnip'; state.farmland[1].ready = true; state.farmland[1].growth = town.CROPS.turnip.days;
+  let decision = town.fallbackDecision(def, own, {
+    gameMinutes: 12 * 60, day: state.day, weather: '晴', seed: 'harvest-bundle-full',
+    world: state, residents: town.RESIDENTS, snapshot: state.residents,
+  });
+  assert.ok(decision.candidates.some((candidate) => candidate.activity === 'harvest:plot-1'));
+  assert.ok(!decision.candidates.some((candidate) => candidate.activity === 'harvest:plot-1,plot-2'), 'combined yield must fit the bag');
+  assert.equal(town.executeSystemActivity('ning', 'harvest:plot-1,plot-2'), null, 'a forged uncarryable bundle fails atomically');
+  assert.equal(own.inventory.turnip, 97);
+  assert.equal(state.farmland[0].cropId, 'turnip');
+
+  own.inventory = {};
+  own.inventoryCapacity = 2;
+  decision = town.fallbackDecision(def, own, {
+    gameMinutes: 12 * 60, day: state.day, weather: '晴', seed: 'harvest-bundle-room',
+    world: state, residents: town.RESIDENTS, snapshot: state.residents,
+  });
+  assert.ok(decision.candidates.some((candidate) => candidate.activity === 'harvest:plot-1,plot-2'));
+  const result = town.executeSystemActivity('ning', 'harvest:plot-1,plot-2');
+  assert.equal(result.item, 'turnip');
+  assert.equal(own.inventory.turnip, 4);
+  assert.equal(state.farmland[0].cropId, null);
+  assert.equal(state.farmland[1].cropId, null);
+  assert.equal(town.executeSystemActivity('ning', 'harvest:plot-1,plot-2'), null, 'stale bundle cannot harvest twice');
+  assert.equal(own.inventory.turnip, 4);
+});
+
 test('batch collection candidates respect stack capacity', () => {
   const state = town._getState();
   const own = state.residents.mei;

@@ -274,7 +274,21 @@ function collectResource(residentId, nodeId, amount = 1) {
 function tillPlot(residentId, plotId) { const own = state.residents[residentId]; const plot = state.farmland.find((entry) => entry.id === plotId); if (!own || !plot || own.location !== plot.location || plot.soil !== 'untilled' || !own.inventory.hoe) return false; plot.soil = 'tilled'; return true; }
 function plantPlot(residentId, plotId, cropId) { const own = state.residents[residentId]; const plot = state.farmland.find((entry) => entry.id === plotId); const crop = CROPS[cropId]; if (!own || !plot || !crop || own.location !== plot.location || plot.soil !== 'tilled' || plot.cropId || plot.ready || !own.inventory[crop.seed] || !crop.seasons.includes(seasonForDay(state.day))) return false; own.inventory[crop.seed]--; plot.cropId = cropId; plot.growth = 0; plot.ready = false; plot.plantedDay = state.day; return true; }
 function waterPlot(residentId, plotId) { const own = state.residents[residentId]; const plot = state.farmland.find((entry) => entry.id === plotId); if (!own || !plot || own.location !== plot.location || !plot.cropId || plot.ready || !own.inventory.watering_can || plot.wateredDay === state.day) return false; plot.wateredDay = state.day; return true; }
-function harvestPlot(residentId, plotId) { const own = state.residents[residentId]; const plot = state.farmland.find((entry) => entry.id === plotId); const crop = plot && CROPS[plot.cropId]; if (!own || !plot || !crop || !plot.ready || own.location !== plot.location || !canAddItems(own.inventory, { [plot.cropId]: crop.yield }, own.inventoryCapacity)) return false; addItems(own.inventory, { [plot.cropId]: crop.yield }, own.inventoryCapacity); plot.cropId = null; plot.growth = 0; plot.ready = false; plot.soil = 'tilled'; plot.plantedDay = null; plot.wateredDay = null; return true; }
+function harvestPlots(residentId, plotIds) {
+  const own = state.residents[residentId];
+  if (!own || !Array.isArray(plotIds) || !plotIds.length || new Set(plotIds).size !== plotIds.length) return false;
+  const plots = plotIds.map((id) => state.farmland.find((entry) => entry.id === id));
+  if (plots.some((plot) => !plot || !plot.cropId || !CROPS[plot.cropId] || !plot.ready || own.location !== plot.location)) return false;
+  const additions = {};
+  for (const plot of plots) additions[plot.cropId] = (additions[plot.cropId] || 0) + CROPS[plot.cropId].yield;
+  if (!canAddItems(own.inventory, additions, own.inventoryCapacity)) return false;
+  addItems(own.inventory, additions, own.inventoryCapacity);
+  for (const plot of plots) {
+    plot.cropId = null; plot.growth = 0; plot.ready = false; plot.soil = 'tilled'; plot.plantedDay = null; plot.wateredDay = null;
+  }
+  return true;
+}
+function harvestPlot(residentId, plotId) { return harvestPlots(residentId, [plotId]); }
 function craftItem(residentId, recipeId) { const own = state.residents[residentId]; const recipe = RECIPES[recipeId]; if (!own || !recipe || own.location !== recipe.location || Object.entries(recipe.inputs).some(([id, count]) => (own.inventory[id] || 0) < count) || !canAddItems(own.inventory, recipe.output, own.inventoryCapacity)) return false; for (const [id, count] of Object.entries(recipe.inputs)) own.inventory[id] -= count; addItems(own.inventory, recipe.output, own.inventoryCapacity); return true; }
 function sellItem(residentId, itemId, amount) { const own = state.residents[residentId]; const price = state.market.prices?.[itemId] || ITEMS[itemId]?.sell || 0; if (!own || own.location !== 'market' || !ITEMS[itemId] || ITEMS[itemId].category === 'tool' || !Number.isInteger(amount) || amount < 1 || !price || (own.inventory[itemId] || 0) < amount) return false; own.inventory[itemId] -= amount; own.coins += amount * price; return true; }
 function buyItem(residentId, itemId, amount = 1) { const own = state.residents[residentId]; const price = marketBuyPrice(itemId); if (!own || own.location !== 'market' || !Number.isInteger(amount) || amount < 1 || !price || (state.market.inventory[itemId] || 0) < amount || own.coins < price * amount || !canAddItems(own.inventory, { [itemId]: amount }, own.inventoryCapacity)) return false; own.coins -= price * amount; state.market.inventory[itemId] -= amount; addItems(own.inventory, { [itemId]: amount }, own.inventoryCapacity); return true; }
@@ -418,7 +432,7 @@ function executeSystemActivity(residentId, activity) {
   let ok = false; let item = null;
   if (kind === 'gather') { const node = RESOURCE_DEFINITIONS.find((entry) => entry.id === first); const amount = second ? Number(second) : 1; ok = !!node && Number.isInteger(amount) && amount > 0 && collectResource(residentId, first, amount); item = node?.item; }
   else if (kind === 'craft') { ok = craftItem(residentId, first); item = RECIPES[first] && Object.keys(RECIPES[first].output)[0]; }
-  else if (kind === 'harvest') { const plot = state.farmland.find((entry) => entry.id === first); item = plot?.cropId; ok = harvestPlot(residentId, first); }
+  else if (kind === 'harvest') { const plotIds = first.split(','); const plot = state.farmland.find((entry) => entry.id === plotIds[0]); item = plot?.cropId; ok = harvestPlots(residentId, plotIds); }
   else if (kind === 'water') ok = waterPlot(residentId, first);
   else if (kind === 'till') ok = tillPlot(residentId, first);
   else if (kind === 'plant') { item = CROPS[second]?.seed; ok = plantPlot(residentId, first, second); }
@@ -556,9 +570,22 @@ function fallbackDecision(def, own, context = {}) {
   }
   if (own.location === 'bakery' && inventory.fish && inventory.berry && canAddItems(inventory, { meal: 1 }, own.inventoryCapacity)) addSystem('work', 'bakery', 'craft:meal', 0.7);
   if (own.location === 'park') {
-    for (const plot of (world.farmland || []).filter((entry) => entry.location === 'park')) {
-      if (plot.ready && plot.cropId && canAddItems(inventory, { [plot.cropId]: CROPS[plot.cropId].yield }, own.inventoryCapacity)) addSystem('work', 'park', `harvest:${plot.id}`, 2.2);
-      else if (plot.cropId && !plot.ready && plot.wateredDay !== day && inventory.watering_can) addSystem('work', 'park', `water:${plot.id}`, 1.15);
+    const readyPlots = (world.farmland || []).filter((plot) => plot.location === 'park' && plot.ready && plot.cropId && CROPS[plot.cropId]);
+    for (const plot of readyPlots) if (canAddItems(inventory, { [plot.cropId]: CROPS[plot.cropId].yield }, own.inventoryCapacity)) addSystem('work', 'park', `harvest:${plot.id}`, 2.2);
+    // Offer small and larger harvest bundles as separate choices. Every bundle is
+    // filtered against the combined yield so a resident never travels for an
+    // impossible full-bag action.
+    const bundles = [...new Set([2, 3, readyPlots.length])].filter((size) => size > 1 && size <= readyPlots.length);
+    for (const size of bundles) {
+      for (let start = 0; start + size <= readyPlots.length; start += 1) {
+        const plots = readyPlots.slice(start, start + size);
+        const additions = {};
+        for (const plot of plots) additions[plot.cropId] = (additions[plot.cropId] || 0) + CROPS[plot.cropId].yield;
+        if (canAddItems(inventory, additions, own.inventoryCapacity)) addSystem('work', 'park', `harvest:${plots.map((plot) => plot.id).join(',')}`, 1.7 / Math.sqrt(size));
+      }
+    }
+    for (const plot of (world.farmland || []).filter((entry) => entry.location === 'park' && !entry.ready)) {
+      if (plot.cropId && plot.wateredDay !== day && inventory.watering_can) addSystem('work', 'park', `water:${plot.id}`, 1.15);
       else if (plot.soil === 'untilled' && inventory.hoe) addSystem('work', 'park', `till:${plot.id}`, 0.35);
       else if (plot.soil === 'tilled' && !plot.cropId) for (const [cropId, crop] of Object.entries(CROPS)) if (inventory[crop.seed] && crop.seasons.includes(seasonForDay(day))) addSystem('work', 'park', `plant:${plot.id}:${cropId}`, 1.05);
     }
@@ -1026,4 +1053,4 @@ if (require.main === module) {
   process.on('SIGINT', shutdown);
   process.on('SIGTERM', shutdown);
 }
-module.exports = { RESIDENTS, LOCATIONS, ITEMS, CROPS, RECIPES, RESOURCE_DEFINITIONS, seasonForDay, weatherForDay, giftRelationshipDelta, collectResource, tillPlot, plantPlot, waterPlot, harvestPlot, craftItem, sellItem, buyItem, giveGift, participateInEvent, advanceWorldDay, executeSystemActivity, fallbackDecision, createServer, requestDecision, runTick, snapshot, generateDailyReport, _getState() { return state; } };
+module.exports = { RESIDENTS, LOCATIONS, ITEMS, CROPS, RECIPES, RESOURCE_DEFINITIONS, seasonForDay, weatherForDay, giftRelationshipDelta, collectResource, tillPlot, plantPlot, waterPlot, harvestPlot, harvestPlots, craftItem, sellItem, buyItem, giveGift, participateInEvent, advanceWorldDay, executeSystemActivity, fallbackDecision, createServer, requestDecision, runTick, snapshot, generateDailyReport, _getState() { return state; } };
