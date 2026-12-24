@@ -480,6 +480,25 @@
       aimCamY = (rows * tile / 2 - point.y) * scale;
       clampCamera();
     }
+    function assignResidentSprites() {
+      if (!atlasCells.length || !state?.residents) return;
+      const occupied = new Set([...spriteSeeds.values()].map(cell => `${cell.x}:${cell.y}`));
+      const ids = state.residents.map(resident => String(resident.id || '')).sort();
+      for (const id of ids) {
+        if (spriteSeeds.has(id)) continue;
+        const seed = [...id].reduce((sum, char) => sum * 31 + char.charCodeAt(0), 7) >>> 0;
+        let index = seed % atlasCells.length;
+        for (let attempts = 0; attempts < atlasCells.length; attempts += 1) {
+          const cell = atlasCells[index];
+          if (!occupied.has(`${cell.x}:${cell.y}`)) {
+            spriteSeeds.set(id, cell);
+            occupied.add(`${cell.x}:${cell.y}`);
+            break;
+          }
+          index = (index + 1) % atlasCells.length;
+        }
+      }
+    }
     function drawResidentSprite(resident, point, direction, frame) {
       if (charactersReady && characters && characterColumns > 0 && characterRows > 0) {
         const id = String(resident.id || '');
@@ -512,7 +531,7 @@
       ctx.fillStyle = '#f0c298'; ctx.fillRect(point.x - 3, point.y - 7, 6, 5); ctx.fillStyle = '#443a32'; ctx.fillRect(point.x - 4, point.y - 8, 8, 3);
     }
     function draw() {
-      state = getState?.() || state; if (!state) return; updateBubbles();
+      state = getState?.() || state; if (!state) return; updateBubbles(); assignResidentSprites();
       followTarget();
       const base = Math.min(width / (cols * tile), height / (rows * tile)), scale = base * zoom;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.imageSmoothingEnabled = false;
