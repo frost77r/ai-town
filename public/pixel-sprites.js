@@ -177,6 +177,23 @@
     } else if (activity === 'resting' || activity === 'sleeping') {
       mark(5, 14, 6, 2, '#b7a9d2'); mark(6 + phase, 13, 2, 1, '#e3d5ee');
     }
+
+    // Tiny phase-driven feedback makes repeated work read as an action loop,
+    // without changing the resident's state or introducing timed simulation.
+    if (phase === 1 || phase === 3) {
+      if (activity === 'fishing') {
+        mark(hand + side * 3, 12 + phase % 2, 1, 1, '#d8f3f4');
+      } else if (activity === 'watering') {
+        mark(far + side, 14 + (phase === 1 ? 0 : 2), 1, 1, '#bfe8ee');
+      } else if (activity === 'chopping' || activity === 'mining') {
+        mark(hand - side * 2, 5 + (phase === 1 ? 0 : 2), 1, 1, '#f4d66f');
+        mark(hand - side * 4, 7, 1, 1, '#e8d8b8');
+      } else if (activity === 'cooking') {
+        mark(5 + phase, 10, 1, 1, '#f2d17b');
+      } else if (activity === 'sewing') {
+        mark(hand + side * 2, 9, 1, 1, '#fff0c2');
+      }
+    }
   }
 
   function drawCarriedItem(ctx, resident, dir, rect) {
