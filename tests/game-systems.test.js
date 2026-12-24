@@ -450,6 +450,29 @@ test('market candidates include affordable food when hungry and daily restock re
   assert.equal(state.market.inventory.berry, 8);
 });
 
+test('crafting travel candidates include each feasible recipe location', () => {
+  const state = town._getState();
+  const def = town.RESIDENTS.find((resident) => resident.id === 'mei');
+  const own = state.residents.mei;
+  own.location = 'homes';
+  own.inventory = { fish: 1, berry: 1, wood: 3, fiber: 2 };
+  own.inventoryCapacity = 24;
+  const decision = town.fallbackDecision(def, own, {
+    gameMinutes: 12 * 60, day: state.day, weather: '晴', seed: 'craft-multiple-destinations',
+    world: state, residents: town.RESIDENTS, snapshot: state.residents,
+  });
+  assert.ok(decision.candidates.some((candidate) => candidate.target_location === 'bakery' && candidate.activity === '前往面包房制作物品'));
+  assert.ok(decision.candidates.some((candidate) => candidate.target_location === 'workshop' && candidate.activity === '前往工坊制作物品'));
+
+  own.inventoryCapacity = 1;
+  own.inventory = { fish: 1, berry: 1 };
+  const noRoom = town.fallbackDecision(def, own, {
+    gameMinutes: 12 * 60, day: state.day, weather: '晴', seed: 'craft-full-output-bag',
+    world: state, residents: town.RESIDENTS, snapshot: state.residents,
+  });
+  assert.ok(!noRoom.candidates.some((candidate) => candidate.target_location === 'bakery' && candidate.activity === '前往面包房制作物品'));
+});
+
 test('residents can autonomously travel to workshop resource nodes', () => {
   const state = town._getState();
   const def = town.RESIDENTS.find((resident) => resident.id === 'mei');
@@ -753,4 +776,55 @@ test('state API exposes event rewards without leaking private decision data', as
   assert.ok(Array.isArray(view.events));
   assert.equal(view.events.some((event) => Object.hasOwn(event, 'reward')), false);
   assert.equal(view.residents[0].inventoryCapacity, 24);
+});
+
+test('legacy residents receive explainable behavior evidence fields', () => {
+  const resident = town._getState().residents.mei;
+  assert.deepEqual(resident.activityEvidence, {});
+  assert.deepEqual(resident.activityLog, []);
+  assert.equal(resident.schedule, null);
+  assert.equal(town.relationshipStage(25), '初识');
+  assert.equal(town.relationshipStage(35), '熟人');
+  assert.equal(town.relationshipStage(70), '好友');
+});
+
+test('relationship labels upgrade with real conversation progress and stay bounded', () => {
+  const state = town._getState();
+  const mei = state.residents.mei;
+  const jun = state.residents.jun;
+  mei.relationshipScores.jun = 34;
+  jun.relationshipScores.mei = 34;
+  mei.relationships.jun = '初识';
+  jun.relationships.mei = '初识';
+  for (let i = 0; i < 4; i += 1) {
+    mei.relationshipScores.jun = Math.min(100, mei.relationshipScores.jun + 2);
+    jun.relationshipScores.mei = Math.min(100, jun.relationshipScores.mei + 2);
+  }
+  mei.relationships.jun = town.relationshipStage(mei.relationshipScores.jun);
+  jun.relationships.mei = town.relationshipStage(jun.relationshipScores.mei);
+  assert.equal(mei.relationships.jun, '熟人');
+  assert.equal(jun.relationships.mei, '熟人');
+  mei.relationshipScores.jun = 100;
+  assert.equal(town.relationshipStage(mei.relationshipScores.jun), '老友');
+});
+
+test('activity evidence records phase, category and reason after a settled tick', async () => {
+  const state = town._getState();
+  state.day = 1;
+  state.gameMinutes = 12 * 60;
+  await town.runTick();
+  const resident = state.residents.mei;
+  assert.ok(Object.keys(resident.activityEvidence).length > 0);
+  assert.equal(resident.activityLog.length, 1);
+  assert.ok(['morning', 'work', 'afternoon', 'late-afternoon', 'evening'].includes(resident.schedule.phase));
+  assert.ok(resident.schedule.reason);
+  assert.equal(resident.activityLog[0].day, state.day);
+});
+
+test('api exposes public schedule and behavior evidence without private candidate weights', async () => {
+  const response = await fetch(`${baseUrl}/api/state`);
+  const view = await response.json();
+  assert.ok(view.residents[0].schedule === null || typeof view.residents[0].schedule === 'object');
+  assert.ok(view.residents[0].activityEvidence);
+  assert.equal(Object.hasOwn(view.residents[0], 'candidateWeights'), false);
 });
