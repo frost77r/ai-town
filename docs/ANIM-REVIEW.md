@@ -274,9 +274,12 @@
 
 **验证：**`PATH=/opt/node22/bin:$PATH node --check public/app.js`、`PATH=/opt/node22/bin:$PATH node --check public/three-scene.js`、`PATH=/opt/node22/bin:$PATH npm test`（78 项通过）、`git diff --check`。未启动服务，未做真实浏览器/设备截图验证。
 
-## 第 44 轮 Canvas 水面像素对齐
-
-- 将水面细波纹的纵向坐标落到整数像素行，避免动画时小数坐标造成抗锯齿/亚像素发虚，保持像素风边缘清晰；波纹的移动速度、错相、边缘淡出和昼夜颜色不变。
-- 仅修改 `public/app.js` 绘制坐标与本记录，不改变循环、状态/API、Three.js 或交互。
-
 **验证：**`PATH=/opt/node22/bin:$PATH node --check public/app.js`、`PATH=/opt/node22/bin:$PATH node --check public/three-scene.js`、`PATH=/opt/node22/bin:$PATH npm test`、`git diff --check`。未启动服务，未做真实浏览器/设备截图验证。
+
+## 第 45 轮 Canvas 覆盖按钮续接插值位置
+
+- 状态轮询重建居民 DOM 覆盖按钮时，若对应 Canvas 路线仍在播放，按钮初始坐标复用当前路线进度，而不是直接落到服务端终点；避免轮询瞬间出现可点击头像跳点，随后又被 rAF 拉回画布人物。
+- 继续由 Canvas 绘制帧同步按钮位置，目的地变更、暂停、减少动态效果和隐藏页面仍沿用既有路线清理与直接定位语义；抽取统一的覆盖点计算，避免 Canvas 与 DOM 使用不同坐标规则。
+- 仅修改 `public/app.js` 与本动画记录，不改变服务端、API、路线图、Three.js 或居民模拟状态。
+
+**验证：**`PATH=/opt/node22/bin:$PATH node --check public/app.js`、`PATH=/opt/node22/bin:$PATH node --check public/three-scene.js`、`PATH=/opt/node22/bin:$PATH npm test`（78 项通过）、`git diff --check`。未启动服务，未做真实浏览器/设备截图验证。
