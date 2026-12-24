@@ -99,16 +99,19 @@
       return ids.slice(1).reduce((points, id, index) => points.concat(orthogonal(ids[index], id).slice(1)), [pos(ids[0])]);
     }
     function continueRoute(walk, progress, destination) {
-      let remaining = walk.length * easedProgress(progress);
-      const points = [pointAt(walk, progress)];
+      const normalized = clamp(progress, 0, 1);
+      const targetDistance = walk.length * easedProgress(normalized);
+      const current = pointAt(walk, normalized);
+      const points = [{ x: current.x, y: current.y }];
+      let travelled = 0;
       for (let i = 1; i < walk.points.length; i += 1) {
-        const a = walk.points[i - 1], b = walk.points[i], length = Math.hypot(b.x - a.x, b.y - a.y);
-        if (remaining < length) {
-          points.push(b);
-          points.push(...walk.points.slice(i + 1));
+        const a = walk.points[i - 1], b = walk.points[i];
+        const length = Math.hypot(b.x - a.x, b.y - a.y);
+        if (targetDistance < travelled + length - 0.001) {
+          points.push(b, ...walk.points.slice(i + 1));
           break;
         }
-        remaining -= length;
+        travelled += length;
       }
       return points.concat(route(walk.destination, destination).slice(1));
     }
@@ -321,6 +324,28 @@
       const color = `rgb(${a[1].map((channel, i) => Math.round(channel + (b[1][i] - channel) * t)).join(',')})`;
       return { color, alpha: a[2] + (b[2] - a[2]) * t, stars: value < 5 || value >= 20 };
     }
+    function drawWindowGlow(gameTime) {
+      const match = String(gameTime || '').match(/(\d{2}):(\d{2})/);
+      const value = Number(match?.[1] || 12) + Number(match?.[2] || 0) / 60;
+      // Keep windows dim through the day, then fade them in/out over the same
+      // dawn and dusk bands as the scene tint rather than switching at an hour.
+      const night = value >= 20 || value < 5 ? 1
+        : value >= 17 ? clamp((value - 17) / 3, 0, 1)
+          : value >= 5 && value < 9 ? 1 - clamp((value - 5) / 4, 0, 1) : 0;
+      if (night <= 0.01) return;
+      ctx.save();
+      ctx.globalAlpha = night * 0.78;
+      for (const item of map.buildings || []) {
+        const x = item.x * tile, y = item.y * tile, w = item.w * tile;
+        ctx.fillStyle = '#ffd477';
+        ctx.fillRect(x + 6, y + 13, 5, 5);
+        ctx.fillRect(x + w - 11, y + 13, 5, 5);
+        ctx.fillStyle = '#fff0b0';
+        ctx.fillRect(x + 7, y + 14, 2, 2);
+        ctx.fillRect(x + w - 10, y + 14, 2, 2);
+      }
+      ctx.restore();
+    }
     function followTarget() {
       if (!autoFollow || !followedResident || drag || zoom <= 1.02) return;
       const resident = (state?.residents || []).find(item => item.id === followedResident);
@@ -390,6 +415,7 @@
       }
       for (let x = 17; x < 27; x += 1) { ctx.fillStyle = '#91b75d'; ctx.fillRect(x * tile, 25 * tile, tile, 2); ctx.fillStyle = '#d6c488'; ctx.fillRect(x * tile + 4, 25 * tile + 3, 2, 8); ctx.fillRect(x * tile + 10, 25 * tile + 3, 2, 8); }
       for (const buildingData of map.buildings || []) building(buildingData);
+      drawWindowGlow(state.gameTime);
       const actors = [];
       // Sort by the residents' interpolated ground position so the lower sprite
       // is drawn in front, just like an overhead 2D game. Stable ID ordering
