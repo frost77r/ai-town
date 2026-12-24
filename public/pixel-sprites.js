@@ -61,6 +61,8 @@
     '砍树': 'chopping', '伐木': 'chopping', '砍柴': 'chopping', '挖矿': 'mining', '采矿': 'mining',
     '种菜': 'planting', '种地': 'planting', '照料花草': 'planting', '种植': 'planting', '播种': 'planting', '浇水': 'watering',
     '收菜': 'harvesting', '收获': 'harvesting', '采摘': 'harvesting', '采果': 'harvesting', '采集': 'gathering', '挑选食材': 'gathering',
+    '除草': 'planting', '施肥': 'planting', '翻土': 'planting', '耕作': 'planting', '松土': 'planting',
+    '熔炼': 'crafting', '锻造': 'crafting', '打铁': 'crafting', '加工矿石': 'crafting',
     '做菜': 'cooking', '做饭': 'cooking', '看书': 'reading', '读书': 'reading',
     '摆摊经营': 'socializing', '交换消息': 'socializing', '招待客人': 'socializing',
     '健康巡访': 'socializing', '接待居民': 'socializing', '聊天': 'socializing', '找人聊天': 'socializing',
@@ -110,7 +112,7 @@
     // making the sprite layer a second behavior system.
     if (/演奏|弹琴|吹笛|吹奏|拉琴|唱歌|练习乐器/.test(key)) return 'playing';
     if (/钓鱼|捕鱼|渔网|河边/.test(key)) return 'fishing';
-    if (/种植|播种|花草|浇水|农田|耕地/.test(key)) return key.includes('浇水') ? 'watering' : 'planting';
+    if (/种植|播种|花草|浇水|农田|耕地|除草|施肥|翻土|耕作|松土/.test(key)) return key.includes('浇水') ? 'watering' : 'planting';
     if (/收获|采摘/.test(key)) return 'harvesting';
     if (/采集|采摘|食材/.test(key)) return 'gathering';
     if (/砍柴|伐木/.test(key)) return 'chopping';
@@ -121,7 +123,7 @@
     if (/阅读|读书|公告|备课|学习/.test(key)) return 'reading';
     if (/写|记录|规划|镇务/.test(key)) return 'writing';
     if (/修理|维修/.test(key)) return 'repairing';
-    if (/制作|打造|工坊|工具/.test(key)) return 'crafting';
+    if (/制作|打造|工坊|工具|熔炼|锻造|打铁|加工矿石/.test(key)) return 'crafting';
     if (/聊天|交谈|消息|客人|聊天|社交/.test(key)) return 'socializing';
     if (/散步|探索|鸟儿|搬货/.test(key)) return 'exploring';
     if (/睡|休息|午休|晒太阳/.test(key)) return key.includes('睡') ? 'sleeping' : 'resting';
@@ -253,6 +255,11 @@
     else if (/苹果|apple/.test(item)) { kind = 'produce'; variant = 'apple'; }
     else if (/胡萝卜|carrot/.test(item)) { kind = 'produce'; variant = 'carrot'; }
     else if (/小麦|麦穗|wheat/.test(item)) { kind = 'produce'; variant = 'wheat'; }
+    else if (/番茄|西红柿|tomato/.test(item)) { kind = 'produce'; variant = 'tomato'; }
+    else if (/土豆|马铃薯|potato/.test(item)) { kind = 'produce'; variant = 'potato'; }
+    else if (/玉米|corn/.test(item)) { kind = 'produce'; variant = 'corn'; }
+    else if (/萝卜|turnip/.test(item)) { kind = 'produce'; variant = 'turnip'; }
+    else if (/茶叶|茶包|tea/.test(item)) { kind = 'produce'; variant = 'tea'; }
     else if (/木板|plank|板材/.test(item)) { kind = 'wood'; variant = 'plank'; }
     else if (/木|柴|wood|log/.test(item)) kind = 'wood';
     else if (/书|信|book|note/.test(item)) kind = 'book';
@@ -303,6 +310,16 @@
         rect(x + 1, y + 1, 3, 2, '#e58b52'); rect(x + 2, y + 3, 2, 1, '#d87543'); rect(x + 2, y, 1, 1, '#78a85e');
       } else if (variant === 'wheat') {
         rect(x + 2, y, 1, 4, '#b38b4b'); rect(x + 1, y, 1, 2, '#e5c66c'); rect(x + 3, y + 1, 1, 2, '#e5c66c');
+      } else if (variant === 'tomato') {
+        rect(x + 1, y + 1, 4, 3, '#d76555'); rect(x + 2, y, 2, 1, '#78a85e'); rect(x, y + 2, 1, 1, '#d76555');
+      } else if (variant === 'potato') {
+        rect(x + 1, y + 1, 4, 3, '#c89658'); rect(x + 2, y + 2, 1, 1, '#8d6545'); rect(x + 4, y + 1, 1, 1, '#ead39a');
+      } else if (variant === 'corn') {
+        rect(x + 1, y, 3, 5, '#e3c34f'); rect(x, y + 2, 2, 2, '#6d9b55'); rect(x + 4, y + 1, 2, 3, '#78a85e');
+      } else if (variant === 'turnip') {
+        rect(x + 1, y + 1, 4, 3, '#eee2d1'); rect(x + 2, y + 4, 2, 1, '#ad7f9d'); rect(x + 2, y, 2, 1, '#78a85e');
+      } else if (variant === 'tea') {
+        rect(x + 1, y + 1, 4, 4, '#a9c77a'); rect(x + 2, y, 2, 2, '#d6e0a2'); rect(x + 2, y + 2, 1, 2, '#6e9855');
       } else {
         rect(x + 1, y, 3, 3, '#e8bf62'); rect(x + 2, y - 1, 2, 1, '#78a85e');
       }
