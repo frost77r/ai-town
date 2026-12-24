@@ -552,7 +552,9 @@
       if (d === 'down') {
         rect(3, 2, 10, 8, p.hair); rect(4, 3, 8, 7, p.skin);
         rect(4, 2, 8, 2, p.hair); rect(3, 4, 2, 4, p.hair); rect(11, 4, 2, 4, p.hair);
-        rect(5, 6, 1, 1, dark); rect(10, 6, 1, 1, dark); rect(7, 8, 2, 1, '#b66f68');
+        if (phase === 2) { rect(5, 6, 2, 1, dark); rect(9, 6, 2, 1, dark); }
+        else { rect(5, 6, 1, 1, dark); rect(10, 6, 1, 1, dark); }
+        rect(7, 8, 2, 1, '#b66f68');
         // Tiny personal face marks provide another readable cue at close zoom.
         if (p.face === 'freckles') { rect(4, 7, 1, 1, '#bd806c'); rect(11, 7, 1, 1, '#bd806c'); }
         if (p.face === 'brow') { rect(5, 5, 2, 1, p.hair); rect(10, 5, 2, 1, p.hair); }
