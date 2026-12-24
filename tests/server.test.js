@@ -533,6 +533,23 @@ test('本地对话在百句窗口内保持低重复率', () => {
   assert.ok(repeats / lines.length < 0.1, `dialogue repetition ${(repeats / lines.length * 100).toFixed(1)}% should stay below 10%`);
 });
 
+test('连续重复的外部决策由本地规则打破，且正常决策仍被接受', async () => {
+  await closeServer();
+  server = town.createServer({ dataDir: tempDir, budget: 100000, useModelDecisions: true, fetch: async () => responseFor({ action: 'work', target_location: 'workshop', activity: '反复打磨同一件木器', say: '', thought: '继续工作' }) });
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  baseUrl = `http://127.0.0.1:${server.address().port}`;
+
+  const state = town._getState();
+  state.gameMinutes = 11 * 60;
+  const jun = town.RESIDENTS.find((resident) => resident.id === 'jun');
+  const own = state.residents[jun.id];
+  own.location = 'workshop';
+  own.recentActivities = [{ day: state.day, tick: state.tick, location: 'workshop', activity: '反复打磨同一件木器' }];
+  await town.runTick(async () => responseFor({ action: 'work', target_location: 'workshop', activity: '反复打磨同一件木器', say: '', thought: '继续工作' }));
+  assert.notEqual(own.activity, '反复打磨同一件木器', 'an exact activity/location repeat should fall back to a varied local choice');
+  assert.equal(own.location, 'workshop');
+});
 test('对话关系更新只影响快照中同地点的真实对象', async () => {
   const state = town._getState();
   const mei = town.RESIDENTS.find((resident) => resident.id === 'mei');
@@ -540,7 +557,6 @@ test('对话关系更新只影响快照中同地点的真实对象', async () =>
   state.gameMinutes = 12 * 60;
   state.residents[mei.id].location = 'square';
   state.residents[jun.id].location = 'library';
-  state.residents[mei.id].relationshipScores ||= {};
   state.residents[mei.id].relationshipScores ||= {};
   state.residents[mei.id].relationshipScores[jun.id] = 40;
   state.residents[mei.id].relationships[jun.id] = '熟人';

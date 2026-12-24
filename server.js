@@ -463,7 +463,14 @@ async function runTick(fetchImpl = global.fetch) {
     const budgetNoted = state.daily.pausedByBudget;
     for (const result of results) {
       if (result.skipped) continue;
-      const { def, own } = result; const d = result.decision;
+      const { def, own } = result; let d = result.decision;
+      // Model answers bypass the local chooser; apply the same exact-repeat guard
+      // to every decision source so a deterministic model cannot pin a resident.
+      const previousActivity = own.recentActivities?.at(-1);
+      const proposedLocation = LOCATION_IDS.has(d.target_location) ? d.target_location : own.location;
+      if (previousActivity && previousActivity.location === proposedLocation && previousActivity.activity === d.activity) {
+        d = fallbackDecision(def, decisionSnapshot[def.id], { ...decisionContext, seed: `${state.tick}:repeat-guard` });
+      }
       state.daily.calls += result.modelUsed && !result.budget ? 1 : 0;
       state.daily.tokens += result.usage || 0;
       if (result.budget && !budgetNoted) { state.daily.pausedByBudget = true; addEvent('budget', `今日模型预算已达 ${DAILY_TOKEN_BUDGET.toLocaleString()} tokens；居民切换为本地规则继续生活。`); }
