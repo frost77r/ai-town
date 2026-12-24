@@ -176,6 +176,18 @@ function addProps() {
     const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(0.54 * scale, 0), bankStone);
     rock.position.set(x, 0.18, z); rock.scale.set(1.5, 0.62, 0.8); rock.name = 'riverbank-stone'; world.add(rock);
   }
+  // Reeds sit on quiet west-bank stretches, clear of the pier, homes, and bridge approaches.
+  const reedStem = makeMaterial(0x827744); const reedHead = makeMaterial(0xb5a56a);
+  for (const [x, z, count] of [[14.8, -11.6, 4], [14.85, -6.1, 3], [15.2, 11.1, 4], [15.3, 13.2, 3]]) {
+    for (let index = 0; index < count; index++) {
+      const offset = (index - (count - 1) / 2) * 0.28;
+      const height = 0.72 + (index % 3) * 0.16;
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.05, height, 5), reedStem);
+      stem.position.set(x + offset, height / 2, z + (index % 2) * 0.18); stem.name = 'river-reed-stem'; world.add(stem);
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.075, 5, 4), reedHead);
+      head.position.set(stem.position.x, height + 0.02, stem.position.z); head.scale.y = 1.8; head.name = 'river-reed-head'; world.add(head);
+    }
+  }
 }
 function setSceneStatus(text, error = false) {
   const status = document.querySelector('#scene-status'); if (!status) return;
