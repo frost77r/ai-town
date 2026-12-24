@@ -884,40 +884,79 @@
     const errors = [];
     const locationIds = Object.keys(anchors);
     const knownTiles = new Set(Object.keys(tileMetadata));
-    if (tiles.length !== rows || tiles.some((row) => row.length !== cols)) errors.push('tile grid dimensions do not match map dimensions');
-    for (let y = 0; y < tiles.length; y += 1) for (let x = 0; x < (tiles[y] || []).length; x += 1) {
-      if (!knownTiles.has(tiles[y][x])) errors.push(`unknown tile ${tiles[y][x]} at ${x},${y}`);
+    const inBounds = (x, y) => Number.isInteger(x) && Number.isInteger(y) && x >= 0 && y >= 0 && x < cols && y < rows;
+    const coordKey = (point) => point && `${point.x},${point.y}`;
+    const add = (message) => { if (!errors.includes(message)) errors.push(message); };
+    if (tiles.length !== rows || tiles.some((row) => !Array.isArray(row) || row.length !== cols)) add('tile grid dimensions do not match map dimensions');
+    for (let y = 0; y < rows; y += 1) for (let x = 0; x < cols; x += 1) {
+      if (!knownTiles.has(tiles[y]?.[x])) add(`unknown tile ${tiles[y]?.[x]} at ${x},${y}`);
     }
-    if (buildings.length !== locationIds.length || locationIds.some((id) => !buildingById[id])) errors.push('building and anchor IDs do not match');
+    const buildingIds = buildings.map((building) => building.id);
+    if (buildings.length !== locationIds.length || new Set(buildingIds).size !== buildings.length
+      || buildingIds.some((id) => !Object.prototype.hasOwnProperty.call(anchors, id))
+      || locationIds.some((id) => !buildingById[id])) add('building and anchor IDs do not match exactly');
     for (const [id, anchor] of Object.entries(anchors)) {
-      if (!mapQueries.isWalkable(anchor.x, anchor.y)) errors.push(`anchor ${id} is not walkable`);
+      if (!inBounds(anchor.x, anchor.y)) add(`anchor ${id} is out of bounds`);
+      else if (!mapQueries.isWalkable(anchor.x, anchor.y)) add(`anchor ${id} is not walkable`);
+      if (!(locationPathIndex[id] || []).length || !(pathStepIndex[coordKey(anchor)] || []).some((entry) => (locationPathIndex[id] || []).includes(entry.pathId))) {
+        add(`anchor ${id} is not connected to a path`);
+      }
     }
     for (const building of buildings) {
       const { door, entry } = building;
-      if (tiles[door.y]?.[door.x] !== 'h') errors.push(`building door ${building.id} is not solid`);
-      if (Math.abs(door.x - entry.access.x) + Math.abs(door.y - entry.access.y) !== 1) errors.push(`building access ${building.id} is not adjacent to its door`);
-      if (tiles[entry.access.y]?.[entry.access.x] !== 'r') errors.push(`building access ${building.id} is not on a road`);
+      const footprintValid = inBounds(building.x, building.y) && inBounds(building.x + building.w - 1, building.y + building.h - 1);
+      if (!footprintValid) add(`building ${building.id} footprint is out of bounds`);
+      for (let y = building.y; y < building.y + building.h; y += 1) for (let x = building.x; x < building.x + building.w; x += 1) {
+        if (tiles[y]?.[x] !== 'h') add(`building ${building.id} footprint is not solid at ${x},${y}`);
+      }
+      if (!inBounds(door.x, door.y) || door.x < building.x || door.x >= building.x + building.w || door.y < building.y || door.y >= building.y + building.h) add(`building door ${building.id} is outside its footprint`);
+      if (tiles[door.y]?.[door.x] !== 'h') add(`building door ${building.id} is not solid`);
+      if (!inBounds(entry.access.x, entry.access.y)) add(`building access ${building.id} is out of bounds`);
+      if (Math.abs(door.x - entry.access.x) + Math.abs(door.y - entry.access.y) !== 1) add(`building access ${building.id} is not adjacent to its door`);
+      if (tiles[entry.access.y]?.[entry.access.x] !== 'r') add(`building access ${building.id} is not on a road`);
+      if (!(pathTileIndex[coordKey(entry.access)] || []).some((candidate) => candidate.pathId === `${building.id}-doorstep`)) add(`building access ${building.id} has no doorstep path`);
     }
     for (const path of paths) {
+      if (path.nodes.length < 2) add(`path ${path.id} has fewer than two nodes`);
       for (let i = 0; i < path.nodes.length; i += 1) {
         const [x, y] = path.nodes[i];
-        if (!mapQueries.isWalkable(x, y)) errors.push(`path ${path.id} has blocked node ${x},${y}`);
+        if (!inBounds(x, y)) add(`path ${path.id} has out-of-bounds node ${x},${y}`);
+        else if (!mapQueries.isWalkable(x, y)) add(`path ${path.id} has blocked node ${x},${y}`);
         if (i > 0) {
           const [px, py] = path.nodes[i - 1];
-          if (px !== x && py !== y) errors.push(`path ${path.id} has diagonal segment`);
+          if (px === x && py === y) add(`path ${path.id} has a zero-length segment`);
+          if (px !== x && py !== y) add(`path ${path.id} has diagonal segment`);
         }
       }
-      for (const step of pathStepsById[path.id] || []) {
-        if (!mapQueries.isWalkable(step.x, step.y)) errors.push(`path ${path.id} crosses blocked tile ${step.x},${step.y}`);
+      const steps = pathStepsById[path.id] || [];
+      for (let i = 0; i < steps.length; i += 1) {
+        const step = steps[i];
+        if (!inBounds(step.x, step.y) || !mapQueries.isWalkable(step.x, step.y)) add(`path ${path.id} crosses blocked tile ${step.x},${step.y}`);
+        if (i > 0 && Math.abs(step.x - steps[i - 1].x) + Math.abs(step.y - steps[i - 1].y) !== 1) add(`path ${path.id} has a non-adjacent traversal step`);
       }
+    }
+    for (const crossing of crossings) {
+      const { bounds, west, east } = crossing;
+      if (!inBounds(west.x, west.y) || !inBounds(east.x, east.y)) add(`crossing ${crossing.id} has an out-of-bounds bank access`);
+      for (let y = bounds.y; y < bounds.y + bounds.h; y += 1) for (let x = bounds.x; x < bounds.x + bounds.w; x += 1) {
+        if (tiles[y]?.[x] !== 'b') add(`crossing ${crossing.id} has a non-bridge tile at ${x},${y}`);
+      }
+      if (!pathById[crossing.path]) add(`crossing ${crossing.id} references an unknown path`);
+      if (!mapQueries.isWalkable(west.x, west.y) || !mapQueries.isWalkable(east.x, east.y)) add(`crossing ${crossing.id} bank access is blocked`);
+    }
+    for (const plot of farmPlots) {
+      if (!inBounds(plot.gate.x, plot.gate.y) || tiles[plot.gate.y]?.[plot.gate.x] !== 'r') add(`farm plot ${plot.id} gate is not a road tile`);
+      if (!(pathTileIndex[coordKey(plot.gate)] || []).some((candidate) => candidate.pathId === plot.accessPath)) add(`farm plot ${plot.id} has no access path`);
     }
     for (const item of interactables) {
       const distance = Math.abs(item.x - item.access.x) + Math.abs(item.y - item.access.y);
-      if (!mapQueries.isWalkable(item.access.x, item.access.y)) errors.push(`interactable ${item.id} access is blocked`);
-      if (distance > 1) errors.push(`interactable ${item.id} is not adjacent to access`);
-      if (!locationIds.includes(item.location)) errors.push(`interactable ${item.id} has unknown location ${item.location}`);
+      if (!inBounds(item.x, item.y) || !inBounds(item.access.x, item.access.y)) add(`interactable ${item.id} is out of bounds`);
+      if (!mapQueries.isWalkable(item.access.x, item.access.y)) add(`interactable ${item.id} access is blocked`);
+      if (distance > 1) add(`interactable ${item.id} is not adjacent to access`);
+      if (!locationIds.includes(item.location)) add(`interactable ${item.id} has unknown location ${item.location}`);
+      if (!pathById[item.path] || !(pathTileIndex[coordKey(item.access)] || []).some((candidate) => candidate.pathId === item.path)) add(`interactable ${item.id} access is not on its path`);
     }
-    return { ok: errors.length === 0, errors, checked: { locations: locationIds.length, buildings: buildings.length, paths: paths.length, interactables: interactables.length } };
+    return { ok: errors.length === 0, errors, checked: { locations: locationIds.length, buildings: buildings.length, paths: paths.length, crossings: crossings.length, farmPlots: farmPlots.length, interactables: interactables.length } };
   };
   const mapQueries = {
     tileAt(x, y) {

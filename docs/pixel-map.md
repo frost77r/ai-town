@@ -88,10 +88,10 @@
 
 `mapQueries` 提供不改变数据的安全查询：`tileAt(x,y)` 越界返回 `null`；`isWalkable(x,y,allowInteraction)` 按 `terrainRules` 判断可走格（可选将耕地/作物作为交互格）；`location(id)`、`route(from,to)`、`pathSteps(id)` 返回地点目录、建议路线或逐格路径；`interactablesAt(x,y,'access'|'target')` 反查操作站立格或资源格；`decorationsAt(type)` 按 `tree`、`fence`、`flower`、`lamp`、`mineral` 取装饰。查询结果沿用原对象引用，未知 ID 返回 `null` 或空数组，Canvas/输入层无需重复边界判断。
 
-`validate()` 是显式调用的地图静态完整性检查，不会在加载时自动运行或修改地图。结果形如 `{ok,errors,checked}`，覆盖网格尺寸与字符、anchor/建筑 ID 对齐、anchor 可走、门格实体及门外接驳、显式路线正交与逐格可走、交互点 access 相邻可走以及地点引用有效。开发期或自动化 smoke test 可检查 `ok`，并用 `errors` 定位地图契约回归；运行时不应把该检查当作服务器存档/状态校验。
+`validate()` 是显式调用的地图静态完整性检查，不会在加载时自动运行或修改地图。结果形如 `{ok,errors,checked}`，覆盖网格尺寸与字符、anchor/建筑 ID 精确对齐、anchor 接入路径、建筑完整占地与门外接驳、显式路线正交且逐格相邻可走、三座桥的完整桥面与两岸接驳、菜畦操作门、交互点 access 相邻可走且位于所声明路径以及地点引用有效。开发期或自动化 smoke test 可检查 `ok`，并用 `errors` 定位地图契约回归；运行时不应把该检查当作服务器存档/状态校验。
 
 ## 验证
 
-本轮静态检查由 `PixelMap.validate()` 执行：64×48 网格、已知图例字符、12 个地点/建筑 ID、建筑门口、33 条路线逐格可走且正交、25 个交互点 access 可走相邻且地点引用有效；smoke check 返回 `{ok:true, errors:[], checked:{locations:12, buildings:12, paths:33, interactables:25}}`。`npm test` 通过（56 项）。
+本轮静态检查由 `PixelMap.validate()` 执行：64×48 网格、已知图例字符、12 个地点/建筑 ID、建筑完整占地与门口、33 条路线逐格相邻可走且正交、3 座完整木桥及两岸接驳、3 块菜畦操作门、25 个交互点 access 可走相邻且位于声明路径；smoke check 返回 `{ok:true, errors:[], checked:{locations:12, buildings:12, paths:33, crossings:3, farmPlots:3, interactables:25}}`。`npm test` 通过（56 项）。
 
 本轮仅修改 `public/pixel-map.js` 与 `docs/pixel-map.md`；未改变 `server.js` API、素材文件或存档格式。
