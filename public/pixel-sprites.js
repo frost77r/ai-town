@@ -551,6 +551,38 @@
     }
   }
 
+  function moodFor(r) {
+    if (!r || typeof r !== 'object') return '';
+    const value = r.mood || r.emotion || r.feeling || r.status;
+    const text = String(activityText(value) || '').toLowerCase().trim();
+    if (!text) return '';
+    if (/开心|高兴|快乐|喜悦|兴奋|happy|joy|excited|cheerful/.test(text)) return 'happy';
+    if (/难过|伤心|低落|悲伤|sad|down|blue/.test(text)) return 'sad';
+    if (/疲惫|困倦|累|疲劳|tired|exhausted|sleepy/.test(text)) return 'tired';
+    if (/生病|不适|受伤|疼痛|病|sick|ill|hurt|injured/.test(text)) return 'unwell';
+    if (/生气|愤怒|恼火|angry|mad|annoyed/.test(text)) return 'angry';
+    if (/惊讶|吃惊|震惊|surpris|amazed|astonished/.test(text)) return 'surprised';
+    return '';
+  }
+
+  function drawMoodCue(mood, rect) {
+    // A compact pixel mark above the hair gives social/condition state a glanceable
+    // cue without changing the face, behavior, or palette of the resident.
+    if (mood === 'happy') {
+      rect(6, -2, 1, 2, '#f3d66b'); rect(9, -2, 1, 2, '#f3d66b'); rect(7, -3, 2, 1, '#fff0c2');
+    } else if (mood === 'sad') {
+      rect(12, 4, 1, 2, '#78c7db'); rect(12, 6, 1, 1, '#bfe8ee');
+    } else if (mood === 'tired') {
+      rect(12, -2, 3, 1, '#d7cbe8'); rect(13, -1, 1, 1, '#d7cbe8'); rect(12, 0, 3, 1, '#d7cbe8');
+    } else if (mood === 'unwell') {
+      rect(12, 4, 2, 2, '#8fc5d0'); rect(13, 6, 1, 1, '#bfe8ee');
+    } else if (mood === 'angry') {
+      rect(5, 0, 1, 2, '#e87570'); rect(10, -2, 1, 2, '#e87570'); rect(6, -1, 1, 1, '#e87570');
+    } else if (mood === 'surprised') {
+      rect(7, -3, 2, 2, '#fff0c2'); rect(7, -2, 2, 1, '#f3d66b');
+    }
+  }
+
   function drawResident(ctx, r, px, py, dir, frame, scale) {
     if (!ctx) return;
     const p = paletteFor(r);
@@ -739,9 +771,8 @@
     // A shared pair of tiny sleeve pixels gives the shirt a finished edge;
     // resident-specific trim color keeps the cue consistent with each palette.
     rect(3, 14, 1, 1, p.trim); rect(12, 14, 1, 1, p.trim);
-    // An object resident may carry the server's current activity. Keep the pose
-    // additive and read-only: callers passing a palette key still get a clean
-    // idle sprite, and the scene remains responsible for choosing the state.
+    // An optional, read-only mood cue can be supplied by the behavior state.
+    drawMoodCue(moodFor(r), rect);
     drawActionPose(ctx, activityFor(r), d, activityPhaseFor(r, phase), p, rect);
     drawCarriedItem(ctx, r, d, rect);
     drawActionEffects(ctx, activityFor(r), d, activityPhaseFor(r, phase), rect);
