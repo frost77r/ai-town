@@ -392,6 +392,17 @@ test('社交需求会把对话安排到快照中确有居民的地点', () => {
   }
 });
 
+test('睡眠子活动按半小时 tick 变化而不固定重复整小时', () => {
+  const resident = town.RESIDENTS.find((item) => item.id === 'mei');
+  const activities = Array.from({ length: 8 }, (_, tick) => town.fallbackDecision(resident, {
+    location: resident.home, recentActivities: [],
+  }, { gameMinutes: 23 * 60 + 30, day: 4, seed: tick }).activity);
+  for (let index = 1; index < activities.length; index += 1) {
+    assert.notEqual(activities[index], activities[index - 1], `sleep activity repeated at tick ${index}`);
+  }
+  assert.ok(new Set(activities).size >= 3, 'sleep should cycle through several restful states');
+});
+
 test('工作子活动、多样睡眠与星期事件都会进入可重复的行为轨迹', () => {
   const resident = town.RESIDENTS.find((item) => item.id === 'mei');
   const own = { location: 'homes', mood: 60, energy: 70, hunger: 20, social: 35, recentActivities: [], activeEvent: { id: 'market-day', day: 4, location: 'square' } };

@@ -153,7 +153,10 @@ function updateStatus(own, action) {
   return '平稳';
 }
 function sleepActivity(def, day, tick) {
-  return ['深睡', '做梦', '翻身休息', '浅睡'][hash(`sleep:${def.id}:${day}:${Math.floor(tick / 2)}`) % 4];
+  const activities = ['深睡', '做梦', '翻身休息', '浅睡'];
+  // Tick advances every 30 simulated minutes; rotate each tick so sleep does not
+  // create artificial one-hour stretches of identical visible behavior.
+  return activities[(hash(`sleep:${def.id}:${day}`) + tick) % activities.length];
 }
 function eventForDay(day) {
   if (day % 3 !== 0 && day !== 2) return null;
@@ -240,7 +243,9 @@ function fallbackDecision(def, own, context = {}) {
     // Exhausted residents avoid extra work; low mood nudges toward restorative activities.
     const energyFactor = action === 'work' && energy < 35 ? 0.3 : action === 'rest' && energy < 35 ? 2.2 : 1;
     const moodFactor = own.mood < 35 && action === 'rest' ? 2.1 : own.mood > 75 && action === 'talk' ? 1.35 : 1;
-    const repeatPenalty = exactRepeat ? 0.04 : Math.max(0.25, 1 - recent * 0.28 - samePlace * 0.08);
+    const activityCooldown = Math.pow(0.62, recent);
+    const locationCooldown = Math.pow(0.72, samePlace);
+    const repeatPenalty = exactRepeat ? 0.02 : activityCooldown * locationCooldown;
     candidates.push({ action, target_location: location, activity, weight: Math.max(0.05, weight * weatherPenalty * preference * activityPreference * goalBonus * daypartFactor * energyFactor * moodFactor * repeatPenalty) });
   };
   if (mins < 9 * 60) add('move', def.workplace, '开始工作', weekend ? 0.35 : 5);
