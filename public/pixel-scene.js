@@ -670,7 +670,11 @@
     function frame(now) {
       raf = 0;
       const current = getState?.(); if (current) state = current;
-      const delta = last ? Math.max(0, now - last) : 0; last = now;
+      // Cap a single animation step after a busy frame. Without this guard, a
+      // brief main-thread stall advances elapsed time by hundreds of ms and
+      // makes residents, water, weather, and the camera visibly jump. Normal
+      // 30–144 Hz deltas remain untouched, so travel speed stays frame-rate independent.
+      const delta = last ? Math.min(50, Math.max(0, now - last)) : 0; last = now;
       if (!state?.paused && !document.hidden && !reduceMotion) elapsed += delta;
       if (!drag && !reduceMotion) {
         if (panInertia) {
