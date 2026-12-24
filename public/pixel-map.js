@@ -168,7 +168,15 @@
     { id: 'townhall-doorstep', nodes: [[20, 39], [20, 40]] },
   ];
   const buildingById = Object.create(null);
-  for (const building of buildings) buildingById[building.id] = building;
+  const buildingTileIndex = Object.create(null);
+  for (const building of buildings) {
+    buildingById[building.id] = building;
+    for (let y = building.y; y < building.y + building.h; y += 1) {
+      for (let x = building.x; x < building.x + building.w; x += 1) {
+        buildingTileIndex[`${x},${y}`] = building;
+      }
+    }
+  }
   const pathById = Object.create(null);
   for (const path of paths) pathById[path.id] = path;
   const crossings = [
@@ -430,5 +438,5 @@
     events: eventTemplates,
   };
 
-  window.PixelMap = { tile: 16, cols, rows, tiles, buildings, buildingById, anchors, paths, pathById, crossings, interactables, interactableIndex, interactableAccessIndex, interactableById, interactablesByLocation, interactablesByAction, terrainRules, tileMetadata, decorations, decorationIndex, spawnZones, locationProfiles, regions, sandbox };
+  window.PixelMap = { tile: 16, cols, rows, tiles, buildings, buildingById, buildingTileIndex, anchors, paths, pathById, crossings, interactables, interactableIndex, interactableAccessIndex, interactableById, interactablesByLocation, interactablesByAction, terrainRules, tileMetadata, decorations, decorationIndex, spawnZones, locationProfiles, regions, sandbox };
 })();
