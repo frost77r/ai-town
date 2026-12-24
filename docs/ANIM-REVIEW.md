@@ -239,10 +239,26 @@
 
 
 **验证：**`PATH=/opt/node22/bin:$PATH node --check public/app.js`、`PATH=/opt/node22/bin:$PATH node --check public/three-scene.js`、`PATH=/opt/node22/bin:$PATH npm test`（78 项通过）、`git diff --check`。未启动服务，未做真实浏览器/设备截图验证。
+## 第 38 轮 Canvas 路线轮询连续性
 
-## 第 37 轮 Canvas 隐藏页恢复位置同步
+- 修正 Canvas 居民路线被 2.5 秒状态轮询打断的问题：目的地未变化时保留正在播放且目标仍匹配的路线；状态目标再次变化或进入暂停/减少动态效果/隐藏页时，清除过期插值。
+- 抽取路线距离与进度定位逻辑，绘制位置、朝向和步态相位共用同一段路线进度，仍按路线距离恒速移动并让步频跟随位移。
+- 仅修改 `public/app.js` 与本动画记录，不改变服务端、API、地点图或 Three.js。
 
-- 页面重新可见时，拉取到最新状态后先重置居民显示位置基线，再渲染画布，避免隐藏期间地点变化被当作新的路线动画播放。
-- 保持原有隐藏页状态刷新、居民路线清理、单一 rAF 调度与普通前台移动动画；不改变 API、模拟或交互。
+**验证：**`PATH=/opt/node22/bin:$PATH node --check public/app.js`、`PATH=/opt/node22/bin:$PATH node --check public/three-scene.js`、`PATH=/opt/node22/bin:$PATH npm test`（78 项通过）、`git diff --check`。未启动服务，未做真实浏览器/设备截图验证。
+
+## 第 39 轮 Canvas 路线目标变更续接
+
+- 居民仍在前往旧目标途中、轮询得到新目的地时，保留当前插值位置作为新路线起点，再接入旧路线最近航点与新目的地的路网路径；避免目标变化让人物瞬间回到上一个服务端地点。
+- 新路线重新按实际剩余距离计算时长，恒速与距离驱动步态继续一致；目的地未变的轮询仍复用原路线，暂停/减少动态效果/隐藏页仍按既有逻辑清理路线。
+- 仅修改 `public/app.js` 和本动画记录，不改变服务端、API、Three.js、状态模拟或交互。
+
+**验证：**`PATH=/opt/node22/bin:$PATH node --check public/app.js`、`PATH=/opt/node22/bin:$PATH node --check public/three-scene.js`、`PATH=/opt/node22/bin:$PATH npm test`、`git diff --check`。未启动服务，未做真实浏览器/设备截图验证。
+
+## 第 40 轮 Canvas 环境微动效与覆盖层缓存
+
+- 为 Canvas 树冠加入 1 像素幅度的慢速错相摆动，跟随既有视觉时钟绘制；减少动态效果时视觉时钟冻结，树木保持静态，不新增粒子或动画循环。
+- 缓存居民 DOM 覆盖按钮引用，绘制帧不再为每位居民重复执行选择器查询；状态轮询重建覆盖层时同步刷新缓存，人物位置与点击语义不变。
+- 仅修改 `public/app.js` 与本动画记录，不改变服务端、API、地点图、Three.js 或模拟状态。
 
 **验证：**`PATH=/opt/node22/bin:$PATH node --check public/app.js`、`PATH=/opt/node22/bin:$PATH node --check public/three-scene.js`、`PATH=/opt/node22/bin:$PATH npm test`（78 项通过）、`git diff --check`。未启动服务，未做真实浏览器/设备截图验证。
