@@ -341,6 +341,26 @@ test('七日模拟的相邻地点与活动重复率低于基线且工作子活�
   }
 });
 
+test('社交需求会把对话安排到快照中确有居民的地点', () => {
+  const resident = town.RESIDENTS.find((item) => item.id === 'mei');
+  const peer = town.RESIDENTS.find((item) => item.id === 'jun');
+  const own = { location: 'homes', mood: 60, social: 100, energy: 70, hunger: 20, recentActivities: [] };
+  const context = {
+    gameMinutes: 13 * 60,
+    day: 3,
+    weather: '晴',
+    residents: [resident, peer],
+    snapshot: { [resident.id]: { location: 'homes' }, [peer.id]: { location: 'library' } },
+  };
+  const decisions = Array.from({ length: 100 }, (_, seed) => town.fallbackDecision(resident, own, { ...context, seed }));
+  const conversations = decisions.filter((decision) => decision.action === 'talk');
+  assert.ok(conversations.length > 0, 'high social need should produce conversation choices');
+  for (const decision of conversations) {
+    assert.equal(decision.target_location, 'library');
+    assert.equal(decision.target_resident, peer.id);
+  }
+});
+
 test('工作子活动、多样睡眠与星期事件都会进入可重复的行为轨迹', () => {
   const resident = town.RESIDENTS.find((item) => item.id === 'mei');
   const own = { location: 'homes', mood: 60, energy: 70, hunger: 20, social: 35, recentActivities: [], activeEvent: { id: 'market-day', day: 4, location: 'square' } };

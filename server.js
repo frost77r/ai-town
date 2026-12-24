@@ -218,6 +218,9 @@ function fallbackDecision(def, own, context = {}) {
   const previous = recentActivities.at(-1);
   const activeEvent = own.activeEvent?.day === day ? own.activeEvent : null;
   const goal = own.goal ? { text: own.goal, activity: own.goalActivity } : chooseGoal(def, day, weather);
+  const residents = context.residents || RESIDENTS;
+  const snapshot = context.snapshot || state.residents;
+  const hasCompanion = (location) => residents.some((resident) => resident.id !== def.id && snapshot[resident.id]?.location === location);
   const candidates = [];
   const add = (action, location, activity, weight) => {
     if (!location || !activity || weight <= 0) return;
@@ -252,7 +255,12 @@ function fallbackDecision(def, own, context = {}) {
   }
   add('rest', def.home, '回家休息', energy < 30 ? 7 : 1.4);
   if (hunger > 50) add('rest', def.job === '面包师' ? 'bakery' : 'market', '吃点东西', hunger / 14);
-  if (socialNeed > 45) add('talk', own.location, '找人聊天', (socialNeed / 13) * profile.social);
+  if (socialNeed > 45) {
+    const companionLocations = [...new Set(residents.filter((resident) => resident.id !== def.id && snapshot[resident.id]?.location).map((resident) => snapshot[resident.id].location))];
+    for (const location of companionLocations) {
+      add('talk', location, '找人聊天', (socialNeed / 13) * profile.social * (hasCompanion(location) ? 1.8 : 0.35));
+    }
+  }
   for (const place of LOCATIONS) {
     const workplace = place.id === def.workplace;
     if (place.id !== own.location && !workplace && place.id !== def.home) {
@@ -269,8 +277,6 @@ function fallbackDecision(def, own, context = {}) {
   let available = candidates.filter((candidate) => !previous || candidate.target_location !== previous.location || candidate.activity !== previous.activity);
   if (!available.length) available = candidates;
   const selected = weightedPick(available, `${context.seed ?? state.tick}:${day}:${def.id}:${own.location}:${own.mood ?? 60}:${weather}`);
-  const residents = context.residents || RESIDENTS;
-  const snapshot = context.snapshot || state.residents;
   const companions = residents.filter((r) => r.id !== def.id && snapshot[r.id]?.location === selected.target_location);
   const other = companions.length ? companions.sort((a, b) => hash(`${def.id}:${a.id}:${day}:${context.seed ?? state.tick}`) - hash(`${def.id}:${b.id}:${day}:${context.seed ?? state.tick}`))[0] : null;
   const say = selected.action === 'talk' && other ? dialogueFor(def, other, own, selected, { ...context, day, weather }) : '';
@@ -406,7 +412,7 @@ async function runTick(fetchImpl = global.fetch) {
       if (result.modelError && !result.modelError.includes('未设置')) lastError = result.modelError;
       const target = LOCATION_IDS.has(d.target_location) ? d.target_location : own.location;
       const before = own.location;
-      if (d.action === 'move') own.location = target;
+      if (d.action === 'move' || d.action === 'talk') own.location = target;
       else if (d.action === 'sleep') own.location = def.home;
       else if (d.action === 'wake') own.location = def.home;
       own.action = d.action; own.activity = d.activity || d.action; own.thought = d.thought;
