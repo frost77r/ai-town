@@ -210,10 +210,10 @@
   // a future interaction layer; they do not mutate resident or server state.
   const interactables = [
     { id: 'town-noticeboard', type: 'noticeboard', name: '镇公告栏', x: 12, y: 15, access: { x: 12, y: 14 }, location: 'square', actions: ['read', 'post'] },
-    { id: 'community-garden', type: 'farm', name: '社区菜园', x: 3, y: 23, access: { x: 5, y: 23 }, location: 'park', actions: ['till', 'plant', 'water', 'harvest'] },
-    { id: 'garden-bed-north', type: 'crop-plot', name: '北侧菜畦', x: 3, y: 21, access: { x: 5, y: 21 }, location: 'park', actions: ['plant', 'water', 'harvest'] },
-    { id: 'garden-bed-middle', type: 'crop-plot', name: '中间菜畦', x: 3, y: 23, access: { x: 5, y: 23 }, location: 'park', actions: ['plant', 'water', 'harvest'] },
-    { id: 'garden-bed-south', type: 'crop-plot', name: '南侧菜畦', x: 3, y: 25, access: { x: 5, y: 25 }, location: 'park', actions: ['plant', 'water', 'harvest'] },
+    { id: 'community-garden', type: 'farm', name: '社区菜园', x: 4, y: 24, access: { x: 5, y: 24 }, location: 'park', actions: ['till', 'plant', 'water', 'harvest'] },
+    { id: 'garden-bed-north', type: 'crop-plot', name: '北侧菜畦', x: 4, y: 21, access: { x: 5, y: 21 }, location: 'park', actions: ['plant', 'water', 'harvest'] },
+    { id: 'garden-bed-middle', type: 'crop-plot', name: '中间菜畦', x: 4, y: 23, access: { x: 5, y: 23 }, location: 'park', actions: ['plant', 'water', 'harvest'] },
+    { id: 'garden-bed-south', type: 'crop-plot', name: '南侧菜畦', x: 4, y: 25, access: { x: 5, y: 25 }, location: 'park', actions: ['plant', 'water', 'harvest'] },
     { id: 'river-fishing-west', type: 'fishing', name: '西岸钓点', x: 40, y: 16, access: { x: 40, y: 15 }, location: 'river', actions: ['fish'] },
     { id: 'river-fishing-east', type: 'fishing', name: '东岸钓点', x: 48, y: 28, access: { x: 49, y: 28 }, location: 'river', actions: ['fish'] },
     { id: 'market-counter', type: 'stall', name: '集市摊位', x: 14, y: 30, access: { x: 14, y: 31 }, location: 'market', actions: ['trade', 'sell', 'buy'] },
