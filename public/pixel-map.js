@@ -104,7 +104,7 @@
   put(48, 35, 'r'); put(49, 35, 'r');
   for (const [x, y] of [[8, 3], [11, 3], [3, 9], [24, 12], [37, 18], [8, 28], [23, 33], [37, 42], [56, 10], [59, 15], [58, 27], [5, 43], [2, 5], [5, 6], [2, 20], [3, 27], [25, 11], [23, 18], [53, 7], [61, 20], [61, 25]]) put(x, y, 'T');
   for (const [x, y] of [[8, 12], [24, 8], [24, 22], [8, 39], [36, 18], [36, 30], [37, 12], [37, 35], [26, 39]]) put(x, y, 'l');
-  for (const [x, y] of [[9, 16], [24, 16], [25, 22], [8, 25], [24, 30], [19, 37], [36, 38], [47, 27], [47, 41], [40, 17], [50, 28], [4, 13], [10, 4], [26, 10], [32, 11], [55, 6], [60, 8], [53, 30], [61, 37], [3, 37]]) put(x, y, 'f');
+  for (const [x, y] of [[9, 16], [24, 16], [25, 22], [8, 25], [24, 30], [19, 37], [36, 38], [47, 27], [50, 42], [40, 17], [50, 28], [4, 13], [10, 4], [26, 10], [32, 11], [55, 6], [60, 8], [53, 30], [61, 37], [3, 37]]) put(x, y, 'f');
 
   const anchors = {
     square: { x: 12, y: 14 }, cafe: { x: 20, y: 8 }, library: { x: 31, y: 8 }, park: { x: 6, y: 15 },
@@ -215,7 +215,7 @@
     school: { mood: 'bright', activities: ['learn', 'teach', 'talk', 'event'], hours: [8, 16], interactables: ['school-yard'] },
     workshop: { mood: 'creative', activities: ['craft', 'repair', 'build', 'trade'], hours: [7, 21], interactables: ['workshop-bench'] },
     river: { mood: 'flowing', activities: ['fish', 'forage', 'observe', 'rest'], hours: [5, 22], interactables: ['river-fishing-west', 'river-fishing-east', 'orchard-tree-b', 'orchard-tree-c', 'river-lookout', 'orchard-herbs'] },
-    homes: { mood: 'home', activities: ['sleep', 'cook', 'craft', 'talk', 'rest'], hours: [0, 24], interactables: ['orchard-tree-a'] },
+    homes: { mood: 'home', activities: ['sleep', 'cook', 'craft', 'talk', 'rest'], hours: [0, 24], interactables: ['orchard-tree-a', 'home-porch'] },
     townhall: { mood: 'civic', activities: ['report', 'request', 'event', 'talk'], hours: [8, 18], interactables: ['townhall-board'] },
   };
   const regions = [
