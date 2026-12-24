@@ -640,7 +640,18 @@ function executeSystemActivity(residentId, activity) {
   else if (kind === 'gift') { item = second; ok = giveGift(residentId, first, second); }
   if (!ok) return null;
   const message = `${getResident(residentId).name}完成${activity}。`;
-  return { energyCost: kind === 'water' || kind === 'till' || kind === 'plant' ? 2 : 4, item, message };
+  const quantity = ['harvest', 'water', 'till', 'plant'].includes(kind) ? first.split(',').length
+    : kind === 'gather' || kind === 'sell' || kind === 'buy' ? (second ? Number(second) : 1) : 1;
+  const baseEnergyCost = kind === 'gather' ? 2 + Math.ceil(quantity / 2)
+    : kind === 'harvest' ? 2 + Math.ceil(quantity / 2)
+      : ['water', 'till', 'plant'].includes(kind) ? 1 + Math.ceil(quantity / 2)
+        : kind === 'craft' ? 2 + Math.ceil((RECIPES[first]?.minutes || 30) / 30)
+          : ['sell', 'buy'].includes(kind) ? 1 + Math.ceil(quantity / 3)
+            : kind === 'gift' || kind === 'explore' ? 2 : 3;
+  const skill = skillForActivity('work', activity);
+  const proficiency = Number(own.skills?.[skill]) || 0;
+  const energyCost = Math.max(1, Math.ceil(baseEnergyCost * (1 - proficiency / 250)));
+  return { energyCost, item, message };
 }
 function fallbackDecision(def, own, context = {}) {
   const mins = (context.gameMinutes ?? state.gameMinutes) % 1440;

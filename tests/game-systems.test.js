@@ -1003,6 +1003,22 @@ test('exploration candidates are visible in the public state and local decisions
   assert.deepEqual(view.exploration.history, state.exploration);
 });
 
+test('system action energy costs scale with workload and skill proficiency', () => {
+  const state = town._getState();
+  const own = state.residents.mei;
+  own.location = 'park'; own.inventory = {}; own.inventoryCapacity = 24;
+  own.skills = { gathering: 0, farming: 0, crafting: 0, trading: 0, social: 0, exploration: 0 };
+  assert.equal(town.executeSystemActivity('mei', 'gather:park-wood:1').energyCost, 3);
+  state.resources['park-wood'].remaining = 4;
+  own.location = 'park';
+  assert.equal(town.executeSystemActivity('mei', 'gather:park-wood:4').energyCost, 4, 'larger batches cost more energy');
+  own.location = 'workshop'; own.inventory = { wood: 3, fiber: 2 };
+  assert.equal(town.executeSystemActivity('mei', 'craft:wooden_rod').energyCost, 4, 'longer recipes cost more energy');
+  own.location = 'park'; own.inventory = {}; own.skills.gathering = 100;
+  state.resources['park-wood'].remaining = 4;
+  assert.equal(town.executeSystemActivity('mei', 'gather:park-wood:1').energyCost, 2, 'proficiency lowers cost without eliminating it');
+});
+
 test('legacy resident skills migrate with job specialization and state exposes them', async () => {
   const state = town._getState();
   const savePath = path.join(tempDir, 'state.json');
