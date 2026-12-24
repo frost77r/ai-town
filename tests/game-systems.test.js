@@ -104,6 +104,50 @@ test('farm actions enforce tools and seasons; watered crops mature and harvest',
   assert.equal(town.plantPlot('ning', plot.id, 'turnip'), true);
 });
 
+test('crop growth records one completed watered day and never double-advances a repeated boundary', () => {
+  const state = town._getState();
+  const plot = state.farmland[0];
+  plot.soil = 'tilled'; plot.cropId = 'turnip'; plot.growth = 0; plot.ready = false;
+  plot.plantedDay = 1; plot.wateredDay = 1; plot.growthDay = null;
+  state.day = 2; state.weather = '晴';
+
+  town.advanceWorldDay(2);
+  assert.equal(plot.growth, 1);
+  assert.equal(plot.growthDay, 1);
+  town.advanceWorldDay(2);
+  assert.equal(plot.growth, 1, 'processing the same day boundary twice is idempotent');
+
+  plot.wateredDay = 2;
+  town.advanceWorldDay(3);
+  assert.equal(plot.growth, 2);
+  assert.equal(plot.growthDay, 2);
+  plot.wateredDay = 3;
+  town.advanceWorldDay(4);
+  assert.equal(plot.growth, 3);
+  assert.equal(plot.ready, true);
+});
+
+test('crop growth day marker migrates safely across save reloads and resets on planting', async () => {
+  const state = town._getState();
+  const plot = state.farmland[0];
+  plot.soil = 'tilled'; plot.cropId = 'turnip'; plot.growth = 1; plot.ready = false;
+  plot.plantedDay = 1; plot.wateredDay = 2; plot.growthDay = 2;
+  state.day = 3;
+  fs.writeFileSync(path.join(tempDir, 'state.json'), JSON.stringify(state));
+  const closed = once(server, 'close'); server.close(); await closed;
+  server = town.createServer({ dataDir: tempDir, budget: 0 });
+  server.listen(0, '127.0.0.1'); await once(server, 'listening');
+  const restored = town._getState().farmland[0];
+  assert.equal(restored.growthDay, 2);
+  town.advanceWorldDay(3);
+  assert.equal(restored.growth, 1, 'reload does not repeat completed growth');
+
+  const own = town._getState().residents.ning;
+  own.location = 'park'; own.inventory = { turnip_seed: 1 };
+  restored.cropId = null; restored.soil = 'tilled'; restored.ready = false;
+  assert.equal(town.plantPlot('ning', restored.id, 'turnip'), true);
+  assert.equal(restored.growthDay, null);
+});
 test('rain waters current crops without granting an extra growth stage at midnight', () => {
   const state = town._getState();
   const plot = state.farmland[0];
