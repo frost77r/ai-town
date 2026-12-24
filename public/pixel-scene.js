@@ -387,9 +387,12 @@
       for (const { resident, point } of actors) { const bubble = bubbles.get(resident.id); if (bubble && bubble.until > elapsed) (sprites.drawBubble || ((c, text, x, y) => { c.fillStyle = '#fff5cd'; c.fillRect(x - 38, y - 30, 76, 17); c.fillStyle = '#423a2d'; c.font = '10px sans-serif'; c.textAlign = 'center'; c.fillText(text, x, y - 19, 70); }))(ctx, bubble.text, point.x, point.y - 8); }
       ctx.restore(); canvas.dataset.phase = phase(state.gameTime);
     }
+    function cameraMoving() {
+      return Math.abs(aimZoom - zoom) >= .001 || Math.abs(aimCamX - camX) >= .1 || Math.abs(aimCamY - camY) >= .1;
+    }
     function scheduleFrame() {
-      if (!raf && !document.hidden && !reduceMotion && !state?.paused) {
-        // Start a fresh clock whenever an idle/paused scene resumes.
+      if (!raf && !document.hidden && !reduceMotion && (!state?.paused || cameraMoving())) {
+        // Camera easing remains interactive while the simulation is paused.
         last = performance.now();
         raf = requestAnimationFrame(frame);
       }
@@ -410,7 +413,7 @@
         clampCamera();
       } else if (reduceMotion) { zoom = aimZoom; camX = aimCamX; camY = aimCamY; }
       draw();
-      if (!document.hidden && !reduceMotion && !state?.paused) raf = requestAnimationFrame(frame);
+      if (!document.hidden && !reduceMotion && (!state?.paused || cameraMoving())) raf = requestAnimationFrame(frame);
     }
     const resumeFrame = () => {
       if (document.hidden || reduceMotion || state?.paused) {
@@ -444,7 +447,7 @@
       const worldX = (event.offsetX - width / 2 - aimCamX) / old, worldY = (event.offsetY - height / 2 - aimCamY) / old;
       aimZoom = nextZoom; aimCamX = event.offsetX - width / 2 - worldX * next; aimCamY = event.offsetY - height / 2 - worldY * next;
       if (reduceMotion) { zoom = aimZoom; camX = aimCamX; camY = aimCamY; }
-      clampCamera(); draw();
+      clampCamera(); draw(); scheduleFrame();
     };
     canvas.addEventListener('pointerdown', down); canvas.addEventListener('pointermove', move); canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up); canvas.addEventListener('click', click); canvas.addEventListener('wheel', wheel, { passive: false });
     const resetButton = document.querySelector('#map-reset');
