@@ -128,6 +128,44 @@ test('gifts update reciprocal relationship once per resident pair per day', () =
   assert.equal(town.giveGift('mei', 'jun', 'berry'), false);
 });
 
+test('gifts transfer items atomically and reject recipients with no inventory space', () => {
+  const state = town._getState();
+  const giver = state.residents.mei;
+  const recipient = state.residents.jun;
+  giver.location = recipient.location = 'square';
+  giver.inventory = { berry: 1 };
+  recipient.inventory = {};
+  recipient.inventoryCapacity = 1;
+  assert.equal(town.giveGift('mei', 'jun', 'berry'), true);
+  assert.equal(giver.inventory.berry, 0);
+  assert.equal(recipient.inventory.berry, 1);
+  assert.equal(giver.giftsToday.jun, state.day);
+  giver.inventory.berry = 1;
+  recipient.inventory = { wood: 99 };
+  assert.equal(town.giveGift('mei', 'jun', 'berry'), false);
+  assert.equal(giver.inventory.berry, 1, 'failed gift keeps giver item');
+  assert.equal(recipient.inventory.berry, undefined, 'failed gift does not create recipient item');
+  assert.equal(giver.giftsToday.jun, state.day, 'failed gift does not consume the daily gift opportunity');
+});
+
+test('gift candidates omit recipients whose inventory is full', () => {
+  const state = town._getState();
+  const giver = state.residents.mei;
+  const recipient = state.residents.jun;
+  const def = town.RESIDENTS.find((resident) => resident.id === 'mei');
+  giver.location = recipient.location = 'square';
+  giver.inventory = { berry: 1 };
+  giver.giftsToday = {};
+  recipient.inventory = { wood: 99 };
+  recipient.inventoryCapacity = 1;
+  const decision = town.fallbackDecision(def, giver, {
+    gameMinutes: 12 * 60, day: state.day, weather: '晴', seed: 'gift-recipient-full',
+    world: state, residents: town.RESIDENTS, snapshot: state.residents,
+  });
+  assert.ok(!decision.candidates.some((candidate) => candidate.activity === 'gift:jun:berry'));
+  assert.deepEqual(giver.inventory, { berry: 1 }, 'candidate generation must not change inventory');
+});
+
 test('market candidates cover missing farming tools and in-season seeds without forcing a purchase', () => {
   const state = town._getState();
   const def = town.RESIDENTS.find((resident) => resident.id === 'ning');
