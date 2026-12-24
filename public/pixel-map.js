@@ -55,18 +55,18 @@
   road(40, 12, 40, 17, 2);
 
   const buildings = [
-    { id: 'square', name: '广场亭与公告屋', x: 10, y: 10, w: 5, h: 4, roof: '#c96a4b', wall: '#ead49a', door: { x: 12, y: 13, color: '#70452e' }, sign: '公告', windows: [{ x: 10, y: 12 }, { x: 14, y: 12 }] },
-    { id: 'cafe', name: '暖炉咖啡馆', x: 16, y: 2, w: 8, h: 5, roof: '#674b76', wall: '#e4b887', door: { x: 20, y: 6, color: '#633d32' }, sign: '咖啡', windows: [{ x: 17, y: 5 }, { x: 23, y: 5 }] },
-    { id: 'library', name: '梧桐图书馆', x: 27, y: 2, w: 8, h: 5, roof: '#3e7181', wall: '#e8d9ab', door: { x: 31, y: 6, color: '#59472e' }, sign: '图书', windows: [{ x: 28, y: 5 }, { x: 34, y: 5 }] },
-    { id: 'park', name: '林间公园凉亭', x: 1, y: 13, w: 5, h: 4, roof: '#6d8a52', wall: '#d8c999', door: { x: 5, y: 15, color: '#654a32' }, sign: '林亭', windows: [{ x: 2, y: 16 }, { x: 4, y: 16 }] },
-    { id: 'market', name: '露天市场摊棚', x: 11, y: 25, w: 7, h: 5, roof: '#c8493d', wall: '#f0d28a', door: { x: 14, y: 29, color: '#71432d' }, sign: '集市', windows: [{ x: 12, y: 28 }, { x: 17, y: 28 }] },
-    { id: 'bakery', name: '麦穗面包房', x: 27, y: 14, w: 8, h: 6, roof: '#d77e3d', wall: '#f0d6a1', door: { x: 31, y: 19, color: '#73412d' }, sign: '面包', windows: [{ x: 28, y: 18 }, { x: 34, y: 18 }] },
-    { id: 'clinic', name: '白桦诊所', x: 1, y: 30, w: 5, h: 6, roof: '#5e8b83', wall: '#eee5c9', door: { x: 5, y: 33, color: '#4b635a' }, sign: '诊所', windows: [{ x: 2, y: 35 }, { x: 4, y: 35 }] },
-    { id: 'school', name: '橡果小学', x: 11, y: 32, w: 7, h: 5, roof: '#d4a344', wall: '#e8d2a2', door: { x: 14, y: 36, color: '#644733' }, sign: '学校', windows: [{ x: 12, y: 35 }, { x: 17, y: 35 }] },
-    { id: 'workshop', name: '木匠工坊', x: 27, y: 25, w: 8, h: 6, roof: '#80604a', wall: '#c99c6d', door: { x: 31, y: 30, color: '#4e3828' }, sign: '木工', windows: [{ x: 28, y: 29 }, { x: 34, y: 29 }] },
-    { id: 'river', name: '河湾渔具小屋', x: 49, y: 19, w: 8, h: 5, roof: '#527f8a', wall: '#d8c496', door: { x: 49, y: 21, color: '#54432f' }, sign: '渔具', windows: [{ x: 50, y: 20 }, { x: 55, y: 22 }] },
-    { id: 'homes', name: '山坡住宅', x: 49, y: 32, w: 10, h: 8, roof: '#a95755', wall: '#e8cda0', door: { x: 49, y: 35, color: '#694733' }, sign: '住家', windows: [{ x: 50, y: 34 }, { x: 57, y: 37 }] },
-    { id: 'townhall', name: '镇政府', x: 16, y: 41, w: 10, h: 6, roof: '#65718c', wall: '#e4d6b6', door: { x: 20, y: 41, color: '#4c3c36' }, sign: '镇务', windows: [{ x: 17, y: 44 }, { x: 25, y: 44 }] },
+    { id: 'square', name: '广场亭与公告屋', x: 10, y: 10, w: 5, h: 4, roof: '#c96a4b', wall: '#ead49a', door: { x: 12, y: 13, color: '#70452e' }, sign: '公告', signColor: '#fff0b8', windowColor: '#8bb8bd', trim: '#8e4938', windows: [{ x: 10, y: 12 }, { x: 14, y: 12 }] },
+    { id: 'cafe', name: '暖炉咖啡馆', x: 16, y: 2, w: 8, h: 5, roof: '#674b76', wall: '#e4b887', door: { x: 20, y: 6, color: '#633d32' }, sign: '咖啡', signColor: '#ffe3a8', windowColor: '#9bc3bf', trim: '#493a5e', windows: [{ x: 17, y: 5 }, { x: 23, y: 5 }] },
+    { id: 'library', name: '梧桐图书馆', x: 27, y: 2, w: 8, h: 5, roof: '#3e7181', wall: '#e8d9ab', door: { x: 31, y: 6, color: '#59472e' }, sign: '图书', signColor: '#e6f3d2', windowColor: '#a5cbd0', trim: '#2e5969', windows: [{ x: 28, y: 5 }, { x: 34, y: 5 }] },
+    { id: 'park', name: '林间公园凉亭', x: 1, y: 13, w: 5, h: 4, roof: '#6d8a52', wall: '#d8c999', door: { x: 5, y: 15, color: '#654a32' }, sign: '林亭', signColor: '#f4e7ad', windowColor: '#9bb89b', trim: '#4f6c43', windows: [{ x: 2, y: 16 }, { x: 4, y: 16 }] },
+    { id: 'market', name: '露天市场摊棚', x: 11, y: 25, w: 7, h: 5, roof: '#c8493d', wall: '#f0d28a', door: { x: 14, y: 29, color: '#71432d' }, sign: '集市', signColor: '#fff2b2', windowColor: '#e7a65e', trim: '#9e3635', windows: [{ x: 12, y: 28 }, { x: 17, y: 28 }] },
+    { id: 'bakery', name: '麦穗面包房', x: 27, y: 14, w: 8, h: 6, roof: '#d77e3d', wall: '#f0d6a1', door: { x: 31, y: 19, color: '#73412d' }, sign: '面包', signColor: '#fff0b0', windowColor: '#a9c8bb', trim: '#af5a2f', windows: [{ x: 28, y: 18 }, { x: 34, y: 18 }] },
+    { id: 'clinic', name: '白桦诊所', x: 1, y: 30, w: 5, h: 6, roof: '#5e8b83', wall: '#eee5c9', door: { x: 5, y: 33, color: '#4b635a' }, sign: '诊所', signColor: '#eaffef', windowColor: '#a7ced0', trim: '#3f6e6a', windows: [{ x: 2, y: 35 }, { x: 4, y: 35 }] },
+    { id: 'school', name: '橡果小学', x: 11, y: 32, w: 7, h: 5, roof: '#d4a344', wall: '#e8d2a2', door: { x: 14, y: 36, color: '#644733' }, sign: '学校', signColor: '#fff1b5', windowColor: '#9cc5c9', trim: '#a16f2b', windows: [{ x: 12, y: 35 }, { x: 17, y: 35 }] },
+    { id: 'workshop', name: '木匠工坊', x: 27, y: 25, w: 8, h: 6, roof: '#80604a', wall: '#c99c6d', door: { x: 31, y: 30, color: '#4e3828' }, sign: '木工', signColor: '#f5d68f', windowColor: '#9fb9a7', trim: '#604331', windows: [{ x: 28, y: 29 }, { x: 34, y: 29 }] },
+    { id: 'river', name: '河湾渔具小屋', x: 49, y: 19, w: 8, h: 5, roof: '#527f8a', wall: '#d8c496', door: { x: 49, y: 21, color: '#54432f' }, sign: '渔具', signColor: '#dff5ef', windowColor: '#9ac8ce', trim: '#38626e', windows: [{ x: 50, y: 20 }, { x: 55, y: 22 }] },
+    { id: 'homes', name: '山坡住宅', x: 49, y: 32, w: 10, h: 8, roof: '#a95755', wall: '#e8cda0', door: { x: 49, y: 35, color: '#694733' }, sign: '住家', signColor: '#ffe5b0', windowColor: '#9dc3c0', trim: '#804344', windows: [{ x: 50, y: 34 }, { x: 57, y: 37 }] },
+    { id: 'townhall', name: '镇政府', x: 16, y: 41, w: 10, h: 6, roof: '#65718c', wall: '#e4d6b6', door: { x: 20, y: 41, color: '#4c3c36' }, sign: '镇务', signColor: '#e9f0ff', windowColor: '#a6c4cf', trim: '#4b5772', windows: [{ x: 17, y: 44 }, { x: 25, y: 44 }] },
   ];
   for (const building of buildings) patch(building.x, building.y, building.w, building.h, 'h');
 
