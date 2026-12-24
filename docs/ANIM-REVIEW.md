@@ -189,3 +189,11 @@
 - 仅修改 `public/three-scene.js` 居民视觉更新，不改变状态/API、相机、天气或水面动画。
 
 **验证：**`PATH=/opt/node22/bin:$PATH node --check public/three-scene.js`、`PATH=/opt/node22/bin:$PATH node --check public/app.js`、`PATH=/opt/node22/bin:$PATH npm test`、`git diff --check`。未启动服务，未做真实浏览器截图验证。
+
+## 第 28 轮 Three.js 与 Canvas 帧步进收敛（2026-12-25）
+
+- 将 Three.js 渲染帧的 `delta` 统一限制在 0–50ms，并用同一有效步长推进视觉时钟、居民动画、天气/水面动画和相机控制，避免时钟异常或极短帧造成不同动画层手感分叉。
+- Canvas 兼容地图的居民步态从二值“走/不走”改为距离动画首尾的平滑权重，抵达时逐渐收脚、出发时逐渐起步；移动位置、按钮投影和减少动态效果语义保持不变。
+- 仅修改 `public/app.js`、`public/three-scene.js` 的动画计时与步态表现，不改变 API、模拟状态、资源路径或交互语义。
+
+**验证：**`PATH=/opt/node22/bin:$PATH node --check public/three-scene.js`、`PATH=/opt/node22/bin:$PATH node --check public/app.js`、`PATH=/opt/node22/bin:$PATH npm test`、`git diff --check`。未启动服务，未做真实浏览器截图验证。

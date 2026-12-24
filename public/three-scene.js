@@ -704,12 +704,12 @@ function resolveClick(event) {
 }
 function render() {
   if (!renderer || !scene || document.hidden) { raf = 0; return; }
-  const delta = clock.getDelta();
-  if (!state?.paused && !reduceMotion) visualTime += Math.min(delta, 0.05);
+  const delta = Math.min(Math.max(clock.getDelta(), 0), 0.05);
+  if (!state?.paused && !reduceMotion) visualTime += delta;
   updateLighting(); updateWeather(); updateWaterRipples(); updateResidents(delta);
-  const controlsDelta = Math.max(1 / 240, Math.min(delta, 0.05));
+  const controlsDelta = Math.max(1 / 240, delta);
   if (controls) controls.dampingFactor = 1 - (1 - cameraDampingAt60Hz) ** (controlsDelta * 60);
-  const controlsChanged = controls?.update(delta) || false;
+  const controlsChanged = controls?.update(controlsDelta) || false;
   projectOverlays(); renderer.render(scene, camera);
   raf = state?.paused || reduceMotion
     ? (controlsChanged ? requestAnimationFrame(render) : 0)
