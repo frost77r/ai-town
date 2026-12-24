@@ -181,6 +181,27 @@ test('market candidates include partial sale choices and settle only the selecte
   assert.equal(own.inventory.berry, 2);
   assert.equal(own.coins, 15);
 });
+test('market sale candidates use the current quote rather than base item value', () => {
+  const state = town._getState();
+  const def = town.RESIDENTS.find((resident) => resident.id === 'mei');
+  const own = state.residents.mei;
+  own.location = 'market'; own.inventory = { fish: 2 }; own.coins = 0;
+  const saleSelections = (quote) => {
+    let count = 0;
+    for (let i = 0; i < 300; i += 1) {
+      const decision = town.fallbackDecision(def, own, {
+        gameMinutes: 12 * 60, day: state.day, weather: '晴', seed: `sale-quote-${i}`,
+        world: { ...state, market: { ...state.market, prices: { fish: quote } } }, residents: town.RESIDENTS, snapshot: state.residents,
+      });
+      if (decision.activity === 'sell:fish:1') count += 1;
+    }
+    return count;
+  };
+  assert.ok(saleSelections(30) > saleSelections(1), 'a high quote should make sale choices more likely');
+  assert.deepEqual(own.inventory, { fish: 2 }, 'candidate generation must not change inventory');
+  assert.equal(own.coins, 0);
+});
+
 test('market prices stay stable in the first week, vary deterministically later, and refresh with daily stock', async () => {
   const state = town._getState();
   const own = state.residents.mei;
