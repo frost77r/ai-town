@@ -173,6 +173,23 @@
       w: '河流', b: '木桥', F: '栅栏', T: '树木', m: '矿石', l: '路灯', p: '石铺地', h: '建筑',
     },
   };
+  const tileMetadata = {
+    g: { surface: 'grass', walkable: true, solid: false, atlas: 'grass' },
+    G: { surface: 'meadow', walkable: true, solid: false, atlas: 'meadow' },
+    f: { surface: 'flowers', walkable: true, solid: false, decorative: true, atlas: 'grass' },
+    t: { surface: 'tilled', walkable: false, solid: false, interactionOnly: true, atlas: 'soil' },
+    c: { surface: 'crop', walkable: false, solid: true, interactionOnly: true, atlas: 'crop' },
+    r: { surface: 'dirt-road', walkable: true, solid: false, atlas: 'path' },
+    w: { surface: 'water', walkable: false, solid: true, water: true, atlas: 'water' },
+    b: { surface: 'wood-bridge', walkable: true, solid: false, bridge: true, atlas: 'bridge' },
+    F: { surface: 'fence', walkable: false, solid: true, atlas: 'fence' },
+    T: { surface: 'tree', walkable: false, solid: true, decorative: true, atlas: 'tree' },
+    m: { surface: 'mineral', walkable: false, solid: true, decorative: true, atlas: 'rock' },
+    l: { surface: 'lamp', walkable: true, solid: false, decorative: true, atlas: 'lamp' },
+    p: { surface: 'stone', walkable: true, solid: false, atlas: 'stone' },
+    h: { surface: 'building', walkable: false, solid: true, atlas: 'building' },
+  };
+
   const spawnZones = [
     { id: 'village-green', name: '村中央', bounds: { x: 8, y: 9, w: 27, h: 30 }, allowed: ['g', 'G', 'f', 'r', 'p'] },
     { id: 'north-meadow', name: '北风草甸', bounds: { x: 0, y: 0, w: 16, h: 11 }, allowed: ['g', 'G', 'f'] },
@@ -354,5 +371,5 @@
     events: eventTemplates,
   };
 
-  window.PixelMap = { tile: 16, cols, rows, tiles, buildings, anchors, paths, crossings, interactables, terrainRules, spawnZones, locationProfiles, regions, sandbox };
+  window.PixelMap = { tile: 16, cols, rows, tiles, buildings, anchors, paths, crossings, interactables, terrainRules, tileMetadata, spawnZones, locationProfiles, regions, sandbox };
 })();
