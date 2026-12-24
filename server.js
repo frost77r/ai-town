@@ -217,6 +217,7 @@ function needClamp(value, ceiling = 98.5) { return Math.max(0, Math.min(ceiling,
 function hash(text) { let h = 2166136261; for (const char of text) { h ^= char.codePointAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
 function weatherForDay(day) { const season = seasonForDay(day); const options = season === 'winter' ? ['晴', '雨', '雾', '雪', '雪'] : season === 'summer' ? ['晴', '晴', '雨', '雾'] : ['晴', '雨', '雨', '雾']; return options[hash(`weather:${day}`) % options.length]; }
 function normalizeInventory(value) { if (!value || typeof value !== 'object' || Array.isArray(value)) return {}; return Object.fromEntries(Object.entries(value).filter(([id, count]) => ITEMS[id] && Number.isInteger(count) && count > 0)); }
+function normalizeMarketInventory(value) { if (!value || typeof value !== 'object' || Array.isArray(value)) return {}; return Object.fromEntries(Object.entries(value).filter(([id, count]) => ITEMS[id] && Number.isInteger(count) && count >= 0)); }
 function normalizeWorldState(saved, defaults) {
   saved.season = seasonForDay(Number.isInteger(saved.day) ? saved.day : 1);
   saved.resources = saved.resources && typeof saved.resources === 'object' && !Array.isArray(saved.resources) ? saved.resources : defaults.resources;
@@ -227,7 +228,7 @@ function normalizeWorldState(saved, defaults) {
   saved.farmland = Array.isArray(saved.farmland) && saved.farmland.length ? saved.farmland.slice(0, 24) : defaults.farmland;
   saved.farmland = saved.farmland.map((plot, index) => ({ ...defaults.farmland[index % defaults.farmland.length], ...plot, id: typeof plot?.id === 'string' ? plot.id : `plot-${index + 1}`, cropId: CROPS[plot?.cropId] ? plot.cropId : null, growth: Number.isInteger(plot?.growth) ? Math.max(0, plot.growth) : 0, wateredDay: Number.isInteger(plot?.wateredDay) ? plot.wateredDay : null, plantedDay: Number.isInteger(plot?.plantedDay) ? plot.plantedDay : null, ready: plot?.ready === true }));
   saved.market = saved.market && typeof saved.market === 'object' && !Array.isArray(saved.market) ? { ...defaults.market, ...saved.market } : { ...defaults.market };
-  saved.market.inventory = { ...defaults.market.inventory, ...normalizeInventory(saved.market.inventory) };
+  saved.market.inventory = { ...defaults.market.inventory, ...normalizeMarketInventory(saved.market.inventory) };
   saved.market.prices = saved.market.prices && typeof saved.market.prices === 'object' && !Array.isArray(saved.market.prices) ? saved.market.prices : {};
   const hadPriceDay = Number.isInteger(saved.market.priceDay);
   saved.market.priceDay = hadPriceDay ? saved.market.priceDay : 0;

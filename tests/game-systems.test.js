@@ -39,6 +39,20 @@ test('legacy save receives season, resource, farm, market and resident economy d
   assert.equal(view.residents[0].coins, 20);
 });
 
+test('market save migration preserves explicitly depleted zero stock', async () => {
+  const state = town._getState();
+  state.market.inventory = { berry: 0, meal: 0, turnip_seed: 4 };
+  state.market.resetDay = state.day;
+  fs.writeFileSync(path.join(tempDir, 'state.json'), JSON.stringify(state));
+  const closed = once(server, 'close'); server.close(); await closed;
+  server = town.createServer({ dataDir: tempDir, budget: 0 });
+  server.listen(0, '127.0.0.1'); await once(server, 'listening');
+  const migrated = town._getState().market.inventory;
+  assert.equal(migrated.berry, 0);
+  assert.equal(migrated.meal, 0);
+  assert.equal(migrated.turnip_seed, 4);
+});
+
 test('resource collection is location-, tool-, capacity- and stock-checked atomically', () => {
   const state = town._getState(); const own = state.residents.mei;
   own.location = 'park'; own.inventory = {}; own.inventoryCapacity = 1;
