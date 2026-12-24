@@ -316,6 +316,24 @@
     { id: 'river-valley', name: '蜿蜒河谷', bounds: { x: 37, y: 0, w: 12, h: 48 }, tone: 'riverbank', landmarks: ['river', 'north-wood-bridge', 'village-wood-bridge', 'south-wood-bridge'] },
     { id: 'east-orchard', name: '河东果园', bounds: { x: 48, y: 8, w: 15, h: 34 }, tone: 'orchard', landmarks: ['homes', 'orchard-tree-a', 'orchard-tree-b', 'orchard-tree-c'] },
   ];
+  // Spatial and landmark indexes keep district overlays cheap for a renderer;
+  // districts may overlap, so tile values are arrays in declaration order.
+  const districtById = Object.create(null);
+  const districtsByTile = Object.create(null);
+  const districtsByLandmark = Object.create(null);
+  for (const district of districts) {
+    districtById[district.id] = district;
+    for (const landmark of district.landmarks) {
+      if (!districtsByLandmark[landmark]) districtsByLandmark[landmark] = [];
+      districtsByLandmark[landmark].push(district);
+    }
+    const { x, y, w, h } = district.bounds;
+    for (let yy = y; yy < y + h; yy += 1) for (let xx = x; xx < x + w; xx += 1) {
+      const key = `${xx},${yy}`;
+      if (!districtsByTile[key]) districtsByTile[key] = [];
+      districtsByTile[key].push(district);
+    }
+  }
   // Farm rows are deliberately explicit rather than inferred from the c/t
   // characters. A gameplay layer can rotate crops or save growth state while
   // the static map keeps the same three access gates and collision boundary.
@@ -339,6 +357,7 @@
   // scene or navigation layer needs most often. It is derived from the source
   // arrays so IDs cannot silently drift apart when a building is renamed.
   const locationDirectory = Object.create(null);
+  const locationAnchorIndex = Object.create(null);
   for (const building of buildings) {
     const anchor = anchors[building.id];
     locationDirectory[building.id] = {
@@ -350,6 +369,9 @@
       paths: locationPathIndex[building.id] || [],
       interactables: [],
     };
+    const key = `${anchor.x},${anchor.y}`;
+    if (!locationAnchorIndex[key]) locationAnchorIndex[key] = [];
+    locationAnchorIndex[key].push(locationDirectory[building.id]);
   }
 
   // Optional sandbox interaction affordances. These are static suggestions for
@@ -638,5 +660,5 @@
     events: eventTemplates,
   };
 
-  window.PixelMap = { tile: 16, cols, rows, tiles, buildings, buildingById, buildingTileIndex, buildingDoorIndex, buildingAccessIndex, anchors, paths, pathById, pathNodeIndex, pathTileIndex, pathTilesById, pathGraph, locationPathIndex, crossings, interactables, interactionRules, interactionResourceByType, interactableIndex, interactableAccessIndex, interactableById, interactablesByLocation, interactablesByAction, interactablesByType, interactablesByLocationAndAction, terrainRules, tileMetadata, decorations, decorationIndex, decorationsByType, spawnZones, districts, farmPlots, waterway, locationDirectory, locationProfiles, regions, sandbox };
+  window.PixelMap = { tile: 16, cols, rows, tiles, buildings, buildingById, buildingTileIndex, buildingDoorIndex, buildingAccessIndex, anchors, locationAnchorIndex, paths, pathById, pathNodeIndex, pathTileIndex, pathTilesById, pathGraph, locationPathIndex, crossings, interactables, interactionRules, interactionResourceByType, interactableIndex, interactableAccessIndex, interactableById, interactablesByLocation, interactablesByAction, interactablesByType, interactablesByLocationAndAction, terrainRules, tileMetadata, decorations, decorationIndex, decorationsByType, spawnZones, districts, districtById, districtsByTile, districtsByLandmark, farmPlots, waterway, locationDirectory, locationProfiles, regions, sandbox };
 })();
