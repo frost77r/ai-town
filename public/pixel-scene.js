@@ -18,6 +18,7 @@
     const sprites = window.PixelSprites || {};
     const tile = map.tile || 16, cols = map.cols || 40, rows = map.rows || 28;
     let width = 1, height = 1, dpr = 1, zoom = 1, camX = 0, camY = 0;
+    let aimZoom = 1, aimCamX = 0, aimCamY = 0;
     let drag = null, suppressClickUntil = 0, raf = 0, last = 0, elapsed = 0, state;
     const reduceMotionQuery = window.matchMedia?.('(prefers-reduced-motion: reduce)');
     let reduceMotion = !!reduceMotionQuery?.matches;
@@ -126,10 +127,14 @@
       clampCamera(); draw();
     }
     function clampCamera() {
-      const scale = Math.min(width / (cols * tile), height / (rows * tile)) * zoom;
-      const worldWidth = cols * tile * scale, worldHeight = rows * tile * scale;
-      camX = worldWidth <= width - 36 ? 0 : clamp(camX, width / 2 - 18 - worldWidth / 2, 18 - width / 2 + worldWidth / 2);
-      camY = worldHeight <= height - 36 ? 0 : clamp(camY, height / 2 - 18 - worldHeight / 2, 18 - height / 2 + worldHeight / 2);
+      const base = Math.min(width / (cols * tile), height / (rows * tile));
+      const bounds = (value, worldSize) => worldSize <= value - 36 ? [0, 0] : [value / 2 - 18 - worldSize / 2, 18 - value / 2 + worldSize / 2];
+      const [minX, maxX] = bounds(width, cols * tile * base * zoom);
+      const [minY, maxY] = bounds(height, rows * tile * base * zoom);
+      const [aimMinX, aimMaxX] = bounds(width, cols * tile * base * aimZoom);
+      const [aimMinY, aimMaxY] = bounds(height, rows * tile * base * aimZoom);
+      camX = clamp(camX, minX, maxX); camY = clamp(camY, minY, maxY);
+      aimCamX = clamp(aimCamX, aimMinX, aimMaxX); aimCamY = clamp(aimCamY, aimMinY, aimMaxY);
     }
     function drawTile(code, x, y) {
       if (code === 'G' && isRoad(x, y)) code = 'D';
@@ -233,9 +238,24 @@
       for (const { resident, point } of actors) { const bubble = bubbles.get(resident.id); if (bubble && bubble.until > elapsed) (sprites.drawBubble || ((c, text, x, y) => { c.fillStyle = '#fff5cd'; c.fillRect(x - 38, y - 30, 76, 17); c.fillStyle = '#423a2d'; c.font = '10px sans-serif'; c.textAlign = 'center'; c.fillText(text, x, y - 19, 70); }))(ctx, bubble.text, point.x, point.y - 8); }
       ctx.restore(); canvas.dataset.phase = phase(state.gameTime);
     }
-    function frame(now) { const current = getState?.(); if (current) state = current; const delta = Math.min(50, now - (last || now)); last = now; if (!state?.paused && !document.hidden && !reduceMotion) elapsed += delta; draw(); if (!document.hidden) raf = requestAnimationFrame(frame); }
+    function frame(now) {
+      const current = getState?.(); if (current) state = current;
+      const delta = Math.min(50, now - (last || now)); last = now;
+      if (!state?.paused && !document.hidden && !reduceMotion) elapsed += delta;
+      if (!drag && !reduceMotion) {
+        const blend = 1 - Math.exp(-delta / 85);
+        zoom += (aimZoom - zoom) * blend;
+        camX += (aimCamX - camX) * blend;
+        camY += (aimCamY - camY) * blend;
+        if (Math.abs(aimZoom - zoom) < .001) zoom = aimZoom;
+        if (Math.abs(aimCamX - camX) < .1) camX = aimCamX;
+        if (Math.abs(aimCamY - camY) < .1) camY = aimCamY;
+        clampCamera();
+      } else if (reduceMotion) { zoom = aimZoom; camX = aimCamX; camY = aimCamY; }
+      draw(); if (!document.hidden) raf = requestAnimationFrame(frame);
+    }
     const down = event => { if (event.target.closest?.('button')) return; drag = { x: event.clientX, y: event.clientY, cx: camX, cy: camY, id: event.pointerId, moved: false }; canvas.setPointerCapture?.(event.pointerId); };
-    const move = event => { if (drag?.id === event.pointerId) { const dx = event.clientX - drag.x, dy = event.clientY - drag.y; if (Math.abs(dx) + Math.abs(dy) > 4) drag.moved = true; camX = drag.cx + dx; camY = drag.cy + dy; clampCamera(); draw(); } };
+    const move = event => { if (drag?.id === event.pointerId) { const dx = event.clientX - drag.x, dy = event.clientY - drag.y; if (Math.abs(dx) + Math.abs(dy) > 4) drag.moved = true; camX = drag.cx + dx; camY = drag.cy + dy; aimCamX = camX; aimCamY = camY; clampCamera(); draw(); } };
     const up = event => { if (drag?.id === event.pointerId) { if (drag.moved) suppressClickUntil = performance.now() + 100; drag = null; } };
     const click = event => {
       if (performance.now() < suppressClickUntil || event.target.closest?.('button')) return;
@@ -244,7 +264,15 @@
       for (const resident of state?.residents || []) { let point = pos(resident.location); const walk = walks.get(resident.id); if (walk) point = pointAt(walk, clamp((elapsed - walk.start) / walk.duration, 0, 1)); if (Math.abs(worldX - point.x) < tile * .75 && Math.abs(worldY - point.y) < tile) { canvas.dispatchEvent(new CustomEvent('pixel-resident', { detail: resident.id, bubbles: true })); return; } }
       for (const buildingData of map.buildings || []) if (worldX >= buildingData.x * tile - 4 && worldX <= (buildingData.x + buildingData.w) * tile + 4 && worldY >= buildingData.y * tile && worldY <= (buildingData.y + buildingData.h + 1) * tile) { canvas.dispatchEvent(new CustomEvent('pixel-location', { detail: buildingData.id, bubbles: true })); break; }
     };
-    const wheel = event => { event.preventDefault(); const old = Math.min(width / (cols * tile), height / (rows * tile)) * zoom, nextZoom = clamp(zoom * (event.deltaY < 0 ? 1.12 : .89), .75, 2.5), next = Math.min(width / (cols * tile), height / (rows * tile)) * nextZoom; const worldX = (event.offsetX - width / 2 - camX) / old, worldY = (event.offsetY - height / 2 - camY) / old; zoom = nextZoom; camX = event.offsetX - width / 2 - worldX * next; camY = event.offsetY - height / 2 - worldY * next; clampCamera(); draw(); };
+    const wheel = event => {
+      event.preventDefault();
+      const base = Math.min(width / (cols * tile), height / (rows * tile));
+      const old = base * aimZoom, nextZoom = clamp(aimZoom * Math.exp(-event.deltaY * .0012), .75, 2.5), next = base * nextZoom;
+      const worldX = (event.offsetX - width / 2 - aimCamX) / old, worldY = (event.offsetY - height / 2 - aimCamY) / old;
+      aimZoom = nextZoom; aimCamX = event.offsetX - width / 2 - worldX * next; aimCamY = event.offsetY - height / 2 - worldY * next;
+      if (reduceMotion) { zoom = aimZoom; camX = aimCamX; camY = aimCamY; }
+      clampCamera(); draw();
+    };
     canvas.addEventListener('pointerdown', down); canvas.addEventListener('pointermove', move); canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up); canvas.addEventListener('click', click); canvas.addEventListener('wheel', wheel, { passive: false });
     const motionChanged = event => { reduceMotion = event.matches; if (reduceMotion) walks.clear(); draw(); };
     const observer = new ResizeObserver(resize); observer.observe(canvas); resize(); raf = requestAnimationFrame(frame);
