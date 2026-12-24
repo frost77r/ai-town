@@ -46,6 +46,7 @@ const lowPowerDevice = (navigator.hardwareConcurrency && navigator.hardwareConcu
 const renderPixelRatio = lowPowerDevice ? 1 : 1.5;
 const shadowMapSize = lowPowerDevice ? 512 : 1024;
 let overlayTargets = [];
+let lastCompassAngle = NaN;
 let resizeObserver = null;
 let residentShadowMesh = null;
 let residentShadowsDirty = false;
@@ -54,6 +55,9 @@ let lastCanvasHeight = 0;
 let pointerDown = null;
 let pointerMoved = false;
 const projectedPosition = new THREE.Vector3();
+const compassNorth = new THREE.Vector3(0, 0, -1);
+const cameraRight = new THREE.Vector3();
+const cameraUp = new THREE.Vector3();
 const instanceTransform = new THREE.Object3D();
 const residentShadowSlots = new Map();
 const residentShadowXs = new Float32Array(12);
@@ -498,6 +502,19 @@ function updateResidents(delta = 1 / 60) {
 function projectOverlays() {
   if (!camera || !renderer) return;
   camera.updateMatrixWorld();
+  cameraRight.setFromMatrixColumn(camera.matrixWorld, 0);
+  cameraUp.setFromMatrixColumn(camera.matrixWorld, 1);
+  cameraRight.y = 0;
+  cameraUp.y = 0;
+  if (cameraRight.lengthSq() < 1e-6 || cameraUp.lengthSq() < 1e-6) return;
+  cameraRight.normalize();
+  cameraUp.normalize();
+  const angle = Math.atan2(compassNorth.dot(cameraRight), compassNorth.dot(cameraUp));
+  if (Math.abs(angle - lastCompassAngle) > 0.002) {
+    lastCompassAngle = angle;
+    const compass = document.querySelector('.map-compass');
+    if (compass) compass.style.setProperty('--north-angle', `${angle}rad`);
+  }
   for (const { element, object, height } of overlayTargets) {
     projectedPosition.copy(object.position);
     projectedPosition.y += height;

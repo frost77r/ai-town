@@ -20,7 +20,7 @@
 @media(prefers-reduced-motion:reduce){#town-scene{cursor:default}}
 .map-compass,.map-scale{pointer-events:none}
 .map-compass{position:absolute;top:12px;right:12px;z-index:4;display:grid;place-items:center;width:29px;height:29px;border:1px solid #fff8;border-radius:50%;background:#fff9;color:#435743;font-size:11px;font-weight:800;box-shadow:0 2px 8px #26392c25}
-.map-compass::before{content:'';position:absolute;top:5px;left:12px;width:0;height:0;border-right:3px solid transparent;border-bottom:8px solid #b55d47;border-left:3px solid transparent}
+.map-compass::before{content:'';position:absolute;top:5px;left:12px;width:0;height:0;border-right:3px solid transparent;border-bottom:8px solid #b55d47;border-left:3px solid transparent;transform:rotate(var(--north-angle,0rad));transform-origin:50% 9px}
 .map-scale{position:absolute;right:12px;bottom:10px;z-index:4;max-width:calc(100% - 24px);padding:5px 8px;border:1px solid #ffffff75;border-radius:7px;background:#28392ed9;color:#fff9e8;font-size:10px;line-height:1.35;text-align:right;text-shadow:0 1px 1px #0005}
 @media(max-width:760px){.map-compass{top:8px;right:8px;width:26px;height:26px}.map-scale{right:8px;bottom:8px;font-size:9px}}
 @media(prefers-reduced-motion:reduce){.map-compass,.map-scale{transition:none}}
