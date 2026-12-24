@@ -42,6 +42,9 @@ find public/models -name '*.glb' -size 0 -print
 - `school-campus.sculta` 是学校院落候选：保留紧凑建筑占地和 `-Y` 入口，补充可辨认的塔钟、入口门柱、前院铺地与操场线；不得把静态围栏/铺地视为碰撞或导航边界。候选 GLB 位于 `public/models/variants/school-campus.glb`，不是运行时 `locationAssets` 的正式替换。
 - 候选导出使用本地固定 `sculta-3d@0.4.7` 缓存并开启 `--strict --scene`；Sculta scene 规则会排除顶层变量名前缀 `_` 的模型，因此可用 `_` 命名组合表达式，同时保留需要导出的零件为普通变量名。导出后检查 GLB 节点名，不仅检查零件数。
 
+- **当前地图接入审计（2026-12-24，第 1 轮 loop）**：恢复场景层的街侧一致性：居民加载与每帧目标位置都使用同一 `activityAnchors` 和稳定 `residentSlots`，不再把居民放在建筑中心；地点模型入口也在正式加载与兼容模型路径统一朝向街侧锚点。三维道路从同一街侧锚点出发，按现有 `edges` 为每个邻接方向生成独立前庭短接，道路主体向内缩进 1.35 个场景单位，避免穿过建筑占地。未改地点 ID、道路拓扑、像素地图、居民行为或 GLB 资产；`river` 仍固定西岸锚点。此调整只表达地图渲染/活动点位一致性，前庭与道路不是碰撞或导航证明。
+- 本轮验证：`npm test` 56/56 通过；`node --check public/three-scene.js` 与 `git diff --check` 通过。未启动服务、未修改 `data/`，未进行独立 GLTF viewer、浏览器实摆、碰撞/导航或移动端性能测试。
+
 ## 地点资产清单
 | `cafe` | 咖啡馆 | 高立面、酒红遮阳棚、户外桌 |
 | `library` | 图书馆 | 对称台阶、书脊式立柱、深蓝檐顶 |

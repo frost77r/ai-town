@@ -80,8 +80,11 @@ function scenePoint(id) {
   return new THREE.Vector3((x - 5) * 3.1, 0, (y - 5) * 2.25);
 }
 // Resident state locations use the same canonical town layout as buildings and roads.
-function mapPoint(id) {
-  return scenePoint(id);
+function mapPoint(id, residentId) {
+  const point = scenePoint(id);
+  const [anchorX, anchorZ] = activityAnchors[id] || [0, 0];
+  const [slotX, slotZ] = residentSlots[residentId] || [0, 0];
+  return point.add(new THREE.Vector3(anchorX + slotX * 0.35, 0, anchorZ + slotZ * 0.35));
 }
 function phase(time) {
   const match = String(time || '').match(/(\d{2}):(\d{2})/);
@@ -93,17 +96,37 @@ function addGround() {
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(42, 31), makeMaterial(0x78966b));
   ground.rotation.x = -Math.PI / 2; ground.position.y = -0.08; ground.name = 'town-ground'; ground.receiveShadow = true; world.add(ground);
   const roadMaterial = makeMaterial(0xcdbb91);
-  const roadGeometry = new THREE.BoxGeometry(1, 0.06, 1.25);
-  const roads = new THREE.InstancedMesh(roadGeometry, roadMaterial, edges.length);
-  roads.name = 'town-roads';
-  edges.forEach(([from, to], index) => {
-    const a = scenePoint(from); const b = scenePoint(to); const mid = a.clone().add(b).multiplyScalar(0.5);
-    instanceTransform.position.set(mid.x, 0, mid.z);
-    instanceTransform.rotation.set(0, Math.atan2(b.z - a.z, b.x - a.x), 0);
-    instanceTransform.scale.set(a.distanceTo(b), 1, 1);
-    instanceTransform.updateMatrix(); roads.setMatrixAt(index, instanceTransform.matrix);
-  });
-  roads.instanceMatrix.needsUpdate = true; world.add(roads);
+  const forecourtMaterial = makeMaterial(0xd9c9a5);
+  const roadPoint = (id) => {
+    const point = scenePoint(id);
+    const [anchorX, anchorZ] = activityAnchors[id] || [0, 0];
+    return point.add(new THREE.Vector3(anchorX, 0, anchorZ));
+  };
+  // Connect each location frontage to every existing graph edge independently.
+  // This keeps multi-road junctions aligned with the same resident/building anchor.
+  const forecourtInset = 1.35;
+  for (const [from, to] of edges) {
+    for (const [id, neighbor] of [[from, to], [to, from]]) {
+      const anchor = roadPoint(id);
+      const direction = roadPoint(neighbor).sub(anchor).normalize();
+      const path = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.045, forecourtInset), forecourtMaterial);
+      path.position.copy(anchor).addScaledVector(direction, forecourtInset / 2);
+      path.position.y = -0.005;
+      path.rotation.y = Math.atan2(direction.x, direction.z);
+      path.name = `location-forecourt-${id}-${neighbor}`;
+      world.add(path);
+    }
+  }
+  for (const [from, to] of edges) {
+    // Stop at the building forecourts rather than laying road slabs through GLB footprints.
+    const start = roadPoint(from); const end = roadPoint(to);
+    const direction = end.clone().sub(start).normalize();
+    const a = start.clone().addScaledVector(direction, forecourtInset);
+    const b = end.clone().addScaledVector(direction, -forecourtInset);
+    const mid = a.clone().add(b).multiplyScalar(0.5);
+    const length = a.distanceTo(b); const road = new THREE.Mesh(new THREE.BoxGeometry(length, 0.06, 1.05), roadMaterial);
+    road.position.set(mid.x, 0, mid.z); road.rotation.y = Math.atan2(a.z - b.z, b.x - a.x); road.name = `road-${from}-${to}`; world.add(road);
+  }
   // Trace the pixel map's west-bank bends and carry the channel to the eastern town edge.
   const riverGeometry = new THREE.BufferGeometry();
   const riverRows = [
@@ -280,14 +303,19 @@ function updateResidentShadows() {
   }
 }
 function placeLocationModel(location, model) {
-  model.position.copy(scenePoint(location.id)); model.position.y = 0; model.userData.clickTarget = { kind: 'location', id: location.id };
+  model.position.copy(scenePoint(location.id)); model.position.y = 0;
+  // Sculta entrances face source -Y and export as local +Z in glTF. Face the
+  // same street-side activity anchor used by forecourts and resident slots.
+  const [frontX, frontZ] = activityAnchors[location.id] || [0, 0];
+  if (frontX !== 0 || frontZ !== 0) model.rotation.y = Math.atan2(frontX, frontZ);
+  model.userData.clickTarget = { kind: 'location', id: location.id };
   world.add(model); locations.set(location.id, model); interactiveObjects.add(model);
   if (renderer?.shadowMap) renderer.shadowMap.needsUpdate = true;
 }
 async function loadLocation(location) {
   try {
     const gltf = await loader.loadAsync(`/models/${locationAssets[location.id]}`);
-    placeLocationModel(location, useModel(gltf, { kind: 'location', id: location.id }, 1.25));
+    placeLocationModel(location, useModel(gltf, { kind: 'location', id: location.id }, locationScales[location.id] || 0.7));
   } catch (error) {
     console.warn(`地点模型加载失败，使用兼容模型：${location.id}`, error);
     placeLocationModel(location, createFallbackLocation(location));
@@ -317,7 +345,7 @@ async function loadResident(def) {
   let model;
   try { const gltf = await loader.loadAsync(`/models/resident-${def.id}.glb`); model = useModel(gltf, { kind: 'resident', id: def.id }, 0.85); }
   catch { model = createFallbackResident(def.id); }
-  model.position.copy(scenePoint(def.location)); model.position.y = 0.08; model.userData.clickTarget = { kind: 'resident', id: def.id };
+  model.position.copy(mapPoint(def.location, def.id)); model.position.y = 0.08; model.userData.clickTarget = { kind: 'resident', id: def.id };
   const parts = {}; model.traverse((node) => { if (node.name) parts[node.name.toLowerCase()] = node; });
   model.userData.parts = parts; world.add(model); residents.set(def.id, model); interactiveObjects.add(model);
   updateResidentShadows();
@@ -408,7 +436,7 @@ function updateResidents() {
   const now = clock.getElapsedTime();
   for (const def of state?.residents || []) {
     const model = residents.get(def.id); if (!model) continue;
-    const target = mapPoint(def.location); target.y = 0.08;
+    const target = mapPoint(def.location, def.id); target.y = 0.08;
     model.position.lerp(target, state.paused || reduceMotion ? 1 : 0.16);
     const parts = model.userData.parts || {}; const walking = def.action === 'move'; const working = def.action === 'work';
     const swing = state.paused || reduceMotion ? 0 : Math.sin(now * (walking ? 8 : 2.5)) * (walking ? 0.35 : 0.08);
