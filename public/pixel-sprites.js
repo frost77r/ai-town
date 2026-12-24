@@ -118,7 +118,8 @@
   };
 
   function normalizeActivity(value) {
-    const key = String(activityText(value) == null ? '' : activityText(value)).toLowerCase().trim();
+    const raw = activityText(value);
+    const key = String(raw == null ? '' : raw).toLowerCase().trim();
     if (activityAliases[key]) return activityAliases[key];
     // Descriptive English status strings are also accepted, matching the server's
     // Chinese descriptions without turning this renderer into a behavior layer.
@@ -1057,11 +1058,13 @@
     // A shared pair of tiny sleeve pixels gives the shirt a finished edge;
     // resident-specific trim color keeps the cue consistent with each palette.
     rect(3, 14, 1, 1, p.trim); rect(12, 14, 1, 1, p.trim);
-    // An optional, read-only mood cue can be supplied by the behavior state.
+    // Reuse the normalized snapshot for every layered draw. Besides avoiding
+    // repeated adapter walks, this keeps pose, carried props, and effects on
+    // the same activity if a live state bridge updates during rendering.
     drawMoodCue(moodFor(r), rect);
-    drawActionPose(ctx, activityFor(r), d, activityPhaseFor(r, phase), p, rect);
+    drawActionPose(ctx, activity, d, actionPhase, p, rect);
     drawCarriedItem(ctx, r, d, rect, phase);
-    drawActionEffects(ctx, activityFor(r), d, activityPhaseFor(r, phase), rect);
+    drawActionEffects(ctx, activity, d, actionPhase, rect);
     ctx.restore();
   }
 
