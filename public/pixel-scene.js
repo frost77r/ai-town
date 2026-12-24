@@ -41,30 +41,86 @@
     };
     const activityKey = value => String(activityText(value) ?? '').toLowerCase().trim();
     const anchors = map.anchors || {}, placeIds = Object.keys(placeNames);
-    // The map contract's paths are intentionally extensible, so all roads stay
-    // derived from the supplied graph and this renderer never mutates API state.
-    const roadPaths = map.paths || [];
+    // Normalize both the original landmark-edge format and the richer map
+    // contract ({nodes:[[x,y], ...]}). The renderer then shares one road graph
+    // for terrain styling and resident travel without mutating API state.
+    const rawPaths = Array.isArray(map.paths) ? map.paths : [];
+    const roadPaths = [], pathSegments = [], coordinateNodes = new Map();
+    const pointFor = value => {
+      if (Array.isArray(value) && value.length >= 2) return { x: Number(value[0]), y: Number(value[1]) };
+      if (typeof value === 'string' && anchors[value]) return { x: Number(anchors[value].x), y: Number(anchors[value].y) };
+      return null;
+    };
+    const pointKey = point => `${point.x},${point.y}`;
+    const addCoordinateEdge = (a, b) => {
+      if (!a || !b || (a.x === b.x && a.y === b.y)) return;
+      const aKey = pointKey(a), bKey = pointKey(b);
+      if (!coordinateNodes.has(aKey)) coordinateNodes.set(aKey, { point: a, next: new Set() });
+      if (!coordinateNodes.has(bKey)) coordinateNodes.set(bKey, { point: b, next: new Set() });
+      coordinateNodes.get(aKey).next.add(bKey); coordinateNodes.get(bKey).next.add(aKey);
+      pathSegments.push({ a, b });
+    };
+    for (const path of rawPaths) {
+      if (Array.isArray(path) && path.length >= 2) {
+        const from = path[0], to = path[1];
+        if (typeof from === 'string' && typeof to === 'string') roadPaths.push([from, to]);
+        const a = pointFor(from), b = pointFor(to);
+        if (a && b) {
+          const bend = { x: Math.round((a.x + b.x) / 2), y: a.y };
+          addCoordinateEdge(a, bend); addCoordinateEdge(bend, b);
+        }
+        continue;
+      }
+      const nodes = Array.isArray(path?.nodes) ? path.nodes.map(pointFor).filter(Boolean) : [];
+      for (let i = 1; i < nodes.length; i += 1) addCoordinateEdge(nodes[i - 1], nodes[i]);
+    }
+    const modernLegend = rawPaths.some(path => !Array.isArray(path))
+      || (map.tiles || []).some(row => row?.some(code => ['g', 'r', 'w', 'b', 'h', 't', 'c'].includes(code)));
+    const canonicalTile = code => modernLegend
+      ? ({ g: 'G', G: 'G', f: 'G', r: 'D', w: 'W', b: 'B', t: 'F', c: 'F', F: 'f', T: 'T', m: 'S', l: 'S', p: 'S', h: 'G' }[code] || code)
+      : code;
     const isHomeLand = (x, y) => (x >= 34 && x <= 39 && y >= 3 && y <= 12)
       || (x >= 34 && x <= 36 && y >= 13 && y <= 24);
+    const roadPointNear = (x, y, segment) => {
+      const { a, b } = segment;
+      if (Math.abs(a.y - b.y) < 0.01) return Math.abs(y - a.y) <= 0.8 && x >= Math.min(a.x, b.x) - 0.8 && x <= Math.max(a.x, b.x) + 0.8;
+      if (Math.abs(a.x - b.x) < 0.01) return Math.abs(x - a.x) <= 0.8 && y >= Math.min(a.y, b.y) - 0.8 && y <= Math.max(a.y, b.y) + 0.8;
+      return false;
+    };
+    const isRoad = (x, y) => pathSegments.some(segment => roadPointNear(x, y, segment));
+    const nearBuilding = (x, y) => (map.buildings || []).some(item => x >= item.x - 2 && x <= item.x + item.w + 2 && y >= item.y - 2 && y <= item.y + item.h + 2);
+    const nearAnchor = (x, y) => Object.values(anchors).some(point => Math.abs(point.x - x) < 3 && Math.abs(point.y - y) < 3);
+    const isModernMap = modernLegend;
+    const mapPoint = point => ({ x: point.x * tile, y: point.y * tile });
+    const coordinateRoute = (from, to) => {
+      if (!isModernMap || !coordinateNodes.size) return null;
+      const start = pos(from), finish = pos(to);
+      const nearest = target => [...coordinateNodes.entries()].reduce((best, [key, node]) => {
+        const distance = Math.hypot(node.point.x * tile - target.x, node.point.y * tile - target.y);
+        return !best || distance < best.distance ? { key, distance } : best;
+      }, null);
+      const source = nearest(start), destination = nearest(finish);
+      if (!source || !destination) return null;
+      const queue = [source.key], previousNode = new Map([[source.key, null]]);
+      while (queue.length) {
+        const current = queue.shift(); if (current === destination.key) break;
+        for (const next of coordinateNodes.get(current)?.next || []) {
+          if (!previousNode.has(next)) { previousNode.set(next, current); queue.push(next); }
+        }
+      }
+      if (!previousNode.has(destination.key)) return null;
+      const points = [];
+      for (let key = destination.key; key; key = previousNode.get(key)) points.unshift(coordinateNodes.get(key).point);
+      return [start, ...points.map(mapPoint), finish]
+        .filter((point, index, all) => !index || point.x !== all[index - 1].x || point.y !== all[index - 1].y);
+    };
     const waterMarks = [];
     for (let y = 0; y < rows; y += 1) for (let x = 0; x < cols; x += 1) {
-      if (map.tiles?.[y]?.[x] === 'W' && !isHomeLand(x, y) && (x * 7 + y * 11) % 5 <= 1) {
+      if (canonicalTile(map.tiles?.[y]?.[x]) === 'W' && !isHomeLand(x, y) && (x * 7 + y * 11) % 5 <= 1) {
         waterMarks.push({ x, y, offset: (x * 2 + y) % 4, row: (x + y) % 8, color: (x + y) % 3 ? '#a7d9ca' : '#c1e4d0' });
       }
     }
     const tileAtlas = { G: [5, 0], D: [6, 0], W: [0, 0], B: [8, 0], F: [5, 1], f: [8, 0], S: [7, 0], T: [5, 0] };
-    const isRoad = (x, y) => roadPaths.some(([from, to]) => {
-      const a = anchors[from], b = anchors[to];
-      if (!a || !b) return false;
-      const midX = Math.round((a.x + b.x) / 2);
-      const segments = [[a.x, a.y, midX, a.y], [midX, a.y, midX, b.y], [midX, b.y, b.x, b.y]];
-      return segments.some(([x1, y1, x2, y2]) =>
-        x >= Math.min(x1, x2) - 0.5 && x <= Math.max(x1, x2) + 0.5
-        && y >= Math.min(y1, y2) - 0.5 && y <= Math.max(y1, y2) + 0.5
-        && (Math.abs(x1 - x2) < 0.01 ? Math.abs(x - x1) <= 0.5 : Math.abs(y - y1) <= 0.5));
-    });
-    const nearBuilding = (x, y) => (map.buildings || []).some(item => x >= item.x - 2 && x <= item.x + item.w + 2 && y >= item.y - 2 && y <= item.y + item.h + 2);
-    const nearAnchor = (x, y) => Object.values(anchors).some(point => Math.abs(point.x - x) < 3 && Math.abs(point.y - y) < 3);
 
     try {
       tileset = new Image();
@@ -153,6 +209,8 @@
     }
     function route(from, to) {
       if (!from || !to || from === to) return [pos(from || to)];
+      const coordinatePath = coordinateRoute(from, to);
+      if (coordinatePath) return coordinatePath;
       const bridgePath = (from === 'homes' || to === 'homes') ? bridgeRoute(from, to) : null;
       if (bridgePath) return bridgePath;
       const queue = [from], previousNode = new Map([[from, null]]);
@@ -270,6 +328,7 @@
       aimCamX = clamp(aimCamX, aimMinX, aimMaxX); aimCamY = clamp(aimCamY, aimMinY, aimMaxY);
     }
     function drawTile(code, x, y) {
+      code = canonicalTile(code);
       if (code === 'W' && isHomeLand(x, y)) code = 'G';
       if (code === 'G' && isRoad(x, y)) code = 'D';
       else if (code === 'G' && !nearBuilding(x, y) && !nearAnchor(x, y)) {
@@ -480,23 +539,34 @@
       for (let y = 0; y < rows; y += 1) for (let x = 0; x < cols; x += 1) drawTile(map.tiles?.[y]?.[x] || 'G', x, y);
       for (let i = 0; i < 12; i += 1) {
         const x = (i * 19 + 3) % cols, y = (i * 11 + 8) % rows;
-        if (map.tiles?.[y]?.[x] === 'W' || isHomeLand(x, y) || (x > 14 && x < 30 && y > 3 && y < 24)) continue;
+        if (canonicalTile(map.tiles?.[y]?.[x]) === 'W' || isHomeLand(x, y) || (x > 14 && x < 30 && y > 3 && y < 24)) continue;
         tree(x * tile, y * tile, i % 3);
       }
       // Render the map's marked bridge tiles as a crossing over the eastern river.
-      ctx.fillStyle = '#6b5138'; ctx.fillRect(32 * tile, 20 * tile, 4 * tile, 3 * tile);
-      ctx.fillStyle = '#d8c28f'; ctx.fillRect(32 * tile + 2, 20 * tile + 3, 4 * tile - 4, 3);
-      ctx.fillRect(32 * tile + 2, 23 * tile - 6, 4 * tile - 4, 3);
-      for (let x = 32; x < 36; x += 1) {
-        ctx.fillStyle = '#8b6947'; ctx.fillRect(x * tile + 3, 20 * tile + 6, 2, 3 * tile - 12);
-        ctx.fillRect(x * tile + 11, 20 * tile + 6, 2, 3 * tile - 12);
+      // Modern maps already contain explicit bridge tiles; only draw the legacy
+      // bridge decoration when the map uses the compact 40×28 fallback layout.
+      if (!modernLegend) {
+        ctx.fillStyle = '#6b5138'; ctx.fillRect(32 * tile, 20 * tile, 4 * tile, 3 * tile);
+        ctx.fillStyle = '#d8c28f'; ctx.fillRect(32 * tile + 2, 20 * tile + 3, 4 * tile - 4, 3);
+        ctx.fillRect(32 * tile + 2, 23 * tile - 6, 4 * tile - 4, 3);
+        for (let x = 32; x < 36; x += 1) {
+          ctx.fillStyle = '#8b6947'; ctx.fillRect(x * tile + 3, 20 * tile + 6, 2, 3 * tile - 12);
+          ctx.fillRect(x * tile + 11, 20 * tile + 6, 2, 3 * tile - 12);
+        }
       }
       for (const [from, to] of roadPaths) {
         const points = route(from, to); if (points.length < 2) continue;
         ctx.lineCap = 'square'; ctx.strokeStyle = '#806a4d'; ctx.lineWidth = tile * .92; ctx.beginPath(); ctx.moveTo(points[0].x, points[0].y); for (const point of points.slice(1)) ctx.lineTo(point.x, point.y); ctx.stroke();
         ctx.strokeStyle = '#cfb987'; ctx.lineWidth = tile * .67; ctx.beginPath(); ctx.moveTo(points[0].x, points[0].y); for (const point of points.slice(1)) ctx.lineTo(point.x, point.y); ctx.stroke();
       }
-      for (let x = 17; x < 27; x += 1) { ctx.fillStyle = '#91b75d'; ctx.fillRect(x * tile, 25 * tile, tile, 2); ctx.fillStyle = '#d6c488'; ctx.fillRect(x * tile + 4, 25 * tile + 3, 2, 8); ctx.fillRect(x * tile + 10, 25 * tile + 3, 2, 8); }
+      if (modernLegend) {
+        ctx.lineCap = 'square';
+        for (const segment of pathSegments) {
+          ctx.strokeStyle = '#806a4d'; ctx.lineWidth = tile * .92; ctx.beginPath(); ctx.moveTo(segment.a.x * tile, segment.a.y * tile); ctx.lineTo(segment.b.x * tile, segment.b.y * tile); ctx.stroke();
+          ctx.strokeStyle = '#cfb987'; ctx.lineWidth = tile * .67; ctx.beginPath(); ctx.moveTo(segment.a.x * tile, segment.a.y * tile); ctx.lineTo(segment.b.x * tile, segment.b.y * tile); ctx.stroke();
+        }
+      }
+      for (let x = 17; x < 27 && x < cols; x += 1) { ctx.fillStyle = '#91b75d'; ctx.fillRect(x * tile, Math.min(rows - 1, 25) * tile, tile, 2); ctx.fillStyle = '#d6c488'; ctx.fillRect(x * tile + 4, Math.min(rows - 1, 25) * tile + 3, 2, 8); ctx.fillRect(x * tile + 10, Math.min(rows - 1, 25) * tile + 3, 2, 8); }
       for (const buildingData of map.buildings || []) building(buildingData);
       // Non-building places still need a readable in-canvas label. Keeping this
       // in the static layer avoids recreating DOM labels every state poll and
