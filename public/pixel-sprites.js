@@ -51,6 +51,9 @@
     clean: 'cleaning', eat: 'eating', drink: 'drinking', walk: 'exploring', talk: 'socializing',
     trade: 'socializing', write: 'writing', repair: 'repairing',
     work: 'crafting', rest: 'resting', sleep: 'sleeping', wake: 'resting', move: 'exploring',
+    feed: 'animalCare', tend: 'animalCare', sew: 'sewing', stitch: 'sewing',
+    '喂鸡': 'animalCare', '喂动物': 'animalCare', '照看动物': 'animalCare', '照料动物': 'animalCare', '放牧': 'animalCare', '挤奶': 'animalCare', '收集鸡蛋': 'animalCare',
+    '缝纫': 'sewing', '缝衣服': 'sewing', '织布': 'sewing', '编织': 'sewing', '修补衣物': 'sewing',
     '捕鱼': 'fishing', '钓鱼': 'fishing', '观察水流': 'fishing', '修补渔网': 'fishing',
     '砍树': 'chopping', '伐木': 'chopping', '砍柴': 'chopping', '挖矿': 'mining', '采矿': 'mining',
     '种菜': 'planting', '种地': 'planting', '照料花草': 'planting', '种植': 'planting', '播种': 'planting', '浇水': 'watering',
@@ -93,6 +96,8 @@
     if (/聊天|交谈|消息|客人|聊天|社交/.test(key)) return 'socializing';
     if (/散步|探索|鸟儿|搬货/.test(key)) return 'exploring';
     if (/睡|休息|午休|晒太阳/.test(key)) return key.includes('睡') ? 'sleeping' : 'resting';
+    if (/动物|喂养|放牧|挤奶|鸡蛋|照看牲畜/.test(key)) return 'animalCare';
+    if (/缝纫|缝衣|织布|编织|修补衣物/.test(key)) return 'sewing';
     return key;
   }
 
@@ -159,10 +164,35 @@
       mark(hand + side * 2, 14, 3, 2, '#d7b475');
     } else if (activity === 'cleaning') {
       mark(hand, 8 - phase, 1, 9, wood); mark(hand + side, 7 - phase, 3, 2, metal);
+    } else if (activity === 'animalCare') {
+      // Small feed pouch and a few kernels suggest tending livestock without
+      // tying the pose to any particular animal sprite or world asset.
+      mark(hand, 12, 4, 4, '#9b6b48'); mark(hand + 1, 11, 2, 2, '#d8b75f');
+      mark(hand + side * 3, 15 + phase, 1, 1, '#e8bf62');
+    } else if (activity === 'sewing') {
+      mark(5, 13, 6, 3, '#b48bc3'); mark(hand + side, 10 - phase, 1, 5, metal);
+      mark(hand + side * 2, 10 - phase, 2, 1, '#e87570');
     } else if (activity === 'exploring') {
       mark(hand, 12, 4, 4, '#8ca76d'); mark(hand + side, 10, 2, 2, '#d7b475');
     } else if (activity === 'resting' || activity === 'sleeping') {
       mark(5, 14, 6, 2, '#b7a9d2'); mark(6 + phase, 13, 2, 1, '#e3d5ee');
+    }
+
+    // Tiny phase-driven feedback makes repeated work read as an action loop,
+    // without changing the resident's state or introducing timed simulation.
+    if (phase === 1 || phase === 3) {
+      if (activity === 'fishing') {
+        mark(hand + side * 3, 12 + phase % 2, 1, 1, '#d8f3f4');
+      } else if (activity === 'watering') {
+        mark(far + side, 14 + (phase === 1 ? 0 : 2), 1, 1, '#bfe8ee');
+      } else if (activity === 'chopping' || activity === 'mining') {
+        mark(hand - side * 2, 5 + (phase === 1 ? 0 : 2), 1, 1, '#f4d66f');
+        mark(hand - side * 4, 7, 1, 1, '#e8d8b8');
+      } else if (activity === 'cooking') {
+        mark(5 + phase, 10, 1, 1, '#f2d17b');
+      } else if (activity === 'sewing') {
+        mark(hand + side * 2, 9, 1, 1, '#fff0c2');
+      }
     }
   }
 
@@ -179,6 +209,10 @@
     else if (/书|信|book|note/.test(item)) kind = 'book';
     else if (/矿|石|ore|stone/.test(item)) kind = 'stone';
     else if (/水|药|瓶|drink|potion/.test(item)) kind = 'bottle';
+    else if (/斧|镐|锄|铲|工具|axe|pick|hoe|tool/.test(item)) kind = 'tool';
+    else if (/篮|筐|basket/.test(item)) kind = 'basket';
+    else if (/针|线|缝|needle|thread/.test(item)) kind = 'sewing';
+    else if (/食物|面包|菜肴|food|bread|meal/.test(item)) kind = 'food';
     else return;
 
     // A tiny held prop is independent of the activity pose; state owners can
@@ -195,6 +229,14 @@
       rect(x, y, 5, 4, '#e7d7a4'); rect(x + 2, y, 1, 4, '#735647');
     } else if (kind === 'stone') {
       rect(x + 1, y, 3, 1, '#c9d0d5'); rect(x, y + 1, 5, 3, '#8998a4'); rect(x + 1, y + 2, 2, 1, '#b5c0c6');
+    } else if (kind === 'tool') {
+      rect(x + 2, y, 1, 5, '#8a6042'); rect(x, y, 1, 2, '#c9d0d5'); rect(x + 1, y, 3, 1, '#c9d0d5');
+    } else if (kind === 'basket') {
+      rect(x, y + 1, 5, 3, '#b88655'); rect(x + 1, y, 3, 1, '#80563b'); rect(x + 1, y + 2, 1, 1, '#e8bf62'); rect(x + 3, y + 2, 1, 1, '#78a85e');
+    } else if (kind === 'sewing') {
+      rect(x, y + 1, 5, 3, '#b48bc3'); rect(x + 2, y, 1, 3, '#c9d0b5'); rect(x + 3, y, 2, 1, '#e87570');
+    } else if (kind === 'food') {
+      rect(x, y + 2, 5, 2, '#e7d7a4'); rect(x + 1, y, 3, 2, '#e58b62'); rect(x + 2, y - 1, 1, 1, '#78a85e');
     } else {
       rect(x + 1, y, 3, 4, '#78c7db'); rect(x + 2, y - 1, 1, 1, '#c9d0b5'); rect(x + 2, y + 1, 1, 2, '#d8e8ee');
     }
@@ -289,6 +331,20 @@
     if (p.style === 'curl') { rect(2, 3, 2, 3, p.hair); rect(12, 3, 2, 3, p.hair); rect(3, 1, 2, 2, p.hair); rect(11, 1, 2, 2, p.hair); }
     if (p.style === 'spike') { rect(5, 0, 2, 2, p.hair); rect(9, 0, 2, 2, p.hair); }
     if (p.style === 'wave' || p.style === 'part') rect(10, 2, 3, 2, p.hair);
+    // Give every remaining cut a genuinely different silhouette, not just a
+    // different palette. These small locks stay inside the 16px head and read
+    // from the back/profile as well as the front; the left-side transform above
+    // mirrors them together with the rest of the resident's hair.
+    if (p.style === 'short') { rect(4, 5, 2, 2, p.hair); rect(10, 4, 2, 2, p.hairLight); }
+    if (p.style === 'part') { rect(4, 3, 3, 1, p.hairLight); rect(5, 4, 2, 2, p.hair); }
+    if (p.style === 'tie') { rect(4, 3, 2, 2, p.hair); rect(10, 3, 2, 2, p.hairLight); }
+    if (p.style === 'pony') { rect(12, 5, 2, 2, p.hairLight); rect(13, 7, 2, 3, p.hair); }
+    if (p.style === 'cap') { rect(2, 3, 12, 1, p.hairLight); rect(4, 0, 8, 1, p.hair); }
+    if (p.style === 'fluff') { rect(3, 6, 2, 2, p.hairLight); rect(11, 6, 2, 2, p.hairLight); }
+    if (p.style === 'spike') { rect(4, 2, 2, 2, p.hair); rect(10, 2, 2, 2, p.hairLight); }
+    if (p.style === 'curl') { rect(4, 5, 2, 2, p.hairLight); rect(10, 5, 2, 2, p.hairLight); rect(6, 8, 2, 1, p.hair); }
+    if (p.style === 'wave') { rect(3, 4, 2, 2, p.hairLight); rect(9, 2, 3, 1, p.hairLight); }
+    if (p.style === 'bob') { rect(4, 4, 2, 2, p.hairLight); rect(10, 4, 2, 2, p.hair); }
     // Back-facing and profile silhouettes also get a highlight, so hair identity
     // remains visible from every direction rather than becoming a flat block.
     if (d === 'up') { rect(5, 3, 2, 1, p.hairLight); rect(9, 5, 2, 1, p.hairLight); }
@@ -387,6 +443,7 @@
       socializing: ['#e68b91', '#8b4c60', 'heart'], eating: ['#e8bf62', '#9b6b48', 'food'],
       drinking: ['#78c7db', '#4d8993', 'cup'], writing: ['#e7d7a4', '#735647', 'book'],
       repairing: ['#c9d0b5', '#76513b', 'hammer'], cleaning: ['#c9d0b5', '#76513b', 'broom'],
+      animalCare: ['#d8b75f', '#9b6b48', 'basket'], sewing: ['#e87570', '#b48bc3', 'craft'],
       resting: ['#b7a9d2', '#645b7a', 'zzz'], sleeping: ['#b7a9d2', '#645b7a', 'zzz']
     };
     const icon = icons[key];
