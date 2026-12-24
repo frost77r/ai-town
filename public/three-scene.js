@@ -425,12 +425,13 @@ function updateLighting() {
   if (renderer?.shadowMap) renderer.shadowMap.needsUpdate = true;
   document.querySelector('#map')?.setAttribute('data-scene-phase', p);
 }
-function updateResidents() {
+function updateResidents(delta = 1 / 60) {
   const now = clock.getElapsedTime();
+  const positionBlend = state?.paused || reduceMotion ? 1 : 1 - Math.exp(-Math.min(delta, 0.05) * 9);
   for (const def of state?.residents || []) {
     const model = residents.get(def.id); if (!model) continue;
     const target = mapPoint(def.location); target.y = 0.08;
-    model.position.lerp(target, state.paused || reduceMotion ? 1 : 0.16);
+    model.position.lerp(target, positionBlend);
     const parts = model.userData.parts || {}; const walking = def.action === 'move'; const working = def.action === 'work';
     const swing = state.paused || reduceMotion ? 0 : Math.sin(now * (walking ? 8 : 2.5)) * (walking ? 0.35 : 0.08);
     if (parts.left_leg) parts.left_leg.rotation.x = swing; if (parts.right_leg) parts.right_leg.rotation.x = -swing;
@@ -484,7 +485,8 @@ function resolveClick(event) {
 }
 function render() {
   if (!renderer || !scene || document.hidden) { raf = 0; return; }
-  updateLighting(); updateWeather(); updateResidents();
+  const delta = clock.getDelta();
+  updateLighting(); updateWeather(); updateResidents(delta);
   const controlsChanged = controls?.update() || false;
   projectOverlays(); renderer.render(scene, camera);
   raf = state?.paused || reduceMotion
