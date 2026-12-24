@@ -644,6 +644,27 @@
     } else if (activity === 'resting') {
       mark(13 + pulse * .4, 3 - wave, '#b7a9d2', 1, .2 + wave * .35);
       mark(15 + pulse * .4, 1 - wave, '#d7cbe8', 1, .15 + wave * .3);
+    } else if (activity === 'sleeping') {
+      // Sleep Zs rise and fade on a loop; both return to the same baseline
+      // at wraparound, keeping the cue calm instead of popping between frames.
+      const rise = (1 - Math.cos(cycle * Math.PI / 2)) * 1.4;
+      mark(13 + wave, 4 - rise, '#b7a9d2', 1, .18 + wave * .34);
+      mark(15 + wave, 2 - rise, '#d7cbe8', 1, .12 + wave * .28);
+    } else if (activity === 'gifting' || activity === 'socializing') {
+      // A pair of softly drifting pixels reads as a heart/speech sparkle without
+      // adding legible text or assuming who the resident is interacting with.
+      mark(13 + pulse * .65, 5 - wave * 1.5, activity === 'gifting' ? '#e87570' : '#fff0c2', 1, .2 + wave * .5);
+      mark(15 - pulse * .45, 7 - wave, '#f3d66b', 1, .15 + wave * .4);
+    } else if (activity === 'building' || activity === 'crafting' || activity === 'repairing') {
+      // Fine wood/metal flecks accompany the existing tool pose, following a
+      // shallow smooth arc and fading before each new strike.
+      const lift = (1 - Math.cos(cycle * Math.PI / 2)) * 1.2;
+      mark(14 + side * (1 + wave), 11 - lift, '#d7b475', 1, .16 + wave * .42);
+      mark(15 + side * (2 + wave), 9 - lift * .6, '#c9d0b5', 1, .12 + wave * .32);
+    } else if (activity === 'healing') {
+      const glow = (Math.sin(cycle * Math.PI / 2) + 1) / 2;
+      mark(14 + pulse * .45, 7 - wave, '#fff0c2', 1, .18 + glow * .42);
+      mark(15 - pulse * .35, 5 - wave * .5, '#e87570', 1, .12 + glow * .3);
     }
   }
 
