@@ -28,6 +28,7 @@
     const previous = new Map(), walks = new Map(), facing = new Map(), turns = new Map(), bubbles = new Map();
     let lastEvents = new Set(), tileset = null, atlasReady = false, characters = null, charactersReady = false;
     const atlasCells = [];
+    const spriteGroups = [];
     let characterColumns = 0, characterRows = 0;
     const spriteSeeds = new Map();
     const eventKey = event => event?.id ?? [event?.type, event?.day, event?.time, event?.text, ...(event?.people || [])].join('|');
@@ -92,7 +93,21 @@
             if (visible) atlasCells.push({ x: column, y: row });
           }
         }
-        staticDirty = true;
+        // The sheet is packed as character blocks: four gait frames per
+        // direction row. Keep blocks together so a resident never changes
+        // body/colour when their walk frame advances.
+        const blockStarts = [6, 10, 14, 19, 23, 28, 33, 37, 42, 46, 50];
+        for (const y of [0, 4, 8]) {
+          for (const x of blockStarts) {
+            const cells = [];
+            for (let row = y; row < y + 4 && row < characterRows; row += 1) {
+              for (let column = x; column < x + 4 && column < characterColumns; column += 1) {
+                if (atlasCells.some(cell => cell.x === column && cell.y === row)) cells.push({ x: column, y: row });
+              }
+            }
+            if (cells.length >= 8) spriteGroups.push({ x, y, cells });
+          }
+        }
         draw();
       };
       characters.onerror = () => { characters = null; };
@@ -481,42 +496,40 @@
       clampCamera();
     }
     function assignResidentSprites() {
-      if (!atlasCells.length || !state?.residents) return;
-      const occupied = new Set([...spriteSeeds.values()].map(cell => `${cell.x}:${cell.y}`));
+      if (!spriteGroups.length || !state?.residents) return;
+      const occupied = new Set([...spriteSeeds.values()].map(group => `${group.x}:${group.y}`));
       const ids = state.residents.map(resident => String(resident.id || '')).sort();
       for (const id of ids) {
         if (spriteSeeds.has(id)) continue;
         const seed = [...id].reduce((sum, char) => sum * 31 + char.charCodeAt(0), 7) >>> 0;
-        let index = seed % atlasCells.length;
-        for (let attempts = 0; attempts < atlasCells.length; attempts += 1) {
-          const cell = atlasCells[index];
-          if (!occupied.has(`${cell.x}:${cell.y}`)) {
-            spriteSeeds.set(id, cell);
-            occupied.add(`${cell.x}:${cell.y}`);
+        let index = seed % spriteGroups.length;
+        for (let attempts = 0; attempts < spriteGroups.length; attempts += 1) {
+          const group = spriteGroups[index];
+          if (!occupied.has(`${group.x}:${group.y}`)) {
+            spriteSeeds.set(id, group);
+            occupied.add(`${group.x}:${group.y}`);
             break;
           }
-          index = (index + 1) % atlasCells.length;
+          index = (index + 1) % spriteGroups.length;
         }
       }
     }
     function drawResidentSprite(resident, point, direction, frame) {
       if (charactersReady && characters && characterColumns > 0 && characterRows > 0) {
         const id = String(resident.id || '');
-        let cell = spriteSeeds.get(id);
-        if (cell === undefined) {
-          const seed = [...id].reduce((sum, char) => sum * 31 + char.charCodeAt(0), 7) >>> 0;
-          cell = atlasCells.length ? atlasCells[seed % atlasCells.length] : { x: seed % characterColumns, y: Math.floor(seed / characterColumns) % characterRows };
-          spriteSeeds.set(id, cell);
-        }
-        const sourceX = cell.x * 17, sourceY = cell.y * 17;
+        const seed = [...id].reduce((sum, char) => sum * 31 + char.charCodeAt(0), 7) >>> 0;
+        const group = spriteSeeds.get(id) || (spriteGroups.length ? spriteGroups[seed % spriteGroups.length] : null);
         const gait = ((frame % 4) + 4) % 4;
+        const rowOffset = { down: 0, left: 1, right: 2, up: 3 }[direction] ?? 0;
+        const row = group ? group.y + rowOffset : seed % characterRows;
+        const column = group ? group.x + gait : seed % characterColumns;
+        const sourceX = column * 17, sourceY = row * 17;
         // Four distance-synchronised poses keep the feet moving with the route
         // instead of applying an unrelated frame-rate-driven bob.
         const bob = gait === 1 || gait === 3 ? 1 : 0;
-        const flipX = direction === 'left';
         ctx.save();
         ctx.translate(Math.round(point.x), Math.round(point.y - 4 + bob));
-        ctx.scale(flipX ? -1 : 1, 1);
+        ctx.scale(1, 1);
         ctx.drawImage(characters, sourceX, sourceY, 16, 16, -8, -8, 16, 16);
         ctx.restore();
         return;
