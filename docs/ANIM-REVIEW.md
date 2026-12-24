@@ -98,16 +98,14 @@
 
 **验证：**`PATH=/opt/node22/bin:$PATH node --check public/three-scene.js`、`PATH=/opt/node22/bin:$PATH npm test`（16 项通过）、`git diff --check`。未启动服务，未做真实浏览器截图验证。
 
-## 第 15 轮 Three.js 太阳/夜间方向光轨迹（2026-12-24）
+## 第 16 轮 Canvas 工作待机微动作（2026-12-24）
 
-- 让方向光随模拟时刻改变方位和高度：清晨从低角度升起、正午接近高位、黄昏降低并转向；月光方向随太阳反向移动，增强建筑与树木投影的昼夜空间感。
-- 沿用现有分钟级光强、色温、环境光、窗光和阴影贴图更新策略；没有增加灯光、阴影贴图或每帧光照计算，不改变相机、状态/API 或模拟逻辑。
+- 为 Canvas 居民工作时的工具/手部识别像素加入低频、确定性抬手循环，居民 ID 决定相位；仅在工作混合权重稳定且未行走、未睡眠时显示，避免动作与步态/到达收脚冲突。
+- 动作复用既有 `animationTime` 与单一 rAF 绘制，不增加计时器、粒子、DOM 写入或 API 状态；减少动态效果和暂停行为沿用现有静态帧策略。
 
-**验证：**`npm test`（16 项通过）、`node --check public/three-scene.js`、`git diff --check`。未启动服务，未做真实浏览器截图验证。
+**验证：**`npm test`（78 项通过）、`node --check public/app.js`、`git diff --check`。未启动服务，未做真实浏览器截图验证。
 
-**验证：**`npm test`（16 项通过）、`node --check public/three-scene.js`、`git diff --check`。未启动服务，未做真实浏览器截图验证。
 
-## 第 17 轮 Three.js 居民恒速步态与转向（2026-12-25）
 
 - 将居民追踪目标的指数插值改为按帧时间限制的匀速步进，避免角色接近目的地时持续减速；到达阈值内自然停止，不产生位置过冲。
 - 朝向使用最短角度差并按时间平滑转向，路径弯折处避免瞬间旋转；步态相位累计实际行走距离，腿部摆动与地面位移同步，抵达时收脚。
@@ -271,5 +269,15 @@
 
 - 修正居民行进路线中再次变更目的地时的续接：从当前插值位置出发，优先接回原路线中最近的前方地点航点，再规划到新目标，避免急转时跳回原起点或过早切穿街区。
 - 目的地不变时仍复用路线，路线距离/速度/步态计算、暂停与减少动态效果语义不变；仅修改 Canvas 显示路线规划，不改变服务端/API。
+
+**验证：**`PATH=/opt/node22/bin:$PATH node --check public/app.js`、`PATH=/opt/node22/bin:$PATH node --check public/three-scene.js`、`PATH=/opt/node22/bin:$PATH npm test`（78 项通过）、`git diff --check`。未启动服务，未做真实浏览器/设备截图验证。
+
+**验证：**`PATH=/opt/node22/bin:$PATH node --check public/app.js`、`PATH=/opt/node22/bin:$PATH node --check public/three-scene.js`、`PATH=/opt/node22/bin:$PATH npm test`、`git diff --check`。未启动服务，未做真实浏览器/设备截图验证。
+
+## 第 45 轮 Canvas 覆盖按钮续接插值位置
+
+- 状态轮询重建居民 DOM 覆盖按钮时，若对应 Canvas 路线仍在播放，按钮初始坐标复用当前路线进度，而不是直接落到服务端终点；避免轮询瞬间出现可点击头像跳点，随后又被 rAF 拉回画布人物。
+- 继续由 Canvas 绘制帧同步按钮位置，目的地变更、暂停、减少动态效果和隐藏页面仍沿用既有路线清理与直接定位语义；抽取统一的覆盖点计算，避免 Canvas 与 DOM 使用不同坐标规则。
+- 仅修改 `public/app.js` 与本动画记录，不改变服务端、API、路线图、Three.js 或居民模拟状态。
 
 **验证：**`PATH=/opt/node22/bin:$PATH node --check public/app.js`、`PATH=/opt/node22/bin:$PATH node --check public/three-scene.js`、`PATH=/opt/node22/bin:$PATH npm test`（78 项通过）、`git diff --check`。未启动服务，未做真实浏览器/设备截图验证。
