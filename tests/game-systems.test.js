@@ -163,6 +163,28 @@ test('market candidates include partial sale choices and settle only the selecte
   assert.equal(own.inventory.berry, 2);
   assert.equal(own.coins, 15);
 });
+test('market candidates include affordable food when hungry and daily restock restores food supply', () => {
+  const state = town._getState();
+  const def = town.RESIDENTS.find((resident) => resident.id === 'mei');
+  const own = state.residents.mei;
+  own.location = 'market'; own.inventory = {}; own.coins = 30; own.hunger = 80;
+  state.market.inventory = { berry: 8, meal: 4 };
+  const decision = town.fallbackDecision(def, own, {
+    gameMinutes: 12 * 60, day: state.day, weather: '晴', seed: 'food-purchase',
+    world: state, residents: town.RESIDENTS, snapshot: state.residents,
+  });
+  assert.ok(decision.candidates.some((candidate) => candidate.activity === 'buy:berry'));
+  assert.ok(decision.candidates.some((candidate) => candidate.activity === 'buy:meal'));
+  assert.equal(town.buyItem('mei', 'meal', 1), true);
+  assert.equal(own.inventory.meal, 1);
+  assert.equal(own.coins, 6);
+  state.market.inventory.meal = 0;
+  state.market.resetDay = 1;
+  town.advanceWorldDay(2);
+  assert.equal(state.market.inventory.meal, 4);
+  assert.equal(state.market.inventory.berry, 8);
+});
+
 test('local chooser exposes travel opportunities and reciprocal gift candidates from state', () => {
   const state = town._getState();
   const def = town.RESIDENTS.find((resident) => resident.id === 'mei');
