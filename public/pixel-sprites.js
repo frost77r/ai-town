@@ -45,7 +45,7 @@
   // callers may also pass a compact English key. Normalize both forms at this edge
   // so the sprite layer can show a prop without changing the behavior/state API.
   const activityAliases = {
-    plant: 'planting', garden: 'planting', gardening: 'planting', water: 'watering', fish: 'fishing', chop: 'chopping',
+    plant: 'planting', farm: 'planting', farming: 'planting', garden: 'planting', gardening: 'planting', water: 'watering', fish: 'fishing', chop: 'chopping', woodcutting: 'chopping', forage: 'gathering', foraging: 'gathering',
     cook: 'cooking', read: 'reading', mine: 'mining', build: 'building',
     craft: 'crafting', harvest: 'harvesting', gather: 'gathering', collect: 'collecting',
     clean: 'cleaning', eat: 'eating', drink: 'drinking', walk: 'exploring', talk: 'socializing',
@@ -89,14 +89,14 @@
     if (/gift(?:ing)?|offer(?:ing)?|present(?:ing)?|give(?:ing)?|送礼|赠礼|礼物|送给/.test(key)) return 'gifting';
     if (/fish(?:ing)?|cast(?:ing)? a line/.test(key)) return 'fishing';
     if (/water(?:ing)?|irrigat/.test(key)) return 'watering';
-    if (/plant(?:ing)?|sow(?:ing)?|farm(?:ing)?/.test(key)) return 'planting';
+    if (/plant(?:ing)?|sow(?:ing)?|farm(?:ing)?|garden(?:ing)?/.test(key)) return 'planting';
     if (/harvest(?:ing)?|pick(?:ing)? crops/.test(key)) return 'harvesting';
-    if (/chop(?:ping)?|fell(?:ing)? trees|lumber/.test(key)) return 'chopping';
+    if (/chop(?:ping)?|woodcut(?:ting)?|fell(?:ing)? trees|lumber/.test(key)) return 'chopping';
     if (/min(?:e|ing)|prospect/.test(key)) return 'mining';
     if (/cook(?:ing)?|bake(?:ing)?/.test(key)) return 'cooking';
     if (/read(?:ing)?|study(?:ing)?/.test(key)) return 'reading';
     if (/craft(?:ing)?|build(?:ing)?|construct(?:ing)?/.test(key)) return 'crafting';
-    if (/gather(?:ing)?|forag(?:ing)?|collect(?:ing)?/.test(key)) return 'gathering';
+    if (/gather(?:ing)?|forag(?:e|ing)|collect(?:ing)?/.test(key)) return 'gathering';
     if (/repair(?:ing)?|fix(?:ing)?/.test(key)) return 'repairing';
     if (/clean(?:ing)?|sweep(?:ing)?/.test(key)) return 'cleaning';
     if (/sew(?:ing)?|knit(?:ting)?|weav(?:ing)?/.test(key)) return 'sewing';
