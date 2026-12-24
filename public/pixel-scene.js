@@ -375,21 +375,19 @@
     function drawFarmAnimation(now) {
       const seconds = reduceMotion ? 0 : now / 1000;
       ctx.save();
-      // The field is intentionally a tiny, deterministic living system: rows
-      // breathe, seedlings sway, and ripe plots glint without adding state to
-      // the simulation API.
-      for (let x = 17; x < 27; x += 1) {
-        for (let row = 0; row < 2; row += 1) {
-          const y = 25 + row;
-          const phase = seconds * 1.6 + x * .8 + row * 1.7;
-          const lift = Math.round((Math.sin(phase) + 1) * .5);
-          ctx.fillStyle = row ? '#71984c' : '#87ad57';
-          ctx.fillRect(x * tile + 4, y * tile + 5 - lift, 2, 5 + lift);
-          ctx.fillRect(x * tile + 10, y * tile + 7 + lift, 2, 4);
-          if ((x + row) % 4 === 0) {
-            ctx.fillStyle = '#e4c86f';
-            ctx.fillRect(x * tile + 5, y * tile + 4 - lift, 1, 2);
-          }
+      // Animate every field tile supplied by the map instead of assuming one
+      // fixed farm rectangle. This keeps crop motion aligned with richer maps
+      // while preserving the compact map's two-row garden.
+      for (let y = 0; y < rows; y += 1) for (let x = 0; x < cols; x += 1) {
+        if (canonicalTile(map.tiles?.[y]?.[x]) !== 'F') continue;
+        const phase = seconds * 1.6 + x * .8 + y * 1.7;
+        const lift = Math.round((Math.sin(phase) + 1) * .5);
+        ctx.fillStyle = (x + y) % 2 ? '#71984c' : '#87ad57';
+        ctx.fillRect(x * tile + 4, y * tile + 5 - lift, 2, 5 + lift);
+        ctx.fillRect(x * tile + 10, y * tile + 7 + lift, 2, 4);
+        if ((x + y) % 4 === 0) {
+          ctx.fillStyle = '#e4c86f';
+          ctx.fillRect(x * tile + 5, y * tile + 4 - lift, 1, 2);
         }
       }
       ctx.restore();
@@ -398,14 +396,12 @@
       if (reduceMotion) return;
       const seconds = now / 1000;
       ctx.save();
-      // A sparse highlight on the canopy gives the grove a gentle breeze while
-      // keeping the static tree silhouettes cached in the background layer.
-      for (let i = 0; i < 12; i += 1) {
-        const x = ((i * 19 + 3) % cols) * tile, y = ((i * 11 + 8) % rows) * tile;
-        if (map.tiles?.[((i * 11 + 8) % rows)]?.[((i * 19 + 3) % cols)] === 'W' || isHomeLand((i * 19 + 3) % cols, (i * 11 + 8) % rows)) continue;
-        const sway = Math.round(Math.sin(seconds * .9 + i * 1.4));
-        ctx.fillStyle = i % 3 ? '#82a958' : '#9ab968';
-        ctx.fillRect(x + 5 + sway, y - 1, 3, 2);
+      // Animate highlights on explicit tree tiles, not arbitrary empty cells.
+      for (let y = 0; y < rows; y += 1) for (let x = 0; x < cols; x += 1) {
+        if (canonicalTile(map.tiles?.[y]?.[x]) !== 'T') continue;
+        const sway = Math.round(Math.sin(seconds * .9 + x * .7 + y * 1.4));
+        ctx.fillStyle = (x + y) % 3 ? '#82a958' : '#9ab968';
+        ctx.fillRect(x * tile + 5 + sway, y * tile - 1, 3, 2);
       }
       ctx.restore();
     }
@@ -515,11 +511,17 @@
     }
     function building(buildingData) {
       const x = buildingData.x * tile, y = buildingData.y * tile, w = buildingData.w * tile, h = buildingData.h * tile;
+      const doorData = buildingData.door && typeof buildingData.door === 'object' ? buildingData.door : null;
       ctx.fillStyle = '#604a38'; ctx.fillRect(x + 2, y + 8, w, h);
       ctx.fillStyle = buildingData.wall || '#d4bd83'; ctx.fillRect(x, y + 5, w, h - 5);
       ctx.fillStyle = buildingData.roof || '#a65d4d'; ctx.fillRect(x - 3, y, w + 6, 10);
       ctx.fillStyle = '#e8d28d'; ctx.fillRect(x + 6, y + 13, 5, 5); ctx.fillRect(x + w - 11, y + 13, 5, 5);
-      ctx.fillStyle = buildingData.door || '#644b35'; ctx.fillRect(x + w / 2 - 4, y + h - 11, 8, 11);
+      ctx.fillStyle = doorData?.color || (typeof buildingData.door === 'string' ? buildingData.door : '#644b35');
+      if (doorData) {
+        ctx.fillRect(doorData.x * tile, doorData.y * tile, tile, tile);
+      } else {
+        ctx.fillRect(x + w / 2 - 4, y + h - 11, 8, 11);
+      }
       ctx.fillStyle = '#fff0bb'; ctx.font = '10px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(buildingData.name, x + w / 2, y + h + 11);
     }
     function renderStaticLayer() {
