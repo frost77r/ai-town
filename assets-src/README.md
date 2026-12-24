@@ -34,7 +34,7 @@ find public/models -name '*.glb' -size 0 -print
 
 ## 居民与城镇道具（阶段 3b）
 
-- **地图定位约定（Three.js）**：`public/three-scene.js` 的 `locationLayout` 复用 `server.js` 的 12 个地点 ID；建筑、道路端点和居民状态位置必须统一经过 `scenePoint(id)` 映射。居民 `location`/`workplace`/`home` 是地点 ID，不得直接当作世界坐标。河边地点位于河道西岸，`riverside-pier.glb` 的栈桥朝模型局部 `-Y` 延伸；场景河道沿 Z 轴，桥面横跨 X 轴，位置须对齐河道与码头入口。
+- **地图定位约定（Three.js）**：`public/three-scene.js` 的 `locationLayout` 复用 `server.js` 的 12 个地点 ID；建筑、道路端点和居民状态位置必须统一经过 `scenePoint(id)` 映射。居民 `location`/`workplace`/`home` 是地点 ID，不得直接当作世界坐标。场景河道沿 Z 轴，桥面横跨 X 轴并以 `bridgeCenter` 定位在河道中心；河岸石、护栏与码头入口应留出可通行连接，避免树篱、路灯或其他道具遮挡地点模型与道路。绿化与道具只表达环境，不新增状态地点或改变模拟逻辑。
 - 居民 GLB 以 `resident-<id>.glb` 命名，ID 对应 `server.js` 的 12 位居民。每个模型至少包含独立命名的 `body`、`head`、`hair`、`left_arm`、`right_arm`、`left_leg`、`right_leg`，可分别驱动；脚和职业小道具也独立命名。人物身高约 3.3 个建模单位，地面位于 Z=0 附近。
 - `town-props.glb` 是可复用道具组，包含树、路灯、长椅和桥的命名分件；地图放置时按节点名称复用/拆分。
 - 居民模型静态无骨骼动画，Three.js 阶段用独立分件变换实现动作；衣色和职业小道具用于辨识。

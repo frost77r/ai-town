@@ -58,11 +58,71 @@ function addLights() {
   const moon = new THREE.DirectionalLight(0x8aa4d5, 0); moon.position.set(8, 13, -7); moon.name = 'moon'; world.add(moon);
 }
 function addProps() {
-  for (const [x, z] of [[-14, -10], [-9, 7], [4, 8], [12, -10], [14, 5], [-14, 3]]) {
-    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.23, 1.3, 6), makeMaterial(0x765239)); trunk.position.set(x, 0.65, z);
-    const crown = new THREE.Mesh(new THREE.IcosahedronGeometry(1.15, 0), makeMaterial(0x4e814e)); crown.position.set(x, 1.85, z); world.add(trunk, crown);
+  const bark = makeMaterial(0x765239); const leaf = makeMaterial(0x4e814e);
+  const treeSites = [
+    [-19, -12, 1.0], [-5, -13, 0.82], [19, -12, 0.9], [13, -13, 0.78],
+    [20, -4, 0.92], [-19, 12, 1.08], [-8, 13, 0.72], [3, 13, 0.86],
+  ];
+  for (const [x, z, scale] of treeSites) {
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.18 * scale, 0.23 * scale, 1.3 * scale, 6), bark);
+    trunk.position.set(x, 0.65 * scale, z); trunk.name = 'tree-trunk';
+    const crown = new THREE.Mesh(new THREE.IcosahedronGeometry(1.15 * scale, 0), leaf);
+    crown.position.set(x, 1.85 * scale, z); crown.name = 'tree-canopy'; world.add(trunk, crown);
   }
-  const bridge = new THREE.Mesh(new THREE.BoxGeometry(3.3, 0.2, 1.5), makeMaterial(0x9a6c43)); bridge.position.set(17.2, 0.12, 2.2); bridge.name = 'bridge'; world.add(bridge);
+  // Planted edge beds stay outside the square and main road corridor.
+  const shrubMaterial = makeMaterial(0x668653);
+  for (const [x, z] of [[-13.8, -7.3], [-12.6, -7.3], [-11.4, -7.3], [-13.8, 0.4], [-13.8, 1.7]]) {
+    const shrub = new THREE.Mesh(new THREE.IcosahedronGeometry(0.48, 0), shrubMaterial);
+    shrub.position.set(x, 0.42, z); shrub.scale.set(1.15, 0.8, 0.9); shrub.name = 'town-shrub'; world.add(shrub);
+  }
+  const wood = makeMaterial(0x805a39); const iron = makeMaterial(0x4a514d);
+  for (const [x, z] of [[-12.2, 0.2], [-10.4, 1.0], [-1.4, 2.2]]) {
+    const seat = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.16, 0.56), wood);
+    seat.position.set(x, 0.7, z); seat.name = 'park-bench-seat';
+    const back = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.58, 0.14), wood);
+    back.position.set(x, 1.02, z - 0.22); back.name = 'park-bench-back';
+    const legs = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.56, 0.12), iron);
+    legs.position.set(x, 0.34, z); legs.name = 'park-bench-legs'; world.add(seat, back, legs);
+  }
+  const lampMetal = makeMaterial(0x414a48); const lampGlass = makeMaterial(0xe9c978);
+  for (const [x, z] of [[-10.5, -8.7], [-4.2, -3.2], [7.1, 1.5], [5.8, 8.6], [13.4, 6.5]]) {
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.13, 3.3, 6), lampMetal);
+    pole.position.set(x, 1.65, z); pole.name = 'streetlamp-pole';
+    const head = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.38, 0.52), lampGlass);
+    head.position.set(x, 3.38, z); head.name = 'streetlamp-head'; world.add(pole, head);
+  }
+  // The river runs north-south; deck boards and rails span east-west across its banks.
+  const bridgeCenter = new THREE.Vector3(17.2, 0, 2.2);
+  const bridgeWidth = 3.5; const bridgeDepth = 1.7;
+  const deck = new THREE.Mesh(new THREE.BoxGeometry(bridgeWidth, 0.2, bridgeDepth), makeMaterial(0x9a6c43));
+  deck.position.set(bridgeCenter.x, 0.12, bridgeCenter.z); deck.name = 'bridge-deck'; world.add(deck);
+  // Narrow transverse boards make the crossing read as timber rather than a single slab.
+  const boardMaterial = makeMaterial(0xb17c4c);
+  for (let index = 0; index < 8; index++) {
+    const board = new THREE.Mesh(new THREE.BoxGeometry(bridgeWidth - 0.12, 0.035, 0.16), boardMaterial);
+    board.position.set(bridgeCenter.x, 0.238, bridgeCenter.z - 0.72 + index * 0.205);
+    board.name = 'bridge-deck-board'; world.add(board);
+  }
+  const railMaterial = makeMaterial(0x714b31);
+  for (const side of [-1, 1]) {
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(bridgeWidth, 0.12, 0.13), railMaterial);
+    rail.position.set(bridgeCenter.x, 0.67, bridgeCenter.z + side * 0.76); rail.name = 'bridge-rail'; world.add(rail);
+    for (const offset of [-1.55, 0, 1.55]) {
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.66, 0.16), railMaterial);
+      post.position.set(bridgeCenter.x + offset, 0.45, bridgeCenter.z + side * 0.76); post.name = 'bridge-post'; world.add(post);
+    }
+  }
+  // Low timber landing strips align the bridge with the west-bank riverside path.
+  const landingMaterial = makeMaterial(0x8a6240);
+  for (const x of [bridgeCenter.x - bridgeWidth / 2 - 0.45, bridgeCenter.x + bridgeWidth / 2 + 0.45]) {
+    const landing = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.08, bridgeDepth), landingMaterial);
+    landing.position.set(x, 0.04, bridgeCenter.z); landing.name = 'bridge-landing'; world.add(landing);
+  }
+  const bankStone = makeMaterial(0x8f927d);
+  for (const [x, z, scale] of [[15.45, -4.0, 1], [15.4, 6.1, 0.8], [19.0, -6.8, 0.9], [19.05, 8.0, 1.1]]) {
+    const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(0.54 * scale, 0), bankStone);
+    rock.position.set(x, 0.18, z); rock.scale.set(1.5, 0.62, 0.8); rock.name = 'riverbank-stone'; world.add(rock);
+  }
 }
 function setSceneStatus(text, error = false) {
   const status = document.querySelector('#scene-status'); if (!status) return;
