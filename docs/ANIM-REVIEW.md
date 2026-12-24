@@ -298,4 +298,11 @@
 - 状态轮询重建居民按钮时同步初始化坐标缓存，移动插值、按钮点击定位、暂停/减少动态效果与 Three.js 场景语义不变；不增加动画循环或定时器。
 - 仅修改 `public/app.js` 与本动画记录，不改变服务端、API、地点图或模拟状态。
 
-**验证：**`PATH=/opt/node22/bin:$PATH node --check public/app.js`、`PATH=/opt/node22/bin:$PATH node --check public/three-scene.js`、`PATH=/opt/node22/bin:$PATH npm test`（78 项通过）、`git diff --check`。未启动服务，未做真实浏览器/设备截图验证。
+**验证：**`PATH=/opt/node22/bin:$PATH node --check public/app.js`、`PATH=/opt/node22/bin:$PATH node --check public/three-scene.js`、`PATH=/opt/node22/bin:$PATH npm test`（78 项通过）、`git diff --check`。未启动真实浏览器/设备截图验证。
+
+## 第 50 轮 Canvas 减少动态效果静态场景（2026-12-24）
+
+- Canvas 减少动态效果模式下，河面亮纹与云层不再沿用冻结前的动画时钟坐标；统一取静态环境相位，避免用户选择减少动态效果后环境元素仍停在任意中间帧。
+- 正常播放继续沿用共享 `animationTime`，水面、云影、树冠与居民动作的常规连续动画及暂停语义不变；仅修改 Canvas 视觉绘制，无新增时钟或循环。
+
+**验证：**`PATH=/opt/node22/bin:$PATH node --check public/app.js`、`PATH=/opt/node22/bin:$PATH node --check public/three-scene.js`、`PATH=/opt/node22/bin:$PATH npm test`、`git diff --check`。未启动服务，未做真实浏览器/设备截图验证。
