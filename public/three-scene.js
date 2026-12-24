@@ -36,6 +36,7 @@ const residentSlots = {
 
 let state = null;
 let scene, camera, renderer, controls, world, clock, raf = 0;
+let visualTime = 0;
 let ready = false;
 let rendering = false;
 let currentPhase = '';
@@ -173,7 +174,7 @@ function updateWaterRipples() {
   if (!waterRipples.visible || !clock || state?.paused || reduceMotion) return;
   const ripples = waterRipples.children[0];
   if (!ripples) return;
-  const elapsed = clock.getElapsedTime() * 0.42;
+  const elapsed = visualTime * 0.42;
   waterRippleSlots.forEach(({ x, z, phase }, index) => {
     const progress = (elapsed + phase) % 1;
     const scale = 0.62 + progress * 1.7;
@@ -579,7 +580,7 @@ function updateLighting() {
   document.querySelector('#map')?.setAttribute('data-scene-phase', p);
 }
 function updateResidents(delta = 1 / 60) {
-  const now = clock.getElapsedTime();
+  const now = visualTime;
   const paused = state?.paused === true;
   const directPosition = reduceMotion;
   const step = directPosition ? Infinity : paused ? 0 : Math.min(delta, 0.05) * 2.6;
@@ -684,6 +685,7 @@ function resolveClick(event) {
 function render() {
   if (!renderer || !scene || document.hidden) { raf = 0; return; }
   const delta = clock.getDelta();
+  if (!state?.paused && !reduceMotion) visualTime += Math.min(delta, 0.05);
   updateLighting(); updateWeather(); updateWaterRipples(); updateResidents(delta);
   const controlsChanged = controls?.update() || false;
   projectOverlays(); renderer.render(scene, camera);

@@ -120,8 +120,6 @@
 - 为兼容模型与 GLB 居民加入确定性的独立待机相位、轻微身体呼吸和行走起伏；`talk` 轻点头、`rest` 放松低头，走路与抵达之间继续用步态混合平滑收脚。
 - 仅改 `public/three-scene.js` 居民显示层，不改变 API、模拟状态、地点目标、相机和天气循环。
 
-**验证：**`node --check public/three-scene.js`、`git diff --check`、`npm test`（78 项通过）；未启动服务，未做真实浏览器截图验证。
-
 ## 第 19 轮 Three.js 水面微波动画（2026-12-25）
 
 - 在河道中加入固定数量的共享环形微波实例，按不同确定性相位错开扩散，形成连续而不齐刷刷的水面闪烁；动画仅更新实例矩阵，不新增逐粒子对象或渲染循环。
@@ -129,3 +127,11 @@
 - 仅修改 `public/three-scene.js` 的 Three.js 视觉层。
 
 **验证：**`node --check public/three-scene.js`、`git diff --check`、`npm test`（78 项通过）；未启动服务，未做真实浏览器截图验证。
+
+## 第 20 轮 Three.js 视觉时钟连续性（2026-12-25）
+
+- 将居民待机呼吸/点头与河面微波统一到由实际渲染步长推进的视觉时钟；每帧步长上限 50ms，避免标签/对象静止或页面暂停期间的墙钟时间累积导致恢复后动画跳帧。
+- 暂停与减少动态效果时冻结视觉时钟，保持现有暂停画面和低动态偏好语义；恢复后从上次相位连续推进。
+- 仅调整 `public/three-scene.js` 的视觉动画计时，不改模拟状态、API、交互或循环调度。
+
+**验证：**`PATH=/opt/node22/bin:$PATH node --check public/three-scene.js`、`git diff --check`、`PATH=/opt/node22/bin:$PATH npm test`（78 项通过）；未启动服务，未做真实浏览器截图验证。
