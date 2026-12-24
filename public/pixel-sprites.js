@@ -661,6 +661,14 @@
     const activity = activityFor(r);
     const actionPhase = activityPhaseFor(r, phase);
     const actionSwing = Math.sin(loopPhase(actionPhase) * Math.PI / 2);
+    const actionCycle = loopPhase(actionPhase) / 4;
+    // A smooth center-of-mass loop gives stationary expressive activities a
+    // continuous weight shift, independent of the discrete sparkle/effect beats.
+    const activitySway = activity === 'dancing' ? Math.sin(actionCycle * Math.PI * 2) * 0.65
+      : activity === 'exercising' ? Math.sin(actionCycle * Math.PI * 2) * 0.3
+        : activity === 'swimming' ? Math.sin(actionCycle * Math.PI * 2) * 0.22 : 0;
+    const activityBob = ['dancing', 'exercising', 'swimming', 'playing'].includes(activity)
+      ? (1 - Math.cos(actionCycle * Math.PI * 4)) * -0.22 : 0;
     // Stationary work gets a small continuous reach/return in the arms. It is
     // driven by the same caller-provided activity phase as the tools below, so
     // a 60fps renderer does not need its own timer or frame-step animation.
@@ -690,10 +698,10 @@
 
     // Local character canvas: 16x20 logical pixels, anchored at the feet.
     // Walking uses distinct stride and passing poses in every direction.
-    ctx.translate(0, bob);
+    ctx.translate(0, bob + activityBob);
     const rect = (x, y, w, h, color) => { ctx.fillStyle = color; ctx.fillRect(x - 8, y - 20, w, h); };
-    const leg = seated ? 0 : gait;
-    const arm = seated ? 0 : -gait + workReach;
+    const leg = seated ? 0 : gait + activitySway;
+    const arm = seated ? 0 : -gait + workReach - activitySway * 0.5;
     // Seated/quiet activities keep a planted lower body and bring the arms
     // inward; their action loop is layered afterward without foot shuffling.
     if (seated) {
