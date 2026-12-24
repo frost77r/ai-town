@@ -245,6 +245,16 @@ function fallbackDecision(def, own, context = {}) {
     const hourOfDay = Math.floor(mins / 60);
     const daypartLocations = hourOfDay < 10 ? ['market', 'cafe'] : hourOfDay < 14 ? ['market', 'cafe', 'bakery'] : hourOfDay < 17 ? ['library', 'park', 'river'] : ['square', 'cafe', 'park'];
     const daypartFactor = daypartLocations.includes(location) ? 1.45 : 1;
+    // A soft weekly rhythm gives weekdays distinct errands without forcing residents
+    // onto a fixed route; personal preferences, needs, events, and cooldowns still apply.
+    const weekdayFocus = {
+      1: ['townhall', 'library'],
+      2: ['clinic', 'park'],
+      3: ['market', 'bakery'],
+      4: ['library', 'workshop'],
+      5: ['square', 'cafe'],
+    }[weekday] || [];
+    const weekdayFactor = weekdayFocus.includes(location) ? 1.6 : 1;
     // Needs should change the actual choice distribution, not only the displayed status.
     // Exhausted residents avoid extra work; low mood nudges toward restorative activities.
     const energyFactor = action === 'work' && energy < 35 ? 0.3 : action === 'rest' && energy < 35 ? 2.2 : 1;
@@ -252,7 +262,7 @@ function fallbackDecision(def, own, context = {}) {
     const activityCooldown = Math.pow(0.62, recent);
     const locationCooldown = Math.pow(0.72, samePlace);
     const repeatPenalty = exactRepeat ? 0.02 : activityCooldown * locationCooldown;
-    candidates.push({ action, target_location: location, activity, weight: Math.max(0.05, weight * weatherPenalty * preference * activityPreference * goalBonus * daypartFactor * energyFactor * moodFactor * repeatPenalty) });
+    candidates.push({ action, target_location: location, activity, weight: Math.max(0.05, weight * weatherPenalty * preference * activityPreference * goalBonus * daypartFactor * weekdayFactor * energyFactor * moodFactor * repeatPenalty) });
   };
   if (beforeWork) add('move', def.workplace, '开始工作', 5);
   if (workingNow) {

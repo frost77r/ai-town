@@ -333,6 +333,20 @@ test('个人作息窗口让不同职业在不同时间进入工作状态', () =>
   assert.ok(lateWork(mei) > lateWork(tao) * 4, 'the later-ending baker should work more at 16:00');
 });
 
+test('星期节律改变居民的常去地点分布但不固定行动', () => {
+  const resident = town.RESIDENTS.find((item) => item.id === 'jun');
+  const own = { location: 'workshop', mood: 60, energy: 70, hunger: 20, social: 20, recentActivities: [] };
+  const sample = (day) => Array.from({ length: 600 }, (_, seed) => town.fallbackDecision(resident, own, {
+    gameMinutes: 18 * 60, day, weather: '晴', seed, residents: [resident], snapshot: { [resident.id]: own },
+  }));
+  const monday = sample(1);
+  const friday = sample(5);
+  const focusRate = (decisions, locations) => decisions.filter((decision) => locations.includes(decision.target_location)).length / decisions.length;
+  assert.ok(focusRate(monday, ['townhall', 'library']) > focusRate(friday, ['townhall', 'library']), 'Monday should favor civic and learning places');
+  assert.ok(focusRate(friday, ['square', 'cafe']) > focusRate(monday, ['square', 'cafe']), 'Friday should favor social places');
+  assert.ok(new Set(monday.map((decision) => `${decision.action}:${decision.target_location}:${decision.activity}`)).size > 1, 'weekday rhythm should remain flexible');
+});
+
 test('本地对话受关系、情境与近期台词影响且可确定复现', () => {
   const resident = town.RESIDENTS.find((item) => item.id === 'mei');
   const peer = town.RESIDENTS.find((item) => item.id === 'jun');
