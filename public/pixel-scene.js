@@ -18,7 +18,8 @@
     const sprites = window.PixelSprites || {};
     const tile = map.tile || 16, cols = map.cols || 40, rows = map.rows || 28;
     let width = 1, height = 1, dpr = 1, zoom = 1, camX = 0, camY = 0;
-    let drag = null, raf = 0, last = 0, elapsed = 0, state;
+    let drag = null, suppressClickUntil = 0, raf = 0, last = 0, elapsed = 0, state;
+    const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || false;
     const previous = new Map(), walks = new Map(), facing = new Map(), bubbles = new Map();
     let lastEvents = new Set(), tileset = null, atlasReady = false;
     const anchors = map.anchors || {}, placeIds = Object.keys(placeNames);
@@ -88,7 +89,7 @@
         ? [{ x: startPoint.x, y: startPoint.y }, ...destination.slice(1)]
         : destination;
       const length = points.slice(1).reduce((sum, point, index) => sum + Math.hypot(point.x - points[index].x, point.y - points[index].y), 0);
-      walks.set(resident.id, { points, start: elapsed, duration: Math.max(1800, length * 8), length });
+      walks.set(resident.id, { points, start: elapsed, duration: reduceMotion ? 1 : Math.max(1800, length * 8), length });
     }
     function pointAt(walk, t) {
       let remaining = walk.length * t;
@@ -115,7 +116,8 @@
     }
     function resize() {
       const rect = canvas.getBoundingClientRect();
-      dpr = Math.min(2, window.devicePixelRatio || 1);
+      const raw = window.devicePixelRatio || 1;
+      dpr = Math.min(2, Math.max(1, Math.floor(raw)));
       width = Math.max(1, rect.width); height = Math.max(1, rect.height);
       canvas.width = Math.round(width * dpr); canvas.height = Math.round(height * dpr);
       clampCamera(); draw();
@@ -170,11 +172,14 @@
       ctx.fillStyle = colors.G; ctx.fillRect(0, 0, width, height);
       ctx.save(); ctx.translate(width / 2 + camX, height / 2 + camY); ctx.scale(scale, scale); ctx.translate(-cols * tile / 2, -rows * tile / 2);
       for (let y = 0; y < rows; y += 1) for (let x = 0; x < cols; x += 1) drawTile(map.tiles?.[y]?.[x] || 'G', x, y);
-      for (let i = 0; i < 25; i += 1) {
-        const x = (i * 17 + 2) % cols, y = (i * 11 + 9) % rows;
+      for (let i = 0; i < 12; i += 1) {
+        const x = (i * 19 + 3) % cols, y = (i * 11 + 8) % rows;
         if (map.tiles?.[y]?.[x] === 'W' || (x > 14 && x < 30 && y > 3 && y < 24)) continue;
         tree(x * tile, y * tile, i % 3);
       }
+      ctx.fillStyle = '#6b5138'; ctx.fillRect(17 * tile, 24 * tile, 12 * tile, 1);
+      ctx.fillStyle = '#d8c28f'; ctx.fillRect(17 * tile, 24 * tile + 2, 12 * tile, 1);
+      for (let x = 17; x < 29; x += 1) { ctx.fillStyle = '#6b5138'; ctx.fillRect(x * tile, 23 * tile, 2, 2); ctx.fillRect(x * tile, 25 * tile, 2, 2); }
       for (const [from, to] of map.paths || []) {
         const points = route(from, to); if (points.length < 2) continue;
         ctx.lineCap = 'square'; ctx.strokeStyle = '#806a4d'; ctx.lineWidth = tile * .92; ctx.beginPath(); ctx.moveTo(points[0].x, points[0].y); for (const point of points.slice(1)) ctx.lineTo(point.x, point.y); ctx.stroke();
@@ -216,11 +221,11 @@
       ctx.restore(); canvas.dataset.phase = phase(state.gameTime);
     }
     function frame(now) { const current = getState?.(); if (current) state = current; const delta = Math.min(50, now - (last || now)); last = now; if (!state?.paused && !document.hidden) elapsed += delta; draw(); if (!document.hidden) raf = requestAnimationFrame(frame); }
-    const down = event => { if (event.target.closest?.('button')) return; drag = { x: event.clientX, y: event.clientY, cx: camX, cy: camY, id: event.pointerId }; canvas.setPointerCapture?.(event.pointerId); };
-    const move = event => { if (drag?.id === event.pointerId) { camX = drag.cx + event.clientX - drag.x; camY = drag.cy + event.clientY - drag.y; clampCamera(); draw(); } };
-    const up = event => { if (drag?.id === event.pointerId) drag = null; };
+    const down = event => { if (event.target.closest?.('button')) return; drag = { x: event.clientX, y: event.clientY, cx: camX, cy: camY, id: event.pointerId, moved: false }; canvas.setPointerCapture?.(event.pointerId); };
+    const move = event => { if (drag?.id === event.pointerId) { const dx = event.clientX - drag.x, dy = event.clientY - drag.y; if (Math.abs(dx) + Math.abs(dy) > 4) drag.moved = true; camX = drag.cx + dx; camY = drag.cy + dy; clampCamera(); draw(); } };
+    const up = event => { if (drag?.id === event.pointerId) { if (drag.moved) suppressClickUntil = performance.now() + 100; drag = null; } };
     const click = event => {
-      if (event.target.closest?.('button')) return;
+      if (performance.now() < suppressClickUntil || event.target.closest?.('button')) return;
       const scale = Math.min(width / (cols * tile), height / (rows * tile)) * zoom;
       const worldX = (event.offsetX - width / 2 - camX) / scale + cols * tile / 2, worldY = (event.offsetY - height / 2 - camY) / scale + rows * tile / 2;
       for (const resident of state?.residents || []) { let point = pos(resident.location); const walk = walks.get(resident.id); if (walk) point = pointAt(walk, clamp((elapsed - walk.start) / walk.duration, 0, 1)); if (Math.abs(worldX - point.x) < tile * .75 && Math.abs(worldY - point.y) < tile) { canvas.dispatchEvent(new CustomEvent('pixel-resident', { detail: resident.id, bubbles: true })); return; } }
