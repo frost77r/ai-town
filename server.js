@@ -46,7 +46,7 @@ const RESIDENTS = [
 ];
 const LOCATION_IDS = new Set(LOCATIONS.map((l) => l.id));
 const RESIDENT_IDS = new Set(RESIDENTS.map((r) => r.id));
-const DEFAULT_STATE = () => ({ version: 1, tick: 0, gameMinutes: 8 * 60, day: 1, paused: false, speed: 1, updatedAt: new Date().toISOString(), weather: '晴', residents: Object.fromEntries(RESIDENTS.map((r) => [r.id, { location: r.home, action: 'sleep', activity: '休息', thought: '', memory: [], summary: '', relationships: { ...r.relations }, mood: 60, energy: 75, hunger: 25, social: 35, status: '平稳', goal: '', goalProgress: 0, activeEvent: null, recentActivities: [], recentSpeech: [], relationshipHistory: [] }])), events: [], daily: { date: new Date().toISOString().slice(0, 10), tokens: 0, calls: 0, pausedByBudget: false }, reports: [] });
+const DEFAULT_STATE = () => ({ version: 1, tick: 0, gameMinutes: 8 * 60, day: 1, paused: false, speed: 1, updatedAt: new Date().toISOString(), weather: '晴', residents: Object.fromEntries(RESIDENTS.map((r) => [r.id, { location: r.home, action: 'sleep', activity: '休息', thought: '', memory: [], summary: '', relationships: { ...r.relations }, mood: 60, energy: 75, hunger: 25, social: 35, status: '平稳', goal: '', goalProgress: 0, activeEvent: null, recentActivities: [], recentSpeech: [], relationshipHistory: [] }])), events: [], recentDialogue: [], daily: { date: new Date().toISOString().slice(0, 10), tokens: 0, calls: 0, pausedByBudget: false }, reports: [] });
 let state;
 let ticking = false;
 let timer;
@@ -78,6 +78,7 @@ function loadState() {
     }
     saved.weather = ['晴', '雨', '雪', '雾'].includes(saved.weather) ? saved.weather : '晴';
     saved.events ||= []; saved.reports ||= [];
+    saved.recentDialogue = Array.isArray(saved.recentDialogue) ? saved.recentDialogue : [];
     return saved;
   } catch (err) {
     if (err.code !== 'ENOENT') { console.error(`读取存档失败，使用新存档：${err.message}`); }
@@ -162,6 +163,13 @@ function relationScore(own, id) {
   const value = own.relationshipScores?.[id] ?? own.relationships?.[id];
   return typeof value === 'number' ? value : (RELATION_SCORES[value] || 25);
 }
+function relationLabel(score) {
+  if (score >= 85) return '老友';
+  if (score >= 70) return '好友';
+  if (score >= 50) return '同事';
+  if (score >= 35) return '熟人';
+  return '初识';
+}
 function chooseGoal(def, day, weather) {
   const profile = RESIDENT_PROFILES[def.id] || { favoriteActivities: [] };
   const goals = [
@@ -184,7 +192,10 @@ function dialogueFor(def, other, own, selected, context) {
     `${other.name}，我最近在${profile.favoriteActivities[0] || '留意小镇'}，你有什么新发现？`,
     relation >= 70 ? `${other.name}，见到老朋友总是让人安心。` : `${other.name}，和熟人碰面真巧。`,
   ];
-  const recent = new Set((own.speechHistory || own.recentSpeech || []).slice(-36));
+  const recent = new Set([
+    ...(own.speechHistory || own.recentSpeech || []).slice(-36),
+    ...(context.recentDialogue || []).slice(-24).map((entry) => entry.text),
+  ]);
   const start = hash(`speech:${context.seed ?? 0}:${context.day}:${def.id}:${other.id}:${situation}`) % lines.length;
   for (let offset = 0; offset < lines.length; offset += 1) {
     const line = lines[(start + offset) % lines.length];
@@ -343,7 +354,7 @@ async function runTick(fetchImpl = global.fetch) {
       }
     }
     const decisionSnapshot = structuredClone(state.residents);
-    const decisionContext = { gameMinutes: state.gameMinutes, day: state.day, weather: state.weather, snapshot: decisionSnapshot, residents: RESIDENTS, seed: state.tick };
+    const decisionContext = { gameMinutes: state.gameMinutes, day: state.day, weather: state.weather, snapshot: decisionSnapshot, residents: RESIDENTS, seed: state.tick, recentDialogue: state.recentDialogue };
     if (!awake()) {
       for (const def of RESIDENTS) {
         const own = state.residents[def.id];
@@ -414,6 +425,9 @@ async function runTick(fetchImpl = global.fetch) {
           own.recentSpeech.push(d.say); own.recentSpeech = own.recentSpeech.slice(-8);
           own.speechHistory ||= [];
           own.speechHistory.push(d.say); own.speechHistory = own.speechHistory.slice(-36);
+          state.recentDialogue ||= [];
+          state.recentDialogue.push({ day: state.day, tick: state.tick, location: own.location, speaker: def.id, target: d.target_resident || null, text: d.say });
+          state.recentDialogue = state.recentDialogue.slice(-60);
           addMemory(def.id, { type: 'speech', text: d.say, source: def.id });
           addEvent('speech', `${def.name}：「${d.say}」`, [def.id], own.location);
         }
@@ -424,10 +438,19 @@ async function runTick(fetchImpl = global.fetch) {
         const current = relationScore(other, def.id);
         other.relationshipScores ||= {};
         other.relationshipScores[def.id] = clamp(current + 2);
-        other.relationships[def.id] = typeof relation === 'number' ? other.relationshipScores[def.id] : relation || '熟人';
+        other.relationships[def.id] = relationLabel(other.relationshipScores[def.id]);
         own.relationshipScores ||= {};
         own.relationshipScores[d.target_resident] = clamp(relationScore(own, d.target_resident) + 2);
-        own.relationships[d.target_resident] ||= '熟人';
+        own.relationships[d.target_resident] = relationLabel(own.relationshipScores[d.target_resident]);
+        const interaction = { day: state.day, tick: state.tick, resident: d.target_resident, type: 'conversation', delta: 2 };
+        own.relationshipHistory ||= [];
+        own.relationshipHistory.push(interaction);
+        own.relationshipHistory = own.relationshipHistory.slice(-40);
+        other.relationshipHistory ||= [];
+        other.relationshipHistory.push({ day: state.day, tick: state.tick, resident: def.id, type: 'conversation', delta: 2 });
+        other.relationshipHistory = other.relationshipHistory.slice(-40);
+        addMemory(def.id, { type: 'relationship', text: `和${getResident(d.target_resident)?.name || '镇民'}聊过近况，关系更熟悉了。`, source: d.target_resident });
+        addMemory(d.target_resident, { type: 'relationship', text: `和${def.name}聊过近况，关系更熟悉了。`, source: def.id });
       }
       addMemory(def.id, { type: 'thought', text: d.thought || `${def.name}继续生活。`, source: 'self' });
     }

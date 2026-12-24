@@ -367,3 +367,44 @@ test('跨午夜生成前一日小镇日报并写入日志', async () => {
   const log = fs.readFileSync(path.join(tempDir, 'logs', `${new Date().toISOString().slice(0, 10)}.md`), 'utf8');
   assert.match(log, /小镇日报/);
 });
+
+test('同一句台词不会在小镇近期对话中重复', async () => {
+  await closeServer();
+  server = town.createServer({ dataDir: tempDir, budget: 100, useModelDecisions: false });
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  baseUrl = `http://127.0.0.1:${server.address().port}`;
+  const state = town._getState();
+  state.gameMinutes = 12 * 60;
+  state.recentDialogue = [{ text: '陈峻，今天的晴让你想到什么？' }];
+  const mei = town.RESIDENTS.find((resident) => resident.id === 'mei');
+  const jun = town.RESIDENTS.find((resident) => resident.id === 'jun');
+  const own = state.residents[mei.id];
+  own.location = 'square'; own.social = 100; own.relationshipScores = { jun: 81 }; own.relationships = { jun: '好友' };
+  const context = { gameMinutes: 12 * 60, day: 3, weather: '晴', seed: 123, residents: [mei, jun], snapshot: { mei: { location: 'square' }, jun: { location: 'square' } }, recentDialogue: state.recentDialogue };
+  const decision = town.fallbackDecision(mei, own, context);
+  assert.notEqual(decision.say, state.recentDialogue[0].text);
+});
+
+test('对话互动会推进双方关系等级并写入双方记忆', async () => {
+  await closeServer();
+  server = town.createServer({ dataDir: tempDir, budget: 100000, useModelDecisions: true, fetch: async () => responseFor({ action: 'talk', target_location: 'square', target_resident: 'jun', say: '最近过得怎么样？' }) });
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  baseUrl = `http://127.0.0.1:${server.address().port}`;
+  const state = town._getState();
+  state.gameMinutes = 12 * 60;
+  const mei = town.RESIDENTS.find((resident) => resident.id === 'mei');
+  const jun = town.RESIDENTS.find((resident) => resident.id === 'jun');
+  state.residents[mei.id].location = 'square';
+  state.residents[jun.id].location = 'square';
+  state.residents[mei.id].relationshipScores ||= {};
+  state.residents[mei.id].relationshipScores[jun.id] = 69;
+  state.residents[mei.id].relationships[jun.id] = '熟人';
+  await town.runTick(async () => responseFor({ action: 'talk', target_location: 'square', target_resident: 'jun', say: '最近过得怎么样？' }));
+  const updated = town._getState();
+  assert.equal(updated.residents[mei.id].relationshipScores[jun.id], 71);
+  assert.equal(updated.residents[mei.id].relationships[jun.id], '好友');
+  assert.ok(updated.residents[mei.id].relationshipHistory.some((entry) => entry.resident === jun.id));
+  assert.ok(updated.residents[jun.id].memory.some((entry) => entry.type === 'relationship' && entry.source === mei.id));
+});
