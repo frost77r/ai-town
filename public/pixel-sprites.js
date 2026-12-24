@@ -3,18 +3,18 @@
   'use strict';
 
   const residentPalette = {
-    mei:  { hair: '#49302b', hairLight: '#755044', skin: '#efbf91', shirt: '#e78b68', trim: '#f5d36f', pants: '#76514a', shoes: '#49352f', style: 'bob', detail: 'apron' },
-    jun:  { hair: '#302b2b', hairLight: '#55433a', skin: '#dba77f', shirt: '#7898ad', trim: '#a9653e', pants: '#4d5960', shoes: '#34383a', style: 'short', detail: 'vest' },
-    an:   { hair: '#352b43', hairLight: '#685477', skin: '#e8bd9f', shirt: '#aa91b8', trim: '#426754', pants: '#55506e', shoes: '#43394a', style: 'long', detail: 'satchel' },
-    bo:   { hair: '#34302a', hairLight: '#625341', skin: '#c98f6d', shirt: '#5a9a87', trim: '#eee7d5', pants: '#475456', shoes: '#383933', style: 'short', detail: 'scarf' },
-    qing: { hair: '#59402e', hairLight: '#8a6845', skin: '#efc49c', shirt: '#e8c878', trim: '#758da3', pants: '#65758a', shoes: '#584639', style: 'part', detail: 'collar' },
-    lin:  { hair: '#47392e', hairLight: '#74563c', skin: '#e7b892', shirt: '#92a982', trim: '#466d4d', pants: '#59634d', shoes: '#453b32', style: 'tie', detail: 'brooch' },
-    wei:  { hair: '#38272c', hairLight: '#68414b', skin: '#f0c29c', shirt: '#e87570', trim: '#788b4c', pants: '#5c4b56', shoes: '#45333a', style: 'pony', detail: 'apron' },
-    tao:  { hair: '#382f2a', hairLight: '#655046', skin: '#d29a75', shirt: '#6396a2', trim: '#315b62', pants: '#46565b', shoes: '#343b3c', style: 'cap', detail: 'scarf' },
-    yue:  { hair: '#4b3438', hairLight: '#81515d', skin: '#f0c5a5', shirt: '#b48bc3', trim: '#e27c78', pants: '#655d86', shoes: '#4a3e55', style: 'fluff', detail: 'satchel' },
-    ke:   { hair: '#49362a', hairLight: '#806044', skin: '#dfae85', shirt: '#82b69b', trim: '#a86c3d', pants: '#526b62', shoes: '#3c443d', style: 'spike', detail: 'toolbelt' },
-    ning: { hair: '#66503a', hairLight: '#96734e', skin: '#e8bd99', shirt: '#9dba79', trim: '#416b45', pants: '#64734f', shoes: '#4a4935', style: 'curl', detail: 'hat' },
-    mo:   { hair: '#3d2926', hairLight: '#6a4036', skin: '#deb18e', shirt: '#c99b73', trim: '#68463b', pants: '#594849', shoes: '#3d302d', style: 'wave', detail: 'apron' }
+    mei:  { hair: '#49302b', hairLight: '#755044', skin: '#efbf91', shirt: '#e78b68', trim: '#f5d36f', pants: '#76514a', shoes: '#49352f', style: 'bob', detail: 'apron', face: 'freckles' },
+    jun:  { hair: '#302b2b', hairLight: '#55433a', skin: '#dba77f', shirt: '#7898ad', trim: '#a9653e', pants: '#4d5960', shoes: '#34383a', style: 'short', detail: 'vest', face: 'brow' },
+    an:   { hair: '#352b43', hairLight: '#685477', skin: '#e8bd9f', shirt: '#aa91b8', trim: '#426754', pants: '#55506e', shoes: '#43394a', style: 'long', detail: 'satchel', face: 'glasses' },
+    bo:   { hair: '#34302a', hairLight: '#625341', skin: '#c98f6d', shirt: '#5a9a87', trim: '#eee7d5', pants: '#475456', shoes: '#383933', style: 'short', detail: 'scarf', face: 'stubble' },
+    qing: { hair: '#59402e', hairLight: '#8a6845', skin: '#efc49c', shirt: '#e8c878', trim: '#758da3', pants: '#65758a', shoes: '#584639', style: 'part', detail: 'collar', face: 'wink' },
+    lin:  { hair: '#47392e', hairLight: '#74563c', skin: '#e7b892', shirt: '#92a982', trim: '#466d4d', pants: '#59634d', shoes: '#453b32', style: 'tie', detail: 'brooch', face: 'beautyMark' },
+    wei:  { hair: '#38272c', hairLight: '#68414b', skin: '#f0c29c', shirt: '#e87570', trim: '#788b4c', pants: '#5c4b56', shoes: '#45333a', style: 'pony', detail: 'apron', face: 'lashes' },
+    tao:  { hair: '#382f2a', hairLight: '#655046', skin: '#d29a75', shirt: '#6396a2', trim: '#315b62', pants: '#46565b', shoes: '#343b3c', style: 'cap', detail: 'scarf', face: 'sunglasses' },
+    yue:  { hair: '#4b3438', hairLight: '#81515d', skin: '#f0c5a5', shirt: '#b48bc3', trim: '#e27c78', pants: '#655d86', shoes: '#4a3e55', style: 'fluff', detail: 'satchel', face: 'blush' },
+    ke:   { hair: '#49362a', hairLight: '#806044', skin: '#dfae85', shirt: '#82b69b', trim: '#a86c3d', pants: '#526b62', shoes: '#3c443d', style: 'spike', detail: 'toolbelt', face: 'bandage' },
+    ning: { hair: '#66503a', hairLight: '#96734e', skin: '#e8bd99', shirt: '#9dba79', trim: '#416b45', pants: '#64734f', shoes: '#4a4935', style: 'curl', detail: 'hat', face: 'dimples' },
+    mo:   { hair: '#3d2926', hairLight: '#6a4036', skin: '#deb18e', shirt: '#c99b73', trim: '#68463b', pants: '#594849', shoes: '#3d302d', style: 'wave', detail: 'apron', face: 'monocle' }
   };
 
   const byName = {
@@ -297,6 +297,19 @@
         rect(3, 2, 10, 8, p.hair); rect(4, 3, 8, 7, p.skin);
         rect(4, 2, 8, 2, p.hair); rect(3, 4, 2, 4, p.hair); rect(11, 4, 2, 4, p.hair);
         rect(5, 6, 1, 1, dark); rect(10, 6, 1, 1, dark); rect(7, 8, 2, 1, '#b66f68');
+        // Tiny personal face marks provide another readable cue at close zoom.
+        if (p.face === 'freckles') { rect(4, 7, 1, 1, '#bd806c'); rect(11, 7, 1, 1, '#bd806c'); }
+        if (p.face === 'brow') { rect(5, 5, 2, 1, p.hair); rect(10, 5, 2, 1, p.hair); }
+        if (p.face === 'glasses') { rect(4, 5, 3, 2, '#7a6250'); rect(9, 5, 3, 2, '#7a6250'); rect(7, 6, 2, 1, '#7a6250'); rect(5, 6, 1, 1, '#e8bd9f'); rect(10, 6, 1, 1, '#e8bd9f'); }
+        if (p.face === 'stubble') { rect(5, 8, 1, 1, '#795746'); rect(10, 8, 1, 1, '#795746'); }
+        if (p.face === 'wink') { rect(10, 6, 1, 1, p.skin); rect(9, 5, 2, 1, p.hair); }
+        if (p.face === 'beautyMark') rect(11, 8, 1, 1, '#754d52');
+        if (p.face === 'lashes') { rect(4, 5, 2, 1, dark); rect(10, 5, 2, 1, dark); }
+        if (p.face === 'sunglasses') { rect(4, 5, 3, 2, '#343b3c'); rect(9, 5, 3, 2, '#343b3c'); rect(7, 6, 2, 1, '#343b3c'); }
+        if (p.face === 'blush') { rect(3, 7, 2, 1, '#e78b91'); rect(11, 7, 2, 1, '#e78b91'); }
+        if (p.face === 'bandage') { rect(8, 5, 3, 1, '#fff0c2'); rect(9, 4, 1, 1, '#fff0c2'); }
+        if (p.face === 'dimples') { rect(4, 8, 1, 1, '#bd806c'); rect(11, 8, 1, 1, '#bd806c'); }
+        if (p.face === 'monocle') { rect(9, 5, 3, 3, '#d7b475'); rect(10, 6, 1, 1, '#efbf91'); rect(11, 7, 1, 2, '#d7b475'); }
         if (p.style === 'cap') { rect(3, 2, 10, 2, p.trim); rect(5, 1, 6, 1, p.trim); }
         if (p.style === 'pony') rect(12, 4, 2, 4, p.hair);
         if (p.style === 'tie') rect(7, 4, 2, 3, p.hair);
