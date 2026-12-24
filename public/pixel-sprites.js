@@ -871,15 +871,17 @@
     ctx.scale(s, s);
     ctx.imageSmoothingEnabled = false;
 
-    // Soft, two-tone oval contact shadow.
+    // Soft, two-tone oval contact shadow. The public anchor is the foot center,
+    // so keep the oval directly under the shoes rather than leaving a visible
+    // gap between the resident and the ground.
     ctx.fillStyle = 'rgba(37,48,34,.24)';
     if (typeof ctx.ellipse === 'function') {
-      ctx.beginPath(); ctx.ellipse(0, 8, shadowWidth, shadowDepth, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(0, 1, shadowWidth, shadowDepth, 0, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = 'rgba(37,48,34,.18)';
-      ctx.beginPath(); ctx.ellipse(0, 7, highlightWidth, highlightDepth, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(0, .35, highlightWidth, highlightDepth, 0, 0, Math.PI * 2); ctx.fill();
     } else {
-      ctx.fillRect(-8, 7, 16, 2);
-      ctx.fillStyle = 'rgba(37,48,34,.18)'; ctx.fillRect(-6, 6, 12, 1);
+      ctx.fillRect(-8, 0, 16, 2);
+      ctx.fillStyle = 'rgba(37,48,34,.18)'; ctx.fillRect(-6, 0, 12, 1);
     }
 
     // Local character canvas: 16x20 logical pixels, anchored at the feet.
