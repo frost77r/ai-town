@@ -264,6 +264,21 @@
       w: '河流', b: '木桥', F: '栅栏', T: '树木', m: '矿石', l: '路灯', p: '石铺地', h: '建筑',
     },
   };
+  // The map contract is deliberately data-only. Consumers can use this to
+  // size a canvas or validate a saved tile coordinate without duplicating the
+  // coordinate convention in PixelScene or a future interaction layer.
+  const mapMeta = {
+    version: 4,
+    name: '柳影小镇',
+    coordinateSystem: 'top-left tile grid; x east, y south',
+    tileSize: 16,
+    dimensions: { cols, rows, width: cols * 16, height: rows * 16 },
+    movement: 'four-direction grid; residents stand on road/access tiles',
+    collision: 'terrainRules is authoritative; buildings and water are solid except bridges',
+    assetPolicy: 'CC0 Kenney atlas when available; code-drawn fallback is permitted',
+  };
+  const locationOrder = buildings.map((building) => building.id);
+  const tileLegend = terrainRules.legend;
   const tileMetadata = {
     g: { surface: 'grass', walkable: true, solid: false, atlas: 'grass' },
     G: { surface: 'meadow', walkable: true, solid: false, atlas: 'meadow' },
@@ -692,5 +707,5 @@
     events: eventTemplates,
   };
 
-  window.PixelMap = { tile: 16, cols, rows, tiles, tileVariants, renderHints, buildings, buildingById, buildingTileIndex, buildingDoorIndex, buildingAccessIndex, anchors, locationAnchorIndex, paths, pathById, pathNodeIndex, pathTileIndex, pathTilesById, pathGraph, locationPathIndex, crossings, interactables, interactionRules, interactionResourceByType, interactableIndex, interactableAccessIndex, interactableById, interactablesByLocation, interactablesByAction, interactablesByType, interactablesByLocationAndAction, terrainRules, tileMetadata, decorations, decorationIndex, decorationsByType, spawnZones, districts, districtById, districtsByTile, districtsByLandmark, farmPlots, waterway, locationDirectory, locationProfiles, regions, sandbox };
+  window.PixelMap = { tile: 16, cols, rows, tiles, tileVariants, renderHints, mapMeta, tileLegend, locationOrder, buildings, buildingById, buildingTileIndex, buildingDoorIndex, buildingAccessIndex, anchors, locationAnchorIndex, paths, pathById, pathNodeIndex, pathTileIndex, pathTilesById, pathGraph, locationPathIndex, crossings, interactables, interactionRules, interactionResourceByType, interactableIndex, interactableAccessIndex, interactableById, interactablesByLocation, interactablesByAction, interactablesByType, interactablesByLocationAndAction, terrainRules, tileMetadata, decorations, decorationIndex, decorationsByType, spawnZones, districts, districtById, districtsByTile, districtsByLandmark, farmPlots, waterway, locationDirectory, locationProfiles, regions, sandbox };
 })();

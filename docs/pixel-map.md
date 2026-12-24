@@ -2,6 +2,10 @@
 
 `public/pixel-map.js` 暴露 `window.PixelMap`，为 Canvas 2D 俯视场景提供静态地图与沙盒能力声明。地图为 **64×48 格**，每格 16 像素，坐标原点左上、x 向右、y 向下。
 
+## 地图契约
+
+`mapMeta` 是前端地图契约的单一入口：声明地图版本、尺寸（像素与格数）、坐标系、移动方式、碰撞约定和 CC0 素材策略。`locationOrder` 按地图建筑声明顺序列出 12 个地点 ID，`tileLegend` 是字符到中文地形名的直接索引；这两个派生字段让渲染器、命中测试和存档校验无需复制常量。
+
 ## 地形与建筑
 
 `tiles` 是 48 行、每行 64 格的字符网格：`g` 草地、`G` 草甸、`f` 花草、`t` 耕地、`c` 作物、`r` 土路、`w` 河流、`b` 木桥、`F` 栅栏、`T` 树、`m` 矿石露头、`l` 路灯、`p` 石铺地、`h` 建筑占地。草地由确定性散点与成片草甸形成变化；河流南北贯穿地图，在约 y=12、21、35 处设三座木桥，桥头均连入土路网。地图另有田垄、花丛、树木、围栏、路灯和石铺门廊。`tileVariants[y][x]` 为每格确定性的图块变体序号，用于同一图集族内错开草纹、土路、水面和装饰，不改变碰撞或寻路。
@@ -76,4 +80,6 @@
 
 ## 验证
 
-本轮静态自检确认：tiles 为 48×64；`tileVariants` 同样为 48×64 且变体值按图例范围确定；`buildings`、`anchors`、`locationProfiles` 均覆盖 server.js 的 12 个地点 ID；25 个交互点的地点引用有效，access 可走且目标与 access 的曼哈顿距离不超过 1；每个交互点都有 `resource` 与和 `actions` 一一对应的 `capabilities`，每个能力包含时长、能量、工具和产出提示；33 条显式路径逐段展开均落在可走地形且没有对角段，`pathTileIndex` 覆盖全部 380 个路径格并为同一路径去重；`pathGraph` 由共享路径格自动生成，各邻接记录都包含有效路径 ID 和至少一个 junction；每个交互点的 `access` 都落在其 `path` 推荐路径上；3 座桥都有两岸可走接驳格和关联路径。以 `square` anchor 为起点按四方向遍历可达 2279 格，12 个 anchor 与 25 个交互点的 access 均在同一可走连通分量。12 个门格保持建筑占地 `h`，门外 access 与门格正交相邻且为 `r`。`tileMetadata` 为 14 种图例字符提供地形、碰撞和图集族语义。地图与路径属于静态导航提示；实际移动时仍应以碰撞地形为准，不可把建筑、河水或农田交互格当普通通道。项目测试命令为 `npm test`。
+本轮静态自检确认：tiles 为 48×64；`tileVariants` 同样为 48×64 且变体值按图例范围确定；`mapMeta.dimensions` 与图格一致；`buildings`、`anchors`、`locationProfiles`、`locationDirectory`、`locationOrder` 均覆盖 server.js 的 12 个地点 ID；25 个交互点的地点引用有效，access 可走且目标与 access 的曼哈顿距离不超过 1；每个交互点都有 `resource` 与和 `actions` 一一对应的 `capabilities`，每个能力包含时长、能量、工具和产出提示；33 条显式路径逐段展开均落在可走地形且没有对角段，`pathTileIndex` 覆盖全部 380 个路径格并为同一路径去重；`pathGraph` 由共享路径格自动生成，各邻接记录都包含有效路径 ID 和至少一个 junction；每个交互点的 `access` 都落在其 `path` 推荐路径上；3 座桥都有两岸可走接驳格和关联路径。以 `square` anchor 为起点按四方向遍历可达 2279 格，12 个 anchor 与 25 个交互点的 access 均在同一可走连通分量。12 个门格保持建筑占地 `h`，门外 access 与门格正交相邻且为 `r`。`tileMetadata` 为 14 种图例字符提供地形、碰撞和图集族语义。地图与路径属于静态导航提示；实际移动时仍需以碰撞地形为准，不可把建筑、河水或农田交互格当普通通道。项目测试命令为 `npm test`。
+
+本轮仅修改 `public/pixel-map.js` 与 `docs/pixel-map.md`；未改变 `server.js` API、素材文件或存档格式。
