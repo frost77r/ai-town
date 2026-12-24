@@ -41,7 +41,7 @@ const cameraDampingAt60Hz = 0.05;
 let ready = false;
 let rendering = false;
 let currentPhase = '';
-let currentLightingTime = '';
+let lightingVisualMinutes = null;
 const motionPreference = matchMedia('(prefers-reduced-motion: reduce)');
 let reduceMotion = motionPreference.matches;
 const lowPowerDevice = (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4)
@@ -94,6 +94,13 @@ let currentWeather = null;
 const raycaster = new THREE.Raycaster();
 const pointer = new THREE.Vector2();
 const lights = {};
+const lightingColors = {
+  sunNight: new THREE.Color(0x9baed4), sunMorning: new THREE.Color(0xffdfaa), sunDay: new THREE.Color(0xfff2d0), sunDusk: new THREE.Color(0xffa77c),
+  nightSky: new THREE.Color(0x1b2940), morningSky: new THREE.Color(0xb5cbb8), daySky: new THREE.Color(0x9fb99b), duskSky: new THREE.Color(0xb99587),
+  duskHemisphere: new THREE.Color(0xe0b4a0), nightHemisphere: new THREE.Color(0x8799c2), dayHemisphere: new THREE.Color(0xd8ebff),
+  nightGround: new THREE.Color(0x29394a), dayGround: new THREE.Color(0x526b46), duskGround: new THREE.Color(0x735b52),
+};
+const lightingColorScratch = { sun: new THREE.Color(), hemisphere: new THREE.Color(), ground: new THREE.Color(), sky: new THREE.Color() };
 
 function scenePoint(id) {
   const [x, y] = locationLayout[id] || [5, 5];
@@ -105,8 +112,12 @@ function setMapPoint(target, id) {
 }
 function phase(time) {
   const match = String(time || '').match(/(\d{2}):(\d{2})/);
-  const h = Number(match?.[1] || 12);
-  return h >= 5 && h < 9 ? 'morning' : h >= 9 && h < 17 ? 'day' : h >= 17 && h < 20 ? 'dusk' : 'night';
+  const minutes = Number(match?.[1] ?? 12) * 60 + Number(match?.[2] ?? 0);
+  return phaseForMinutes(minutes);
+}
+function phaseForMinutes(minutes) {
+  const hour = (minutes / 60) % 24;
+  return hour >= 5 && hour < 9 ? 'morning' : hour >= 9 && hour < 17 ? 'day' : hour >= 17 && hour < 20 ? 'dusk' : 'night';
 }
 function makeMaterial(color, roughness = 0.9) { return new THREE.MeshStandardMaterial({ color, roughness, metalness: 0.02 }); }
 function addGround() {
@@ -532,13 +543,24 @@ function updateWeather(delta = 1 / 60) {
   }
   positions.needsUpdate = true;
 }
-function updateLighting() {
+function updateLighting(delta = 1 / 60) {
   const time = String(state?.gameTime || '12:00');
-  if (time === currentLightingTime && ready) return;
-  currentLightingTime = time;
   const match = time.match(/(\d{2}):(\d{2})/);
-  const minutes = Number(match?.[1] || 12) * 60 + Number(match?.[2] || 0);
-  const p = phase(time); currentPhase = p;
+  const targetMinutes = Number(match?.[1] || 12) * 60 + Number(match?.[2] || 0);
+  if (lightingVisualMinutes === null) lightingVisualMinutes = targetMinutes;
+  if (reduceMotion || state?.paused) lightingVisualMinutes = targetMinutes;
+  else {
+    let distance = targetMinutes - lightingVisualMinutes;
+    if (distance > 720) distance -= 1440;
+    if (distance < -720) distance += 1440;
+    lightingVisualMinutes += distance * (1 - Math.exp(-Math.min(delta, 0.05) * 4.5));
+    if (Math.abs(distance) < 0.02) lightingVisualMinutes = targetMinutes;
+  }
+  lightingVisualMinutes = (lightingVisualMinutes + 1440) % 1440;
+  const minutes = lightingVisualMinutes;
+  const p = phaseForMinutes(minutes);
+  const phaseChanged = p !== currentPhase;
+  currentPhase = p;
   const sun = world.getObjectByName('sun'); const moon = world.getObjectByName('moon');
   const night = p === 'night'; const dusk = p === 'dusk'; const morning = p === 'morning';
   const dawnBlend = morning ? THREE.MathUtils.smoothstep(minutes, 5 * 60, 9 * 60) : 1;
@@ -555,42 +577,32 @@ function updateLighting() {
     : dusk ? THREE.MathUtils.lerp(2.4, 0.12, duskBlend) : night ? 0.12 : 2.4;
   sun.intensity = sunIntensity;
   if (residentShadowMesh) residentShadowMesh.material.opacity = 0.08 + sunIntensity * 0.07;
-  const sunMorning = new THREE.Color(0xffdfaa);
-  const sunDay = new THREE.Color(0xfff2d0);
-  const sunDusk = new THREE.Color(0xffa77c);
-  const sunNight = new THREE.Color(0x9baed4);
-  sun.color.copy(morning ? sunNight.clone().lerp(sunMorning, dawnBlend).lerp(sunDay, dawnDayBlend)
-    : dusk ? sunDay.clone().lerp(sunDusk, duskWarmth).lerp(sunNight, duskNight)
-      : night ? sunNight : sunDay);
+  const sunColor = lightingColorScratch.sun;
+  sun.color.copy(morning ? sunColor.copy(lightingColors.sunNight).lerp(lightingColors.sunMorning, dawnBlend).lerp(lightingColors.sunDay, dawnDayBlend)
+    : dusk ? sunColor.copy(lightingColors.sunDay).lerp(lightingColors.sunDusk, duskWarmth).lerp(lightingColors.sunNight, duskNight)
+      : night ? lightingColors.sunNight : lightingColors.sunDay);
   moon.intensity = morning ? THREE.MathUtils.lerp(0.62, 0, dawnBlend)
     : dusk ? THREE.MathUtils.lerp(0, 0.62, duskBlend) : night ? 0.62 : 0;
-  const nightSky = new THREE.Color(0x1b2940);
-  const morningSky = new THREE.Color(0xb5cbb8);
-  const daySky = new THREE.Color(0x9fb99b);
-  const duskSky = new THREE.Color(0xb99587);
-  const duskHemisphere = new THREE.Color(0xe0b4a0);
-  const nightHemisphere = new THREE.Color(0x8799c2);
-  const dayHemisphere = new THREE.Color(0xd8ebff);
-  const nightGround = new THREE.Color(0x29394a);
-  const dayGround = new THREE.Color(0x526b46);
-  const duskGround = new THREE.Color(0x735b52);
   lights.hemisphere.intensity = morning ? THREE.MathUtils.lerp(0.48, 1.15, dawnBlend)
     : dusk ? THREE.MathUtils.lerp(1.15, 0.48, duskBlend) : night ? 0.48 : 1.15;
-  lights.hemisphere.color.copy(morning ? nightHemisphere.clone().lerp(dayHemisphere, dawnBlend)
-    : dusk ? dayHemisphere.clone().lerp(duskHemisphere, duskWarmth).lerp(nightHemisphere, duskNight) : night ? nightHemisphere : dayHemisphere);
-  lights.hemisphere.groundColor.copy(morning ? nightGround.clone().lerp(dayGround, dawnBlend)
-    : dusk ? dayGround.clone().lerp(duskGround, duskWarmth).lerp(nightGround, duskNight)
-      : night ? nightGround : dayGround);
+  const hemisphereColor = lightingColorScratch.hemisphere;
+  lights.hemisphere.color.copy(morning ? hemisphereColor.copy(lightingColors.nightHemisphere).lerp(lightingColors.dayHemisphere, dawnBlend)
+    : dusk ? hemisphereColor.copy(lightingColors.dayHemisphere).lerp(lightingColors.duskHemisphere, duskWarmth).lerp(lightingColors.nightHemisphere, duskNight) : night ? lightingColors.nightHemisphere : lightingColors.dayHemisphere);
+  const groundColor = lightingColorScratch.ground;
+  lights.hemisphere.groundColor.copy(morning ? groundColor.copy(lightingColors.nightGround).lerp(lightingColors.dayGround, dawnBlend)
+    : dusk ? groundColor.copy(lightingColors.dayGround).lerp(lightingColors.duskGround, duskWarmth).lerp(lightingColors.nightGround, duskNight)
+      : night ? lightingColors.nightGround : lightingColors.dayGround);
   fallbackWindowMaterial.emissiveIntensity = morning ? THREE.MathUtils.lerp(1.25, 0.04, dawnBlend)
     : dusk ? THREE.MathUtils.lerp(0.04, 1.25, duskBlend) : night ? 1.25 : 0.04;
   streetlampMaterial.emissiveIntensity = morning ? THREE.MathUtils.lerp(0.85, 0.04, dawnBlend)
     : dusk ? THREE.MathUtils.lerp(0.04, 0.85, duskBlend) : night ? 0.85 : 0.04;
-  scene.fog.color.copy(morning ? nightSky.clone().lerp(morningSky, dawnBlend).lerp(daySky, dawnDayBlend)
-    : dusk ? daySky.clone().lerp(duskSky, duskWarmth).lerp(nightSky, duskNight)
-      : night ? nightSky : daySky);
+  const skyColor = lightingColorScratch.sky;
+  scene.fog.color.copy(morning ? skyColor.copy(lightingColors.nightSky).lerp(lightingColors.morningSky, dawnBlend).lerp(lightingColors.daySky, dawnDayBlend)
+    : dusk ? skyColor.copy(lightingColors.daySky).lerp(lightingColors.duskSky, duskWarmth).lerp(lightingColors.nightSky, duskNight)
+      : night ? lightingColors.nightSky : lightingColors.daySky);
   scene.background.copy(scene.fog.color);
+  if (phaseChanged) document.querySelector('#map')?.setAttribute('data-scene-phase', p);
   if (renderer?.shadowMap) renderer.shadowMap.needsUpdate = true;
-  document.querySelector('#map')?.setAttribute('data-scene-phase', p);
 }
 function updateResidents(delta = 1 / 60) {
   const now = visualTime;
@@ -745,7 +757,7 @@ function render() {
   if (!renderer || !scene || document.hidden) { raf = 0; return; }
   const delta = Math.min(Math.max(clock.getDelta(), 0), 0.05);
   if (!state?.paused && !reduceMotion) visualTime += delta;
-  updateLighting(); updateWeather(delta); updateWaterRipples(); updateResidents(delta);
+  updateLighting(delta); updateWeather(delta); updateWaterRipples(); updateResidents(delta);
   const controlsDelta = Math.max(1 / 240, delta);
   if (controls) controls.dampingFactor = 1 - (1 - cameraDampingAt60Hz) ** (controlsDelta * 60);
   const controlsChanged = controls?.update(controlsDelta) || false;
