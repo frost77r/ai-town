@@ -262,3 +262,14 @@
 - 仅修改 `public/app.js` 与本动画记录，不改变服务端、API、地点图、Three.js 或模拟状态。
 
 **验证：**`PATH=/opt/node22/bin:$PATH node --check public/app.js`、`PATH=/opt/node22/bin:$PATH node --check public/three-scene.js`、`PATH=/opt/node22/bin:$PATH npm test`（78 项通过）、`git diff --check`。未启动服务，未做真实浏览器/设备截图验证。
+
+## 第 41 轮 Three.js 居民到达减速与步态收脚（2026-12-24）
+
+- Three.js 居民移动改为保留 `2.6` 世界单位/秒巡航速度，并在距目标约 0.34 秒路程内平滑降低期望速度；到达时不再因固定步长突然截断，减少瞬停感。
+
+## 第 42 轮 Canvas 改道保留前方航点
+
+- 修正居民行进路线中再次变更目的地时的续接：从当前插值位置出发，优先接回原路线中最近的前方地点航点，再规划到新目标，避免急转时跳回原起点或过早切穿街区。
+- 目的地不变时仍复用路线，路线距离/速度/步态计算、暂停与减少动态效果语义不变；仅修改 Canvas 显示路线规划，不改变服务端/API。
+
+**验证：**`PATH=/opt/node22/bin:$PATH node --check public/app.js`、`PATH=/opt/node22/bin:$PATH node --check public/three-scene.js`、`PATH=/opt/node22/bin:$PATH npm test`（78 项通过）、`git diff --check`。未启动服务，未做真实浏览器/设备截图验证。

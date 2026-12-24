@@ -587,18 +587,24 @@ function updateResidents(delta = 1 / 60) {
   const now = visualTime;
   const paused = state?.paused === true;
   const directPosition = reduceMotion;
-  const step = directPosition ? Infinity : paused ? 0 : Math.min(delta, 0.05) * 2.6;
   const turnBlend = directPosition || paused ? 1 : 1 - Math.exp(-Math.min(delta, 0.05) * 12);
   for (const def of state?.residents || []) {
     const model = residents.get(def.id); if (!model) continue;
     const target = setMapPoint(residentTarget, def.location);
     const dx = target.x - model.position.x, dz = target.z - model.position.z;
     const distance = Math.hypot(dx, dz);
-    const travel = Math.min(distance, step);
+    const cruiseSpeed = 2.6;
+    const arrivalEaseTime = 0.34;
+    const desiredSpeed = distance < cruiseSpeed * arrivalEaseTime ? distance / arrivalEaseTime : cruiseSpeed;
+    if (directPosition || paused) model.userData.moveSpeed = 0;
+    else model.userData.moveSpeed = (model.userData.moveSpeed || 0)
+      + (desiredSpeed - (model.userData.moveSpeed || 0)) * (1 - Math.exp(-Math.min(delta, 0.05) * 14));
+    const travel = Math.min(distance, directPosition ? distance : paused ? 0 : (model.userData.moveSpeed || 0) * delta);
     if (distance > 1e-5 && travel > 0) {
       model.position.x += dx / distance * travel;
       model.position.z += dz / distance * travel;
     }
+    if (distance > 1e-5 && travel >= distance) model.userData.moveSpeed = 0;
     const walking = travel > 1e-5;
     if (walking) {
       model.userData.facingYaw = Math.atan2(dx, dz);
@@ -628,8 +634,9 @@ function updateResidents(delta = 1 / 60) {
     model.userData.restBlend = restBlend;
     model.userData.sleepBlend = sleepBlend;
     const gaitTarget = walking ? 1 : 0;
+    const gaitBlendRate = gaitTarget ? 18 : 7;
     const gaitBlend = directPosition || paused ? 0
-      : (model.userData.gaitBlend || 0) + (gaitTarget - (model.userData.gaitBlend || 0)) * (1 - Math.exp(-Math.min(delta, 0.05) * 14));
+      : (model.userData.gaitBlend || 0) + (gaitTarget - (model.userData.gaitBlend || 0)) * (1 - Math.exp(-Math.min(delta, 0.05) * gaitBlendRate));
     model.userData.gaitBlend = gaitBlend;
     const walkSwing = Math.sin((model.userData.walkDistance || 0) * 9) * 0.35 * gaitBlend;
     const idlePhase = model.userData.idlePhase || 0;
