@@ -60,6 +60,7 @@ const projectedPosition = new THREE.Vector3();
 const compassNorth = new THREE.Vector3(0, 0, -1);
 const cameraRight = new THREE.Vector3();
 const cameraUp = new THREE.Vector3();
+const residentTarget = new THREE.Vector3();
 const instanceTransform = new THREE.Object3D();
 const residentShadowSlots = new Map();
 const residentShadowXs = new Float32Array(12);
@@ -88,9 +89,9 @@ function scenePoint(id) {
   const [x, y] = locationLayout[id] || [5, 5];
   return new THREE.Vector3((x - 5) * 3.1, 0, (y - 5) * 2.25);
 }
-// Resident state locations use the same canonical town layout as buildings and roads.
-function mapPoint(id) {
-  return scenePoint(id);
+function setMapPoint(target, id) {
+  const [x, y] = locationLayout[id] || [5, 5];
+  return target.set((x - 5) * 3.1, 0.08, (y - 5) * 2.25);
 }
 function phase(time) {
   const match = String(time || '').match(/(\d{2}):(\d{2})/);
@@ -531,7 +532,7 @@ function updateResidents(delta = 1 / 60) {
   const positionBlend = state?.paused || reduceMotion ? 1 : 1 - Math.exp(-Math.min(delta, 0.05) * 9);
   for (const def of state?.residents || []) {
     const model = residents.get(def.id); if (!model) continue;
-    const target = mapPoint(def.location); target.y = 0.08;
+    const target = setMapPoint(residentTarget, def.location);
     model.position.lerp(target, positionBlend);
     const parts = model.userData.parts || {}; const walking = def.action === 'move'; const working = def.action === 'work';
     const swing = state.paused || reduceMotion ? 0 : Math.sin(now * (walking ? 8 : 2.5)) * (walking ? 0.35 : 0.08);
