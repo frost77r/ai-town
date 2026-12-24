@@ -37,6 +37,7 @@ const residentSlots = {
 let state = null;
 let scene, camera, renderer, controls, world, clock, raf = 0;
 let visualTime = 0;
+const cameraDampingAt60Hz = 0.05;
 let ready = false;
 let rendering = false;
 let currentPhase = '';
@@ -183,8 +184,11 @@ function updateWaterRipples() {
     instanceTransform.scale.set(scale, 1, scale * 0.55);
     instanceTransform.updateMatrix();
     ripples.setMatrixAt(index, instanceTransform.matrix);
+    waterRippleColor.copy(waterRippleDim).lerp(waterRippleBright, Math.sin(progress * Math.PI) * 0.8);
+    ripples.setColorAt(index, waterRippleColor);
   });
   ripples.instanceMatrix.needsUpdate = true;
+  ripples.instanceColor.needsUpdate = true;
 }
 function addLights() {
   lights.hemisphere = new THREE.HemisphereLight(0xd8ebff, 0x526b46, 1.15); world.add(lights.hemisphere);
@@ -508,7 +512,7 @@ function updateWeather() {
   const snow = weather === '雪';
   if (!weatherParticles.visible || state.paused || reduceMotion) return;
   const positions = particles.geometry.attributes.position;
-  const elapsed = clock.getElapsedTime();
+  const elapsed = visualTime;
   for (let i = 0; i < positions.count; i++) {
     const offset = i * 3;
     const drift = snow ? Math.sin(elapsed * 0.7 + i) * 0.3 : 0;
@@ -597,15 +601,28 @@ function updateResidents(delta = 1 / 60) {
     }
     const walking = travel > 1e-5;
     if (walking) {
-      const targetYaw = Math.atan2(dx, dz);
+      model.userData.facingYaw = Math.atan2(dx, dz);
+      model.userData.walkDistance = (model.userData.walkDistance || 0) + travel;
+    }
+    if (walking || model.userData.facingYaw !== undefined) {
+      const targetYaw = model.userData.facingYaw ?? model.rotation.y;
       const yawDelta = Math.atan2(Math.sin(targetYaw - model.rotation.y), Math.cos(targetYaw - model.rotation.y));
       model.rotation.y += yawDelta * turnBlend;
-      model.userData.walkDistance = (model.userData.walkDistance || 0) + travel;
     }
     const parts = model.userData.parts || {};
     const working = def.action === 'work';
     const talking = def.action === 'talk';
     const resting = def.action === 'rest';
+    const activityBlendStep = directPosition || paused ? 1 : 1 - Math.exp(-Math.min(delta, 0.05) * 9);
+    const workBlend = (model.userData.workBlend || 0)
+      + ((working ? 1 : 0) - (model.userData.workBlend || 0)) * activityBlendStep;
+    const talkBlend = (model.userData.talkBlend || 0)
+      + ((talking ? 1 : 0) - (model.userData.talkBlend || 0)) * activityBlendStep;
+    const restBlend = (model.userData.restBlend || 0)
+      + ((resting ? 1 : 0) - (model.userData.restBlend || 0)) * activityBlendStep;
+    model.userData.workBlend = workBlend;
+    model.userData.talkBlend = talkBlend;
+    model.userData.restBlend = restBlend;
     const gaitTarget = walking ? 1 : 0;
     const gaitBlend = directPosition || paused ? 0
       : (model.userData.gaitBlend || 0) + (gaitTarget - (model.userData.gaitBlend || 0)) * (1 - Math.exp(-Math.min(delta, 0.05) * 14));
@@ -614,8 +631,9 @@ function updateResidents(delta = 1 / 60) {
     const idlePhase = model.userData.idlePhase || 0;
     const idleWave = directPosition || paused ? 0 : Math.sin(now * 2.5 + idlePhase);
     const swing = walkSwing + idleWave * 0.08 * (1 - gaitBlend);
-    const workLoop = working && !directPosition && !paused
-      ? Math.sin(now * 3.2 + idlePhase) * 0.12 : 0;
+    const workLoop = !directPosition && !paused
+      ? Math.sin(now * 3.2 + idlePhase) * 0.12 * workBlend : 0;
+    const armSwing = swing * (0.6 + workBlend * 0.4);
     const baseY = model.userData.baseY ?? 0.08;
     model.position.y = baseY
       + Math.abs(Math.sin((model.userData.walkDistance || 0) * 9)) * 0.035 * gaitBlend
@@ -623,10 +641,10 @@ function updateResidents(delta = 1 / 60) {
     const walkingLegs = walking || gaitBlend > 1e-3;
     if (parts.left_leg) parts.left_leg.rotation.x = walkingLegs ? walkSwing : 0;
     if (parts.right_leg) parts.right_leg.rotation.x = walkingLegs ? -walkSwing : 0;
-    if (parts.left_arm) parts.left_arm.rotation.z = working ? -0.35 + swing + workLoop : swing * 0.6;
-    if (parts.right_arm) parts.right_arm.rotation.z = working ? 0.35 - swing - workLoop : -swing * 0.6;
+    if (parts.left_arm) parts.left_arm.rotation.z = -0.35 * workBlend + armSwing + workLoop;
+    if (parts.right_arm) parts.right_arm.rotation.z = 0.35 * workBlend - armSwing - workLoop;
     if (parts.head) {
-      parts.head.rotation.x = talking ? Math.sin(now * 2.8 + idlePhase) * 0.06 : resting ? -0.04 : 0;
+      parts.head.rotation.x = Math.sin(now * 2.8 + idlePhase) * 0.06 * talkBlend - 0.04 * restBlend;
     }
   }
   updateResidentShadows();
@@ -689,7 +707,9 @@ function render() {
   const delta = clock.getDelta();
   if (!state?.paused && !reduceMotion) visualTime += Math.min(delta, 0.05);
   updateLighting(); updateWeather(); updateWaterRipples(); updateResidents(delta);
-  const controlsChanged = controls?.update() || false;
+  const controlsDelta = Math.max(1 / 240, Math.min(delta, 0.05));
+  if (controls) controls.dampingFactor = 1 - (1 - cameraDampingAt60Hz) ** (controlsDelta * 60);
+  const controlsChanged = controls?.update(delta) || false;
   projectOverlays(); renderer.render(scene, camera);
   raf = state?.paused || reduceMotion
     ? (controlsChanged ? requestAnimationFrame(render) : 0)

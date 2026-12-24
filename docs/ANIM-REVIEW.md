@@ -141,3 +141,51 @@
 - 仅改 `public/three-scene.js` 角色表现，不改变状态/API、模拟活动判定、相机或天气效果。
 
 **验证：**`PATH=/opt/node22/bin:$PATH node --check public/three-scene.js`、`PATH=/opt/node22/bin:$PATH npm test`、`git diff --check`。未启动服务，未做真实浏览器截图验证。
+
+## 第 22 轮 Three.js 天气粒子时钟统一（2026-12-25）
+
+- 将雨雪粒子的下落、雪花漂移和横向摆动从独立墙钟改为复用 `visualTime`，与居民、河面微波使用同一帧步进时钟。
+- 页面隐藏、暂停或恢复减少动态效果时，天气不会因后台墙钟累积而突然跳跃；正常播放的速度与原有雨雪节奏保持一致。
+- 仅调整 `public/three-scene.js` 的天气视觉计时，不改变天气状态、粒子数量、渲染循环或 API。
+
+**验证：**`PATH=/opt/node22/bin:$PATH node --check public/three-scene.js`、`PATH=/opt/node22/bin:$PATH node --check public/app.js`、`PATH=/opt/node22/bin:$PATH npm test`（78 项通过）、`git diff --check`。未启动服务，未做真实浏览器截图验证。
+
+## 第 23 轮 Three.js 相机阻尼帧率一致性（2026-12-25）
+
+- 将 OrbitControls 的阻尼系数按实际渲染步长换算，保持 60Hz 下原有的 0.05 手感，同时避免高刷新率拖拽过快收敛、低帧率拖拽明显发黏。
+- 相机控制继续复用现有单一渲染循环；阻尼换算步长与视觉时钟、居民移动一致封顶 50ms，不改变缩放边界、拖拽交互、相机重置或投影标签。
+- 仅调整 `public/three-scene.js` 的相机视觉更新，不改变模拟状态、API、居民动画和天气/水面效果。
+
+**验证：**`PATH=/opt/node22/bin:$PATH node --check public/three-scene.js`、`PATH=/opt/node22/bin:$PATH npm test`（78 项通过）、`git diff --check`。未启动服务，未做真实浏览器截图验证。
+
+## 第 24 轮 Three.js 高刷新率相机阻尼下限（2026-12-25）
+
+- 为相机阻尼换算使用的渲染步长加入 1/240 秒下限，避免极高刷新率或浏览器报告近零帧间隔时阻尼系数趋近零，造成拖拽惯性无法有效衰减、暂停态渲染循环长时间不收敛。
+- 仍保留 50ms 上限与 60Hz 下原有阻尼手感；不改变自动旋转参数、缩放/拖拽边界或其它动画时钟。
+- 仅修改 `public/three-scene.js` 相机视觉更新。
+
+**验证：**`PATH=/opt/node22/bin:$PATH npm test`（78 项通过）、`PATH=/opt/node22/bin:$PATH node --check public/three-scene.js`、`PATH=/opt/node22/bin:$PATH node --check public/app.js`、`git diff --check`。未启动服务，未做真实浏览器截图验证。
+
+## 第 25 轮 Three.js 水面微波亮度连续性（2026-12-25）
+
+- 水面错相微波在扩散周期中同步更新实例颜色：波纹从低亮度平滑过渡到高光再回落，避免所有环形微波长期保持同一色阶而显得平铺。
+- 亮度相位继续复用 `visualTime`，与既有尺寸扩散保持一致；暂停、减少动态效果、河道模型、居民/天气动画和交互语义不变。
+- 仅修改 `public/three-scene.js` 水面视觉层，不增加对象或渲染循环。
+
+**验证：**`node --check public/three-scene.js`、`node --check public/app.js`、`npm test`（78 项通过）、`git diff --check`。未启动服务，未做真实浏览器截图验证。
+
+## 第 26 轮 Three.js 活动姿态过渡（2026-12-25）
+
+- 为居民 `work`、`talk`、`rest` 姿态增加独立的时间平滑权重；活动状态切换时，手臂基准姿态、工作循环、点头和低头动作渐入/渐出，避免轮询更新造成动作瞬切。
+- 工作动作仍复用统一 `visualTime` 与居民独立相位，行走摆腿、恒速位移、转向和到达收脚不受影响；暂停与减少动态效果继续保持静止姿态和直接同步语义。
+- 仅改 `public/three-scene.js` 居民显示层，不改变模拟状态、API、地点目标、相机、天气或水面动画。
+
+**验证：**`PATH=/opt/node22/bin:$PATH node --check public/three-scene.js`、`PATH=/opt/node22/bin:$PATH node --check public/app.js`、`PATH=/opt/node22/bin:$PATH npm test`（78 项通过）、`git diff --check`。未启动服务，未做真实浏览器截图验证。
+
+## 第 27 轮 Three.js 居民到达后转向收敛（2026-12-25）
+
+- 居民移动途中持续记录当前路线朝向，并在抵达后继续以帧率无关阻尼收敛到该朝向；避免角色在路径末端因停止移动而中断转身，尤其改善目的地靠近时的急转观感。
+- 转向仍采用最短角度差，平移速度、距离步态相位、到达收脚与活动动作过渡不变；暂停/减少动态效果仍直接同步。
+- 仅修改 `public/three-scene.js` 居民视觉更新，不改变状态/API、相机、天气或水面动画。
+
+**验证：**`PATH=/opt/node22/bin:$PATH node --check public/three-scene.js`、`PATH=/opt/node22/bin:$PATH node --check public/app.js`、`PATH=/opt/node22/bin:$PATH npm test`、`git diff --check`。未启动服务，未做真实浏览器截图验证。
