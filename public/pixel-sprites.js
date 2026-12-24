@@ -503,9 +503,13 @@
     }
     return null;
   }
-  function drawCarriedItem(ctx, resident, dir, rect, frame) {
+  function drawCarriedItem(ctx, resident, dir, rect, frame, carriedValue) {
     if (!resident || typeof resident !== 'object') return;
-    const value = carriedItemFor(resident);
+    // The caller may provide the already-normalized item snapshot. Keeping the
+    // fallback preserves this helper's defensive behavior while drawResident can
+    // keep every visual layer on the same state read when adapters expose live
+    // getters or update between render passes.
+    const value = carriedValue === undefined ? carriedItemFor(resident) : carriedValue;
     if (!value) return;
     const label = carriedItemText(value, 0);
     if (!label) return;
@@ -847,6 +851,7 @@
     const d = normalizeDirection(dir);
     const activity = activityFor(r);
     const actionPhase = activityPhaseFor(r, phase);
+    const carriedItem = carriedItemFor(r);
     const actionSwing = Math.sin(loopPhase(actionPhase) * Math.PI / 2);
     const actionCycle = loopPhase(actionPhase) / 4;
     // A smooth center-of-mass loop gives stationary expressive activities a
@@ -1063,7 +1068,7 @@
     // the same activity if a live state bridge updates during rendering.
     drawMoodCue(moodFor(r), rect);
     drawActionPose(ctx, activity, d, actionPhase, p, rect);
-    drawCarriedItem(ctx, r, d, rect, phase);
+    drawCarriedItem(ctx, r, d, rect, phase, carriedItem);
     drawActionEffects(ctx, activity, d, actionPhase, rect);
     ctx.restore();
   }
