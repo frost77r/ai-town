@@ -238,15 +238,20 @@
     let kind = '';
     let variant = '';
     if (/鱼|fish/.test(item)) kind = 'fish';
+    else if (/蘑菇|菌菇|mushroom|fungus/.test(item)) { kind = 'produce'; variant = 'mushroom'; }
+    else if (/浆果|莓果|berry|berries/.test(item)) { kind = 'produce'; variant = 'berry'; }
+    else if (/香草|药草|herb|mint/.test(item)) { kind = 'produce'; variant = 'herb'; }
     else if (/种子|seed/.test(item)) { kind = 'produce'; variant = 'seed'; }
     else if (/花|flower|blossom/.test(item)) { kind = 'produce'; variant = 'flower'; }
     else if (/苹果|apple/.test(item)) { kind = 'produce'; variant = 'apple'; }
     else if (/胡萝卜|carrot/.test(item)) { kind = 'produce'; variant = 'carrot'; }
     else if (/小麦|麦穗|wheat/.test(item)) { kind = 'produce'; variant = 'wheat'; }
-    else if (/种子|作物|果|菜|crop|produce/.test(item)) kind = 'produce';
     else if (/木板|plank|板材/.test(item)) { kind = 'wood'; variant = 'plank'; }
     else if (/木|柴|wood|log/.test(item)) kind = 'wood';
     else if (/书|信|book|note/.test(item)) kind = 'book';
+    else if (/贝壳|shell/.test(item)) kind = 'shell';
+    else if (/煤|coal/.test(item)) { kind = 'stone'; variant = 'coal'; }
+    else if (/铜矿|铜锭|copper/.test(item)) { kind = 'stone'; variant = 'copper'; }
     else if (/宝石|水晶|gem|crystal/.test(item)) { kind = 'stone'; variant = 'gem'; }
     else if (/矿|石|ore|stone/.test(item)) kind = 'stone';
     else if (/水|药|瓶|drink|potion/.test(item)) kind = 'bottle';
@@ -254,6 +259,7 @@
     else if (/篮|筐|basket/.test(item)) kind = 'basket';
     else if (/针|线|缝|needle|thread/.test(item)) kind = 'sewing';
     else if (/面包|bread/.test(item)) { kind = 'food'; variant = 'bread'; }
+    else if (/蜂蜜|奶酪|cheese|honey/.test(item)) { kind = 'food'; variant = 'jar'; }
     else if (/食物|菜肴|food|meal/.test(item)) kind = 'food';
     else return;
 
@@ -266,6 +272,15 @@
     } else if (kind === 'produce') {
       if (variant === 'seed') {
         rect(x + 1, y + 1, 3, 2, '#8e6541'); rect(x + 2, y, 1, 1, '#d5b16e');
+      } else if (variant === 'mushroom') {
+        rect(x + 2, y + 2, 2, 2, '#ead9b4'); rect(x, y + 1, 6, 2, '#b66d55');
+        rect(x + 1, y, 4, 1, '#cf8867'); rect(x + 2, y + 1, 1, 1, '#fff0cf');
+      } else if (variant === 'berry') {
+        rect(x + 1, y + 1, 2, 2, '#9b526d'); rect(x + 3, y + 2, 2, 2, '#bf6478');
+        rect(x + 2, y, 2, 1, '#78a85e'); rect(x + 1, y + 2, 1, 1, '#eaa1a5');
+      } else if (variant === 'herb') {
+        rect(x + 2, y + 1, 1, 4, '#5f8e4d'); rect(x, y + 1, 2, 2, '#8fbb72');
+        rect(x + 3, y, 2, 2, '#a5ca7c');
       } else if (variant === 'flower') {
         rect(x + 2, y + 1, 1, 3, '#5f8e4d'); rect(x + 1, y, 1, 1, '#e78b91');
         rect(x + 3, y, 1, 1, '#e78b91'); rect(x + 2, y - 1, 1, 1, '#f3d66b');
@@ -285,7 +300,12 @@
       rect(x, y, 5, 4, '#e7d7a4'); rect(x + 2, y, 1, 4, '#735647');
     } else if (kind === 'stone') {
       if (variant === 'gem') { rect(x + 1, y, 3, 1, '#b9e7e1'); rect(x, y + 1, 5, 2, '#65b9af'); rect(x + 1, y + 3, 3, 1, '#438e91'); rect(x + 2, y + 1, 1, 1, '#e1fff0'); }
+      else if (variant === 'coal') { rect(x + 1, y, 3, 1, '#4b4d50'); rect(x, y + 1, 5, 2, '#292d31'); rect(x + 1, y + 3, 3, 1, '#55595b'); }
+      else if (variant === 'copper') { rect(x + 1, y, 3, 1, '#e0a36e'); rect(x, y + 1, 5, 2, '#ae6848'); rect(x + 1, y + 3, 3, 1, '#d58b5d'); }
       else { rect(x + 1, y, 3, 1, '#c9d0d5'); rect(x, y + 1, 5, 3, '#8998a4'); rect(x + 1, y + 2, 2, 1, '#b5c0c6'); }
+    } else if (kind === 'shell') {
+      rect(x + 1, y + 1, 4, 3, '#f1d3ad'); rect(x + 2, y, 2, 1, '#fff0d5');
+      rect(x + 2, y + 2, 1, 2, '#d99891'); rect(x + 4, y + 2, 1, 2, '#d99891');
     } else if (kind === 'tool') {
       rect(x + 2, y, 1, 5, '#8a6042'); rect(x, y, 1, 2, '#c9d0d5'); rect(x + 1, y, 3, 1, '#c9d0d5');
     } else if (kind === 'basket') {
