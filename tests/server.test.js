@@ -313,6 +313,47 @@ test('本地对话受关系、情境与近期台词影响且可确定复现', ()
   assert.notEqual(next.say, first.say);
 });
 
+test('七日模拟的相邻地点与活动重复率低于基线且工作子活动多样', async () => {
+  const state = town._getState();
+  state.gameMinutes = 8 * 60;
+  const traces = Object.fromEntries(town.RESIDENTS.map((resident) => [resident.id, []]));
+  for (let i = 0; i < 7 * 48; i++) {
+    await town.runTick();
+    for (const resident of town.RESIDENTS) {
+      const own = state.residents[resident.id];
+      traces[resident.id].push(`${own.location}:${own.activity}`);
+    }
+  }
+  const rates = Object.values(traces).map((trace) => {
+    const repeated = trace.slice(1).filter((value, index) => value === trace[index]).length;
+    return repeated / (trace.length - 1);
+  });
+  const meanRepeatRate = rates.reduce((sum, rate) => sum + rate, 0) / rates.length;
+  assert.ok(meanRepeatRate < 0.30, `mean adjacent repetition ${(meanRepeatRate * 100).toFixed(1)}% should stay below 30%`);
+  for (const resident of town.RESIDENTS.filter((item) => item.job !== '学生')) {
+    const workActivities = new Set(traces[resident.id].filter((entry) => entry.startsWith(`${resident.workplace}:`)).map((entry) => entry.slice(resident.workplace.length + 1)));
+    assert.ok(workActivities.size >= 4, `${resident.id} should show several workplace sub-activities`);
+  }
+});
+
+test('工作子活动、多样睡眠与星期事件都会进入可重复的行为轨迹', () => {
+  const resident = town.RESIDENTS.find((item) => item.id === 'mei');
+  const own = { location: 'homes', mood: 60, energy: 70, hunger: 20, social: 35, recentActivities: [], activeEvent: { id: 'market-day', day: 4, location: 'square' } };
+  const snapshot = Object.fromEntries(town.RESIDENTS.map((item) => [item.id, { location: 'homes' }]));
+  const eventChoices = new Set(Array.from({ length: 100 }, (_, seed) => town.fallbackDecision(resident, own, { gameMinutes: 12 * 60, day: 4, weather: '晴', seed, snapshot, residents: town.RESIDENTS })).filter((decision) => decision.target_location === 'square').map((decision) => decision.activity));
+  assert.ok(eventChoices.size > 0, 'active town event should sometimes attract a resident');
+
+  const weatherChoices = new Set(Array.from({ length: 100 }, (_, seed) => {
+    const sunny = town.fallbackDecision(resident, own, { gameMinutes: 12 * 60, day: 4, weather: '晴', seed });
+    const rainy = town.fallbackDecision(resident, own, { gameMinutes: 12 * 60, day: 4, weather: '雨', seed });
+    return `${sunny.target_location}:${sunny.activity}|${rainy.target_location}:${rainy.activity}`;
+  }));
+  assert.ok(weatherChoices.size > 1, 'weather should influence weighted activity choices');
+
+  const sleeping = new Set(Array.from({ length: 7 }, (_, day) => town.fallbackDecision(resident, own, { gameMinutes: 23 * 60, day, seed: day }).activity));
+  assert.ok(sleeping.size > 1, 'night activity should not be one fixed label');
+});
+
 test('跨午夜生成前一日小镇日报并写入日志', async () => {
   const state = town._getState();
   state.gameMinutes = 23 * 60 + 30;

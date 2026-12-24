@@ -151,6 +151,9 @@ function updateStatus(own, action) {
   if (action === 'sleep') return '熟睡';
   return '平稳';
 }
+function sleepActivity(def, day, tick) {
+  return ['深睡', '做梦', '翻身休息', '浅睡'][hash(`sleep:${def.id}:${day}:${Math.floor(tick / 2)}`) % 4];
+}
 function eventForDay(day) {
   if (day % 3 !== 0 && day !== 2) return null;
   return EVENT_DEFINITIONS[hash(`town-event-definition:${day}`) % EVENT_DEFINITIONS.length];
@@ -193,14 +196,16 @@ function fallbackDecision(def, own, context = {}) {
   const mins = (context.gameMinutes ?? state.gameMinutes) % 1440;
   const day = context.day ?? state.day;
   const weather = context.weather ?? state.weather ?? '晴';
-  if (!awake(mins)) return { action: 'sleep', target_location: def.home, say: '', thought: '夜深了，回家休息。', activity: '睡觉' };
+  if (!awake(mins)) return { action: 'sleep', target_location: def.home, say: '', thought: '夜深了，回家休息。', activity: sleepActivity(def, day, context.seed ?? state.tick) };
   const weekend = day % 7 === 6 || day % 7 === 0;
+  const weekday = day % 7;
   const profile = RESIDENT_PROFILES[def.id] || { favoriteLocations: [], favoriteActivities: [], social: 1 };
   const socialNeed = own.social ?? 35;
   const energy = own.energy ?? 75;
   const hunger = own.hunger ?? 25;
   const recentActivities = own.recentActivities || [];
   const previous = recentActivities.at(-1);
+  const activeEvent = own.activeEvent?.day === day ? own.activeEvent : null;
   const goal = own.goal ? { text: own.goal, activity: own.goalActivity } : chooseGoal(def, day, weather);
   const candidates = [];
   const add = (action, location, activity, weight) => {
@@ -216,8 +221,24 @@ function fallbackDecision(def, own, context = {}) {
     candidates.push({ action, target_location: location, activity, weight: Math.max(0.05, weight * weatherPenalty * preference * activityPreference * goalBonus * repeatPenalty) });
   };
   if (mins < 9 * 60) add('move', def.workplace, '开始工作', weekend ? 0.35 : 5);
-  if (mins >= 9 * 60 && mins < 17 * 60 && !weekend) add('work', def.workplace, def.job === '学生' ? '上课学习' : `从事${def.job}工作`, 5);
+  if (mins >= 9 * 60 && mins < 17 * 60 && !weekend) {
+    add('work', def.workplace, def.job === '学生' ? '上课学习' : `从事${def.job}工作`, 3.1);
+    // Occupations have several concrete sub-activities; rotate through them instead
+    // of collapsing every work-hour tick into the same generic job label.
+    for (const activity of ACTIVITIES[def.workplace] || []) {
+      add('work', def.workplace, activity, 1.65);
+    }
+  }
   if (mins >= 17 * 60 || weekend) add('rest', own.location, '休闲放松', 2 * (weekend ? 1.35 : 1));
+  // Weekday rhythm adds a light personal variation: midweek errands, Friday social time,
+  // and event attendance are options rather than hard-coded schedule replacements.
+  if (!weekend && weekday === 3) add('move', 'market', '采购日常用品', 1.15);
+  if (!weekend && weekday === 5) add('talk', 'square', '约人聊聊', 1.2 * profile.social);
+  if (activeEvent && activeEvent.location !== own.location) {
+    const eventDefinition = EVENT_DEFINITIONS.find((event) => event.id === activeEvent.id);
+    const eventActivity = eventDefinition?.activities?.[hash(`event-activity:${def.id}:${day}`) % eventDefinition.activities.length];
+    if (eventActivity) add('move', activeEvent.location, eventActivity, 2.4);
+  }
   add('rest', def.home, '回家休息', energy < 30 ? 7 : 1.4);
   if (hunger > 50) add('rest', def.job === '面包师' ? 'bakery' : 'market', '吃点东西', hunger / 14);
   if (socialNeed > 45) add('talk', own.location, '找人聊天', (socialNeed / 13) * profile.social);
@@ -331,10 +352,10 @@ async function runTick(fetchImpl = global.fetch) {
           own.location = def.home;
           addEvent('move', `${def.name}回到${LOCATIONS.find((l) => l.id === def.home)?.name}休息。`, [def.id], def.home);
         }
-        if (own.action !== 'sleep' || before !== def.home) {
-          own.action = 'sleep'; own.thought = '夜深了，回家休息。';
-          addMemory(def.id, { type: 'thought', text: own.thought, source: 'routine' });
-        }
+        own.action = 'sleep';
+        own.activity = sleepActivity(def, state.day, state.tick);
+        own.status = updateStatus(own, 'sleep');
+        own.thought = '夜深了，回家休息。';
       }
     } else {
       for (const def of RESIDENTS) {
