@@ -162,7 +162,11 @@
       watering: ['#78c7db', '#d8e8ee', 'drop'], chopping: ['#b88655', '#68503a', 'axe'],
       cooking: ['#e58b62', '#f2d17b', 'pot'], reading: ['#e7d7a4', '#735647', 'book'],
       mining: ['#aeb8c7', '#697784', 'pick'], building: ['#d7b475', '#77593e', 'hammer'],
-      harvesting: ['#e8bf62', '#7da85c', 'crop']
+      harvesting: ['#e8bf62', '#7da85c', 'crop'], planting: ['#8fc46e', '#80563b', 'sprout'],
+      crafting: ['#d5aa72', '#75583d', 'craft'], gathering: ['#99bf69', '#557747', 'basket'],
+      collecting: ['#d6b66e', '#795c3d', 'basket'], exploring: ['#91b9cf', '#4f6572', 'compass'],
+      socializing: ['#e68b91', '#8b4c60', 'heart'], resting: ['#b7a9d2', '#645b7a', 'zzz'],
+      sleeping: ['#b7a9d2', '#645b7a', 'zzz']
     };
     const icon = icons[key];
     if (!icon) return;
@@ -178,6 +182,11 @@
     else if (icon[2] === 'drop') { ctx.fillRect(-1, -4, 2, 2); ctx.fillRect(-3, -2, 6, 4); ctx.fillRect(-2, 2, 4, 1); }
     else if (icon[2] === 'axe' || icon[2] === 'pick' || icon[2] === 'hammer') { ctx.fillStyle = icon[1]; ctx.fillRect(-1, -4, 2, 8); ctx.fillStyle = icon[0]; ctx.fillRect(0, -4, 4, 2); ctx.fillRect(-4, -4, 4, 2); }
     else if (icon[2] === 'pot') { ctx.fillRect(-4, -1, 8, 5); ctx.fillStyle = icon[1]; ctx.fillRect(-3, -3, 6, 2); ctx.fillRect(-2, 4, 1, 1); ctx.fillRect(1, 4, 1, 1); }
+    else if (icon[2] === 'craft') { ctx.fillRect(-4, -3, 8, 2); ctx.fillRect(-3, -1, 6, 4); ctx.fillStyle = icon[1]; ctx.fillRect(-2, 0, 4, 2); }
+    else if (icon[2] === 'basket') { ctx.fillRect(-4, -1, 8, 5); ctx.fillRect(-3, -3, 6, 2); ctx.fillStyle = icon[1]; ctx.fillRect(-4, 0, 1, 3); ctx.fillRect(-1, 0, 1, 3); ctx.fillRect(2, 0, 1, 3); }
+    else if (icon[2] === 'compass') { ctx.fillRect(-4, -4, 8, 8); ctx.fillStyle = icon[1]; ctx.fillRect(-1, -3, 2, 6); ctx.fillRect(-3, -1, 6, 2); }
+    else if (icon[2] === 'heart') { ctx.fillRect(-4, -3, 3, 2); ctx.fillRect(1, -3, 3, 2); ctx.fillRect(-5, -1, 10, 3); ctx.fillRect(-3, 2, 6, 2); ctx.fillRect(-1, 4, 2, 1); }
+    else if (icon[2] === 'zzz') { ctx.fillRect(-4, -3, 6, 1); ctx.fillRect(0, -2, 2, 1); ctx.fillRect(-3, -1, 5, 1); ctx.fillRect(0, 1, 5, 1); ctx.fillRect(-1, 2, 2, 1); ctx.fillRect(-2, 3, 6, 1); }
     else { ctx.fillRect(-4, -3, 3, 7); ctx.fillStyle = icon[1]; ctx.fillRect(-1, -3, 5, 7); ctx.fillRect(-1, -2, 1, 5); }
     ctx.restore();
   }
