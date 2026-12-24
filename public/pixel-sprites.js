@@ -379,6 +379,37 @@
     }
   }
 
+  function drawActionEffects(ctx, activity, dir, frame, rect) {
+    if (!activity) return;
+    const phase = ((Math.trunc(Number(frame) || 0) % 4) + 4) % 4;
+    const side = dir === 'left' ? -1 : 1;
+    const mark = (x, y, color, size) => rect(x, y, size || 1, size || 1, color);
+    // Small, phase-locked accents make stationary work read as a living loop.
+    // They stay in logical pixels and never create timers or mutate resident state.
+    if (activity === 'fishing' && (phase === 1 || phase === 3)) {
+      mark(14 + side * (phase === 1 ? 1 : 3), 10 + phase, '#bfe8ee');
+      mark(13 + side * 3, 13 + (phase === 1 ? 1 : 0), '#78c7db');
+    } else if ((activity === 'chopping' || activity === 'mining') && phase === 1) {
+      mark(14 + side * 2, 5, '#f4d66f'); mark(15 + side * 3, 7, '#e8d8b8');
+    } else if (activity === 'watering' && (phase === 1 || phase === 3)) {
+      mark(14 + side * 2, 13 + (phase === 1 ? 0 : 2), '#bfe8ee');
+      mark(12 + side * 3, 15 + (phase === 1 ? 1 : 0), '#78c7db');
+    } else if (activity === 'cooking' && phase !== 0) {
+      mark(6 + (phase % 2) * 3, 7 - (phase % 2), '#f2d17b');
+      if (phase === 3) mark(9, 5, '#f2d17b');
+    } else if ((activity === 'planting' || activity === 'harvesting' || activity === 'gathering') && phase === 2) {
+      mark(3, 11, '#a8ce73'); mark(13, 13, '#e8bf62');
+    } else if (activity === 'reading' && phase === 2) {
+      mark(13, 9, '#f3d66b'); mark(14, 8, '#fff0c2');
+    } else if (activity === 'animalCare' && (phase === 1 || phase === 3)) {
+      mark(15, 15 + (phase === 1 ? 0 : 1), '#e8bf62');
+    } else if (activity === 'sewing' && phase === 2) {
+      mark(13, 10, '#e87570'); mark(14, 9, '#fff0c2');
+    } else if (activity === 'playing' && phase === 1) {
+      mark(3, 5, '#f3d66b'); mark(14, 7, '#b48bc3');
+    }
+  }
+
   function drawResident(ctx, r, px, py, dir, frame, scale) {
     if (!ctx) return;
     const p = paletteFor(r);
@@ -550,6 +581,7 @@
     // idle sprite, and the scene remains responsible for choosing the state.
     drawActionPose(ctx, activityFor(r), d, activityPhaseFor(r, phase), p, rect);
     drawCarriedItem(ctx, r, d, rect);
+    drawActionEffects(ctx, activityFor(r), d, activityPhaseFor(r, phase), rect);
     ctx.restore();
   }
 
