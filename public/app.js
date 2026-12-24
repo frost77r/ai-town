@@ -49,11 +49,18 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){if(raf)can
 renderMap=function(){
  const map=document.querySelector('#map');placeById=new Map(data.locations.map(l=>[l.id,l]));
  const places=document.querySelector('#places'),people=document.querySelector('#map-residents');
- // Canvas is the visual map; this clipped native list preserves keyboard access
- // for every location without placing a second label layer over the scene.
- places.innerHTML=data.locations.map(l=>`<button type="button" class="place a11y-place" data-location="${esc(l.id)}" aria-label="${esc(l.name)}，查看地点详情">${esc(l.name)}</button>`).join('');
- places.querySelectorAll('[data-location]').forEach(el=>el.addEventListener('click',()=>{const location=placeById.get(el.dataset.location);if(location)showLocation(location,el)}));
- people.innerHTML='';
+ // Canvas is the visual map; location controls remain mounted between state
+ // polls so keyboard focus and screen-reader context are not reset every 2.5s.
+ const locations=data.locations||[];
+ const existing=[...places.querySelectorAll('[data-location]')];
+ const controlsMatch=existing.length===locations.length&&locations.every((location,index)=>{
+  const control=existing[index];
+  return control?.dataset.location===String(location.id)&&control.textContent===String(location.name);
+ });
+ if(!controlsMatch){
+  places.innerHTML=locations.map(l=>`<button type="button" class="place a11y-place" data-location="${esc(l.id)}" aria-label="${esc(l.name)}，查看地点详情">${esc(l.name)}</button>`).join('');
+  places.querySelectorAll('[data-location]').forEach(el=>el.addEventListener('click',()=>{const location=placeById.get(el.dataset.location);if(location)showLocation(location,el)}));
+ }
  if(!canvas){canvas=map.querySelector('#town-canvas')||document.createElement('canvas');canvas.id='town-canvas';canvas.setAttribute('role','img');canvas.setAttribute('aria-label','俯视像素小镇动画地图，包含街道、建筑、农田、河流和居民');if(!canvas.parentNode)map.prepend(canvas);if(window.PixelScene)pixelSceneCleanup=window.PixelScene.mount(canvas,()=>data);canvas.addEventListener('pixel-location',event=>{const location=data.locations.find(item=>item.id===event.detail);if(location)showLocation(location,canvas)});canvas.addEventListener('pixel-resident',event=>showProfile(event.detail,canvas))}
  map.dataset.phase=phaseFor(data.gameTime)[0];window.PixelScene?.refresh(canvas);
 };

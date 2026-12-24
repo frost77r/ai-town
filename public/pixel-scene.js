@@ -313,6 +313,43 @@
       }
       ctx.restore();
     }
+    function drawFarmAnimation(now) {
+      const seconds = reduceMotion ? 0 : now / 1000;
+      ctx.save();
+      // The field is intentionally a tiny, deterministic living system: rows
+      // breathe, seedlings sway, and ripe plots glint without adding state to
+      // the simulation API.
+      for (let x = 17; x < 27; x += 1) {
+        for (let row = 0; row < 2; row += 1) {
+          const y = 25 + row;
+          const phase = seconds * 1.6 + x * .8 + row * 1.7;
+          const lift = Math.round((Math.sin(phase) + 1) * .5);
+          ctx.fillStyle = row ? '#71984c' : '#87ad57';
+          ctx.fillRect(x * tile + 4, y * tile + 5 - lift, 2, 5 + lift);
+          ctx.fillRect(x * tile + 10, y * tile + 7 + lift, 2, 4);
+          if ((x + row) % 4 === 0) {
+            ctx.fillStyle = '#e4c86f';
+            ctx.fillRect(x * tile + 5, y * tile + 4 - lift, 1, 2);
+          }
+        }
+      }
+      ctx.restore();
+    }
+    function drawTreeMotion(now) {
+      if (reduceMotion) return;
+      const seconds = now / 1000;
+      ctx.save();
+      // A sparse highlight on the canopy gives the grove a gentle breeze while
+      // keeping the static tree silhouettes cached in the background layer.
+      for (let i = 0; i < 12; i += 1) {
+        const x = ((i * 19 + 3) % cols) * tile, y = ((i * 11 + 8) % rows) * tile;
+        if (map.tiles?.[((i * 11 + 8) % rows)]?.[((i * 19 + 3) % cols)] === 'W' || isHomeLand((i * 19 + 3) % cols, (i * 11 + 8) % rows)) continue;
+        const sway = Math.round(Math.sin(seconds * .9 + i * 1.4));
+        ctx.fillStyle = i % 3 ? '#82a958' : '#9ab968';
+        ctx.fillRect(x + 5 + sway, y - 1, 3, 2);
+      }
+      ctx.restore();
+    }
     function drawWeather(weather, now) {
       const label = String(weather || '');
       const raining = /雨|rain|storm|暴风/i.test(label);
@@ -581,6 +618,8 @@
       renderStaticLayer();
       ctx.drawImage(staticCanvas, 0, 0);
       drawWater(elapsed);
+      drawFarmAnimation(elapsed);
+      drawTreeMotion(elapsed);
       drawWindowGlow(state.gameTime);
       const actors = [];
       // Sort by the residents' interpolated ground position so the lower sprite
