@@ -479,7 +479,7 @@ async function loadResident(def) {
     disposeObjectTree(model);
     return;
   }
-  model.position.copy(scenePoint(def.location)); model.position.y = 0.08; model.userData.baseY = model.position.y; model.userData.idlePhase = [...def.id].reduce((sum, char) => sum + char.charCodeAt(0), 0) * 0.73 % (Math.PI * 2); model.userData.clickTarget = { kind: 'resident', id: def.id };
+  model.position.copy(scenePoint(def.location)); model.position.y = 0.08; model.userData.baseY = model.position.y; model.userData.targetLocation = def.location; model.userData.idlePhase = [...def.id].reduce((sum, char) => sum + char.charCodeAt(0), 0) * 0.73 % (Math.PI * 2); model.userData.clickTarget = { kind: 'resident', id: def.id };
   const parts = {}; model.traverse((node) => { if (node.name) parts[node.name.toLowerCase()] = node; });
   model.userData.parts = parts; world.add(model); residents.set(def.id, model); interactiveObjects.add(model); updateResidentShadows();
 }
@@ -591,6 +591,17 @@ function updateResidents(delta = 1 / 60) {
   for (const def of state?.residents || []) {
     const model = residents.get(def.id); if (!model) continue;
     const target = setMapPoint(residentTarget, def.location);
+    const targetChanged = model.userData.targetLocation !== def.location;
+    if (targetChanged) {
+      model.userData.targetLocation = def.location;
+      if (directPosition || paused) {
+        model.position.copy(target);
+        model.position.y = model.userData.baseY ?? 0.08;
+        model.userData.moveSpeed = 0;
+        model.userData.gaitBlend = 0;
+        model.userData.facingYaw = undefined;
+      }
+    }
     const dx = target.x - model.position.x, dz = target.z - model.position.z;
     const distance = Math.hypot(dx, dz);
     const cruiseSpeed = 2.6;
