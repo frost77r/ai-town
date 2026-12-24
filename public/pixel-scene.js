@@ -91,7 +91,7 @@
       if (reduceMotion) { walks.delete(resident.id); return; }
       const destination = route(from, to);
       const points = startPoint
-        ? [{ x: startPoint.x, y: startPoint.y }, ...destination.slice(1)]
+        ? [{ x: startPoint.x, y: startPoint.y }, ...destination]
         : destination;
       const length = points.slice(1).reduce((sum, point, index) => sum + Math.hypot(point.x - points[index].x, point.y - points[index].y), 0);
       walks.set(resident.id, { points, start: elapsed, duration: Math.max(1, length / 0.09), length });
