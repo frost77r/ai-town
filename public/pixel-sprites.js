@@ -3,18 +3,18 @@
   'use strict';
 
   const residentPalette = {
-    mei:  { hair: '#49302b', hairLight: '#755044', skin: '#efbf91', shirt: '#e78b68', trim: '#f5d36f', pants: '#76514a', shoes: '#49352f', style: 'bob', detail: 'apron' },
-    jun:  { hair: '#302b2b', hairLight: '#55433a', skin: '#dba77f', shirt: '#7898ad', trim: '#a9653e', pants: '#4d5960', shoes: '#34383a', style: 'short', detail: 'vest' },
-    an:   { hair: '#352b43', hairLight: '#685477', skin: '#e8bd9f', shirt: '#aa91b8', trim: '#426754', pants: '#55506e', shoes: '#43394a', style: 'long', detail: 'satchel' },
-    bo:   { hair: '#34302a', hairLight: '#625341', skin: '#c98f6d', shirt: '#5a9a87', trim: '#eee7d5', pants: '#475456', shoes: '#383933', style: 'short', detail: 'scarf' },
-    qing: { hair: '#59402e', hairLight: '#8a6845', skin: '#efc49c', shirt: '#e8c878', trim: '#758da3', pants: '#65758a', shoes: '#584639', style: 'part', detail: 'collar' },
-    lin:  { hair: '#47392e', hairLight: '#74563c', skin: '#e7b892', shirt: '#92a982', trim: '#466d4d', pants: '#59634d', shoes: '#453b32', style: 'tie', detail: 'brooch' },
-    wei:  { hair: '#38272c', hairLight: '#68414b', skin: '#f0c29c', shirt: '#e87570', trim: '#788b4c', pants: '#5c4b56', shoes: '#45333a', style: 'pony', detail: 'apron' },
-    tao:  { hair: '#382f2a', hairLight: '#655046', skin: '#d29a75', shirt: '#6396a2', trim: '#315b62', pants: '#46565b', shoes: '#343b3c', style: 'cap', detail: 'scarf' },
-    yue:  { hair: '#4b3438', hairLight: '#81515d', skin: '#f0c5a5', shirt: '#b48bc3', trim: '#e27c78', pants: '#655d86', shoes: '#4a3e55', style: 'fluff', detail: 'satchel' },
-    ke:   { hair: '#49362a', hairLight: '#806044', skin: '#dfae85', shirt: '#82b69b', trim: '#a86c3d', pants: '#526b62', shoes: '#3c443d', style: 'spike', detail: 'toolbelt' },
-    ning: { hair: '#66503a', hairLight: '#96734e', skin: '#e8bd99', shirt: '#9dba79', trim: '#416b45', pants: '#64734f', shoes: '#4a4935', style: 'curl', detail: 'hat' },
-    mo:   { hair: '#3d2926', hairLight: '#6a4036', skin: '#deb18e', shirt: '#c99b73', trim: '#68463b', pants: '#594849', shoes: '#3d302d', style: 'wave', detail: 'apron' }
+    mei:  { hair: '#49302b', hairLight: '#755044', skin: '#efbf91', shirt: '#e78b68', trim: '#f5d36f', pants: '#76514a', shoes: '#49352f', style: 'bob', detail: 'apron', face: 'freckles' },
+    jun:  { hair: '#302b2b', hairLight: '#55433a', skin: '#dba77f', shirt: '#7898ad', trim: '#a9653e', pants: '#4d5960', shoes: '#34383a', style: 'short', detail: 'vest', face: 'brow' },
+    an:   { hair: '#352b43', hairLight: '#685477', skin: '#e8bd9f', shirt: '#aa91b8', trim: '#426754', pants: '#55506e', shoes: '#43394a', style: 'long', detail: 'satchel', face: 'glasses' },
+    bo:   { hair: '#34302a', hairLight: '#625341', skin: '#c98f6d', shirt: '#5a9a87', trim: '#eee7d5', pants: '#475456', shoes: '#383933', style: 'crop', detail: 'scarf', face: 'stubble' },
+    qing: { hair: '#59402e', hairLight: '#8a6845', skin: '#efc49c', shirt: '#e8c878', trim: '#758da3', pants: '#65758a', shoes: '#584639', style: 'part', detail: 'collar', face: 'wink' },
+    lin:  { hair: '#47392e', hairLight: '#74563c', skin: '#e7b892', shirt: '#92a982', trim: '#466d4d', pants: '#59634d', shoes: '#453b32', style: 'tie', detail: 'brooch', face: 'beautyMark' },
+    wei:  { hair: '#38272c', hairLight: '#68414b', skin: '#f0c29c', shirt: '#e87570', trim: '#788b4c', pants: '#5c4b56', shoes: '#45333a', style: 'pony', detail: 'apron', face: 'lashes' },
+    tao:  { hair: '#382f2a', hairLight: '#655046', skin: '#d29a75', shirt: '#6396a2', trim: '#315b62', pants: '#46565b', shoes: '#343b3c', style: 'cap', detail: 'scarf', face: 'sunglasses' },
+    yue:  { hair: '#4b3438', hairLight: '#81515d', skin: '#f0c5a5', shirt: '#b48bc3', trim: '#e27c78', pants: '#655d86', shoes: '#4a3e55', style: 'fluff', detail: 'satchel', face: 'blush' },
+    ke:   { hair: '#49362a', hairLight: '#806044', skin: '#dfae85', shirt: '#82b69b', trim: '#a86c3d', pants: '#526b62', shoes: '#3c443d', style: 'spike', detail: 'toolbelt', face: 'bandage' },
+    ning: { hair: '#66503a', hairLight: '#96734e', skin: '#e8bd99', shirt: '#9dba79', trim: '#416b45', pants: '#64734f', shoes: '#4a4935', style: 'curl', detail: 'hat', face: 'dimples' },
+    mo:   { hair: '#3d2926', hairLight: '#6a4036', skin: '#deb18e', shirt: '#c99b73', trim: '#68463b', pants: '#594849', shoes: '#3d302d', style: 'wave', detail: 'apron', face: 'monocle' }
   };
 
   const byName = {
@@ -52,6 +52,9 @@
     trade: 'socializing', write: 'writing', repair: 'repairing',
     work: 'crafting', rest: 'resting', sleep: 'sleeping', wake: 'resting', move: 'exploring',
     feed: 'animalCare', tend: 'animalCare', sew: 'sewing', stitch: 'sewing',
+    music: 'playing', play: 'playing', perform: 'playing', singing: 'playing',
+    'playing music': 'playing', 'play music': 'playing', 'practice music': 'playing',
+    '弹琴': 'playing', '演奏': 'playing', '吹笛': 'playing', '吹奏': 'playing', '拉琴': 'playing', '唱歌': 'playing', '练习乐器': 'playing',
     '喂鸡': 'animalCare', '喂动物': 'animalCare', '照看动物': 'animalCare', '照料动物': 'animalCare', '放牧': 'animalCare', '挤奶': 'animalCare', '收集鸡蛋': 'animalCare',
     '缝纫': 'sewing', '缝衣服': 'sewing', '织布': 'sewing', '编织': 'sewing', '修补衣物': 'sewing',
     '捕鱼': 'fishing', '钓鱼': 'fishing', '观察水流': 'fishing', '修补渔网': 'fishing',
@@ -80,6 +83,7 @@
     // Server activities are intentionally descriptive. Keep this small fuzzy edge
     // here so a newly worded, legal activity still gets a readable prop without
     // making the sprite layer a second behavior system.
+    if (/演奏|弹琴|吹笛|吹奏|拉琴|唱歌|练习乐器/.test(key)) return 'playing';
     if (/钓鱼|捕鱼|渔网|河边/.test(key)) return 'fishing';
     if (/种植|播种|花草|浇水|农田|耕地/.test(key)) return key.includes('浇水') ? 'watering' : 'planting';
     if (/收获|采摘/.test(key)) return 'harvesting';
@@ -111,7 +115,7 @@
     // Pixel props are small silhouettes, not a second behavior system. They make
     // the current server-provided activity legible even when the badge is hidden.
     const side = dir === 'left' ? -1 : 1;
-    const phase = ((Math.trunc(Number(frame) || 0) % 2) + 2) % 2;
+    const phase = ((Math.trunc(Number(frame) || 0) % 4) + 4) % 4;
     const hand = 8 + side * 5;
     const far = 8 + side * 7;
     const prop = p.trim;
@@ -172,6 +176,11 @@
     } else if (activity === 'sewing') {
       mark(5, 13, 6, 3, '#b48bc3'); mark(hand + side, 10 - phase, 1, 5, metal);
       mark(hand + side * 2, 10 - phase, 2, 1, '#e87570');
+    } else if (activity === 'playing') {
+      // A compact instrument silhouette keeps music readable without introducing
+      // a dependency on an image asset: the hands alternate around the body.
+      mark(5 - phase % 2, 11, 2, 5, wood); mark(8 + side * 2, 10 - phase % 2, 2, 5, prop);
+      mark(4, 15, 8, 1, wood); mark(6, 14, 1, 2, metal);
     } else if (activity === 'exploring') {
       mark(hand, 12, 4, 4, '#8ca76d'); mark(hand + side, 10, 2, 2, '#d7b475');
     } else if (activity === 'resting' || activity === 'sleeping') {
@@ -288,6 +297,19 @@
         rect(3, 2, 10, 8, p.hair); rect(4, 3, 8, 7, p.skin);
         rect(4, 2, 8, 2, p.hair); rect(3, 4, 2, 4, p.hair); rect(11, 4, 2, 4, p.hair);
         rect(5, 6, 1, 1, dark); rect(10, 6, 1, 1, dark); rect(7, 8, 2, 1, '#b66f68');
+        // Tiny personal face marks provide another readable cue at close zoom.
+        if (p.face === 'freckles') { rect(4, 7, 1, 1, '#bd806c'); rect(11, 7, 1, 1, '#bd806c'); }
+        if (p.face === 'brow') { rect(5, 5, 2, 1, p.hair); rect(10, 5, 2, 1, p.hair); }
+        if (p.face === 'glasses') { rect(4, 5, 3, 2, '#7a6250'); rect(9, 5, 3, 2, '#7a6250'); rect(7, 6, 2, 1, '#7a6250'); rect(5, 6, 1, 1, '#e8bd9f'); rect(10, 6, 1, 1, '#e8bd9f'); }
+        if (p.face === 'stubble') { rect(5, 8, 1, 1, '#795746'); rect(10, 8, 1, 1, '#795746'); }
+        if (p.face === 'wink') { rect(10, 6, 1, 1, p.skin); rect(9, 5, 2, 1, p.hair); }
+        if (p.face === 'beautyMark') rect(11, 8, 1, 1, '#754d52');
+        if (p.face === 'lashes') { rect(4, 5, 2, 1, dark); rect(10, 5, 2, 1, dark); }
+        if (p.face === 'sunglasses') { rect(4, 5, 3, 2, '#343b3c'); rect(9, 5, 3, 2, '#343b3c'); rect(7, 6, 2, 1, '#343b3c'); }
+        if (p.face === 'blush') { rect(3, 7, 2, 1, '#e78b91'); rect(11, 7, 2, 1, '#e78b91'); }
+        if (p.face === 'bandage') { rect(8, 5, 3, 1, '#fff0c2'); rect(9, 4, 1, 1, '#fff0c2'); }
+        if (p.face === 'dimples') { rect(4, 8, 1, 1, '#bd806c'); rect(11, 8, 1, 1, '#bd806c'); }
+        if (p.face === 'monocle') { rect(9, 5, 3, 3, '#d7b475'); rect(10, 6, 1, 1, '#efbf91'); rect(11, 7, 1, 2, '#d7b475'); }
         if (p.style === 'cap') { rect(3, 2, 10, 2, p.trim); rect(5, 1, 6, 1, p.trim); }
         if (p.style === 'pony') rect(12, 4, 2, 4, p.hair);
         if (p.style === 'tie') rect(7, 4, 2, 3, p.hair);
@@ -322,6 +344,7 @@
     // Give the simpler cuts a silhouette cue too; these details remain visible
     // from the back and profile without depending on face pixels.
     if (p.style === 'short') { rect(3, 3, 2, 2, p.hairLight); rect(11, 3, 2, 2, p.hair); }
+    if (p.style === 'crop') { rect(5, 1, 5, 1, p.hairLight); rect(4, 2, 2, 2, p.hair); rect(10, 2, 2, 2, p.hair); }
     if (p.style === 'part') { rect(9, 1, 3, 2, p.hairLight); rect(11, 3, 2, 2, p.hair); }
     if (p.style === 'tie') { rect(6, 1, 4, 2, p.hairLight); rect(7, 3, 2, 2, p.hair); }
     if (p.style === 'wave') { rect(3, 2, 2, 2, p.hairLight); rect(11, 5, 2, 2, p.hair); }
@@ -360,6 +383,31 @@
     if (p.detail === 'brooch') { rect(10, 11, 1, 1, '#f4d66f'); rect(10, 12, 1, 1, '#fff2a8'); }
     if (p.detail === 'toolbelt') { rect(5, 15, 6, 1, p.trim); rect(10, 14, 2, 2, '#6d523a'); }
     if (p.detail === 'hat') { rect(3, 1, 10, 2, p.trim); rect(5, 0, 6, 1, '#c4d698'); }
+
+    // Small garment construction details keep the outfits readable at game scale.
+    // Put the marks on the torso (not the face) so they survive all four views.
+    if (p.detail === 'apron') {
+      rect(6, 14, 1, 1, '#fff0c2'); rect(9, 14, 1, 1, '#fff0c2');
+      rect(5, 16, 1, 1, p.shirt); rect(10, 16, 1, 1, p.shirt);
+    } else if (p.detail === 'vest') {
+      rect(7, 12, 1, 1, '#f0d39c'); rect(7, 14, 1, 1, '#f0d39c');
+      rect(5, 16, 1, 1, p.trim); rect(10, 16, 1, 1, p.trim);
+    } else if (p.detail === 'satchel') {
+      rect(5, 11, 1, 3, p.trim); rect(10, 15, 1, 1, '#eee0bd');
+    } else if (p.detail === 'scarf') {
+      rect(7, 12, 2, 1, '#fff0c2'); rect(10, 16, 1, 1, p.trim);
+    } else if (p.detail === 'collar') {
+      rect(7, 12, 2, 2, '#f3e5bd'); rect(7, 14, 2, 1, p.trim);
+    } else if (p.detail === 'brooch') {
+      rect(6, 14, 1, 2, p.trim); rect(9, 16, 2, 1, '#d4c894');
+    } else if (p.detail === 'toolbelt') {
+      rect(6, 12, 1, 2, '#d8c39a'); rect(9, 12, 1, 2, '#d8c39a');
+    } else if (p.detail === 'hat') {
+      rect(6, 12, 4, 1, '#d6e3ad'); rect(7, 14, 2, 1, p.trim);
+    }
+    // A shared pair of tiny sleeve pixels gives the shirt a finished edge;
+    // resident-specific trim color keeps the cue consistent with each palette.
+    rect(3, 14, 1, 1, p.trim); rect(12, 14, 1, 1, p.trim);
     ctx.restore();
     // An object resident may carry the server's current activity. Keep the pose
     // additive and read-only: callers passing a palette key still get a clean
@@ -444,7 +492,7 @@
       drinking: ['#78c7db', '#4d8993', 'cup'], writing: ['#e7d7a4', '#735647', 'book'],
       repairing: ['#c9d0b5', '#76513b', 'hammer'], cleaning: ['#c9d0b5', '#76513b', 'broom'],
       animalCare: ['#d8b75f', '#9b6b48', 'basket'], sewing: ['#e87570', '#b48bc3', 'craft'],
-      resting: ['#b7a9d2', '#645b7a', 'zzz'], sleeping: ['#b7a9d2', '#645b7a', 'zzz']
+      playing: ['#d7b475', '#76513b', 'instrument'], resting: ['#b7a9d2', '#645b7a', 'zzz'], sleeping: ['#b7a9d2', '#645b7a', 'zzz']
     };
     const icon = icons[key];
     if (!icon) return;
@@ -467,6 +515,7 @@
     else if (icon[2] === 'food') { ctx.fillRect(-4, -2, 7, 5); ctx.fillStyle = icon[1]; ctx.fillRect(-3, -4, 5, 2); ctx.fillRect(-2, 3, 1, 1); ctx.fillRect(2, 3, 1, 1); }
     else if (icon[2] === 'cup') { ctx.fillRect(-4, -3, 6, 7); ctx.fillRect(2, -1, 2, 3); ctx.fillStyle = icon[1]; ctx.fillRect(-3, -4, 4, 1); }
     else if (icon[2] === 'broom') { ctx.fillStyle = icon[1]; ctx.fillRect(-1, -4, 2, 7); ctx.fillStyle = icon[0]; ctx.fillRect(-4, 2, 8, 2); ctx.fillRect(-3, 4, 6, 1); }
+    else if (icon[2] === 'instrument') { ctx.fillStyle = icon[1]; ctx.fillRect(-1, -4, 2, 8); ctx.fillRect(-4, 2, 8, 2); ctx.fillStyle = icon[0]; ctx.fillRect(1, -3, 3, 2); ctx.fillRect(1, 0, 3, 2); }
     else if (icon[2] === 'zzz') { ctx.fillRect(-4, -3, 6, 1); ctx.fillRect(0, -2, 2, 1); ctx.fillRect(-3, -1, 5, 1); ctx.fillRect(0, 1, 5, 1); ctx.fillRect(-1, 2, 2, 1); ctx.fillRect(-2, 3, 6, 1); }
     else { ctx.fillRect(-4, -3, 3, 7); ctx.fillStyle = icon[1]; ctx.fillRect(-1, -3, 5, 7); ctx.fillRect(-1, -2, 1, 5); }
     ctx.restore();
