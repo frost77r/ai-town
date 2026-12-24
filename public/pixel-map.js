@@ -206,13 +206,13 @@
   // combine, or ignore these options; they are affordances rather than a script.
   const locationProfiles = {
     square: { mood: 'social', activities: ['talk', 'read', 'rest', 'event'], hours: [6, 23], interactables: ['town-noticeboard'] },
-    cafe: { mood: 'cozy', activities: ['drink', 'talk', 'read', 'trade'], hours: [7, 22], interactables: [] },
-    library: { mood: 'quiet', activities: ['read', 'research', 'observe'], hours: [8, 20], interactables: ['quarry-stone'] },
+    cafe: { mood: 'cozy', activities: ['drink', 'talk', 'read', 'trade'], hours: [7, 22], interactables: ['cafe-patio'] },
+    library: { mood: 'quiet', activities: ['read', 'research', 'observe'], hours: [8, 20], interactables: ['quarry-stone', 'library-bookdrop'] },
     park: { mood: 'green', activities: ['forage', 'garden', 'rest', 'talk'], hours: [6, 21], interactables: ['community-garden', 'garden-bed-north', 'garden-bed-middle', 'garden-bed-south', 'park-flowerbed', 'park-bench'] },
     market: { mood: 'busy', activities: ['trade', 'sell', 'buy', 'talk'], hours: [8, 18], interactables: ['market-counter', 'market-crates'] },
     bakery: { mood: 'warm', activities: ['bake', 'buy', 'trade', 'talk'], hours: [6, 20], interactables: ['bakery-counter'] },
-    clinic: { mood: 'safe', activities: ['heal', 'talk', 'rest'], hours: [8, 18], interactables: [] },
-    school: { mood: 'bright', activities: ['learn', 'teach', 'talk', 'event'], hours: [8, 16], interactables: [] },
+    clinic: { mood: 'safe', activities: ['heal', 'talk', 'rest'], hours: [8, 18], interactables: ['clinic-entry'] },
+    school: { mood: 'bright', activities: ['learn', 'teach', 'talk', 'event'], hours: [8, 16], interactables: ['school-yard'] },
     workshop: { mood: 'creative', activities: ['craft', 'repair', 'build', 'trade'], hours: [7, 21], interactables: ['workshop-bench'] },
     river: { mood: 'flowing', activities: ['fish', 'forage', 'observe', 'rest'], hours: [5, 22], interactables: ['river-fishing-west', 'river-fishing-east', 'orchard-tree-b', 'orchard-tree-c', 'river-lookout', 'orchard-herbs'] },
     homes: { mood: 'home', activities: ['sleep', 'cook', 'craft', 'talk', 'rest'], hours: [0, 24], interactables: ['orchard-tree-a'] },
