@@ -369,6 +369,31 @@
     if (p.detail === 'brooch') { rect(10, 11, 1, 1, '#f4d66f'); rect(10, 12, 1, 1, '#fff2a8'); }
     if (p.detail === 'toolbelt') { rect(5, 15, 6, 1, p.trim); rect(10, 14, 2, 2, '#6d523a'); }
     if (p.detail === 'hat') { rect(3, 1, 10, 2, p.trim); rect(5, 0, 6, 1, '#c4d698'); }
+
+    // Small garment construction details keep the outfits readable at game scale.
+    // Put the marks on the torso (not the face) so they survive all four views.
+    if (p.detail === 'apron') {
+      rect(6, 14, 1, 1, '#fff0c2'); rect(9, 14, 1, 1, '#fff0c2');
+      rect(5, 16, 1, 1, p.shirt); rect(10, 16, 1, 1, p.shirt);
+    } else if (p.detail === 'vest') {
+      rect(7, 12, 1, 1, '#f0d39c'); rect(7, 14, 1, 1, '#f0d39c');
+      rect(5, 16, 1, 1, p.trim); rect(10, 16, 1, 1, p.trim);
+    } else if (p.detail === 'satchel') {
+      rect(5, 11, 1, 3, p.trim); rect(10, 15, 1, 1, '#eee0bd');
+    } else if (p.detail === 'scarf') {
+      rect(7, 12, 2, 1, '#fff0c2'); rect(10, 16, 1, 1, p.trim);
+    } else if (p.detail === 'collar') {
+      rect(7, 12, 2, 2, '#f3e5bd'); rect(7, 14, 2, 1, p.trim);
+    } else if (p.detail === 'brooch') {
+      rect(6, 14, 1, 2, p.trim); rect(9, 16, 2, 1, '#d4c894');
+    } else if (p.detail === 'toolbelt') {
+      rect(6, 12, 1, 2, '#d8c39a'); rect(9, 12, 1, 2, '#d8c39a');
+    } else if (p.detail === 'hat') {
+      rect(6, 12, 4, 1, '#d6e3ad'); rect(7, 14, 2, 1, p.trim);
+    }
+    // A shared pair of tiny sleeve pixels gives the shirt a finished edge;
+    // resident-specific trim color keeps the cue consistent with each palette.
+    rect(3, 14, 1, 1, p.trim); rect(12, 14, 1, 1, p.trim);
     ctx.restore();
     // An object resident may carry the server's current activity. Keep the pose
     // additive and read-only: callers passing a palette key still get a clean
