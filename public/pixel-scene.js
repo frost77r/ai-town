@@ -322,6 +322,9 @@
       for (const { resident, point } of actors) { const bubble = bubbles.get(resident.id); if (bubble && bubble.until > elapsed) (sprites.drawBubble || ((c, text, x, y) => { c.fillStyle = '#fff5cd'; c.fillRect(x - 38, y - 30, 76, 17); c.fillStyle = '#423a2d'; c.font = '10px sans-serif'; c.textAlign = 'center'; c.fillText(text, x, y - 19, 70); }))(ctx, bubble.text, point.x, point.y - 8); }
       ctx.restore(); canvas.dataset.phase = phase(state.gameTime);
     }
+    function scheduleFrame() {
+      if (!raf && !document.hidden && !reduceMotion && !state?.paused) raf = requestAnimationFrame(frame);
+    }
     function frame(now) {
       raf = 0;
       const current = getState?.(); if (current) state = current;
@@ -338,17 +341,17 @@
         clampCamera();
       } else if (reduceMotion) { zoom = aimZoom; camX = aimCamX; camY = aimCamY; }
       draw();
-      if (!document.hidden) raf = requestAnimationFrame(frame);
+      if (!document.hidden && !reduceMotion && !state?.paused) raf = requestAnimationFrame(frame);
     }
     const resumeFrame = () => {
-      if (document.hidden) {
+      if (document.hidden || reduceMotion || state?.paused) {
         if (raf) cancelAnimationFrame(raf);
         raf = 0;
         return;
       }
       // Do not let a long background-tab gap become a teleport or a camera jump.
       last = performance.now();
-      if (!raf) raf = requestAnimationFrame(frame);
+      scheduleFrame();
     };
     const down = event => { if (event.target.closest?.('button')) return; drag = { x: event.clientX, y: event.clientY, cx: camX, cy: camY, id: event.pointerId, moved: false }; canvas.setPointerCapture?.(event.pointerId); };
     const move = event => { if (drag?.id === event.pointerId) { const dx = event.clientX - drag.x, dy = event.clientY - drag.y; if (Math.abs(dx) + Math.abs(dy) > 4) drag.moved = true; camX = drag.cx + dx; camY = drag.cy + dy; aimCamX = camX; aimCamY = camY; clampCamera(); draw(); } };
@@ -370,11 +373,13 @@
       clampCamera(); draw();
     };
     canvas.addEventListener('pointerdown', down); canvas.addEventListener('pointermove', move); canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up); canvas.addEventListener('click', click); canvas.addEventListener('wheel', wheel, { passive: false });
-    const motionChanged = event => { reduceMotion = event.matches; if (reduceMotion) walks.clear(); draw(); };
-    const observer = new ResizeObserver(resize); observer.observe(canvas); resize(); raf = requestAnimationFrame(frame);
+    const motionChanged = event => { reduceMotion = event.matches; if (reduceMotion) walks.clear(); draw(); if (!reduceMotion) scheduleFrame(); };
+    const refresh = () => { const current = getState?.(); if (current) state = current; draw(); scheduleFrame(); };
+    const observer = new ResizeObserver(resize); observer.observe(canvas); resize(); scheduleFrame();
     if (reduceMotionQuery?.addEventListener) reduceMotionQuery.addEventListener('change', motionChanged);
     document.addEventListener('visibilitychange', resumeFrame);
-    return () => { cancelAnimationFrame(raf); observer.disconnect(); document.removeEventListener('visibilitychange', resumeFrame); if (reduceMotionQuery?.removeEventListener) reduceMotionQuery.removeEventListener('change', motionChanged); canvas.removeEventListener('pointerdown', down); canvas.removeEventListener('pointermove', move); canvas.removeEventListener('pointerup', up); canvas.removeEventListener('pointercancel', up); canvas.removeEventListener('click', click); canvas.removeEventListener('wheel', wheel); };
+    canvas.__pixelSceneRefresh = refresh;
+    return () => { cancelAnimationFrame(raf); observer.disconnect(); document.removeEventListener('visibilitychange', resumeFrame); if (reduceMotionQuery?.removeEventListener) reduceMotionQuery.removeEventListener('change', motionChanged); canvas.removeEventListener('pointerdown', down); canvas.removeEventListener('pointermove', move); canvas.removeEventListener('pointerup', up); canvas.removeEventListener('pointercancel', up); canvas.removeEventListener('click', click); canvas.removeEventListener('wheel', wheel); delete canvas.__pixelSceneRefresh; };
   }
-  window.PixelScene = { mount };
+  window.PixelScene = { mount, refresh: canvas => canvas?.__pixelSceneRefresh?.() };
 })();

@@ -45,6 +45,6 @@ renderMap=function(){
  const map=document.querySelector('#map');placeById=new Map(data.locations.map(l=>[l.id,l]));
  const places=document.querySelector('#places'),people=document.querySelector('#map-residents');places.innerHTML='';people.innerHTML='';
  if(!canvas){canvas=map.querySelector('#town-canvas')||document.createElement('canvas');canvas.id='town-canvas';canvas.setAttribute('role','img');canvas.setAttribute('aria-label','俯视像素小镇动画地图，包含街道、建筑、农田、河流和居民');if(!canvas.parentNode)map.prepend(canvas);if(window.PixelScene)pixelSceneCleanup=window.PixelScene.mount(canvas,()=>data);canvas.addEventListener('pixel-location',event=>{const location=data.locations.find(item=>item.id===event.detail);if(location)showLocation(location,canvas)});canvas.addEventListener('pixel-resident',event=>showProfile(event.detail,canvas))}
- map.dataset.phase=phaseFor(data.gameTime)[0];
+ map.dataset.phase=phaseFor(data.gameTime)[0];window.PixelScene?.refresh(canvas);
 };
 async function poll(){try{data=await api('/api/state');render()}catch(e){document.querySelector('#game-time').textContent='服务暂不可用';document.querySelector('#feed').innerHTML='<div class="empty error">无法连接小镇服务，请确认服务正在运行。</div>'}setTimeout(poll,2500)}poll();
