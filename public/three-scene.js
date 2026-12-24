@@ -23,6 +23,8 @@ const edges = [['square', 'cafe'], ['cafe', 'library'], ['park', 'market'], ['ma
 const activityAnchors = Object.fromEntries(Object.keys(locationLayout).map((id) => {
   const origin = scenePoint(id);
   const neighbors = edges.flatMap(([from, to]) => from === id ? [to] : to === id ? [from] : []);
+  // The river location is a pier, not a point in the channel: keep residents on the west-bank approach.
+  if (id === 'river') return [id, [-1.4, 0]];
   const direction = neighbors.reduce((sum, neighbor) => sum.add(scenePoint(neighbor).sub(origin)), new THREE.Vector3());
   if (direction.lengthSq() === 0) return [id, [0, 0]];
   direction.normalize().multiplyScalar(0.9);
