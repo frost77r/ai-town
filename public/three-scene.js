@@ -512,7 +512,7 @@ function updateLighting() {
   lights.hemisphere.color.copy(morning ? nightHemisphere.clone().lerp(dayHemisphere, dawnBlend)
     : dusk ? dayHemisphere.clone().lerp(nightHemisphere, duskBlend) : night ? nightHemisphere : dayHemisphere);
   lights.hemisphere.groundColor.copy(morning ? nightGround.clone().lerp(dayGround, dawnBlend)
-    : dusk ? dayGround.clone().lerp(duskGround, duskBlend).lerp(nightGround, duskBlend)
+    : dusk ? dayGround.clone().lerp(duskGround, duskWarmth).lerp(nightGround, duskNight)
       : night ? nightGround : dayGround);
   fallbackWindowMaterial.emissiveIntensity = morning ? THREE.MathUtils.lerp(1.25, 0.04, dawnBlend)
     : dusk ? THREE.MathUtils.lerp(0.04, 1.25, duskBlend) : night ? 1.25 : 0.04;
