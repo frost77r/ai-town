@@ -63,6 +63,7 @@ const residents = new Map();
 const locations = new Map();
 const interactiveObjects = new Set();
 const fallbackWindowMaterial = new THREE.MeshStandardMaterial({ color: 0xf1d58e, emissive: 0xf1b85e, emissiveIntensity: 0.08, roughness: 0.65 });
+const streetlampMaterial = new THREE.MeshStandardMaterial({ color: 0xe9c978, emissive: 0xffb84c, emissiveIntensity: 0.04, roughness: 0.42 });
 const loadingLocations = new Set();
 const loadingResidents = new Set();
 const failedLocations = new Set();
@@ -163,7 +164,7 @@ function addProps() {
   for (const [x, z] of [[-10.5, -8.7], [-4.2, -3.2], [7.1, 1.5], [5.8, 8.6], [13.4, 6.5]]) {
     const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.13, 3.3, 6), lampMetal);
     pole.position.set(x, 1.65, z); pole.name = 'streetlamp-pole';
-    const head = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.38, 0.52), lampGlass);
+    const head = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.38, 0.52), streetlampMaterial);
     head.position.set(x, 3.38, z); head.name = 'streetlamp-head'; world.add(pole, head);
   }
   const bridgeCenter = new THREE.Vector3(18.15, 0, 2.3);
@@ -198,6 +199,15 @@ function addProps() {
 function setSceneStatus(text, error = false) {
   const status = document.querySelector('#scene-status'); if (!status) return;
   status.textContent = text; status.classList.toggle('error', error); status.hidden = !text;
+}
+function updateLoadingStatus() {
+  const total = (state?.locations?.length || 0) + (state?.residents?.length || 0);
+  const loaded = locations.size + residents.size;
+  if (!ready || !total || loaded < total) {
+    if (ready && total) setSceneStatus(`正在载入小镇模型… ${Math.min(100, Math.round(loaded / total * 100))}%`);
+    return;
+  }
+  setSceneStatus('');
 }
 function useModel(gltf, target, scale = 1) {
   const model = gltf.scene;
@@ -279,6 +289,16 @@ function updateResidentShadows() {
     updateResidentShadowSlot(def.id, model, scale);
   }
 }
+function hideUnusedResidentShadows() {
+  if (!residentShadowMesh) return;
+  for (const [id, slot] of residentShadowSlots) {
+    if (!state?.residents?.some((resident) => resident.id === id)) {
+      residentShadowSlots.delete(id);
+      residentShadowFreeSlots.push(slot);
+      hideResidentShadowSlot(slot);
+    }
+  }
+}
 function placeLocationModel(location, model) {
   model.position.copy(scenePoint(location.id)); model.position.y = 0; model.userData.clickTarget = { kind: 'location', id: location.id };
   world.add(model); locations.set(location.id, model); interactiveObjects.add(model);
@@ -319,8 +339,7 @@ async function loadResident(def) {
   catch { model = createFallbackResident(def.id); }
   model.position.copy(scenePoint(def.location)); model.position.y = 0.08; model.userData.clickTarget = { kind: 'resident', id: def.id };
   const parts = {}; model.traverse((node) => { if (node.name) parts[node.name.toLowerCase()] = node; });
-  model.userData.parts = parts; world.add(model); residents.set(def.id, model); interactiveObjects.add(model);
-  updateResidentShadows();
+  model.userData.parts = parts; world.add(model); residents.set(def.id, model); interactiveObjects.add(model); updateResidentShadows();
 }
 function addWeather() {
   const geometry = new THREE.BufferGeometry(); const points = [];
@@ -397,6 +416,8 @@ function updateLighting() {
       : night ? nightGround : dayGround);
   fallbackWindowMaterial.emissiveIntensity = morning ? THREE.MathUtils.lerp(1.25, 0.04, dawnBlend)
     : dusk ? THREE.MathUtils.lerp(0.04, 1.25, duskBlend) : night ? 1.25 : 0.04;
+  streetlampMaterial.emissiveIntensity = morning ? THREE.MathUtils.lerp(0.85, 0.04, dawnBlend)
+    : dusk ? THREE.MathUtils.lerp(0.04, 0.85, duskBlend) : night ? 0.85 : 0.04;
   scene.fog.color.copy(morning ? nightSky.clone().lerp(morningSky, dawnBlend)
     : dusk ? daySky.clone().lerp(duskSky, duskBlend).lerp(nightSky, duskBlend)
       : night ? nightSky : daySky);
@@ -503,13 +524,13 @@ async function init() {
     scene = new THREE.Scene(); scene.background = new THREE.Color(0x9fb99b); scene.fog = new THREE.Fog(0x9fb99b, 26, 60); world = new THREE.Group(); scene.add(world); clock = new THREE.Clock();
     camera = new THREE.PerspectiveCamera(38, canvas.clientWidth / Math.max(1, canvas.clientHeight), 0.1, 100); camera.position.set(18, 24, 25); camera.lookAt(0, 0, 0);
     controls = new OrbitControls(camera, canvas); controls.enableDamping = true; controls.minDistance = 12; controls.maxDistance = 48; controls.maxPolarAngle = Math.PI / 2.15; controls.target.set(0, 0, 0); controls.update(); controls.saveState(); controls.listenToKeyEvents(canvas); controls.addEventListener('change', onControlChange);
-    addGround(); addLights(); addProps(); addResidentShadows(); addWeather(); canvas.addEventListener('pointerdown', onPointerDown); canvas.addEventListener('pointermove', onPointerMove); canvas.addEventListener('pointerup', onPointerUp); canvas.addEventListener('pointercancel', onPointerUp); canvas.addEventListener('click', onCanvasClick); const resetButton = document.querySelector('#map-reset'); if (resetButton) { resetButton.hidden = false; resetButton.addEventListener('click', resetCamera); } window.addEventListener('resize', resize); if (window.ResizeObserver) { resizeObserver = new ResizeObserver(resize); resizeObserver.observe(canvas.parentElement); } resize(); matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', onMotionPreferenceChange); ready = true;
-    setSceneStatus(''); canvas.classList.add('scene-ready'); document.querySelector('#town-canvas')?.classList.add('scene-fallback-hidden');
+    addGround(); addLights(); addProps(); addResidentShadows(); addWeather(); canvas.addEventListener('pointerdown', onPointerDown); canvas.addEventListener('pointermove', onPointerMove); canvas.addEventListener('pointerup', onPointerUp); canvas.addEventListener('pointercancel', onPointerUp); canvas.addEventListener('click', onCanvasClick); const resetButton = document.querySelector('#map-reset'); if (resetButton) { resetButton.hidden = false; resetButton.addEventListener('click', resetCamera); } window.addEventListener('resize', resize); if (window.ResizeObserver) { resizeObserver = new ResizeObserver(resize); resizeObserver.observe(canvas.parentElement); } resize(); matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', onMotionPreferenceChange); ready = true; canvas.classList.add('scene-ready'); document.querySelector('#town-canvas')?.classList.add('scene-fallback-hidden'); window.__townSceneReady = true; window.dispatchEvent(new CustomEvent('town-scene-ready'));
     state = window.__townState || state; if (state) await loadStateAssets(); render();
   } catch (error) { console.error('Three.js 场景初始化失败', error); setSceneStatus('三维场景不可用，已切换为兼容地图。', true); }
 }
 async function loadStateAssets() {
   if (!state || !ready) return;
+  updateLoadingStatus();
   const locationsToLoad = (state.locations || []).filter((location) =>
     locationAssets[location.id] && !locations.has(location.id) && !loadingLocations.has(location.id) && !failedLocations.has(location.id));
   const residentsToLoad = (state.residents || []).filter((resident) =>
@@ -519,16 +540,18 @@ async function loadStateAssets() {
       loadingLocations.add(location.id);
       try { await loadLocation(location); }
       catch (error) { failedLocations.add(location.id); console.warn(`地点模型加载失败：${location.id}`, error); }
-      finally { loadingLocations.delete(location.id); }
+      finally { loadingLocations.delete(location.id); updateLoadingStatus(); }
     }),
     ...residentsToLoad.map(async (resident) => {
       loadingResidents.add(resident.id);
       try { await loadResident(resident); }
       catch (error) { console.warn(`居民模型加载失败：${resident.id}`, error); }
-      finally { loadingResidents.delete(resident.id); }
+      finally { loadingResidents.delete(resident.id); updateLoadingStatus(); }
     }),
   ]);
+  hideUnusedResidentShadows();
   refreshOverlayTargets();
+  updateLoadingStatus();
   if (state.paused) { projectOverlays(); renderer.render(scene, camera); }
 }
 function onMotionPreferenceChange(event) {
