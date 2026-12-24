@@ -3,18 +3,18 @@
   'use strict';
 
   const residentPalette = {
-    mei:  { hair: '#49302b', skin: '#efbf91', shirt: '#e78b68', trim: '#f5d36f', pants: '#76514a', shoes: '#49352f', style: 'bob' },
-    jun:  { hair: '#302b2b', skin: '#dba77f', shirt: '#7898ad', trim: '#a9653e', pants: '#4d5960', shoes: '#34383a', style: 'short' },
-    an:   { hair: '#352b43', skin: '#e8bd9f', shirt: '#aa91b8', trim: '#426754', pants: '#55506e', shoes: '#43394a', style: 'long' },
-    bo:   { hair: '#34302a', skin: '#c98f6d', shirt: '#5a9a87', trim: '#eee7d5', pants: '#475456', shoes: '#383933', style: 'short' },
-    qing: { hair: '#59402e', skin: '#efc49c', shirt: '#e8c878', trim: '#758da3', pants: '#65758a', shoes: '#584639', style: 'part' },
-    lin:  { hair: '#47392e', skin: '#e7b892', shirt: '#92a982', trim: '#466d4d', pants: '#59634d', shoes: '#453b32', style: 'tie' },
-    wei:  { hair: '#38272c', skin: '#f0c29c', shirt: '#e87570', trim: '#788b4c', pants: '#5c4b56', shoes: '#45333a', style: 'pony' },
-    tao:  { hair: '#382f2a', skin: '#d29a75', shirt: '#6396a2', trim: '#315b62', pants: '#46565b', shoes: '#343b3c', style: 'cap' },
-    yue:  { hair: '#4b3438', skin: '#f0c5a5', shirt: '#b48bc3', trim: '#e27c78', pants: '#655d86', shoes: '#4a3e55', style: 'fluff' },
-    ke:   { hair: '#49362a', skin: '#dfae85', shirt: '#82b69b', trim: '#a86c3d', pants: '#526b62', shoes: '#3c443d', style: 'spike' },
-    ning: { hair: '#66503a', skin: '#e8bd99', shirt: '#9dba79', trim: '#416b45', pants: '#64734f', shoes: '#4a4935', style: 'curl' },
-    mo:   { hair: '#3d2926', skin: '#deb18e', shirt: '#c99b73', trim: '#68463b', pants: '#594849', shoes: '#3d302d', style: 'wave' }
+    mei:  { hair: '#49302b', hairLight: '#755044', skin: '#efbf91', shirt: '#e78b68', trim: '#f5d36f', pants: '#76514a', shoes: '#49352f', style: 'bob', detail: 'apron' },
+    jun:  { hair: '#302b2b', hairLight: '#55433a', skin: '#dba77f', shirt: '#7898ad', trim: '#a9653e', pants: '#4d5960', shoes: '#34383a', style: 'short', detail: 'vest' },
+    an:   { hair: '#352b43', hairLight: '#685477', skin: '#e8bd9f', shirt: '#aa91b8', trim: '#426754', pants: '#55506e', shoes: '#43394a', style: 'long', detail: 'satchel' },
+    bo:   { hair: '#34302a', hairLight: '#625341', skin: '#c98f6d', shirt: '#5a9a87', trim: '#eee7d5', pants: '#475456', shoes: '#383933', style: 'short', detail: 'scarf' },
+    qing: { hair: '#59402e', hairLight: '#8a6845', skin: '#efc49c', shirt: '#e8c878', trim: '#758da3', pants: '#65758a', shoes: '#584639', style: 'part', detail: 'collar' },
+    lin:  { hair: '#47392e', hairLight: '#74563c', skin: '#e7b892', shirt: '#92a982', trim: '#466d4d', pants: '#59634d', shoes: '#453b32', style: 'tie', detail: 'brooch' },
+    wei:  { hair: '#38272c', hairLight: '#68414b', skin: '#f0c29c', shirt: '#e87570', trim: '#788b4c', pants: '#5c4b56', shoes: '#45333a', style: 'pony', detail: 'apron' },
+    tao:  { hair: '#382f2a', hairLight: '#655046', skin: '#d29a75', shirt: '#6396a2', trim: '#315b62', pants: '#46565b', shoes: '#343b3c', style: 'cap', detail: 'scarf' },
+    yue:  { hair: '#4b3438', hairLight: '#81515d', skin: '#f0c5a5', shirt: '#b48bc3', trim: '#e27c78', pants: '#655d86', shoes: '#4a3e55', style: 'fluff', detail: 'satchel' },
+    ke:   { hair: '#49362a', hairLight: '#806044', skin: '#dfae85', shirt: '#82b69b', trim: '#a86c3d', pants: '#526b62', shoes: '#3c443d', style: 'spike', detail: 'toolbelt' },
+    ning: { hair: '#66503a', hairLight: '#96734e', skin: '#e8bd99', shirt: '#9dba79', trim: '#416b45', pants: '#64734f', shoes: '#4a4935', style: 'curl', detail: 'hat' },
+    mo:   { hair: '#3d2926', hairLight: '#6a4036', skin: '#deb18e', shirt: '#c99b73', trim: '#68463b', pants: '#594849', shoes: '#3d302d', style: 'wave', detail: 'apron' }
   };
 
   const byName = {
@@ -83,7 +83,7 @@
       if (d === 'left') { ctx.translate(0, 0); ctx.scale(-1, 1); }
       rect(4 + leg, 16, 3, 3, p.pants); rect(9 - leg, 16, 3, 3, p.pants);
       rect(3 + leg, 18, 4, 2, p.shoes); rect(9 - leg, 18, 4, 2, p.shoes);
-      rect(4, 10, 9, 7, p.shirt); rect(3, 12, 2, 4, p.shirt); rect(11, 11, 2, 4, p.shirt);
+      rect(4, 10, 9, 7, p.shirt); rect(3, 12 + leg, 2, 4, p.shirt); rect(11, 11 - leg, 2, 4, p.shirt);
       rect(4, 11, 8, 1, p.trim);
       rect(4, 2, 9, 8, p.hair); rect(5, 3, 7, 7, p.skin); rect(4, 2, 8, 2, p.hair); rect(4, 4, 2, 4, p.hair);
       rect(10, 6, 1, 1, dark);
@@ -98,7 +98,21 @@
     if (p.style === 'fluff' || p.style === 'curl') { rect(2, 3, 2, 3, p.hair); rect(12, 3, 2, 3, p.hair); }
     if (p.style === 'spike') { rect(5, 0, 2, 2, p.hair); rect(9, 0, 2, 2, p.hair); }
     if (p.style === 'wave' || p.style === 'part') rect(10, 2, 3, 2, p.hair);
-    rect(7, 12, 2, 3, p.trim); // simple apron, scarf, tie, or bag marker
+    // Back-facing and profile silhouettes also get a highlight, so hair identity
+    // remains visible from every direction rather than becoming a flat block.
+    if (d === 'up') { rect(5, 3, 2, 1, p.hairLight); rect(9, 5, 2, 1, p.hairLight); }
+    else if (d !== 'down') rect(6, 3, 2, 1, p.hairLight);
+    else rect(6, 2, 2, 1, p.hairLight);
+
+    // Outfit signatures are deliberately tiny, high-contrast pixel motifs.
+    if (p.detail === 'apron') { rect(6, 13, 4, 4, p.trim); rect(6, 16, 1, 1, '#fff0c2'); }
+    if (p.detail === 'vest') { rect(6, 11, 1, 3, p.trim); rect(9, 11, 1, 3, p.trim); }
+    if (p.detail === 'satchel') { rect(2, 12, 2, 4, p.trim); rect(3, 12, 2, 1, '#eee0bd'); }
+    if (p.detail === 'scarf') { rect(6, 10, 4, 2, p.trim); rect(9, 11, 1, 2, p.trim); }
+    if (p.detail === 'collar') { rect(5, 10, 2, 1, '#fff1c7'); rect(9, 10, 2, 1, '#fff1c7'); }
+    if (p.detail === 'brooch') { rect(10, 11, 1, 1, '#f4d66f'); rect(10, 12, 1, 1, '#fff2a8'); }
+    if (p.detail === 'toolbelt') { rect(5, 15, 6, 1, p.trim); rect(10, 14, 2, 2, '#6d523a'); }
+    if (p.detail === 'hat') { rect(3, 1, 10, 2, p.trim); rect(5, 0, 6, 1, '#c4d698'); }
     ctx.restore();
   }
 
@@ -136,5 +150,33 @@
     ctx.restore();
   }
 
-  root.PixelSprites = { drawResident, drawBubble, drawName, residentPalette };
+  function drawActivity(ctx, activity, px, py, scale) {
+    if (!ctx || !activity) return;
+    const key = String(activity).toLowerCase();
+    const icons = {
+      fishing: ['#78c7db', '#e9d29a', 'fish'], farming: ['#8fc46e', '#80563b', 'sprout'],
+      watering: ['#78c7db', '#d8e8ee', 'drop'], chopping: ['#b88655', '#68503a', 'axe'],
+      cooking: ['#e58b62', '#f2d17b', 'pot'], reading: ['#e7d7a4', '#735647', 'book'],
+      mining: ['#aeb8c7', '#697784', 'pick'], building: ['#d7b475', '#77593e', 'hammer'],
+      harvesting: ['#e8bf62', '#7da85c', 'crop']
+    };
+    const icon = icons[key];
+    if (!icon) return;
+    const s = Math.max(1, Number(scale) || 1);
+    ctx.save(); ctx.translate(Math.round(px), Math.round(py - 25 * s)); ctx.scale(s, s);
+    ctx.fillStyle = 'rgba(35,40,34,.18)'; ctx.fillRect(-6, -6, 12, 12);
+    ctx.fillStyle = '#fff8df'; ctx.fillRect(-7, -7, 14, 12);
+    ctx.fillStyle = '#5a4b39'; ctx.fillRect(-7, -7, 14, 1); ctx.fillRect(-7, 4, 14, 1);
+    ctx.fillRect(-7, -6, 1, 10); ctx.fillRect(6, -6, 1, 10);
+    ctx.fillStyle = icon[0];
+    if (icon[2] === 'fish') { ctx.fillRect(-4, -2, 7, 4); ctx.fillRect(3, -1, 2, 2); ctx.fillStyle = '#5a4b39'; ctx.fillRect(-2, -1, 1, 1); }
+    else if (icon[2] === 'sprout' || icon[2] === 'crop') { ctx.fillRect(-1, -3, 2, 6); ctx.fillRect(-4, -3, 3, 2); ctx.fillRect(1, -5, 3, 2); ctx.fillStyle = icon[1]; ctx.fillRect(-4, 2, 8, 2); }
+    else if (icon[2] === 'drop') { ctx.fillRect(-1, -4, 2, 2); ctx.fillRect(-3, -2, 6, 4); ctx.fillRect(-2, 2, 4, 1); }
+    else if (icon[2] === 'axe' || icon[2] === 'pick' || icon[2] === 'hammer') { ctx.fillStyle = icon[1]; ctx.fillRect(-1, -4, 2, 8); ctx.fillStyle = icon[0]; ctx.fillRect(0, -4, 4, 2); ctx.fillRect(-4, -4, 4, 2); }
+    else if (icon[2] === 'pot') { ctx.fillRect(-4, -1, 8, 5); ctx.fillStyle = icon[1]; ctx.fillRect(-3, -3, 6, 2); ctx.fillRect(-2, 4, 1, 1); ctx.fillRect(1, 4, 1, 1); }
+    else { ctx.fillRect(-4, -3, 3, 7); ctx.fillStyle = icon[1]; ctx.fillRect(-1, -3, 5, 7); ctx.fillRect(-1, -2, 1, 5); }
+    ctx.restore();
+  }
+
+  root.PixelSprites = { drawResident, drawBubble, drawName, drawActivity, residentPalette };
 })(typeof window !== 'undefined' ? window : globalThis);
