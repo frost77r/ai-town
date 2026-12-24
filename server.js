@@ -18,6 +18,8 @@ const BUDGET_VALUE = Number(process.env.DAILY_TOKEN_BUDGET || 30_000_000);
 let DAILY_TOKEN_BUDGET = Number.isFinite(BUDGET_VALUE) ? Math.max(0, BUDGET_VALUE) : 30_000_000;
 const UNKNOWN_USAGE_RESERVE = 5_000;
 const MAX_DECISION_USAGE = UNKNOWN_USAGE_RESERVE;
+const WORK_UNITS_FOR_WAGE = 4;
+const DAILY_WORK_WAGE = 4;
 const BASE_URL = (process.env.BASE_URL || '').replace(/\/+$/, '');
 const MODELS = (process.env.TOWN_MODELS || process.env.TOWN_MODEL || 'gpt-6.1-sol').split(',').map((m) => m.trim()).filter(Boolean);
 const MODEL = MODELS[0];
@@ -95,12 +97,17 @@ function marketPricesForDay(day) {
     return [itemId, Math.max(1, Math.round(item.sell * variation))];
   }));
 }
+function validMarketPrice(value) { return Number.isSafeInteger(value) && value > 0 && value <= 100_000 ? value : null; }
+function marketSellPrice(itemId, market = state?.market) {
+  const quoted = validMarketPrice(market?.prices?.[itemId]);
+  return quoted || ITEMS[itemId]?.sell || 0;
+}
 function marketBuyPrice(itemId, market = state?.market) {
   if (ITEMS[itemId]?.category === 'tool') return 18;
-  const sell = market?.prices?.[itemId] || ITEMS[itemId]?.sell || 0;
+  const sell = marketSellPrice(itemId, market);
   return sell > 0 ? sell * 2 : 0;
 }
-const DEFAULT_STATE = () => ({ version: 1, tick: 0, gameMinutes: 8 * 60, day: 1, paused: false, speed: 1, updatedAt: new Date().toISOString(), weather: '晴', season: 'spring', resources: defaultResources(), farmland: emptyFarmland(), market: { inventory: { ...MARKET_DAILY_STOCK }, prices: marketPricesForDay(1), priceDay: 1, resetDay: 1 }, residents: Object.fromEntries(RESIDENTS.map((r) => [r.id, { location: r.home, action: 'sleep', activity: '休息', thought: '', memory: [], summary: '', relationships: { ...r.relations }, relationshipProgress: {}, relationshipScores: {}, mood: 60, energy: 75, hunger: 25, social: 35, status: '平稳', goal: '', goalActivity: '', goalProgress: 0, activeEvent: null, recentActivities: [], recentSpeech: [], speechHistory: [], lastMoveEventTick: null, relationshipHistory: [], inventory: { meal: 1 }, coins: 20, inventoryCapacity: 24, giftsToday: {} }])), events: [], recentDialogue: [], daily: { date: new Date().toISOString().slice(0, 10), tokens: 0, calls: 0, pausedByBudget: false }, reports: [] });
+const DEFAULT_STATE = () => ({ version: 1, tick: 0, gameMinutes: 8 * 60, day: 1, paused: false, speed: 1, updatedAt: new Date().toISOString(), weather: '晴', season: 'spring', resources: defaultResources(), farmland: emptyFarmland(), market: { inventory: { ...MARKET_DAILY_STOCK }, prices: marketPricesForDay(1), priceDay: 1, resetDay: 1 }, residents: Object.fromEntries(RESIDENTS.map((r) => [r.id, { location: r.home, action: 'sleep', activity: '休息', thought: '', memory: [], summary: '', relationships: { ...r.relations }, relationshipProgress: {}, relationshipScores: {}, mood: 60, energy: 75, hunger: 25, social: 35, status: '平稳', goal: '', goalActivity: '', goalProgress: 0, activeEvent: null, recentActivities: [], recentSpeech: [], speechHistory: [], lastMoveEventTick: null, relationshipHistory: [], activityEvidence: {}, activityLog: [], schedule: null, inventory: { meal: 1 }, coins: 20, inventoryCapacity: 24, giftsToday: {}, workUnitsToday: 0, workCoinsToday: 0, workDay: 1 }])), events: [], recentDialogue: [], daily: { date: new Date().toISOString().slice(0, 10), tokens: 0, calls: 0, pausedByBudget: false }, reports: [] });
 let state;
 let ticking = false;
 let timer;
@@ -126,6 +133,10 @@ function loadState() {
       own.speechHistory = Array.isArray(own.speechHistory) ? own.speechHistory : [];
       own.relationshipHistory = Array.isArray(own.relationshipHistory) ? own.relationshipHistory : [];
       own.relationshipScores = own.relationshipScores && typeof own.relationshipScores === 'object' ? own.relationshipScores : {};
+      own.activityEvidence = own.activityEvidence && typeof own.activityEvidence === 'object' && !Array.isArray(own.activityEvidence) ? own.activityEvidence : {};
+      own.activityLog = Array.isArray(own.activityLog) ? own.activityLog : [];
+      own.activityLog = own.activityLog.slice(-24);
+      own.schedule = own.schedule && typeof own.schedule === 'object' && !Array.isArray(own.schedule) ? own.schedule : null;
       for (const [id, relation] of Object.entries(own.relationships)) {
         if (own.relationshipScores[id] === undefined) own.relationshipScores[id] = typeof relation === 'number' ? relation : (RELATION_SCORES[relation] || 25);
         const progress = Number(own.relationshipProgress[id]); own.relationshipProgress[id] = Number.isFinite(progress) ? Math.max(0, Math.min(100, progress)) : 0;
@@ -255,12 +266,19 @@ function normalizeWorldState(saved, defaults) {
     saved.market.prices = marketPricesForDay(saved.day);
     saved.market.priceDay = saved.day;
   }
+  const fallbackPrices = marketPricesForDay(saved.day);
+  for (const itemId of Object.keys(ITEMS)) {
+    saved.market.prices[itemId] = validMarketPrice(saved.market.prices[itemId]) || fallbackPrices[itemId];
+  }
   saved.market.resetDay = Number.isInteger(saved.market.resetDay) ? saved.market.resetDay : 1;
   for (const resident of Object.values(saved.residents)) {
     resident.inventory = normalizeInventory(resident.inventory);
     resident.coins = Number.isInteger(resident.coins) ? Math.max(0, resident.coins) : 20;
     resident.inventoryCapacity = Number.isInteger(resident.inventoryCapacity) ? Math.max(1, Math.min(200, resident.inventoryCapacity)) : 24;
     resident.giftsToday = resident.giftsToday && typeof resident.giftsToday === 'object' ? resident.giftsToday : {};
+    resident.workUnitsToday = Number.isInteger(resident.workUnitsToday) ? Math.max(0, Math.min(WORK_UNITS_FOR_WAGE, resident.workUnitsToday)) : 0;
+    resident.workCoinsToday = Number.isInteger(resident.workCoinsToday) ? Math.max(0, Math.min(DAILY_WORK_WAGE, resident.workCoinsToday)) : 0;
+    resident.workDay = Number.isInteger(resident.workDay) ? resident.workDay : saved.day;
   }
 }
 function collectResource(residentId, nodeId, amount = 1) {
@@ -271,7 +289,15 @@ function collectResource(residentId, nodeId, amount = 1) {
   stored.remaining -= amount; if (stored.remaining < node.capacity && (!Number.isInteger(stored.nextDay) || stored.nextDay <= state.day)) stored.nextDay = state.day + node.respawn; addItems(own.inventory, { [node.item]: amount }, own.inventoryCapacity);
   addEvent('gather', `${getResident(residentId).name}获得${ITEMS[node.item].name} ×${amount}。`, [residentId], own.location, { item: node.item, amount, node: nodeId }); return true;
 }
-function tillPlot(residentId, plotId) { const own = state.residents[residentId]; const plot = state.farmland.find((entry) => entry.id === plotId); if (!own || !plot || own.location !== plot.location || plot.soil !== 'untilled' || !own.inventory.hoe) return false; plot.soil = 'tilled'; return true; }
+function tillPlot(residentId, plotId) { return tillPlots(residentId, [plotId]); }
+function tillPlots(residentId, plotIds) {
+  const own = state.residents[residentId];
+  if (!own || !Array.isArray(plotIds) || !plotIds.length || new Set(plotIds).size !== plotIds.length) return false;
+  const plots = plotIds.map((id) => state.farmland.find((entry) => entry.id === id));
+  if (plots.some((plot) => !plot || own.location !== plot.location || plot.soil !== 'untilled' || plot.cropId || plot.ready || !own.inventory.hoe)) return false;
+  for (const plot of plots) plot.soil = 'tilled';
+  return true;
+}
 function plantPlots(residentId, plotIds, cropId) {
   const own = state.residents[residentId]; const crop = CROPS[cropId];
   if (!own || !crop || !Array.isArray(plotIds) || !plotIds.length || new Set(plotIds).size !== plotIds.length || !crop.seasons.includes(seasonForDay(state.day))) return false;
@@ -309,7 +335,7 @@ function harvestPlots(residentId, plotIds) {
 }
 function harvestPlot(residentId, plotId) { return harvestPlots(residentId, [plotId]); }
 function craftItem(residentId, recipeId) { const own = state.residents[residentId]; const recipe = RECIPES[recipeId]; if (!own || !recipe || own.location !== recipe.location || Object.entries(recipe.inputs).some(([id, count]) => (own.inventory[id] || 0) < count) || !canAddItems(own.inventory, recipe.output, own.inventoryCapacity)) return false; for (const [id, count] of Object.entries(recipe.inputs)) own.inventory[id] -= count; addItems(own.inventory, recipe.output, own.inventoryCapacity); return true; }
-function sellItem(residentId, itemId, amount) { const own = state.residents[residentId]; const price = state.market.prices?.[itemId] || ITEMS[itemId]?.sell || 0; if (!own || own.location !== 'market' || !ITEMS[itemId] || ITEMS[itemId].category === 'tool' || !Number.isInteger(amount) || amount < 1 || !price || (own.inventory[itemId] || 0) < amount) return false; own.inventory[itemId] -= amount; own.coins += amount * price; return true; }
+function sellItem(residentId, itemId, amount) { const own = state.residents[residentId]; const price = marketSellPrice(itemId); if (!own || own.location !== 'market' || !ITEMS[itemId] || ITEMS[itemId].category === 'tool' || !Number.isInteger(amount) || amount < 1 || !price || (own.inventory[itemId] || 0) < amount) return false; own.inventory[itemId] -= amount; own.coins += amount * price; return true; }
 function buyItem(residentId, itemId, amount = 1) { const own = state.residents[residentId]; const price = marketBuyPrice(itemId); if (!own || own.location !== 'market' || !Number.isInteger(amount) || amount < 1 || !price || (state.market.inventory[itemId] || 0) < amount || own.coins < price * amount || !canAddItems(own.inventory, { [itemId]: amount }, own.inventoryCapacity)) return false; own.coins -= price * amount; state.market.inventory[itemId] -= amount; addItems(own.inventory, { [itemId]: amount }, own.inventoryCapacity); return true; }
 function giveGift(fromId, toId, itemId) { const from = state.residents[fromId]; const to = state.residents[toId]; if (!from || !to || fromId === toId || from.location !== to.location || !ITEMS[itemId] || !from.inventory[itemId] || from.giftsToday[toId] === state.day || !canAddItems(to.inventory, { [itemId]: 1 }, to.inventoryCapacity)) return false; const delta = giftRelationshipDelta(toId, itemId); from.inventory[itemId]--; addItems(to.inventory, { [itemId]: 1 }, to.inventoryCapacity); from.giftsToday[toId] = state.day; from.relationshipScores[toId] = clamp(relationScore(from, toId) + delta); to.relationshipScores[fromId] = clamp(relationScore(to, fromId) + delta); from.relationships[toId] = relationLabel(from.relationshipScores[toId]); to.relationships[fromId] = relationLabel(to.relationshipScores[fromId]); from.relationshipHistory.push({ day: state.day, tick: state.tick, resident: toId, type: 'gift', item: itemId, delta }); to.relationshipHistory.push({ day: state.day, tick: state.tick, resident: fromId, type: 'gift', item: itemId, delta }); addEvent('gift', `${getResident(fromId).name}送给${getResident(toId).name}${ITEMS[itemId].name}。`, [fromId, toId], from.location, { item: itemId, delta }); return true; }
 function participateInEvent(residentId, activity) {
@@ -330,6 +356,11 @@ function participateInEvent(residentId, activity) {
 
 function advanceWorldDay(day) {
   state.season = seasonForDay(day);
+  for (const resident of Object.values(state.residents)) {
+    resident.workDay = day;
+    resident.workUnitsToday = 0;
+    resident.workCoinsToday = 0;
+  }
   for (const node of RESOURCE_DEFINITIONS) {
     const stored = state.resources[node.id];
     if (stored.remaining < node.capacity && day >= stored.nextDay) stored.remaining = node.capacity;
@@ -398,6 +429,52 @@ function relationLabel(score) {
   if (score >= 35) return '熟人';
   return '初识';
 }
+function activityCategory(action, activity = '') {
+  const kind = String(activity).split(':', 1)[0];
+  if (['gather'].includes(kind)) return 'gather';
+  if (['harvest', 'water', 'till', 'plant'].includes(kind)) return 'farming';
+  if (['craft'].includes(kind)) return 'craft';
+  if (['sell', 'buy'].includes(kind)) return 'trade';
+  if (['gift'].includes(kind) || action === 'talk') return 'social';
+  if (kind === 'eat' || activity === '吃点东西') return 'needs';
+  if (action === 'sleep') return 'sleep';
+  if (action === 'move') return 'travel';
+  if (action === 'work') return 'work';
+  if (action === 'rest') return 'rest';
+  return 'other';
+}
+function schedulePhaseFor(def, mins, day) {
+  const profile = RESIDENT_PROFILES[def.id] || { workStart: 9, workEnd: 17 };
+  const hour = ((mins % 1440) + 1440) % 1440 / 60;
+  if (hour < 6 || hour >= 22) return 'night';
+  if (hour < (profile.workStart ?? 9)) return 'morning';
+  if (day % 7 !== 6 && day % 7 !== 0 && hour < (profile.workEnd ?? 17)) return 'work';
+  if (hour < 14) return 'afternoon';
+  if (hour < 18) return 'late-afternoon';
+  return 'evening';
+}
+function decisionReason(own, decision, def, context = {}) {
+  const activity = decision.activity || decision.action || '';
+  if ((own.hunger ?? 0) > 65 && activityCategory(decision.action, activity) === 'needs') return '饥饿需求';
+  if ((own.energy ?? 100) < 35 && ['rest', 'sleep'].includes(decision.action)) return '恢复体力';
+  if ((own.social ?? 0) > 65 && activityCategory(decision.action, activity) === 'social') return '社交需求';
+  if (own.goalActivity && activity === own.goalActivity) return '今日目标';
+  if (decision.action === 'work' && def.workplace === decision.target_location) return '职业时段';
+  if (['gather', 'farming', 'craft', 'trade'].includes(activityCategory(decision.action, activity))) return '可用机会';
+  if (context.weather && ['雨', '雪'].includes(context.weather) && decision.action === 'rest') return '天气适应';
+  return schedulePhaseFor(def, context.gameMinutes ?? state.gameMinutes, context.day ?? state.day);
+}
+function recordActivityEvidence(own, def, decision, context = {}) {
+  const category = activityCategory(decision.action, decision.activity);
+  const phase = schedulePhaseFor(def, context.gameMinutes ?? state.gameMinutes, context.day ?? state.day);
+  own.activityEvidence ||= {};
+  own.activityEvidence[category] = (own.activityEvidence[category] || 0) + 1;
+  own.activityLog ||= [];
+  own.activityLog.push({ day: context.day ?? state.day, tick: context.tick ?? state.tick, phase, category, activity: decision.activity || decision.action, location: own.location });
+  own.activityLog = own.activityLog.slice(-24);
+  own.schedule = { day: context.day ?? state.day, phase, workplace: def.workplace, reason: decisionReason(own, decision, def, context) };
+}
+function relationshipStage(score) { return relationLabel(score); }
 function chooseGoal(def, day, weather) {
   const profile = RESIDENT_PROFILES[def.id] || { favoriteActivities: [] };
   const goals = [
@@ -443,6 +520,27 @@ function dialogueFor(def, other, own, selected, context) {
   const variant = hash(`speech-variant:${context.seed ?? 0}:${context.day}:${def.id}:${other.id}:${own.speechHistory?.length || own.recentSpeech?.length || 0}`);
   return `${other.name}，${timeHints[variant % timeHints.length]}聊聊${topics[Math.floor(variant / timeHints.length) % topics.length]}吧，${details[Math.floor(variant / (timeHints.length * topics.length)) % details.length]}。`;
 }
+function settleWorkWage(residentId, workplace) {
+  const own = state?.residents?.[residentId];
+  const definition = getResident(residentId);
+  // The caller must identify the resident's real workplace. Do not let a null
+  // or forged workplace turn this bookkeeping helper into a money mint.
+  if (!own || !definition || workplace !== definition.workplace || own.location !== definition.workplace) return 0;
+  if (own.workDay !== state.day) {
+    own.workDay = state.day;
+    own.workUnitsToday = 0;
+    own.workCoinsToday = 0;
+  }
+  if (own.workCoinsToday >= DAILY_WORK_WAGE) return 0;
+  own.workUnitsToday = Math.min(WORK_UNITS_FOR_WAGE, (own.workUnitsToday || 0) + 1);
+  if (own.workUnitsToday < WORK_UNITS_FOR_WAGE) return 0;
+  const payment = Math.min(DAILY_WORK_WAGE - (own.workCoinsToday || 0), DAILY_WORK_WAGE);
+  own.workCoinsToday += payment;
+  own.workUnitsToday = 0;
+  own.coins = Math.max(0, (own.coins || 0) + payment);
+  addEvent('wage', `${getResident(residentId).name}完成了一段工作，获得${payment}枚金币。`, [residentId], own.location, { coins: payment });
+  return payment;
+}
 function executeSystemActivity(residentId, activity) {
   const own = state?.residents?.[residentId];
   if (!own) return null;
@@ -464,7 +562,7 @@ function executeSystemActivity(residentId, activity) {
   else if (kind === 'craft') { ok = craftItem(residentId, first); item = RECIPES[first] && Object.keys(RECIPES[first].output)[0]; }
   else if (kind === 'harvest') { const plotIds = first.split(','); const plot = state.farmland.find((entry) => entry.id === plotIds[0]); item = plot?.cropId; ok = harvestPlots(residentId, plotIds); }
   else if (kind === 'water') { const plotIds = first.split(','); ok = waterPlots(residentId, plotIds); }
-  else if (kind === 'till') ok = tillPlot(residentId, first);
+  else if (kind === 'till') ok = tillPlots(residentId, first.split(','));
   else if (kind === 'plant') { item = CROPS[second]?.seed; const plotIds = first.split(','); ok = plantPlots(residentId, plotIds, second); }
   else if (kind === 'sell') { const amount = second ? Number(second) : (own.inventory?.[first] || 0); ok = Number.isInteger(amount) && amount > 0 && sellItem(residentId, first, amount); item = first; }
   else if (kind === 'buy') { const amount = second ? Number(second) : 1; ok = Number.isInteger(amount) && amount > 0 && buyItem(residentId, first, amount); item = first; }
@@ -629,6 +727,16 @@ function fallbackDecision(def, own, context = {}) {
       if (plot.soil === 'untilled' && inventory.hoe) addSystem('work', 'park', `till:${plot.id}`, 0.35);
       else if (plot.soil === 'tilled' && !plot.cropId) for (const [cropId, crop] of Object.entries(CROPS)) if (inventory[crop.seed] && crop.seasons.includes(seasonForDay(day))) addSystem('work', 'park', `plant:${plot.id}:${cropId}`, 1.05);
     }
+    // Bundled tilling lets residents prepare a small patch in one atomic
+    // choice, while keeping single-plot work available for partial upkeep.
+    if (inventory.hoe) {
+      const tillablePlots = (world.farmland || []).filter((plot) => plot.location === 'park' && plot.soil === 'untilled' && !plot.cropId && !plot.ready);
+      const bundles = [...new Set([2, 3, tillablePlots.length])].filter((size) => size > 1 && size <= tillablePlots.length);
+      for (const size of bundles) for (let start = 0; start + size <= tillablePlots.length; start += 1) {
+        const plots = tillablePlots.slice(start, start + size);
+        addSystem('work', 'park', `till:${plots.map((plot) => plot.id).join(',')}`, 0.75 / Math.sqrt(size));
+      }
+    }
     // Bundled planting is a single atomic choice: all plots use one crop and
     // seeds are only spent if every selected plot can be planted.
     const plantablePlots = (world.farmland || []).filter((plot) => plot.location === 'park' && plot.soil === 'tilled' && !plot.cropId && !plot.ready);
@@ -650,7 +758,7 @@ function fallbackDecision(def, own, context = {}) {
       const amounts = [...new Set([1, Math.ceil(count / 2), count])];
       for (const amount of amounts) {
         const keepRatio = amount < count ? 1.2 : 0.9;
-        const price = world.market?.prices?.[itemId] || ITEMS[itemId].sell;
+        const price = marketSellPrice(itemId, world.market);
         const proceedsValue = Math.log1p(price * amount) / 4;
         addSystem('work', 'market', `sell:${itemId}:${amount}`, Math.min(2, 0.45 + proceedsValue) * keepRatio);
       }
@@ -697,9 +805,17 @@ function fallbackDecision(def, own, context = {}) {
       && Object.values(CROPS).some((crop) => inventory[crop.seed] > 0 && crop.seasons.includes(seasonForDay(day)));
   });
   if (own.location !== 'park' && farmOpportunity) add('move', 'park', '前往农田照料作物', (profile.interests.includes('park') ? 1.1 : 0.5) * (energy > 20 ? 1 : 0.35));
-  const craftOpportunity = Object.values(RECIPES).some((recipe) => Object.entries(recipe.inputs).every(([id, amount]) => (inventory[id] || 0) >= amount)
-    && canAddItems(inventory, recipe.output, own.inventoryCapacity));
-  if (own.location !== 'workshop' && craftOpportunity) add('move', 'workshop', '前往工坊制作物品', profile.interests.includes('workshop') ? 0.9 : 0.3);
+  const craftDestinations = [...new Set(Object.values(RECIPES)
+    .filter((recipe) => recipe.location !== own.location
+      && Object.entries(recipe.inputs).every(([id, amount]) => (inventory[id] || 0) >= amount)
+      && canAddItems(inventory, recipe.output, own.inventoryCapacity))
+    .map((recipe) => recipe.location))];
+  for (const location of craftDestinations) {
+    const recipesAtLocation = Object.values(RECIPES).filter((recipe) => recipe.location === location
+      && Object.entries(recipe.inputs).every(([id, amount]) => (inventory[id] || 0) >= amount)
+      && canAddItems(inventory, recipe.output, own.inventoryCapacity)).length;
+    add('move', location, `前往${LOCATIONS.find((place) => place.id === location)?.name || location}制作物品`, (profile.interests.includes(location) ? 0.9 : 0.3) * Math.min(1.5, 1 + (recipesAtLocation - 1) * 0.15));
+  }
   const canReachMarket = own.location === 'market' || LOCATION_IDS.has('market');
   if (own.location !== 'market' && canReachMarket && (
     Object.entries(inventory).some(([id, amount]) => amount > 0 && ITEMS[id]?.category !== 'tool')
@@ -724,7 +840,11 @@ function fallbackDecision(def, own, context = {}) {
     }
   }
   if (hunger > 50 && (inventory.meal || inventory.fish || inventory.berry)) addSystem('rest', own.location, 'eat:best', hunger / 16);
-  if (hunger > 50) add('move', 'market', '购买食物', Math.min(1.2, hunger / 70));
+  if (hunger > 50 && ['market'].some((location) => location !== own.location && ['meal', 'berry'].some((itemId) => {
+    const price = marketBuyPrice(itemId, world.market);
+    return (world.market?.inventory?.[itemId] || 0) > 0 && own.coins >= price
+      && canAddItems(inventory, { [itemId]: 1 }, own.inventoryCapacity);
+  }))) add('move', 'market', '购买食物', Math.min(1.2, hunger / 70));
   if (socialNeed > 45) {
     const companionLocations = [...new Set(residents.filter((resident) => resident.id !== def.id && snapshot[resident.id]?.location).map((resident) => snapshot[resident.id].location))];
     if (own.lastTalkTick === undefined || (context.tick ?? state.tick) - own.lastTalkTick >= 2) {
@@ -959,6 +1079,7 @@ async function runTick(fetchImpl = global.fetch) {
       else if (d.action === 'wake') own.location = def.home;
       const systemResult = executeSystemActivity(def.id, d.activity || '');
       const eventResult = participateInEvent(def.id, d.activity || '');
+      if (d.action === 'work') settleWorkWage(def.id, def.workplace);
       if (systemResult) {
         own.energy = needClamp((own.energy ?? 75) - systemResult.energyCost, needCeiling(def.id));
         if (systemResult.item) addMemory(def.id, { type: 'game', text: systemResult.message, source: systemResult.item });
@@ -976,6 +1097,7 @@ async function runTick(fetchImpl = global.fetch) {
       own.recentActivities ||= [];
       own.recentActivities.push({ day: state.day, tick: state.tick, location: own.location, activity: own.activity });
       own.recentActivities = own.recentActivities.slice(-8);
+      recordActivityEvidence(own, def, d, { day: state.day, tick: state.tick, gameMinutes: state.gameMinutes, weather: state.weather });
       if (before !== own.location) {
         const importantRoute = own.location === def.workplace && own.lastMoveEventLocation == null;
         const cooled = own.lastMoveEventTick == null || state.tick - own.lastMoveEventTick >= 24;
@@ -1105,4 +1227,4 @@ if (require.main === module) {
   process.on('SIGINT', shutdown);
   process.on('SIGTERM', shutdown);
 }
-module.exports = { RESIDENTS, LOCATIONS, ITEMS, CROPS, RECIPES, RESOURCE_DEFINITIONS, seasonForDay, weatherForDay, giftRelationshipDelta, collectResource, tillPlot, plantPlot, waterPlot, harvestPlot, harvestPlots, craftItem, sellItem, buyItem, giveGift, participateInEvent, advanceWorldDay, executeSystemActivity, fallbackDecision, createServer, requestDecision, runTick, snapshot, generateDailyReport, _getState() { return state; } };
+module.exports = { RESIDENTS, LOCATIONS, ITEMS, CROPS, RECIPES, RESOURCE_DEFINITIONS, seasonForDay, weatherForDay, giftRelationshipDelta, relationshipStage, activityCategory, schedulePhaseFor, collectResource, tillPlot, tillPlots, plantPlot, plantPlots, waterPlot, waterPlots, harvestPlot, harvestPlots, craftItem, sellItem, buyItem, giveGift, participateInEvent, advanceWorldDay, settleWorkWage, executeSystemActivity, fallbackDecision, createServer, requestDecision, runTick, snapshot, generateDailyReport, _getState() { return state; } };
