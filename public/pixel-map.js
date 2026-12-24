@@ -47,7 +47,7 @@
   // Small access spurs make the quarry, garden, and east-bank orchard reachable
   // from the connected road/bridge network without routing residents through
   // trees, crops, or the market footprint.
-  road(35, 8, 37, 8, 2); road(37, 8, 37, 5, 2);
+  road(35, 8, 37, 8, 2); road(37, 8, 37, 4, 2);
   road(40, 12, 40, 16, 2); road(47, 12, 57, 12, 2); road(57, 10, 57, 15, 2);
   road(48, 28, 50, 28, 2); road(48, 28, 49, 35, 2); road(49, 28, 57, 28, 2); road(57, 28, 57, 27, 2);
   road(57, 15, 58, 15, 2);
@@ -142,22 +142,22 @@
     { id: 'river-crossing-north', nodes: [[35, 12], [43, 12], [48, 12]] },
     { id: 'river-crossing-middle', nodes: [[35, 21], [43, 21], [48, 21]] },
     { id: 'river-crossing-south', nodes: [[35, 35], [43, 35], [48, 35]] },
-    { id: 'garden-link', nodes: [[7, 22], [6, 22], [6, 23], [5, 23]] },
+    { id: 'garden-link', nodes: [[7, 22], [6, 22], [6, 23], [5, 23], [5, 24], [5, 25]] },
     { id: 'garden-north-bed-link', nodes: [[7, 22], [6, 22], [6, 21], [5, 21]] },
     { id: 'garden-south-bed-link', nodes: [[7, 22], [6, 22], [6, 23], [6, 24], [6, 25], [5, 25]] },
     { id: 'market-crates-link', nodes: [[14, 30], [18, 30], [18, 39]] },
     { id: 'river-lookout-link', nodes: [[35, 12], [40, 12], [40, 17]] },
     { id: 'orchard-herbs-link', nodes: [[49, 28], [57, 28], [57, 27]] },
-    { id: 'quarry-link', nodes: [[35, 8], [37, 8], [37, 5]] },
+    { id: 'quarry-link', nodes: [[35, 8], [37, 8], [37, 5], [37, 4]] },
     { id: 'west-bank-fishing', nodes: [[35, 12], [40, 12], [40, 16]] },
-    { id: 'east-orchard', nodes: [[47, 12], [57, 12], [57, 15]] },
+    { id: 'east-orchard', nodes: [[47, 12], [57, 12], [57, 10], [57, 15]] },
     { id: 'east-bank-fishing', nodes: [[48, 28], [50, 28]] },
     { id: 'east-bank-tree-c', nodes: [[49, 28], [57, 28], [57, 27]] },
     { id: 'orchard-tree-b-access', nodes: [[57, 15], [58, 15]] },
     { id: 'square-doorstep', nodes: [[12, 14], [12, 22]] },
     { id: 'cafe-doorstep', nodes: [[20, 7], [20, 8]] },
     { id: 'library-doorstep', nodes: [[31, 7], [31, 8]] },
-    { id: 'park-doorstep', nodes: [[6, 15], [7, 15]] },
+    { id: 'park-doorstep', nodes: [[6, 15], [7, 15], [7, 16], [8, 16], [7, 17]] },
     { id: 'market-doorstep', nodes: [[14, 30], [14, 31]] },
     { id: 'bakery-doorstep', nodes: [[31, 20], [31, 22]] },
     { id: 'clinic-doorstep', nodes: [[6, 33], [7, 33]] },
@@ -287,7 +287,7 @@
     { id: 'river-fishing-west', type: 'fishing', name: '西岸钓点', x: 40, y: 16, access: { x: 40, y: 15 }, location: 'river', actions: ['fish'] },
     { id: 'river-fishing-east', type: 'fishing', name: '东岸钓点', x: 48, y: 28, access: { x: 49, y: 28 }, location: 'river', actions: ['fish'] },
     { id: 'market-counter', type: 'stall', name: '集市摊位', x: 14, y: 30, access: { x: 14, y: 31 }, location: 'market', actions: ['trade', 'sell', 'buy'] },
-    { id: 'orchard-tree-a', type: 'tree', name: '果园树木', x: 56, y: 10, access: { x: 57, y: 10 }, location: 'homes', actions: ['gather', 'chop'] },
+    { id: 'orchard-tree-a', type: 'tree', name: '果园树木', x: 56, y: 10, access: { x: 57, y: 10 }, location: 'homes', actions: ['gather', 'chop'], path: 'east-orchard' },
     { id: 'orchard-tree-b', type: 'tree', name: '河东树木', x: 59, y: 15, access: { x: 58, y: 15 }, location: 'river', actions: ['gather', 'chop'] },
     { id: 'orchard-tree-c', type: 'tree', name: '河湾林木', x: 58, y: 27, access: { x: 57, y: 27 }, location: 'river', actions: ['gather', 'chop'] },
     { id: 'quarry-stone', type: 'mine', name: '旧采石点', x: 38, y: 4, access: { x: 37, y: 4 }, location: 'library', actions: ['mine', 'inspect'] },
@@ -305,6 +305,34 @@
     { id: 'school-yard', type: 'social', name: '学校院门', x: 14, y: 39, access: { x: 14, y: 39 }, location: 'school', actions: ['learn', 'teach', 'talk'] },
     { id: 'home-porch', type: 'home', name: '住宅门廊', x: 48, y: 35, access: { x: 48, y: 35 }, location: 'homes', actions: ['rest', 'cook', 'talk'] },
   ];
+  const interactablePaths = {
+    'town-noticeboard': 'square-doorstep',
+    'community-garden': 'garden-link',
+    'garden-bed-north': 'garden-north-bed-link',
+    'garden-bed-middle': 'garden-link',
+    'garden-bed-south': 'garden-south-bed-link',
+    'river-fishing-west': 'west-bank-fishing',
+    'river-fishing-east': 'east-bank-fishing',
+    'market-counter': 'market-doorstep',
+    'orchard-tree-a': 'east-orchard',
+    'orchard-tree-b': 'orchard-tree-b-access',
+    'orchard-tree-c': 'east-bank-tree-c',
+    'quarry-stone': 'quarry-link',
+    'workshop-bench': 'workshop-doorstep',
+    'bakery-counter': 'bakery-doorstep',
+    'park-flowerbed': 'park-doorstep',
+    'townhall-board': 'townhall-doorstep',
+    'park-bench': 'park-doorstep',
+    'river-lookout': 'river-lookout-link',
+    'orchard-herbs': 'orchard-herbs-link',
+    'market-crates': 'market-crates-link',
+    'cafe-patio': 'north-lane',
+    'library-bookdrop': 'north-lane',
+    'clinic-entry': 'clinic-doorstep',
+    'school-yard': 'school-doorstep',
+    'home-porch': 'homes-doorstep',
+  };
+  for (const item of interactables) item.path = interactablePaths[item.id];
   // Access orientation points residents toward the resource or fixture when
   // they arrive, matching building entry.facing without changing route data.
   for (const item of interactables) {
