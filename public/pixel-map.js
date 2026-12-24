@@ -36,6 +36,11 @@
   road(7, 39, 35, 39, 3); road(20, 8, 20, 39, 3); road(35, 8, 35, 39, 3);
   road(35, 12, 41, 12, 2); road(35, 35, 41, 35, 2);
   road(20, 22, 20, 39, 2);
+  // Small access spurs make the quarry and east-bank orchard reachable from
+  // the connected road/bridge network without routing residents through trees.
+  road(35, 8, 38, 5, 2);
+  road(40, 12, 40, 16, 2); road(47, 12, 57, 12, 2); road(57, 10, 57, 15, 2);
+  road(48, 28, 49, 35, 2);
 
   const buildings = [
     { id: 'square', name: '广场亭与公告屋', x: 10, y: 10, w: 5, h: 4, roof: '#c96a4b', wall: '#ead49a', door: '#70452e' },
@@ -90,6 +95,10 @@
     { id: 'south-lane', nodes: [[7, 39], [20, 39], [35, 39]] },
     { id: 'river-crossings', nodes: [[35, 12], [43, 12], [43, 35], [35, 35]] },
     { id: 'garden-link', nodes: [[7, 22], [7, 25], [14, 25], [14, 32]] },
+    { id: 'quarry-link', nodes: [[35, 8], [38, 5]] },
+    { id: 'west-bank-fishing', nodes: [[35, 12], [40, 12], [40, 16]] },
+    { id: 'east-orchard', nodes: [[47, 12], [57, 12], [57, 15]] },
+    { id: 'east-bank-fishing', nodes: [[48, 28], [49, 35]] },
   ];
   // Optional sandbox interaction affordances. These are static suggestions for
   // a future interaction layer; they do not mutate resident or server state.
