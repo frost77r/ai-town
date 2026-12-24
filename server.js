@@ -191,12 +191,17 @@ const GIFT_PREFERENCES = {
   qing: ['garden', 'curiosity'], lin: ['practical', 'garden'], wei: ['fresh', 'harvest'], tao: ['fresh', 'nature'],
   yue: ['nature', 'curiosity'], ke: ['practical', 'crafted'], ning: ['garden', 'nature', 'harvest'], mo: ['crafted', 'fresh'],
 };
+const GIFT_DISLIKES = {
+  mei: ['practical'], jun: ['fresh'], an: ['harvest'], bo: ['practical'], qing: ['fresh'], lin: ['crafted'],
+  wei: ['nature'], tao: ['crafted'], yue: ['practical'], ke: ['fresh'], ning: ['crafted'], mo: ['garden'],
+};
 function giftRelationshipDelta(recipientId, itemId) {
   const tag = ITEMS[itemId]?.giftTag;
   if (!tag) return 0;
   const preferences = GIFT_PREFERENCES[recipientId] || [];
   if (preferences.includes(tag)) return 8;
-  if (tag === 'practical' || tag === 'nature' || tag === 'harvest' || tag === 'fresh' || tag === 'garden' || tag === 'crafted') return 3;
+  if ((GIFT_DISLIKES[recipientId] || []).includes(tag)) return -2;
+  if (['practical', 'nature', 'harvest', 'fresh', 'garden', 'crafted'].includes(tag)) return 3;
   return -2;
 }
 const EVENT_DEFINITIONS = [
@@ -601,7 +606,8 @@ function fallbackDecision(def, own, context = {}) {
     if ((context.tick ?? state.tick) - (own.lastTalkTick ?? -10) >= 2) {
       for (const itemId of ['berry', 'fish', 'meal', 'turnip', 'beans']) {
           if ((inventory[itemId] || 0) > 0 && own.giftsToday?.[resident.id] !== day && canAddItems(snapshot[resident.id]?.inventory || {}, { [itemId]: 1 }, snapshot[resident.id]?.inventoryCapacity)) {
-            addSystem('talk', own.location, `gift:${resident.id}:${itemId}`, 0.35 + relationScore(own, resident.id) / 100);
+            const appreciation = giftRelationshipDelta(resident.id, itemId);
+            addSystem('talk', own.location, `gift:${resident.id}:${itemId}`, (0.35 + relationScore(own, resident.id) / 100) * (appreciation < 0 ? 0.55 : appreciation > 3 ? 1.15 : 0.9));
           }
       }
     }
@@ -988,4 +994,4 @@ if (require.main === module) {
   process.on('SIGINT', shutdown);
   process.on('SIGTERM', shutdown);
 }
-module.exports = { RESIDENTS, LOCATIONS, ITEMS, CROPS, RECIPES, RESOURCE_DEFINITIONS, seasonForDay, weatherForDay, collectResource, tillPlot, plantPlot, waterPlot, harvestPlot, craftItem, sellItem, buyItem, giveGift, participateInEvent, advanceWorldDay, executeSystemActivity, fallbackDecision, createServer, requestDecision, runTick, snapshot, generateDailyReport, _getState() { return state; } };
+module.exports = { RESIDENTS, LOCATIONS, ITEMS, CROPS, RECIPES, RESOURCE_DEFINITIONS, seasonForDay, weatherForDay, giftRelationshipDelta, collectResource, tillPlot, plantPlot, waterPlot, harvestPlot, craftItem, sellItem, buyItem, giveGift, participateInEvent, advanceWorldDay, executeSystemActivity, fallbackDecision, createServer, requestDecision, runTick, snapshot, generateDailyReport, _getState() { return state; } };

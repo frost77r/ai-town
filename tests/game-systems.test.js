@@ -135,6 +135,11 @@ test('gift appreciation depends on the recipient preference while preserving the
   assert.equal(giver.relationshipScores.jun, beforeOrdinary + 3, 'a non-preferred nature gift is ordinary');
 });
 
+test('disliked gifts reduce appreciation while ordinary gifts remain positive', () => {
+  assert.equal(town.giftRelationshipDelta('jun', 'fish'), -2, 'Jun dislikes fresh gifts');
+  assert.equal(town.giftRelationshipDelta('jun', 'fiber'), 3, 'ordinary gifts still build rapport');
+  assert.equal(town.giftRelationshipDelta('jun', 'wood'), 8, 'preferred gifts remain strongest');
+});
 test('gifts update reciprocal relationship once per resident pair per day', () => {
   const state = town._getState(); const a = state.residents.mei; const b = state.residents.jun;
   a.location = b.location = 'square'; a.inventory = { berry: 1 };
