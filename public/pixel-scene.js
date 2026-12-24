@@ -27,8 +27,9 @@
     let autoFollow = true, followedResident = null;
     const previous = new Map(), walks = new Map(), facing = new Map(), turns = new Map(), bubbles = new Map();
     let lastEvents = new Set(), tileset = null, atlasReady = false, characters = null, charactersReady = false;
-    const residentSpriteCells = new Map();
+    const atlasCells = [];
     let characterColumns = 0, characterRows = 0;
+    const spriteSeeds = new Map();
     const eventKey = event => event?.id ?? [event?.type, event?.day, event?.time, event?.text, ...(event?.people || [])].join('|');
     const activityText = value => {
       if (!value || typeof value !== 'object') return value;
@@ -38,14 +39,19 @@
     };
     const activityKey = value => String(activityText(value) ?? '').toLowerCase().trim();
     const anchors = map.anchors || {}, placeIds = Object.keys(placeNames);
+    // The map contract's paths are intentionally extensible, so all roads stay
+    // derived from the supplied graph and this renderer never mutates API state.
+    const roadPaths = map.paths || [];
+    const isHomeLand = (x, y) => (x >= 34 && x <= 39 && y >= 3 && y <= 12)
+      || (x >= 34 && x <= 36 && y >= 13 && y <= 24);
     const waterMarks = [];
     for (let y = 0; y < rows; y += 1) for (let x = 0; x < cols; x += 1) {
-      if (map.tiles?.[y]?.[x] === 'W' && (x * 7 + y * 11) % 5 <= 1) {
+      if (map.tiles?.[y]?.[x] === 'W' && !isHomeLand(x, y) && (x * 7 + y * 11) % 5 <= 1) {
         waterMarks.push({ x, y, offset: (x * 2 + y) % 4, row: (x + y) % 8, color: (x + y) % 3 ? '#a7d9ca' : '#c1e4d0' });
       }
     }
     const tileAtlas = { G: [5, 0], D: [6, 0], W: [0, 0], B: [8, 0], F: [5, 1], f: [8, 0], S: [7, 0], T: [5, 0] };
-    const isRoad = (x, y) => (map.paths || []).some(([from, to]) => {
+    const isRoad = (x, y) => roadPaths.some(([from, to]) => {
       const a = anchors[from], b = anchors[to];
       if (!a || !b) return false;
       const midX = Math.round((a.x + b.x) / 2);
@@ -68,6 +74,24 @@
         charactersReady = true;
         characterColumns = Math.floor(characters.width / 17);
         characterRows = Math.floor(characters.height / 17);
+        atlasCells.length = 0;
+        for (let row = 0; row < characterRows; row += 1) {
+          for (let column = 0; column < characterColumns; column += 1) {
+            // Kenney's sheet is a mixed atlas. Keep only cells with visible
+            // pixels so transparent padding never becomes a resident sprite.
+            const probe = document.createElement('canvas');
+            probe.width = 16; probe.height = 16;
+            const probeCtx = probe.getContext('2d');
+            if (!probeCtx) continue;
+            probeCtx.drawImage(characters, column * 17, row * 17, 16, 16, 0, 0, 16, 16);
+            const pixels = probeCtx.getImageData(0, 0, 16, 16).data;
+            let visible = false;
+            for (let i = 3; i < pixels.length; i += 4) {
+              if (pixels[i] > 12) { visible = true; break; }
+            }
+            if (visible) atlasCells.push({ x: column, y: row });
+          }
+        }
         staticDirty = true;
         draw();
       };
@@ -86,7 +110,7 @@
       return [{ x: a.x, y: a.y }, { x: midX, y: a.y }, { x: midX, y: b.y }, { x: b.x, y: b.y }]
         .filter((point, index, all) => !index || point.x !== all[index - 1].x || point.y !== all[index - 1].y);
     };
-    const neighbors = id => (map.paths || []).reduce((out, edge) => {
+    const neighbors = id => roadPaths.reduce((out, edge) => {
       if (!Array.isArray(edge) || edge.length < 2) return out;
       if (edge[0] === id) out.push(edge[1]);
       if (edge[1] === id) out.push(edge[0]);
@@ -99,8 +123,21 @@
       return [a, { x: midX, y: a.y }, { x: midX, y: b.y }, b]
         .filter((point, index, all) => !index || point.x !== all[index - 1].x || point.y !== all[index - 1].y);
     }
+    function bridgeRoute(from, to) {
+      const bridge = { x: 34.5 * tile, y: 21.5 * tile };
+      const northBank = { x: 34.5 * tile, y: 12 * tile };
+      if (to === 'homes') {
+        const approach = from === 'river' ? [pos('river')] : route(from, 'river');
+        return [...approach, bridge, northBank, pos('homes')]
+          .filter((point, index, all) => !index || point.x !== all[index - 1].x || point.y !== all[index - 1].y);
+      }
+      if (from === 'homes') return bridgeRoute(to, from).reverse();
+      return null;
+    }
     function route(from, to) {
       if (!from || !to || from === to) return [pos(from || to)];
+      const bridgePath = (from === 'homes' || to === 'homes') ? bridgeRoute(from, to) : null;
+      if (bridgePath) return bridgePath;
       const queue = [from], previousNode = new Map([[from, null]]);
       while (queue.length) {
         const current = queue.shift();
@@ -205,6 +242,7 @@
       aimCamX = clamp(aimCamX, aimMinX, aimMaxX); aimCamY = clamp(aimCamY, aimMinY, aimMaxY);
     }
     function drawTile(code, x, y) {
+      if (code === 'W' && isHomeLand(x, y)) code = 'G';
       if (code === 'G' && isRoad(x, y)) code = 'D';
       else if (code === 'G' && !nearBuilding(x, y) && !nearAnchor(x, y)) {
         const seed = (x * 73 + y * 131) % 211;
@@ -377,7 +415,7 @@
       for (let y = 0; y < rows; y += 1) for (let x = 0; x < cols; x += 1) drawTile(map.tiles?.[y]?.[x] || 'G', x, y);
       for (let i = 0; i < 12; i += 1) {
         const x = (i * 19 + 3) % cols, y = (i * 11 + 8) % rows;
-        if (map.tiles?.[y]?.[x] === 'W' || (x > 14 && x < 30 && y > 3 && y < 24)) continue;
+        if (map.tiles?.[y]?.[x] === 'W' || isHomeLand(x, y) || (x > 14 && x < 30 && y > 3 && y < 24)) continue;
         tree(x * tile, y * tile, i % 3);
       }
       // Render the map's marked bridge tiles as a crossing over the eastern river.
@@ -388,7 +426,7 @@
         ctx.fillStyle = '#8b6947'; ctx.fillRect(x * tile + 3, 20 * tile + 6, 2, 3 * tile - 12);
         ctx.fillRect(x * tile + 11, 20 * tile + 6, 2, 3 * tile - 12);
       }
-      for (const [from, to] of map.paths || []) {
+      for (const [from, to] of roadPaths) {
         const points = route(from, to); if (points.length < 2) continue;
         ctx.lineCap = 'square'; ctx.strokeStyle = '#806a4d'; ctx.lineWidth = tile * .92; ctx.beginPath(); ctx.moveTo(points[0].x, points[0].y); for (const point of points.slice(1)) ctx.lineTo(point.x, point.y); ctx.stroke();
         ctx.strokeStyle = '#cfb987'; ctx.lineWidth = tile * .67; ctx.beginPath(); ctx.moveTo(points[0].x, points[0].y); for (const point of points.slice(1)) ctx.lineTo(point.x, point.y); ctx.stroke();
@@ -445,22 +483,17 @@
     function drawResidentSprite(resident, point, direction, frame) {
       if (charactersReady && characters && characterColumns > 0 && characterRows > 0) {
         const id = String(resident.id || '');
-        let cell = residentSpriteCells.get(id);
+        let cell = spriteSeeds.get(id);
         if (cell === undefined) {
           const seed = [...id].reduce((sum, char) => sum * 31 + char.charCodeAt(0), 7) >>> 0;
-          cell = seed % (characterColumns * characterRows);
-          residentSpriteCells.set(id, cell);
+          cell = atlasCells.length ? atlasCells[seed % atlasCells.length] : { x: seed % characterColumns, y: Math.floor(seed / characterColumns) % characterRows };
+          spriteSeeds.set(id, cell);
         }
-        const sourceX = (cell % characterColumns) * 17, sourceY = Math.floor(cell / characterColumns) * 17;
+        const sourceX = cell.x * 17, sourceY = cell.y * 17;
         const gait = ((frame % 4) + 4) % 4;
         // Four distance-synchronised poses keep the feet moving with the route
         // instead of applying an unrelated frame-rate-driven bob.
         const bob = gait === 1 || gait === 3 ? 1 : 0;
-        // The sheet contains one fixed-facing design per cell, not directional
-        // rows. Never vertically flip it for up; use the local back-facing sprite.
-        if (direction === 'up' && sprites.drawResident) {
-          return sprites.drawResident(ctx, resident, point.x, point.y, direction, gait, 1);
-        }
         const flipX = direction === 'left';
         ctx.save();
         ctx.translate(Math.round(point.x), Math.round(point.y - 4 + bob));
