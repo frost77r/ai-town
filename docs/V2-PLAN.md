@@ -135,4 +135,6 @@ Three.js 固定为 `0.188.0`（MIT）；将 `three.module.js`、`GLTFLoader` 等
 
 **前端渲染迭代记录（2026-12-24，第 3 轮）：**回看 Three.js 地图接管提交和上一轮复位控件/初始相机状态，基线 `npm test` 全部 56 项通过。本轮检查发现居民位置使用固定每帧插值系数，实际移动速度会随刷新率变化（高刷新屏更快、低帧率更慢）；改用按帧时间计算的指数平滑并限制单帧时间，保持观感跨设备一致且暂停/减少动态效果仍即时归位。另补上 Three.js Canvas 自身的键盘焦点轮廓，确保方向键操作视角时焦点不丢失。最终 `npm test` 全部 56 项通过；`node --check public/three-scene.js`、`node --check public/app.js` 与 `git diff --check` 通过；未启动服务。
 
-**前端渲染迭代记录（2026-12-24，第 4 轮）：**回看上轮帧率相关提交并运行基线测试，56 项通过。本轮针对静态环境道具的 DrawCall 开销，将 3 组长椅部件、5 盏路灯、桥面木板/栏杆/立柱/引道及 4 块河岸石分别改为 `InstancedMesh` 批次；保持原几何尺寸、位置、材质和阴影意图，每类重复件在同材质下合并为一次绘制，降低场景基础绘制调用而不改变居民/模拟逻辑。基于对象数量，重复静态物件从约 41 个独立网格归并为 10 个批次（不含桥面主板等单体）；未做浏览器 GPU 实测，故不声称实际 FPS 提升。最终 `npm test`、`node --check public/three-scene.js`、`node --check public/app.js` 与 `git diff --check` 均通过；未启动服务。
+
+
+**前端渲染迭代记录（2026-12-24，第 3 轮 loop）：**回看第 2 轮的黄昏地面光过渡修正以及近期指针取消、resize 和粒子更新提交，基线 `npm test` 全部 56 项通过。本轮补审拖拽结束边界：若指针拖出 Canvas 后释放，浏览器可能不再向 Canvas 派发 click，`pointerMoved` 便残留并吞掉之后的有效点击。现在在已识别拖拽释放时安排一次事件队列末尾清理；若浏览器先派发对应 click，仍由原有逻辑抑制误触，若没有 click 则及时清除标志。取消事件和非当前指针结束规则不变。最终验证：`npm test` 56 项通过，`node --check public/three-scene.js`、`node --check public/app.js` 与 `git diff --check` 通过；未启动服务，未做浏览器实机验证。

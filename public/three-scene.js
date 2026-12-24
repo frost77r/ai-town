@@ -626,8 +626,13 @@ function onPointerMove(event) {
 }
 function onPointerUp(event) {
   if (pointerDown?.pointerId !== event.pointerId) return;
+  const dragged = pointerMoved;
   if (event.type === 'pointercancel') pointerMoved = false;
-  else if (pointerMoved) event.preventDefault();
+  else if (dragged) {
+    event.preventDefault();
+    // Clear suppression when a drag ends outside the canvas and no click follows.
+    setTimeout(() => { pointerMoved = false; }, 0);
+  }
   pointerDown = null;
 }
 function onCanvasClick(event) {
