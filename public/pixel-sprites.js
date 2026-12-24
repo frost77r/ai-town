@@ -450,9 +450,40 @@
     return '';
   }
 
+  function carriedItemFor(resident) {
+    if (!resident || typeof resident !== 'object') return null;
+    const fields = ['carriedItem', 'heldItem', 'currentItem', 'item'];
+    const unwrap = (value, depth) => {
+      if (value == null || value === '' || depth > 3) return null;
+      if (typeof value !== 'object') return value;
+      const label = carriedItemText(value, depth);
+      if (label) return value;
+      for (const field of ['item', 'heldItem', 'currentItem', 'carriedItem']) {
+        if (value[field] == null || value[field] === '') continue;
+        const nested = unwrap(value[field], depth + 1);
+        if (nested) return nested;
+      }
+      return null;
+    };
+    for (const field of fields) {
+      const value = unwrap(resident[field], 0);
+      if (value) return value;
+    }
+    // State adapters commonly keep the currently held item beside activity in a
+    // snapshot. Read only the known state nodes; never walk arbitrary inventory data.
+    for (const field of ['state', 'behavior', 'currentState', 'statusState']) {
+      const state = resident[field];
+      if (!state || typeof state !== 'object') continue;
+      for (const itemField of fields) {
+        const value = unwrap(state[itemField], 0);
+        if (value) return value;
+      }
+    }
+    return null;
+  }
   function drawCarriedItem(ctx, resident, dir, rect, frame) {
     if (!resident || typeof resident !== 'object') return;
-    const value = resident.carriedItem || resident.heldItem || resident.currentItem || resident.item;
+    const value = carriedItemFor(resident);
     if (!value) return;
     const label = carriedItemText(value, 0);
     if (!label) return;
