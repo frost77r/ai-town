@@ -69,8 +69,15 @@ function addGround() {
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(42, 31), makeMaterial(0x78966b));
   ground.rotation.x = -Math.PI / 2; ground.position.y = -0.08; ground.name = 'town-ground'; world.add(ground);
   const roadMaterial = makeMaterial(0xcdbb91);
+  const roadPoint = (id) => {
+    const point = scenePoint(id);
+    const [anchorX, anchorZ] = activityAnchors[id] || [0, 0];
+    return id === 'river' ? point.add(new THREE.Vector3(anchorX, 0, anchorZ)) : point;
+  };
   for (const [from, to] of edges) {
-    const a = scenePoint(from); const b = scenePoint(to); const mid = a.clone().add(b).multiplyScalar(0.5);
+    // The river node is an activity point on the west bank; keep its road links
+    // on land instead of drawing the graph's center-to-center segment through water.
+    const a = roadPoint(from); const b = roadPoint(to); const mid = a.clone().add(b).multiplyScalar(0.5);
     const length = a.distanceTo(b); const road = new THREE.Mesh(new THREE.BoxGeometry(length, 0.06, 1.05), roadMaterial);
     road.position.set(mid.x, 0, mid.z); road.rotation.y = Math.atan2(a.z - b.z, b.x - a.x); road.name = `road-${from}-${to}`; world.add(road);
   }
