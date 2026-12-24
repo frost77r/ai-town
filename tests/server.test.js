@@ -289,6 +289,37 @@ test('状态字段由需求驱动，个人目标随日期确定', () => {
   assert.ok(['疲惫', '饥饿', '想找人聊聊', '低落', '专注', '愉快', '熟睡', '平稳'].includes(own.status));
 });
 
+test('低能量与低落状态会改变本地规则的工作和恢复选择权重', () => {
+  const resident = town.RESIDENTS.find((item) => item.id === 'mei');
+  const base = { location: 'bakery', mood: 60, energy: 70, hunger: 20, social: 20, recentActivities: [] };
+  const context = { gameMinutes: 11 * 60, day: 4, weather: '晴', residents: [resident], snapshot: { [resident.id]: { location: 'bakery' } } };
+  const rested = { ...base, energy: 12 };
+  const well = { ...base };
+  const counts = (own) => Array.from({ length: 280 }, (_, seed) => town.fallbackDecision(resident, own, { ...context, seed })).reduce((result, decision) => {
+    result[decision.action] = (result[decision.action] || 0) + 1;
+    return result;
+  }, {});
+  const restedCounts = counts(rested);
+  const wellCounts = counts(well);
+  assert.ok((restedCounts.rest || 0) > (wellCounts.rest || 0), 'low energy should increase restorative decisions');
+  assert.ok((restedCounts.work || 0) < (wellCounts.work || 0), 'low energy should reduce work decisions');
+
+  const lowMood = { ...base, mood: 10 };
+  const lowMoodCounts = counts(lowMood);
+  assert.ok((lowMoodCounts.rest || 0) > (wellCounts.rest || 0), 'low mood should increase restorative decisions');
+});
+
+test('日内时段改变居民去市场、咖啡馆与休闲地点的选择分布', () => {
+  const resident = town.RESIDENTS.find((item) => item.id === 'jun');
+  const own = { location: 'workshop', mood: 60, energy: 70, hunger: 20, social: 20, recentActivities: [] };
+  const countDaypartVisits = (gameMinutes) => Array.from({ length: 420 }, (_, seed) => town.fallbackDecision(resident, own, {
+    gameMinutes, day: 4, weather: '晴', seed, residents: [resident], snapshot: { [resident.id]: own },
+  })).filter((decision) => ['market', 'cafe', 'bakery'].includes(decision.target_location)).length;
+  const midday = countDaypartVisits(11 * 60);
+  const afternoon = countDaypartVisits(15 * 60);
+  assert.ok(midday > afternoon, `midday errands should exceed afternoon visits (${midday} vs ${afternoon})`);
+});
+
 test('本地规则固定种子产生相同决定，且近期活动会降低精确重复', () => {
   const resident = town.RESIDENTS.find((item) => item.id === 'jun');
   const own = { location: 'workshop', mood: 60, social: 35, energy: 70, hunger: 20, recentActivities: [] };

@@ -231,8 +231,17 @@ function fallbackDecision(def, own, context = {}) {
     const preference = profile.favoriteLocations.includes(location) ? 1.55 : 1;
     const activityPreference = profile.favoriteActivities.includes(activity) ? 1.45 : 1;
     const goalBonus = goal.activity === activity ? 1.85 : 1;
+    // Residents keep flexible routines, but the town has a light daily pulse:
+    // errands and cafés are likelier around midday; quiet/outdoor visits later.
+    const hour = Math.floor(mins / 60);
+    const daypartLocations = hour < 10 ? ['market', 'cafe'] : hour < 14 ? ['market', 'cafe', 'bakery'] : hour < 17 ? ['library', 'park', 'river'] : ['square', 'cafe', 'park'];
+    const daypartFactor = daypartLocations.includes(location) ? 1.45 : 1;
+    // Needs should change the actual choice distribution, not only the displayed status.
+    // Exhausted residents avoid extra work; low mood nudges toward restorative activities.
+    const energyFactor = action === 'work' && energy < 35 ? 0.3 : action === 'rest' && energy < 35 ? 2.2 : 1;
+    const moodFactor = own.mood < 35 && action === 'rest' ? 2.1 : own.mood > 75 && action === 'talk' ? 1.35 : 1;
     const repeatPenalty = exactRepeat ? 0.04 : Math.max(0.25, 1 - recent * 0.28 - samePlace * 0.08);
-    candidates.push({ action, target_location: location, activity, weight: Math.max(0.05, weight * weatherPenalty * preference * activityPreference * goalBonus * repeatPenalty) });
+    candidates.push({ action, target_location: location, activity, weight: Math.max(0.05, weight * weatherPenalty * preference * activityPreference * goalBonus * daypartFactor * energyFactor * moodFactor * repeatPenalty) });
   };
   if (mins < 9 * 60) add('move', def.workplace, '开始工作', weekend ? 0.35 : 5);
   if (mins >= 9 * 60 && mins < 17 * 60 && !weekend) {
