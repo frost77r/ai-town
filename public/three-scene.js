@@ -188,17 +188,18 @@ function updateWaterRipples() {
   const ripples = waterRipples.children[0];
   if (!ripples) return;
   const elapsed = visualTime * 0.42;
-  waterRippleSlots.forEach(({ x, z, phase }, index) => {
-    const progress = (elapsed + phase) % 1;
+  for (let index = 0; index < waterRippleSlots.length; index++) {
+    const slot = waterRippleSlots[index];
+    const progress = (elapsed + slot.phase) % 1;
     const scale = 1.45 - Math.cos(progress * Math.PI * 2) * 0.85;
-    instanceTransform.position.set(x, 0.012, z);
+    instanceTransform.position.set(slot.x, 0.012, slot.z);
     instanceTransform.rotation.set(0, 0, 0);
     instanceTransform.scale.set(scale, 1, scale * 0.55);
     instanceTransform.updateMatrix();
     ripples.setMatrixAt(index, instanceTransform.matrix);
     waterRippleColor.copy(waterRippleDim).lerp(waterRippleBright, (1 - Math.cos(progress * Math.PI * 2)) * 0.4);
     ripples.setColorAt(index, waterRippleColor);
-  });
+  }
   ripples.instanceMatrix.needsUpdate = true;
   ripples.instanceColor.needsUpdate = true;
 }
