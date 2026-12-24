@@ -63,8 +63,11 @@
       for (let id = to; id; id = previousNode.get(id)) ids.unshift(id);
       return ids.map(pos);
     }
-    function beginMove(resident, from, to) {
-      const points = route(from, to);
+    function beginMove(resident, from, to, startPoint) {
+      const destination = route(from, to);
+      const points = startPoint
+        ? [{ x: startPoint.x, y: startPoint.y }, ...destination.slice(1)]
+        : destination;
       const length = points.slice(1).reduce((sum, point, index) => sum + Math.hypot(point.x - points[index].x, point.y - points[index].y), 0);
       walks.set(resident.id, { points, start: elapsed, duration: Math.max(1800, length * 8), length });
     }
@@ -157,7 +160,13 @@
       const actors = [];
       for (const resident of state.residents || []) {
         const old = previous.get(resident.id);
-        if (old && old !== resident.location) beginMove(resident, old, resident.location);
+        if (old && old !== resident.location) {
+          const activeWalk = walks.get(resident.id);
+          const currentPoint = activeWalk
+            ? pointAt(activeWalk, clamp((elapsed - activeWalk.start) / activeWalk.duration, 0, 1))
+            : null;
+          beginMove(resident, old, resident.location, currentPoint);
+        }
         previous.set(resident.id, resident.location);
         let point = pos(resident.location), direction = facing.get(resident.id) || 'down', walking = false;
         const walk = walks.get(resident.id);
