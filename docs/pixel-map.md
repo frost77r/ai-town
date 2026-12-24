@@ -33,20 +33,20 @@
 ## 路网与沙盒交互点
 
 - `paths` 给出南北主街、横向连接、三处跨河路线和资源点支路的节点，可供场景层沿土路寻路或插值。社区菜园另设南侧栅栏门，矿点、河岸钓点和果园都有独立支路；地图数据不强迫居民走固定剧本，后端仍负责决策，场景层只把地点状态表现为平滑移动。
-- `interactables` 是静态沙盒交互点，每项包含 `id/type/name/x/y/location/actions`。动作是能力标签，方便后续种植、采集、制作和经济系统接入，不表示本文件已经执行服务器状态变更。
+- `interactables` 是静态沙盒交互点，每项包含 `id/type/name/x/y/location/actions`，并提供 `access:{x,y}` 作为可站立的邻接操作格。动作是能力标签，方便后续种植、采集、制作和经济系统接入，不表示本文件已经执行服务器状态变更。居民寻路应到达 `access`，不要走进树、矿石或设施占地格。
 
-| ID | 类型 | 坐标 | 可用动作标签 |
+| ID | 类型 | 资源坐标 / 操作格 | 可用动作标签 |
 |---|---|---:|---|
-| `town-noticeboard` | 公告栏 | (12, 15) | `read`, `post` |
-| `community-garden` | 农田 | (3, 23) | `till`, `plant`, `water`, `harvest` |
-| `river-fishing-west` / `river-fishing-east` | 钓点 | (40, 16) / (48, 28) | `fish` |
-| `market-counter` | 摊位 | (14, 30) | `trade`, `sell`, `buy` |
-| `orchard-tree-a` / `orchard-tree-b` / `orchard-tree-c` | 树木 | (56, 10) / (59, 15) / (58, 27) | `gather`, `chop` |
-| `quarry-stone` | 采石点 | (38, 4) | `mine`, `inspect` |
-| `workshop-bench` | 制作台 | (31, 30) | `craft`, `repair`, `build` |
-| `bakery-counter` | 商店柜台 | (31, 21) | `buy`, `trade` |
-| `park-flowerbed` | 花圃 | (9, 16) | `gather`, `plant`, `water` |
-| `townhall-board` | 镇务窗口 | (20, 41) | `report`, `request`, `inspect` |
+| `town-noticeboard` | 公告栏 | (12, 15) / (12, 14) | `read`, `post` |
+| `community-garden` | 农田 | (3, 23) / (5, 23) | `till`, `plant`, `water`, `harvest` |
+| `river-fishing-west` / `river-fishing-east` | 钓点 | (40, 16) / (40, 15); (48, 28) / (49, 28) | `fish` |
+| `market-counter` | 摊位 | (14, 30) / (14, 31) | `trade`, `sell`, `buy` |
+| `orchard-tree-a` / `orchard-tree-b` / `orchard-tree-c` | 树木 | (56, 10) / (57, 10); (59, 15) / (58, 15); (58, 27) / (49, 28) | `gather`, `chop` |
+| `quarry-stone` | 采石点 | (38, 4) / (37, 4) | `mine`, `inspect` |
+| `workshop-bench` | 制作台 | (31, 30) / (31, 31) | `craft`, `repair`, `build` |
+| `bakery-counter` | 商店柜台 | (31, 21) / (31, 22) | `buy`, `trade` |
+| `park-flowerbed` | 花圃 | (9, 16) / (8, 16) | `gather`, `plant`, `water` |
+| `townhall-board` | 镇务窗口 | (20, 41) / (20, 40) | `report`, `request`, `inspect` |
 
 ## 坐标与职责边界
 

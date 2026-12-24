@@ -116,19 +116,19 @@
   // Optional sandbox interaction affordances. These are static suggestions for
   // a future interaction layer; they do not mutate resident or server state.
   const interactables = [
-    { id: 'town-noticeboard', type: 'noticeboard', name: '镇公告栏', x: 12, y: 15, location: 'square', actions: ['read', 'post'] },
-    { id: 'community-garden', type: 'farm', name: '社区菜园', x: 3, y: 23, location: 'park', actions: ['till', 'plant', 'water', 'harvest'] },
-    { id: 'river-fishing-west', type: 'fishing', name: '西岸钓点', x: 40, y: 16, location: 'river', actions: ['fish'] },
-    { id: 'river-fishing-east', type: 'fishing', name: '东岸钓点', x: 48, y: 28, location: 'river', actions: ['fish'] },
-    { id: 'market-counter', type: 'stall', name: '集市摊位', x: 14, y: 30, location: 'market', actions: ['trade', 'sell', 'buy'] },
-    { id: 'orchard-tree-a', type: 'tree', name: '果园树木', x: 56, y: 10, location: 'homes', actions: ['gather', 'chop'] },
-    { id: 'orchard-tree-b', type: 'tree', name: '河东树木', x: 59, y: 15, location: 'river', actions: ['gather', 'chop'] },
-    { id: 'orchard-tree-c', type: 'tree', name: '河湾林木', x: 58, y: 27, location: 'river', actions: ['gather', 'chop'] },
-    { id: 'quarry-stone', type: 'mine', name: '旧采石点', x: 38, y: 4, location: 'library', actions: ['mine', 'inspect'] },
-    { id: 'workshop-bench', type: 'crafting', name: '木工台', x: 31, y: 30, location: 'workshop', actions: ['craft', 'repair', 'build'] },
-    { id: 'bakery-counter', type: 'shop', name: '面包柜台', x: 31, y: 21, location: 'bakery', actions: ['buy', 'trade'] },
-    { id: 'park-flowerbed', type: 'gathering', name: '公园花圃', x: 9, y: 16, location: 'park', actions: ['gather', 'plant', 'water'] },
-    { id: 'townhall-board', type: 'civic', name: '镇务窗口', x: 20, y: 41, location: 'townhall', actions: ['report', 'request', 'inspect'] },
+    { id: 'town-noticeboard', type: 'noticeboard', name: '镇公告栏', x: 12, y: 15, access: { x: 12, y: 14 }, location: 'square', actions: ['read', 'post'] },
+    { id: 'community-garden', type: 'farm', name: '社区菜园', x: 3, y: 23, access: { x: 5, y: 23 }, location: 'park', actions: ['till', 'plant', 'water', 'harvest'] },
+    { id: 'river-fishing-west', type: 'fishing', name: '西岸钓点', x: 40, y: 16, access: { x: 40, y: 15 }, location: 'river', actions: ['fish'] },
+    { id: 'river-fishing-east', type: 'fishing', name: '东岸钓点', x: 48, y: 28, access: { x: 49, y: 28 }, location: 'river', actions: ['fish'] },
+    { id: 'market-counter', type: 'stall', name: '集市摊位', x: 14, y: 30, access: { x: 14, y: 31 }, location: 'market', actions: ['trade', 'sell', 'buy'] },
+    { id: 'orchard-tree-a', type: 'tree', name: '果园树木', x: 56, y: 10, access: { x: 57, y: 10 }, location: 'homes', actions: ['gather', 'chop'] },
+    { id: 'orchard-tree-b', type: 'tree', name: '河东树木', x: 59, y: 15, access: { x: 58, y: 15 }, location: 'river', actions: ['gather', 'chop'] },
+    { id: 'orchard-tree-c', type: 'tree', name: '河湾林木', x: 58, y: 27, access: { x: 49, y: 28 }, location: 'river', actions: ['gather', 'chop'] },
+    { id: 'quarry-stone', type: 'mine', name: '旧采石点', x: 38, y: 4, access: { x: 37, y: 4 }, location: 'library', actions: ['mine', 'inspect'] },
+    { id: 'workshop-bench', type: 'crafting', name: '木工台', x: 31, y: 30, access: { x: 31, y: 31 }, location: 'workshop', actions: ['craft', 'repair', 'build'] },
+    { id: 'bakery-counter', type: 'shop', name: '面包柜台', x: 31, y: 21, access: { x: 31, y: 22 }, location: 'bakery', actions: ['buy', 'trade'] },
+    { id: 'park-flowerbed', type: 'gathering', name: '公园花圃', x: 9, y: 16, access: { x: 8, y: 16 }, location: 'park', actions: ['gather', 'plant', 'water'] },
+    { id: 'townhall-board', type: 'civic', name: '镇务窗口', x: 20, y: 41, access: { x: 20, y: 40 }, location: 'townhall', actions: ['report', 'request', 'inspect'] },
   ];
   window.PixelMap = { tile: 16, cols, rows, tiles, buildings, anchors, paths, interactables };
 })();
