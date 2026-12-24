@@ -88,10 +88,17 @@
 
 `mapQueries` 提供不改变数据的安全查询：`tileAt(x,y)` 越界返回 `null`；`isWalkable(x,y,allowInteraction)` 按 `terrainRules` 判断可走格（可选将耕地/作物作为交互格）；`location(id)`、`route(from,to)`、`pathSteps(id)` 返回地点目录、建议路线或逐格路径；`interactablesAt(x,y,'access'|'target')` 反查操作站立格或资源格；`decorationsAt(type)` 按 `tree`、`fence`、`flower`、`lamp`、`mineral` 取装饰。查询结果沿用原对象引用，未知 ID 返回 `null` 或空数组，Canvas/输入层无需重复边界判断。
 
-`validate()` 还会比较这 12 个 ID 与服务端地点表的固定顺序，并检查网格、anchor/建筑 ID 精确对齐、anchor 接入路径、建筑完整占地与门外接驳、显式路线正交且逐格相邻可走、三座桥的完整桥面及其路径覆盖两岸、菜畦操作门、交互点 access 相邻可走且位于所声明路径以及地点引用有效。它不会在加载时自动运行或修改地图；结果形如 `{ok,errors,checked}`，开发期或自动化 smoke test 可用 `errors` 定位地图契约回归，运行时不应把该检查当作服务器存档/状态校验。
+`validate()` 还会比较这 12 个 ID 与服务端地点表的固定顺序，并检查网格/变体网格尺寸、每格变体范围、图例与图块元数据符号一致、anchor/建筑 ID 精确对齐、建筑完整占地与门外接驳、门口朝向指向室外、显式路线正交且逐格相邻可走、三座桥的完整桥面及其路径覆盖两岸、菜畦操作门、交互点 access 相邻可走且位于所声明路径以及地点引用有效。它不会在加载时自动运行或修改地图；结果形如 `{ok,errors,checked}`，开发期或自动化 smoke test 可用 `errors` 定位地图契约回归，运行时不应把该检查当作服务器存档/状态校验。
 
 ## 验证
 
-本轮静态检查由 `PixelMap.validate()` 执行：64×48 网格、已知图例字符、12 个地点/建筑 ID、建筑完整占地与门口、33 条路线逐格相邻可走且正交、3 座完整木桥及两岸接驳、3 块菜畦操作门、25 个交互点 access 可走相邻且位于声明路径；smoke check 返回 `{ok:true, errors:[], checked:{locations:12, buildings:12, paths:33, crossings:3, farmPlots:3, interactables:25}}`。`npm test` 通过（56 项）。
+本轮复核地图数据与上一轮的服务器地点契约：`PixelMap.validate()` 检查 64×48 地形/变体网格、图例、12 个地点/建筑 ID、建筑完整占地与朝外门口、33 条路线逐格相邻可走且正交、3 座完整木桥及两岸接驳、3 块菜畦操作门、25 个交互点 access 可走相邻且位于声明路径；smoke check 返回 `{ok:true, errors:[], checked:{locations:12, buildings:12, paths:33, crossings:3, farmPlots:3, interactables:25}}`。本轮 `npm test` 通过（56 项）。
 
-本轮仅修改 `public/pixel-map.js` 与 `docs/pixel-map.md`；未改变 `server.js` API、素材文件或存档格式。
+## 第 8 轮 loop 记录（2026-12-24）
+
+- 先核对 `server.js` 的地点表顺序为 `square`、`cafe`、`library`、`park`、`market`、`bakery`、`clinic`、`school`、`workshop`、`river`、`homes`、`townhall`；沿用既有 64×48 俯视像素地图、12 栋地点建筑、33 条连通路径、三座木桥与 25 个交互点，没有重排既有布局或覆盖上一轮的契约收口。
+- 增强静态完整性检查：变体网格必须与地形网格等尺寸，且每个变体整数落在该地形的变体数量内；图例符号必须与地形元数据一一对应；门口朝向需与门到室外接驳格方向一致。
+- 不改 `server.js`、行为 API、居民/存档状态或其他文件；本轮仅改 `public/pixel-map.js` 和 `docs/pixel-map.md`。
+- 验证：地图 smoke check 通过，地点 12 / 建筑 12 / 路径 33 / 桥 3 / 田块 3 / 交互点 25；`npm test` 56/56 通过。
+
+历史审计文档记录了 3D 资产阶段，不代表当前方向；主视图按已定版的 2D Canvas 像素地图契约演进。旧 Three.js 资产不属于本轮修改范围。

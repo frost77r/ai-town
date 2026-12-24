@@ -893,9 +893,16 @@
     const coordKey = (point) => point && `${point.x},${point.y}`;
     const add = (message) => { if (!errors.includes(message)) errors.push(message); };
     if (tiles.length !== rows || tiles.some((row) => !Array.isArray(row) || row.length !== cols)) add('tile grid dimensions do not match map dimensions');
+    if (tileVariants.length !== rows || tileVariants.some((row) => !Array.isArray(row) || row.length !== cols)) add('tile variant grid dimensions do not match map dimensions');
     for (let y = 0; y < rows; y += 1) for (let x = 0; x < cols; x += 1) {
       if (!knownTiles.has(tiles[y]?.[x])) add(`unknown tile ${tiles[y]?.[x]} at ${x},${y}`);
+      const tile = tiles[y]?.[x];
+      const variantCount = tileVariantCounts[tile] || 1;
+      const variant = tileVariants[y]?.[x];
+      if (!Number.isInteger(variant) || variant < 0 || variant >= variantCount) add(`invalid tile variant at ${x},${y}`);
     }
+    if (Object.keys(tileMetadata).some((tile) => !Object.prototype.hasOwnProperty.call(tileLegend, tile))
+      || Object.keys(tileLegend).some((tile) => !Object.prototype.hasOwnProperty.call(tileMetadata, tile))) add('tile legend and metadata symbols do not match');
     const buildingIds = buildings.map((building) => building.id);
     if (serverLocationIds.length !== locationIds.length
       || serverLocationIds.some((id, index) => id !== locationIds[index])) add('map location IDs do not match server.js order');
@@ -920,6 +927,10 @@
       if (tiles[door.y]?.[door.x] !== 'h') add(`building door ${building.id} is not solid`);
       if (!inBounds(entry.access.x, entry.access.y)) add(`building access ${building.id} is out of bounds`);
       if (Math.abs(door.x - entry.access.x) + Math.abs(door.y - entry.access.y) !== 1) add(`building access ${building.id} is not adjacent to its door`);
+      const expectedFacing = Math.abs(entry.access.x - door.x) > Math.abs(entry.access.y - door.y)
+        ? (entry.access.x < door.x ? 'left' : 'right')
+        : (entry.access.y < door.y ? 'up' : 'down');
+      if (entry.facing !== expectedFacing) add(`building ${building.id} entry facing does not point outward`);
       if (tiles[entry.access.y]?.[entry.access.x] !== 'r') add(`building access ${building.id} is not on a road`);
       if (!(pathTileIndex[coordKey(entry.access)] || []).some((candidate) => candidate.pathId === `${building.id}-doorstep`)) add(`building access ${building.id} has no doorstep path`);
     }
