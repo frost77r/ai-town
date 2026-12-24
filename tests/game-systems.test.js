@@ -1,0 +1,100 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { once } = require('node:events');
+const town = require('../server.js');
+
+let tempDir;
+let server;
+let baseUrl;
+
+test.beforeEach(async () => {
+  tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'town-systems-'));
+  server = town.createServer({ dataDir: tempDir, budget: 0 });
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  baseUrl = `http://127.0.0.1:${server.address().port}`;
+});
+test.afterEach(async () => {
+  if (server?.listening) { const closed = once(server, 'close'); server.close(); await closed; }
+  fs.rmSync(tempDir, { recursive: true, force: true });
+});
+
+test('legacy save receives season, resource, farm, market and resident economy defaults', async () => {
+  const state = town._getState();
+  const pathToSave = path.join(tempDir, 'state.json');
+  fs.writeFileSync(pathToSave, JSON.stringify({ version: 1, day: 29, tick: 0, gameMinutes: 480, paused: false, speed: 1, residents: state.residents, daily: state.daily }));
+  const closed = once(server, 'close'); server.close(); await closed;
+  server = town.createServer({ dataDir: tempDir, budget: 0 });
+  server.listen(0, '127.0.0.1'); await once(server, 'listening');
+  const view = await (await fetch(`http://127.0.0.1:${server.address().port}/api/state`)).json();
+  assert.equal(view.season, 'summer');
+  assert.equal(view.farmland.length, 6);
+  assert.ok(view.resources['park-wood']);
+  assert.ok(view.market.inventory.turnip_seed > 0);
+  assert.equal(view.residents[0].coins, 20);
+});
+
+test('resource collection is location-, tool-, capacity- and stock-checked atomically', () => {
+  const state = town._getState(); const own = state.residents.mei;
+  own.location = 'park'; own.inventory = {}; own.inventoryCapacity = 1;
+  assert.equal(town.collectResource('mei', 'park-wood', 2), true);
+  assert.equal(own.inventory.wood, 2);
+  const remaining = state.resources['park-wood'].remaining;
+  own.inventory.stone = 99;
+  assert.equal(town.collectResource('mei', 'park-wood', 1), false);
+  assert.equal(state.resources['park-wood'].remaining, remaining);
+  own.location = 'river'; own.inventory = {}; own.inventoryCapacity = 2;
+  assert.equal(town.collectResource('mei', 'river-fish'), false);
+  own.inventory.wooden_rod = 1;
+  assert.equal(town.collectResource('mei', 'river-fish'), true);
+});
+
+test('farm actions enforce tools and seasons; watered crops mature and harvest', () => {
+  const state = town._getState(); const own = state.residents.ning; const plot = state.farmland[0];
+  own.location = plot.location; own.inventory = { hoe: 1, watering_can: 1, turnip_seed: 1 };
+  assert.equal(town.tillPlot('ning', plot.id), true);
+  assert.equal(town.plantPlot('ning', plot.id, 'turnip'), true);
+  for (let day = 1; day <= 3; day++) { state.day = day; plot.wateredDay = day; town.advanceWorldDay(day + 1); }
+  assert.equal(plot.ready, true);
+  assert.equal(town.harvestPlot('ning', plot.id), true);
+  assert.equal(own.inventory.turnip, 2);
+  state.day = 29; plot.soil = 'tilled'; own.inventory.bean_seed = 1;
+  assert.equal(town.plantPlot('ning', plot.id, 'beans'), true);
+  state.day = 57; own.inventory.turnip_seed = 1;
+  assert.equal(town.plantPlot('ning', plot.id, 'turnip'), true);
+});
+
+test('crafting and market transactions are atomic and reject invalid purchases', () => {
+  const own = town._getState().residents.jun; own.location = 'workshop'; own.inventory = { wood: 3, fiber: 2 }; own.inventoryCapacity = 24;
+  assert.equal(town.craftItem('jun', 'wooden_rod'), true);
+  assert.equal(own.inventory.wood, 0);
+  assert.equal(own.inventory.wooden_rod, 1);
+  own.location = 'market'; own.inventory.fish = 2;
+  assert.equal(town.sellItem('jun', 'fish', 1), true);
+  assert.equal(own.coins, 29);
+  assert.equal(town.buyItem('jun', 'turnip_seed', 1), true);
+  assert.equal(own.inventory.turnip_seed, 1);
+  assert.equal(town.buyItem('jun', 'turnip_seed', 999), false);
+});
+
+test('gifts update reciprocal relationship once per resident pair per day', () => {
+  const state = town._getState(); const a = state.residents.mei; const b = state.residents.jun;
+  a.location = b.location = 'square'; a.inventory = { berry: 1 };
+  const before = a.relationshipScores.jun ?? 75;
+  assert.equal(town.giveGift('mei', 'jun', 'berry'), true);
+  assert.equal((a.relationshipScores.jun ?? 0) - before, 8);
+  assert.equal(town.giveGift('mei', 'jun', 'berry'), false);
+});
+
+test('state API exposes public world-system fields and season weather follow the calendar', async () => {
+  const response = await fetch(`${baseUrl}/api/state`); const view = await response.json();
+  assert.equal(view.season, 'spring');
+  assert.ok(view.resources && view.market && Array.isArray(view.farmland));
+  assert.equal(town.seasonForDay(85), 'winter');
+  for (let day = 1; day <= 112; day++) if (town.seasonForDay(day) !== 'winter') assert.notEqual(town.weatherForDay(day), '雪');
+});
