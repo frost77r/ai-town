@@ -878,10 +878,47 @@
     events: eventTemplates,
   };
 
-  // Small, side-effect-free query helpers keep Canvas, input handling, and a
-  // future player simulation on the same map vocabulary. They return null/empty
-  // values for out-of-bounds or unknown IDs instead of making every consumer
-  // duplicate boundary and index checks.
+  // Keep a callable integrity check beside the query API. It is useful in
+  // development and smoke tests, while remaining opt-in for the renderer.
+  const validate = () => {
+    const errors = [];
+    const locationIds = Object.keys(anchors);
+    const knownTiles = new Set(Object.keys(tileMetadata));
+    if (tiles.length !== rows || tiles.some((row) => row.length !== cols)) errors.push('tile grid dimensions do not match map dimensions');
+    for (let y = 0; y < tiles.length; y += 1) for (let x = 0; x < (tiles[y] || []).length; x += 1) {
+      if (!knownTiles.has(tiles[y][x])) errors.push(`unknown tile ${tiles[y][x]} at ${x},${y}`);
+    }
+    if (buildings.length !== locationIds.length || locationIds.some((id) => !buildingById[id])) errors.push('building and anchor IDs do not match');
+    for (const [id, anchor] of Object.entries(anchors)) {
+      if (!mapQueries.isWalkable(anchor.x, anchor.y)) errors.push(`anchor ${id} is not walkable`);
+    }
+    for (const building of buildings) {
+      const { door, entry } = building;
+      if (tiles[door.y]?.[door.x] !== 'h') errors.push(`building door ${building.id} is not solid`);
+      if (Math.abs(door.x - entry.access.x) + Math.abs(door.y - entry.access.y) !== 1) errors.push(`building access ${building.id} is not adjacent to its door`);
+      if (tiles[entry.access.y]?.[entry.access.x] !== 'r') errors.push(`building access ${building.id} is not on a road`);
+    }
+    for (const path of paths) {
+      for (let i = 0; i < path.nodes.length; i += 1) {
+        const [x, y] = path.nodes[i];
+        if (!mapQueries.isWalkable(x, y)) errors.push(`path ${path.id} has blocked node ${x},${y}`);
+        if (i > 0) {
+          const [px, py] = path.nodes[i - 1];
+          if (px !== x && py !== y) errors.push(`path ${path.id} has diagonal segment`);
+        }
+      }
+      for (const step of pathStepsById[path.id] || []) {
+        if (!mapQueries.isWalkable(step.x, step.y)) errors.push(`path ${path.id} crosses blocked tile ${step.x},${step.y}`);
+      }
+    }
+    for (const item of interactables) {
+      const distance = Math.abs(item.x - item.access.x) + Math.abs(item.y - item.access.y);
+      if (!mapQueries.isWalkable(item.access.x, item.access.y)) errors.push(`interactable ${item.id} access is blocked`);
+      if (distance > 1) errors.push(`interactable ${item.id} is not adjacent to access`);
+      if (!locationIds.includes(item.location)) errors.push(`interactable ${item.id} has unknown location ${item.location}`);
+    }
+    return { ok: errors.length === 0, errors, checked: { locations: locationIds.length, buildings: buildings.length, paths: paths.length, interactables: interactables.length } };
+  };
   const mapQueries = {
     tileAt(x, y) {
       return Number.isInteger(x) && Number.isInteger(y) && x >= 0 && y >= 0 && x < cols && y < rows
@@ -916,5 +953,5 @@
     indexes: ['locationDirectory', 'pathTileIndex', 'pathStepIndex', 'interactableById', 'landmarkById'],
   };
 
-  window.PixelMap = { tile: 16, cols, rows, tiles, tileVariants, renderHints, mapMeta, mapContract, mapQueries, tileLegend, locationOrder, buildings, buildingById, buildingTileIndex, buildingDoorIndex, buildingAccessIndex, anchors, locationAnchorIndex, paths, pathById, pathNodeIndex, pathTileIndex, pathTilesById, pathStepsById, pathStepIndex, pathDistanceById, pathSegmentsById, pathGraph, locationPathIndex, locationRouteIndex, crossings, interactables, landmarks, landmarkById, landmarksByTile, interactionRules, interactionResourceByType, resourceRules, interactableIndex, interactableAccessIndex, interactableById, interactablesByLocation, interactablesByAction, interactablesByType, interactablesByLocationAndAction, terrainRules, tileMetadata, decorations, decorationIndex, decorationsByType, spawnZones, districts, districtById, districtsByTile, districtsByLandmark, farmPlots, waterway, locationDirectory, locationProfiles, regions, sandbox };
+  window.PixelMap = { tile: 16, cols, rows, tiles, tileVariants, renderHints, mapMeta, mapContract, mapQueries, validate, tileLegend, locationOrder, buildings, buildingById, buildingTileIndex, buildingDoorIndex, buildingAccessIndex, anchors, locationAnchorIndex, paths, pathById, pathNodeIndex, pathTileIndex, pathTilesById, pathStepsById, pathStepIndex, pathDistanceById, pathSegmentsById, pathGraph, locationPathIndex, locationRouteIndex, crossings, interactables, landmarks, landmarkById, landmarksByTile, interactionRules, interactionResourceByType, resourceRules, interactableIndex, interactableAccessIndex, interactableById, interactablesByLocation, interactablesByAction, interactablesByType, interactablesByLocationAndAction, terrainRules, tileMetadata, decorations, decorationIndex, decorationsByType, spawnZones, districts, districtById, districtsByTile, districtsByLandmark, farmPlots, waterway, locationDirectory, locationProfiles, regions, sandbox };
 })();

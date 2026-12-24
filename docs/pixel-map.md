@@ -88,8 +88,10 @@
 
 `mapQueries` 提供不改变数据的安全查询：`tileAt(x,y)` 越界返回 `null`；`isWalkable(x,y,allowInteraction)` 按 `terrainRules` 判断可走格（可选将耕地/作物作为交互格）；`location(id)`、`route(from,to)`、`pathSteps(id)` 返回地点目录、建议路线或逐格路径；`interactablesAt(x,y,'access'|'target')` 反查操作站立格或资源格；`decorationsAt(type)` 按 `tree`、`fence`、`flower`、`lamp`、`mineral` 取装饰。查询结果沿用原对象引用，未知 ID 返回 `null` 或空数组，Canvas/输入层无需重复边界判断。
 
+`validate()` 是显式调用的地图静态完整性检查，不会在加载时自动运行或修改地图。结果形如 `{ok,errors,checked}`，覆盖网格尺寸与字符、anchor/建筑 ID 对齐、anchor 可走、门格实体及门外接驳、显式路线正交与逐格可走、交互点 access 相邻可走以及地点引用有效。开发期或自动化 smoke test 可检查 `ok`，并用 `errors` 定位地图契约回归；运行时不应把该检查当作服务器存档/状态校验。
+
 ## 验证
 
-本轮静态自检确认：`tiles` 为 48×64；`tileVariants` 同样为 48×64 且变体值按图例范围确定；`mapMeta.dimensions` 与图格一致；`buildings`、`anchors`、`locationProfiles`、`locationDirectory`、`locationOrder` 均覆盖 `server.js` 的 12 个地点 ID；25 个交互点的地点引用有效，access 可走且目标与 access 的曼哈顿距离不超过 1；每个交互点都有 `resource`、`resourceRule` 与和 `actions` 一一对应的 `capabilities`；33 条显式路径逐段展开均落在可走地形且没有对角段；3 座桥都有两岸接驳格；12 个门格保持建筑占地 `h`，门外 access 与门格正交相邻且为 `r`；`mapContract` 暴露 64×48、12 个地点和桥-only 过河保证；`mapQueries` 的越界、路线、站立格反查已执行 smoke check。项目测试命令为 `npm test`。
+本轮静态检查由 `PixelMap.validate()` 执行：64×48 网格、已知图例字符、12 个地点/建筑 ID、建筑门口、33 条路线逐格可走且正交、25 个交互点 access 可走相邻且地点引用有效；smoke check 返回 `{ok:true, errors:[], checked:{locations:12, buildings:12, paths:33, interactables:25}}`。`npm test` 通过（56 项）。
 
 本轮仅修改 `public/pixel-map.js` 与 `docs/pixel-map.md`；未改变 `server.js` API、素材文件或存档格式。
