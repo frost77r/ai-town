@@ -32,6 +32,97 @@
     return residentPalette[r] || residentPalette[byName[r]] || fallback;
   }
 
+  // The server's activity text is intentionally descriptive (often Chinese), while
+  // callers may also pass a compact English key. Normalize both forms at this edge
+  // so the sprite layer can show a prop without changing the behavior/state API.
+  const activityAliases = {
+    plant: 'planting', water: 'watering', fish: 'fishing', chop: 'chopping',
+    cook: 'cooking', read: 'reading', mine: 'mining', build: 'building',
+    craft: 'crafting', harvest: 'harvesting', gather: 'gathering', collect: 'collecting',
+    clean: 'cleaning', eat: 'cooking', walk: 'exploring', talk: 'socializing',
+    work: 'crafting', rest: 'resting', sleep: 'sleeping', wake: 'resting', move: 'exploring',
+    '捕鱼': 'fishing', '观察水流': 'fishing', '修补渔网': 'fishing',
+    '照料花草': 'planting', '种植': 'planting', '播种': 'planting', '浇水': 'watering',
+    '收获': 'harvesting', '采摘': 'harvesting', '采集': 'gathering', '挑选食材': 'gathering',
+    '摆摊经营': 'socializing', '交换消息': 'socializing', '招待客人': 'socializing',
+    '健康巡访': 'socializing', '接待居民': 'socializing', '聊天': 'socializing',
+    '帮忙搬货': 'building', '制作木器': 'crafting', '修理物件': 'crafting',
+    '打磨作品': 'crafting', '整理工具': 'crafting', '整理药品': 'crafting',
+    '烤面包': 'cooking', '做饭': 'cooking', '准备明日食材': 'cooking', '尝试新品': 'cooking',
+    '吃点东西': 'cooking', '清洁烤炉': 'cleaning', '收拾屋子': 'cleaning',
+    '安静阅读': 'reading', '读书放松': 'reading', '读报': 'reading', '阅读来信': 'reading',
+    '阅读医学笔记': 'reading', '查找资料': 'reading', '给人推荐书': 'reading',
+    '备课学习': 'reading', '上课': 'reading', '画画做题': 'reading', '处理镇务': 'reading',
+    '规划活动': 'reading', '看公告': 'reading', '整理书架': 'reading',
+    '散步': 'exploring', '观察鸟儿': 'exploring', '河边散心': 'exploring',
+    '晒太阳': 'resting', '长椅休息': 'resting', '午休': 'resting', '喝咖啡': 'resting',
+    '休息': 'resting', '睡觉': 'sleeping', '熟睡': 'sleeping'
+  };
+
+  function normalizeActivity(value) {
+    const key = String(value == null ? '' : value).toLowerCase().trim();
+    return activityAliases[key] || key;
+  }
+
+  function activityFor(r) {
+    if (!r || typeof r !== 'object') return '';
+    return normalizeActivity(r.activity || r.subActivity || r.currentActivity || r.action || '');
+  }
+
+  function drawActionPose(ctx, activity, dir, frame, p, rect) {
+    if (!activity) return;
+    // Pixel props are small silhouettes, not a second behavior system. They make
+    // the current server-provided activity legible even when the badge is hidden.
+    const side = dir === 'left' ? -1 : 1;
+    const phase = ((Math.trunc(Number(frame) || 0) % 2) + 2) % 2;
+    const hand = 8 + side * 5;
+    const far = 8 + side * 7;
+    const prop = p.trim;
+    const wood = '#76513b';
+    const metal = '#c9d0b5';
+    const green = '#78a85e';
+    const ink = '#4b4037';
+    const mark = (x, y, w, h, color) => rect(x, y, w, h, color);
+
+    if (activity === 'fishing') {
+      mark(hand, 10, 1, 7, wood); mark(hand + side, 9, 1, 1, wood);
+      mark(hand + side * 2, 10, 1, 1, ink); mark(hand + side * 2, 11, 1, 4, '#78c7db');
+      mark(hand + side, 15 + phase, 2, 1, '#e9d29a');
+    } else if (activity === 'farming' || activity === 'planting') {
+      mark(hand, 10, 2, 6, wood); mark(hand - side, 9, 4, 1, metal);
+      mark(hand, 15, 1, 2, green); mark(hand + side * 2, 14, 2, 1, green);
+    } else if (activity === 'watering') {
+      mark(hand, 11, 4, 3, metal); mark(hand + side * 2, 10, 2, 1, metal);
+      mark(far, 12, 2, 1, '#78c7db'); mark(far + side, 11 + phase, 1, 1, '#bfe8ee');
+    } else if (activity === 'chopping') {
+      mark(hand, 6 - phase, 1, 9, wood); mark(hand - side, 5 - phase, 4, 2, metal);
+      mark(hand + side * 3, 7 - phase, 1, 2, metal);
+    } else if (activity === 'cooking') {
+      mark(5, 14, 6, 3, '#6c5142'); mark(4, 13, 8, 1, metal);
+      mark(6, 12 - phase, 1, 1, '#f2d17b'); mark(9, 11 + phase, 1, 2, '#f2d17b');
+    } else if (activity === 'reading') {
+      mark(4, 11, 4, 4, '#e7d7a4'); mark(8, 12, 4, 3, '#e7d7a4');
+      mark(7, 12, 1, 3, '#735647'); mark(10, 13, 1, 1, '#735647');
+    } else if (activity === 'mining') {
+      mark(hand, 8 - phase, 1, 8, wood); mark(hand - side, 7 - phase, 5, 2, metal);
+      mark(hand + side * 3, 9 - phase, 2, 1, metal);
+    } else if (activity === 'building' || activity === 'crafting') {
+      mark(hand, 10 - phase, 1, 7, wood); mark(hand - side, 9 - phase, 4, 2, prop);
+      mark(hand + side * 2, 12, 2, 2, '#d7b475');
+    } else if (activity === 'harvesting' || activity === 'gathering' || activity === 'collecting') {
+      mark(hand, 12, 4, 4, '#9b6b48'); mark(hand + side, 10, 2, 2, green);
+      mark(hand + side * 3, 11 + phase, 2, 2, '#e8bf62');
+    } else if (activity === 'socializing') {
+      mark(hand, 8 - phase, 2, 5, p.skin); mark(hand + side, 7 - phase, 2, 1, p.skin);
+    } else if (activity === 'cleaning') {
+      mark(hand, 8 - phase, 1, 9, wood); mark(hand + side, 7 - phase, 3, 2, metal);
+    } else if (activity === 'exploring') {
+      mark(hand, 12, 4, 4, '#8ca76d'); mark(hand + side, 10, 2, 2, '#d7b475');
+    } else if (activity === 'resting' || activity === 'sleeping') {
+      mark(5, 14, 6, 2, '#b7a9d2'); mark(6 + phase, 13, 2, 1, '#e3d5ee');
+    }
+  }
+
   function drawResident(ctx, r, px, py, dir, frame, scale) {
     if (!ctx) return;
     const p = paletteFor(r);
@@ -119,6 +210,10 @@
     if (p.detail === 'brooch') { rect(10, 11, 1, 1, '#f4d66f'); rect(10, 12, 1, 1, '#fff2a8'); }
     if (p.detail === 'toolbelt') { rect(5, 15, 6, 1, p.trim); rect(10, 14, 2, 2, '#6d523a'); }
     if (p.detail === 'hat') { rect(3, 1, 10, 2, p.trim); rect(5, 0, 6, 1, '#c4d698'); }
+    // An object resident may carry the server's current activity. Keep the pose
+    // additive and read-only: callers passing a palette key still get a clean
+    // idle sprite, and the scene remains responsible for choosing the state.
+    drawActionPose(ctx, activityFor(r), d, phase, p, rect);
     ctx.restore();
   }
 
@@ -170,7 +265,7 @@
 
   function drawActivity(ctx, activity, px, py, scale) {
     if (!ctx || !activity) return;
-    const key = String(activity).toLowerCase();
+    const key = normalizeActivity(activity);
     const icons = {
       fishing: ['#78c7db', '#e9d29a', 'fish'], farming: ['#8fc46e', '#80563b', 'sprout'],
       watering: ['#78c7db', '#d8e8ee', 'drop'], chopping: ['#b88655', '#68503a', 'axe'],
