@@ -70,6 +70,13 @@ const RESOURCE_DEFINITIONS = [
   { id: 'river-stone', location: 'river', item: 'stone', capacity: 3, respawn: 2 }, { id: 'workshop-stone', location: 'workshop', item: 'stone', capacity: 4, respawn: 2 },
   { id: 'workshop-ore', location: 'workshop', item: 'ore', capacity: 2, respawn: 3 },
 ];
+const EXPLORATION_DEFINITIONS = [
+  { id: 'park-trail', location: 'park', text: '沿着公园小径走了一圈，发现了被树叶掩住的小角落。', rewards: [{ id: 'park-berry-cache', items: { berry: 1 }, mood: 2 }, { id: 'park-fiber-cache', items: { fiber: 2 }, mood: 1 }, { id: 'park-found-coin', coins: 2, mood: 3 }] },
+  { id: 'river-bank', location: 'river', text: '在河岸边观察水流，找到了一块适合打磨的光滑石块。', rewards: [{ id: 'river-stone-cache', items: { stone: 1 }, mood: 2 }, { id: 'river-fiber-cache', items: { fiber: 1 }, mood: 2 }, { id: 'river-found-coin', coins: 3, mood: 1 }] },
+  { id: 'workshop-corner', location: 'workshop', text: '在工坊的旧木料堆里翻看，找到了尚可使用的边角料。', rewards: [{ id: 'workshop-wood-cache', items: { wood: 1 }, mood: 1 }, { id: 'workshop-ore-cache', items: { ore: 1 }, mood: 2 }, { id: 'workshop-stone-cache', items: { stone: 2 }, mood: 1 }] },
+  { id: 'library-shelf', location: 'library', text: '在书架缝隙里发现了一张记录小镇旧路的手绘便笺。', rewards: [{ id: 'library-berry-note', items: { berry: 1 }, mood: 4 }, { id: 'library-found-coin', coins: 2, mood: 4 }, { id: 'library-curiosity', mood: 6 }] },
+  { id: 'square-notice', location: 'square', text: '在广场公告栏旁留意到一条还没有人注意的新消息。', rewards: [{ id: 'square-found-coin', coins: 2, mood: 3 }, { id: 'square-fiber-note', items: { fiber: 1 }, mood: 3 }, { id: 'square-berry-note', items: { berry: 1 }, mood: 2 }] },
+];
 const SEASONS = ['spring', 'summer', 'autumn', 'winter'];
 function seasonForDay(day) { return SEASONS[Math.floor((Math.max(1, day) - 1) / 28) % 4]; }
 function defaultResources(day = 1) { return Object.fromEntries(RESOURCE_DEFINITIONS.map((node) => [node.id, { remaining: node.capacity, nextDay: day }])); }
@@ -107,7 +114,7 @@ function marketBuyPrice(itemId, market = state?.market) {
   const sell = marketSellPrice(itemId, market);
   return sell > 0 ? sell * 2 : 0;
 }
-const DEFAULT_STATE = () => ({ version: 1, tick: 0, gameMinutes: 8 * 60, day: 1, paused: false, speed: 1, updatedAt: new Date().toISOString(), weather: '晴', season: 'spring', resources: defaultResources(), farmland: emptyFarmland(), market: { inventory: { ...MARKET_DAILY_STOCK }, prices: marketPricesForDay(1), priceDay: 1, resetDay: 1 }, residents: Object.fromEntries(RESIDENTS.map((r) => [r.id, { location: r.home, action: 'sleep', activity: '休息', thought: '', memory: [], summary: '', relationships: { ...r.relations }, relationshipProgress: {}, relationshipScores: {}, mood: 60, energy: 75, hunger: 25, social: 35, status: '平稳', goal: '', goalActivity: '', goalProgress: 0, activeEvent: null, recentActivities: [], recentSpeech: [], speechHistory: [], lastMoveEventTick: null, relationshipHistory: [], activityEvidence: {}, activityLog: [], schedule: null, inventory: { meal: 1 }, coins: 20, inventoryCapacity: 24, giftsToday: {}, workUnitsToday: 0, workCoinsToday: 0, workDay: 1 }])), events: [], recentDialogue: [], daily: { date: new Date().toISOString().slice(0, 10), tokens: 0, calls: 0, pausedByBudget: false }, reports: [] });
+const DEFAULT_STATE = () => ({ version: 1, tick: 0, gameMinutes: 8 * 60, day: 1, paused: false, speed: 1, updatedAt: new Date().toISOString(), weather: '晴', season: 'spring', resources: defaultResources(), farmland: emptyFarmland(), market: { inventory: { ...MARKET_DAILY_STOCK }, prices: marketPricesForDay(1), priceDay: 1, resetDay: 1 }, exploration: [], residents: Object.fromEntries(RESIDENTS.map((r) => [r.id, { location: r.home, action: 'sleep', activity: '休息', thought: '', memory: [], summary: '', relationships: { ...r.relations }, relationshipProgress: {}, relationshipScores: {}, mood: 60, energy: 75, hunger: 25, social: 35, status: '平稳', goal: '', goalActivity: '', goalProgress: 0, activeEvent: null, recentActivities: [], recentSpeech: [], speechHistory: [], lastMoveEventTick: null, relationshipHistory: [], activityEvidence: {}, activityLog: [], schedule: null, inventory: { meal: 1 }, coins: 20, inventoryCapacity: 24, giftsToday: {}, workUnitsToday: 0, workCoinsToday: 0, workDay: 1 }])), events: [], recentDialogue: [], daily: { date: new Date().toISOString().slice(0, 10), tokens: 0, calls: 0, pausedByBudget: false }, reports: [] });
 let state;
 let ticking = false;
 let timer;
@@ -229,6 +236,11 @@ function hash(text) { let h = 2166136261; for (const char of text) { h ^= char.c
 function weatherForDay(day) { const season = seasonForDay(day); const options = season === 'winter' ? ['晴', '雨', '雾', '雪', '雪'] : season === 'summer' ? ['晴', '晴', '雨', '雾'] : ['晴', '雨', '雨', '雾']; return options[hash(`weather:${day}`) % options.length]; }
 function normalizeInventory(value) { if (!value || typeof value !== 'object' || Array.isArray(value)) return {}; return Object.fromEntries(Object.entries(value).filter(([id, count]) => ITEMS[id] && Number.isInteger(count) && count > 0)); }
 function normalizeMarketInventory(value) { if (!value || typeof value !== 'object' || Array.isArray(value)) return {}; return Object.fromEntries(Object.entries(value).filter(([id, count]) => ITEMS[id] && Number.isInteger(count) && count >= 0)); }
+function normalizeExploration(value) {
+  if (!Array.isArray(value)) return [];
+  return value.filter((entry) => entry && typeof entry === 'object' && typeof entry.residentId === 'string'
+    && Number.isInteger(entry.day) && typeof entry.spotId === 'string').slice(0, 100);
+}
 function normalizeWorldState(saved, defaults) {
   saved.season = seasonForDay(Number.isInteger(saved.day) ? saved.day : 1);
   saved.resources = saved.resources && typeof saved.resources === 'object' && !Array.isArray(saved.resources) ? saved.resources : defaults.resources;
@@ -258,6 +270,7 @@ function normalizeWorldState(saved, defaults) {
       ready,
     };
   });
+  saved.exploration = normalizeExploration(saved.exploration);
   saved.market = saved.market && typeof saved.market === 'object' && !Array.isArray(saved.market) ? { ...defaults.market, ...saved.market } : { ...defaults.market };
   saved.market.inventory = { ...defaults.market.inventory, ...normalizeMarketInventory(saved.market.inventory) };
   saved.market.prices = saved.market.prices && typeof saved.market.prices === 'object' && !Array.isArray(saved.market.prices) ? saved.market.prices : {};
@@ -289,6 +302,31 @@ function collectResource(residentId, nodeId, amount = 1) {
   if (!canAddItems(own.inventory, { [node.item]: amount }, own.inventoryCapacity)) return false;
   stored.remaining -= amount; if (stored.remaining < node.capacity && (!Number.isInteger(stored.nextDay) || stored.nextDay <= state.day)) stored.nextDay = state.day + node.respawn; addItems(own.inventory, { [node.item]: amount }, own.inventoryCapacity);
   addEvent('gather', `${getResident(residentId).name}获得${ITEMS[node.item].name} ×${amount}。`, [residentId], own.location, { item: node.item, amount, node: nodeId }); return true;
+}
+function exploreLocation(residentId, spotId) {
+  const own = state?.residents?.[residentId];
+  const spot = EXPLORATION_DEFINITIONS.find((entry) => entry.id === spotId);
+  if (!own || !spot || own.location !== spot.location) return null;
+  const existing = state.exploration.find((entry) => entry.residentId === residentId && entry.spotId === spotId && entry.day === state.day);
+  if (existing) return null;
+  const reward = spot.rewards[hash(`explore:${state.day}:${residentId}:${spotId}`) % spot.rewards.length];
+  const additions = reward.items || {};
+  if (Object.keys(additions).length && !canAddItems(own.inventory, additions, own.inventoryCapacity)) return null;
+  if (Object.keys(additions).length) addItems(own.inventory, additions, own.inventoryCapacity);
+  if (Number.isInteger(reward.coins)) own.coins = Math.max(0, own.coins + reward.coins);
+  if (Number.isFinite(reward.mood)) own.mood = clamp((own.mood ?? 60) + reward.mood);
+  const record = { day: state.day, tick: state.tick, residentId, spotId, reward: { ...reward } };
+  state.exploration.unshift(record); state.exploration = state.exploration.slice(0, 100);
+  addEvent('explore', `${getResident(residentId).name}${spot.text}`, [residentId], spot.location, { spotId, reward: { ...reward } });
+  return { spotId, reward: { ...reward } };
+}
+
+function explorationReward(residentId, spotId, day = state.day) {
+  const spot = EXPLORATION_DEFINITIONS.find((entry) => entry.id === spotId);
+  return spot?.rewards[hash(`explore:${day}:${residentId}:${spotId}`) % spot.rewards.length] || null;
+}
+function exploredToday(residentId, spotId, day = state.day) {
+  return state.exploration.some((entry) => entry.residentId === residentId && entry.spotId === spotId && entry.day === day);
 }
 function tillPlot(residentId, plotId) { return tillPlots(residentId, [plotId]); }
 function tillPlots(residentId, plotIds) {
@@ -440,6 +478,7 @@ function relationLabel(score) {
 function activityCategory(action, activity = '') {
   const kind = String(activity).split(':', 1)[0];
   if (['gather'].includes(kind)) return 'gather';
+  if (kind === 'explore') return 'explore';
   if (['harvest', 'water', 'till', 'plant'].includes(kind)) return 'farming';
   if (['craft'].includes(kind)) return 'craft';
   if (['sell', 'buy'].includes(kind)) return 'trade';
@@ -552,7 +591,7 @@ function settleWorkWage(residentId, workplace) {
 function executeSystemActivity(residentId, activity) {
   const own = state?.residents?.[residentId];
   if (!own) return null;
-  const match = /^(gather|craft|harvest|water|till|plant|sell|buy|gift):(.+?)(?::(.+))?$/.exec(activity);
+  const match = /^(gather|explore|craft|harvest|water|till|plant|sell|buy|gift):(.+?)(?::(.+))?$/.exec(activity);
   if (!match) {
     if (activity === 'eat:best') {
       const item = ['meal', 'fish', 'berry'].find((id) => (own.inventory?.[id] || 0) > 0);
@@ -567,6 +606,7 @@ function executeSystemActivity(residentId, activity) {
   const [, kind, first, second] = match;
   let ok = false; let item = null;
   if (kind === 'gather') { const node = RESOURCE_DEFINITIONS.find((entry) => entry.id === first); const amount = second ? Number(second) : 1; ok = !!node && Number.isInteger(amount) && amount > 0 && collectResource(residentId, first, amount); item = node?.item; }
+  else if (kind === 'explore') { const result = exploreLocation(residentId, first); ok = !!result; item = Object.keys(result?.reward?.items || {})[0] || null; }
   else if (kind === 'craft') { ok = craftItem(residentId, first); item = RECIPES[first] && Object.keys(RECIPES[first].output)[0]; }
   else if (kind === 'harvest') { const plotIds = first.split(','); const plot = state.farmland.find((entry) => entry.id === plotIds[0]); item = plot?.cropId; ok = harvestPlots(residentId, plotIds); }
   else if (kind === 'water') { const plotIds = first.split(','); ok = waterPlots(residentId, plotIds); }
@@ -760,6 +800,27 @@ function fallbackDecision(def, own, context = {}) {
   }
   const lowEnergy = energy < 35;
   const hungerNeed = hunger > 45;
+  // Exploration is a light, daily renewable discovery layer. The reward is
+  // deterministic for the resident/day/spot, but the choice remains weighted
+  // alongside gathering, farming, trade and social actions.
+  const explorationSpots = EXPLORATION_DEFINITIONS.filter((spot) => spot.location === own.location);
+  for (const spot of explorationSpots) {
+    const reward = explorationReward(def.id, spot.id, day);
+    const rewardItems = reward?.items || {};
+    if (!exploredToday(def.id, spot.id, day) && (!Object.keys(rewardItems).length || canAddItems(inventory, rewardItems, own.inventoryCapacity))) {
+      addSystem('rest', spot.location, `explore:${spot.id}`, (profile.favoriteLocations.includes(spot.location) ? 1.15 : 0.65) * (own.mood < 45 ? 1.25 : 1));
+    }
+  }
+
+  const explorationDestinations = EXPLORATION_DEFINITIONS.filter((spot) => spot.location !== own.location && !exploredToday(def.id, spot.id, day));
+  for (const spot of explorationDestinations) {
+    const reward = explorationReward(def.id, spot.id, day);
+    const rewardItems = reward?.items || {};
+    if (Object.keys(rewardItems).length && !canAddItems(inventory, rewardItems, own.inventoryCapacity)) continue;
+    const locationPreference = profile.favoriteLocations.includes(spot.location) ? 1.7 : 0.55;
+    add('move', spot.location, '前往探索', 0.3 * locationPreference * (own.mood < 45 ? 1.35 : 1));
+  }
+
   if (own.location === 'market') {
     for (const [itemId, count] of Object.entries(inventory)) {
       if (count < 1 || ITEMS[itemId]?.category === 'tool') continue;
@@ -1187,7 +1248,7 @@ async function runTick(fetchImpl = global.fetch) {
   finally { ticking = false; }
 }
 function snapshot() {
-  return { version: state.version, tick: state.tick, gameTime: dateLabel(), day: state.day, season: state.season || seasonForDay(state.day), weather: state.weather, resources: state.resources, farmland: state.farmland, market: state.market, paused: state.paused, speed: state.speed, budget: { used: state.daily.tokens, limit: DAILY_TOKEN_BUDGET, calls: state.daily.calls, pausedByBudget: state.daily.pausedByBudget }, residents: RESIDENTS.map((r) => ({ ...r, ...state.residents[r.id], currentLocation: LOCATIONS.find((l) => l.id === state.residents[r.id].location)?.name || '未知' })), locations: LOCATIONS, events: state.events.slice(0, 100), reports: state.reports, error: lastError, tickMs: TICK_MS, models: MODELS };
+  return { version: state.version, tick: state.tick, gameTime: dateLabel(), day: state.day, season: state.season || seasonForDay(state.day), weather: state.weather, resources: state.resources, farmland: state.farmland, exploration: { spots: EXPLORATION_DEFINITIONS.map(({ id, location, text }) => ({ id, location, text })), history: state.exploration }, market: state.market, paused: state.paused, speed: state.speed, budget: { used: state.daily.tokens, limit: DAILY_TOKEN_BUDGET, calls: state.daily.calls, pausedByBudget: state.daily.pausedByBudget }, residents: RESIDENTS.map((r) => ({ ...r, ...state.residents[r.id], currentLocation: LOCATIONS.find((l) => l.id === state.residents[r.id].location)?.name || '未知' })), locations: LOCATIONS, events: state.events.slice(0, 100), reports: state.reports, error: lastError, tickMs: TICK_MS, models: MODELS };
 }
 function sendJson(res, status, value) { const text = JSON.stringify(value); res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Content-Length': Buffer.byteLength(text), 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }); res.end(text); }
 function safeStaticPath(urlPath) { let decoded; try { decoded = decodeURIComponent(urlPath.split('?')[0]); } catch { return null; } const rel = decoded === '/' ? 'index.html' : decoded.replace(/^\/+/, ''); const file = path.resolve(ROOT, 'public', rel); return file.startsWith(path.resolve(ROOT, 'public') + path.sep) ? file : null; }
@@ -1235,4 +1296,4 @@ if (require.main === module) {
   process.on('SIGINT', shutdown);
   process.on('SIGTERM', shutdown);
 }
-module.exports = { RESIDENTS, LOCATIONS, ITEMS, CROPS, RECIPES, RESOURCE_DEFINITIONS, seasonForDay, weatherForDay, giftRelationshipDelta, relationshipStage, activityCategory, schedulePhaseFor, collectResource, tillPlot, tillPlots, plantPlot, plantPlots, waterPlot, waterPlots, harvestPlot, harvestPlots, craftItem, sellItem, buyItem, giveGift, participateInEvent, advanceWorldDay, settleWorkWage, executeSystemActivity, fallbackDecision, createServer, requestDecision, runTick, snapshot, generateDailyReport, _getState() { return state; } };
+module.exports = { RESIDENTS, LOCATIONS, ITEMS, CROPS, RECIPES, RESOURCE_DEFINITIONS, EXPLORATION_DEFINITIONS, explorationReward, seasonForDay, weatherForDay, giftRelationshipDelta, relationshipStage, activityCategory, schedulePhaseFor, collectResource, exploreLocation, tillPlot, tillPlots, plantPlot, plantPlots, waterPlot, waterPlots, harvestPlot, harvestPlots, craftItem, sellItem, buyItem, giveGift, participateInEvent, advanceWorldDay, settleWorkWage, executeSystemActivity, fallbackDecision, createServer, requestDecision, runTick, snapshot, generateDailyReport, _getState() { return state; } };

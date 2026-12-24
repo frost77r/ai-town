@@ -921,6 +921,46 @@ test('work ledger pays one capped wage after four workplace shifts', () => {
   assert.equal(town.settleWorkWage('mei', definition.workplace), 0, 'additional work cannot claim a second daily wage');
 });
 
+test('exploration spots give deterministic daily discoveries atomically and prevent repeats', () => {
+  const state = town._getState();
+  const resident = state.residents.mei;
+  resident.location = 'park'; resident.inventory = {}; resident.inventoryCapacity = 24;
+  const spot = town.EXPLORATION_DEFINITIONS.find((entry) => entry.location === 'park');
+  const beforeCoins = resident.coins;
+  const result = town.executeSystemActivity('mei', `explore:${spot.id}`);
+  assert.ok(result);
+  assert.equal(state.exploration.length, 1);
+  assert.equal(town.executeSystemActivity('mei', `explore:${spot.id}`), null, 'the same resident cannot claim one spot twice per day');
+  assert.ok(resident.coins >= beforeCoins);
+  assert.equal(state.exploration[0].spotId, spot.id);
+  state.day += 1;
+  assert.ok(town.executeSystemActivity('mei', `explore:${spot.id}`));
+});
+
+test('exploration rejects a full backpack without consuming the daily discovery', () => {
+  const state = town._getState();
+  const resident = state.residents.mei;
+  resident.location = 'park'; resident.inventory = { wood: 99 }; resident.inventoryCapacity = 1;
+  const spot = town.EXPLORATION_DEFINITIONS.find((entry) => entry.location === 'park');
+  while (!(town.explorationReward('mei', spot.id, state.day)?.items)) state.day += 1;
+  const reward = town.EXPLORATION_DEFINITIONS.find((entry) => entry.id === spot.id).rewards;
+  assert.equal(town.executeSystemActivity('mei', `explore:${spot.id}`), null);
+  assert.equal(state.exploration.some((entry) => entry.residentId === 'mei' && entry.spotId === spot.id), false);
+  assert.equal(resident.inventory.wood, 99);
+  assert.ok(reward.length > 0);
+});
+
+test('exploration candidates are visible in the public state and local decisions', async () => {
+  const state = town._getState();
+  const resident = state.residents.mei; resident.location = 'park'; resident.inventory = {};
+  const def = town.RESIDENTS.find((entry) => entry.id === 'mei');
+  const decision = town.fallbackDecision(def, resident, { gameMinutes: 12 * 60, day: state.day, weather: '晴', seed: 'explore-candidate', world: state, residents: town.RESIDENTS, snapshot: state.residents });
+  assert.ok(decision.candidates.some((candidate) => candidate.activity.startsWith('explore:')));
+  const view = town.snapshot();
+  assert.ok(view.exploration.spots.some((entry) => entry.location === 'park'));
+  assert.deepEqual(view.exploration.history, state.exploration);
+});
+
 test('invalid market quotes fall back to bounded item prices for sale and purchase', () => {
   const state = town._getState();
   const resident = state.residents.mei;
