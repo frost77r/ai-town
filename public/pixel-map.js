@@ -375,6 +375,10 @@
     assetPolicy: 'CC0 Kenney atlas when available; code-drawn fallback is permitted',
   };
   const locationOrder = buildings.map((building) => building.id);
+  // Snapshot the 12 IDs read from server.js. Keeping this explicit list beside
+  // the derived order makes a map-only smoke check catch a coordinated rename
+  // that would otherwise leave buildings and anchors internally consistent.
+  const serverLocationIds = ['square', 'cafe', 'library', 'park', 'market', 'bakery', 'clinic', 'school', 'workshop', 'river', 'homes', 'townhall'];
   const tileLegend = terrainRules.legend;
   const tileMetadata = {
     g: { surface: 'grass', walkable: true, solid: false, atlas: 'grass' },
@@ -395,8 +399,9 @@
   // Stable per-cell variants prevent a tiled atlas from looking like a flat
   // checkerboard. The value is deterministic, so saved interaction coordinates
   // and screenshots remain reproducible without storing another map layer.
+  const tileVariantCounts = { g: 4, G: 4, f: 3, t: 2, c: 2, r: 3, w: 4, b: 2, F: 2, T: 3, m: 2, l: 1, p: 2, h: 2 };
   const tileVariants = tiles.map((row, y) => row.map((tile, x) => {
-    const variantCount = { g: 4, G: 4, f: 3, t: 2, c: 2, r: 3, w: 4, b: 2, F: 2, T: 3, m: 2, l: 1, p: 2, h: 2 }[tile] || 1;
+    const variantCount = tileVariantCounts[tile] || 1;
     return (x * 13 + y * 19 + x * y * 3) % variantCount;
   }));
   // Rendering hints are intentionally data-only: PixelScene may use the CC0
@@ -892,6 +897,8 @@
       if (!knownTiles.has(tiles[y]?.[x])) add(`unknown tile ${tiles[y]?.[x]} at ${x},${y}`);
     }
     const buildingIds = buildings.map((building) => building.id);
+    if (serverLocationIds.length !== locationIds.length
+      || serverLocationIds.some((id, index) => id !== locationIds[index])) add('map location IDs do not match server.js order');
     if (buildings.length !== locationIds.length || new Set(buildingIds).size !== buildings.length
       || buildingIds.some((id) => !Object.prototype.hasOwnProperty.call(anchors, id))
       || locationIds.some((id) => !buildingById[id])) add('building and anchor IDs do not match exactly');
@@ -937,11 +944,27 @@
     }
     for (const crossing of crossings) {
       const { bounds, west, east } = crossing;
+      const boundsValid = Number.isInteger(bounds.x) && Number.isInteger(bounds.y)
+        && Number.isInteger(bounds.w) && Number.isInteger(bounds.h)
+        && bounds.w > 0 && bounds.h > 0
+        && inBounds(bounds.x, bounds.y)
+        && inBounds(bounds.x + bounds.w - 1, bounds.y + bounds.h - 1);
+      if (!boundsValid) add(`crossing ${crossing.id} bounds are out of bounds`);
       if (!inBounds(west.x, west.y) || !inBounds(east.x, east.y)) add(`crossing ${crossing.id} has an out-of-bounds bank access`);
+      const crossingTiles = [];
+      const walkwayY = bounds.y + Math.floor(bounds.h / 2);
+      for (let x = bounds.x; x < bounds.x + bounds.w; x += 1) {
+        const key = `${x},${walkwayY}`;
+        crossingTiles.push(key);
+        if (tiles[walkwayY]?.[x] !== 'b') add(`crossing ${crossing.id} has a non-bridge tile at ${x},${walkwayY}`);
+      }
       for (let y = bounds.y; y < bounds.y + bounds.h; y += 1) for (let x = bounds.x; x < bounds.x + bounds.w; x += 1) {
         if (tiles[y]?.[x] !== 'b') add(`crossing ${crossing.id} has a non-bridge tile at ${x},${y}`);
       }
       if (!pathById[crossing.path]) add(`crossing ${crossing.id} references an unknown path`);
+      const crossingSteps = new Set((pathStepsById[crossing.path] || []).map((step) => `${step.x},${step.y}`));
+      for (const key of crossingTiles) if (!crossingSteps.has(key)) add(`crossing ${crossing.id} is not fully covered by its path`);
+      if (!crossingSteps.has(`${west.x},${west.y}`) || !crossingSteps.has(`${east.x},${east.y}`)) add(`crossing ${crossing.id} path does not reach both banks`);
       if (!mapQueries.isWalkable(west.x, west.y) || !mapQueries.isWalkable(east.x, east.y)) add(`crossing ${crossing.id} bank access is blocked`);
     }
     for (const plot of farmPlots) {

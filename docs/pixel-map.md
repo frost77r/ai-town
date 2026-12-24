@@ -4,7 +4,7 @@
 
 ## 地图契约
 
-`mapMeta` 是前端地图契约的单一入口：声明地图版本、尺寸（像素与格数）、坐标系、移动方式、碰撞约定和 CC0 素材策略。`locationOrder` 按地图建筑声明顺序列出 12 个地点 ID，`tileLegend` 是字符到中文地形名的直接索引；这两个派生字段让渲染器、命中测试和存档校验无需复制常量。
+`mapMeta` 是前端地图契约的单一入口：声明地图版本、尺寸（像素与格数）、坐标系、移动方式、碰撞约定和 CC0 素材策略。`locationOrder` 按地图建筑声明顺序列出 12 个地点 ID；它与 `server.js` 的地点表（`square`、`cafe`、`library`、`park`、`market`、`bakery`、`clinic`、`school`、`workshop`、`river`、`homes`、`townhall`）保持同序，`tileLegend` 是字符到中文地形名的直接索引；这两个派生字段让渲染器、命中测试和存档校验无需复制常量。
 
 ## 地形与建筑
 
@@ -88,7 +88,7 @@
 
 `mapQueries` 提供不改变数据的安全查询：`tileAt(x,y)` 越界返回 `null`；`isWalkable(x,y,allowInteraction)` 按 `terrainRules` 判断可走格（可选将耕地/作物作为交互格）；`location(id)`、`route(from,to)`、`pathSteps(id)` 返回地点目录、建议路线或逐格路径；`interactablesAt(x,y,'access'|'target')` 反查操作站立格或资源格；`decorationsAt(type)` 按 `tree`、`fence`、`flower`、`lamp`、`mineral` 取装饰。查询结果沿用原对象引用，未知 ID 返回 `null` 或空数组，Canvas/输入层无需重复边界判断。
 
-`validate()` 是显式调用的地图静态完整性检查，不会在加载时自动运行或修改地图。结果形如 `{ok,errors,checked}`，覆盖网格尺寸与字符、anchor/建筑 ID 精确对齐、anchor 接入路径、建筑完整占地与门外接驳、显式路线正交且逐格相邻可走、三座桥的完整桥面与两岸接驳、菜畦操作门、交互点 access 相邻可走且位于所声明路径以及地点引用有效。开发期或自动化 smoke test 可检查 `ok`，并用 `errors` 定位地图契约回归；运行时不应把该检查当作服务器存档/状态校验。
+`validate()` 还会比较这 12 个 ID 与服务端地点表的固定顺序，并检查网格、anchor/建筑 ID 精确对齐、anchor 接入路径、建筑完整占地与门外接驳、显式路线正交且逐格相邻可走、三座桥的完整桥面及其路径覆盖两岸、菜畦操作门、交互点 access 相邻可走且位于所声明路径以及地点引用有效。它不会在加载时自动运行或修改地图；结果形如 `{ok,errors,checked}`，开发期或自动化 smoke test 可用 `errors` 定位地图契约回归，运行时不应把该检查当作服务器存档/状态校验。
 
 ## 验证
 
