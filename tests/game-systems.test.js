@@ -128,18 +128,18 @@ test('market candidates cover missing farming tools and in-season seeds without 
     gameMinutes: 10 * 60, day: state.day, weather: '晴', seed: 'market-tools',
     world: state, residents: town.RESIDENTS, snapshot: state.residents,
   });
-  assert.ok(decision.candidates.some((candidate) => candidate.activity === 'buy:hoe'));
-  assert.ok(decision.candidates.some((candidate) => candidate.activity === 'buy:watering_can'));
-  assert.ok(decision.candidates.some((candidate) => candidate.activity === 'buy:turnip_seed'));
-  assert.ok(decision.candidates.some((candidate) => candidate.activity === 'buy:bean_seed'));
+  assert.ok(decision.candidates.some((candidate) => candidate.activity === 'buy:hoe:1'));
+  assert.ok(decision.candidates.some((candidate) => candidate.activity === 'buy:watering_can:1'));
+  assert.ok(decision.candidates.some((candidate) => candidate.activity === 'buy:turnip_seed:1'));
+  assert.ok(decision.candidates.some((candidate) => candidate.activity === 'buy:bean_seed:1'));
   assert.equal(own.inventory.hoe, undefined, 'candidate generation must not buy items');
   state.day = 57;
   decision = town.fallbackDecision(def, own, {
     gameMinutes: 10 * 60, day: state.day, weather: '晴', seed: 'market-autumn',
     world: state, residents: town.RESIDENTS, snapshot: state.residents,
   });
-  assert.ok(decision.candidates.some((candidate) => candidate.activity === 'buy:turnip_seed'));
-  assert.ok(!decision.candidates.some((candidate) => candidate.activity === 'buy:bean_seed'));
+  assert.ok(decision.candidates.some((candidate) => candidate.activity === 'buy:turnip_seed:1'));
+  assert.ok(!decision.candidates.some((candidate) => candidate.activity.startsWith('buy:bean_seed:')));
 });
 
 test('market purchase candidates are omitted when the resident cannot carry the item', () => {
@@ -256,18 +256,44 @@ test('market prices stay stable in the first week, vary deterministically later,
   assert.ok(Object.values(migrated).every((price) => Number.isInteger(price) && price > 0));
 });
 
+test('market purchase candidates include affordable bulk quantities and settle selected amount atomically', () => {
+  const state = town._getState();
+  const def = town.RESIDENTS.find((resident) => resident.id === 'mei');
+  const own = state.residents.mei;
+  own.location = 'market'; own.inventory = {}; own.coins = 70; own.hunger = 80;
+  state.market.inventory = { berry: 8 };
+  state.market.prices = { berry: 5 };
+  const decision = town.fallbackDecision(def, own, {
+    gameMinutes: 12 * 60, day: state.day, weather: '晴', seed: 'bulk-buy-candidates',
+    world: state, residents: town.RESIDENTS, snapshot: state.residents,
+  });
+  assert.ok(decision.candidates.some((candidate) => candidate.activity === 'buy:berry:1'));
+  assert.ok(decision.candidates.some((candidate) => candidate.activity === 'buy:berry:4'));
+  assert.ok(decision.candidates.some((candidate) => candidate.activity === 'buy:berry:7'));
+  assert.deepEqual(own.inventory, {});
+  assert.equal(own.coins, 70, 'candidate generation must not spend money');
+  assert.ok(town.executeSystemActivity('mei', 'buy:berry:4'));
+  assert.equal(own.inventory.berry, 4);
+  assert.equal(own.coins, 30);
+  assert.equal(state.market.inventory.berry, 4);
+  assert.equal(town.executeSystemActivity('mei', 'buy:berry:8'), null, 'stale purchase cannot overdraw stock or wallet');
+  assert.equal(own.inventory.berry, 4);
+  assert.equal(own.coins, 30);
+  assert.equal(state.market.inventory.berry, 4);
+});
+
 test('market purchase candidates require the full current buy price', () => {
   const state = town._getState();
   const def = town.RESIDENTS.find((resident) => resident.id === 'mei');
   const own = state.residents.mei;
   own.location = 'market'; own.inventory = {}; own.coins = 20; own.hunger = 80;
   state.market.inventory = { meal: 4 };
-  state.market.prices = { meal: 12 };
+  state.market.prices = { meal: 20 };
   let decision = town.fallbackDecision(def, own, { gameMinutes: 12 * 60, day: state.day, weather: '晴', seed: 'price-filter', world: state, residents: town.RESIDENTS, snapshot: state.residents });
-  assert.ok(!decision.candidates.some((candidate) => candidate.activity === 'buy:meal'));
-  own.coins = 24;
+  assert.ok(!decision.candidates.some((candidate) => candidate.activity === 'buy:meal:1'));
+  own.coins = 40;
   decision = town.fallbackDecision(def, own, { gameMinutes: 12 * 60, day: state.day, weather: '晴', seed: 'price-available', world: state, residents: town.RESIDENTS, snapshot: state.residents });
-  assert.ok(decision.candidates.some((candidate) => candidate.activity === 'buy:meal'));
+  assert.ok(decision.candidates.some((candidate) => candidate.activity === 'buy:meal:1'));
 });
 test('market candidates include affordable food when hungry and daily restock restores food supply', () => {
   const state = town._getState();
@@ -279,8 +305,8 @@ test('market candidates include affordable food when hungry and daily restock re
     gameMinutes: 12 * 60, day: state.day, weather: '晴', seed: 'food-purchase',
     world: state, residents: town.RESIDENTS, snapshot: state.residents,
   });
-  assert.ok(decision.candidates.some((candidate) => candidate.activity === 'buy:berry'));
-  assert.ok(decision.candidates.some((candidate) => candidate.activity === 'buy:meal'));
+  assert.ok(decision.candidates.some((candidate) => candidate.activity === 'buy:berry:1'));
+  assert.ok(decision.candidates.some((candidate) => candidate.activity === 'buy:meal:1'));
   assert.equal(town.buyItem('mei', 'meal', 1), true);
   assert.equal(own.inventory.meal, 1);
   assert.equal(own.coins, 6);
