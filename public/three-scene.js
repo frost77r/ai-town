@@ -430,6 +430,10 @@ function addWeather() {
   for (let i = 0; i < weatherParticleCount; i++) points.push((Math.random() - 0.5) * 38, Math.random() * 12, (Math.random() - 0.5) * 26);
   weatherBasePositions.set(points);
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(points, 3));
+  const positions = geometry.attributes.position;
+  positions.setUsage(THREE.DynamicDrawUsage);
+  geometry.computeBoundingSphere();
+  geometry.boundingSphere.radius += 0.4; // Include the small snow drift so edge particles remain visible.
   const material = new THREE.PointsMaterial({ color: 0xe8f2ff, size: 0.11, transparent: true, opacity: 0.8, depthWrite: false });
   weatherParticles.add(new THREE.Points(geometry, material)); weatherParticles.visible = false; world.add(weatherParticles);
 }

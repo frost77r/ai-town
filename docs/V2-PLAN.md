@@ -105,6 +105,8 @@ Three.js 固定为 `0.188.0`（MIT）；将 `three.module.js`、`GLTFLoader` 等
 
 **前端渲染迭代记录（2026-12-24，第 2 轮 loop）：**回看最近的渲染生命周期、罗盘和昼夜提交，基线 `npm test` 全部 56 项通过。本轮审计高 DPI 显示与窗口尺寸变化时发现 renderer 的像素比只在初始化设置；页面跨显示器移动或浏览器缩放后，如果设备像素比变化而 CSS 尺寸不变，WebGL drawing buffer 可能继续使用旧分辨率。现让统一 resize 路径同步检查受设备上限约束的 `devicePixelRatio`，并仅在像素比或画布 CSS 尺寸变化时更新 renderer 和相机投影，避免普通 ResizeObserver 重复重设尺寸。未启动服务、未做浏览器实机/GPU 实测；本轮最终测试与语法检查结果见提交前验证。仅改前端渲染与计划文档，不触及模拟行为。
 
+**前端渲染迭代记录（2026-12-24，第 3 轮 loop）：**回看第 2 轮的高 DPI resize 修复、近期静态道具实例化和天气更新，基线 `npm test` 全部 56 项通过。本轮审计天气粒子缓冲更新时发现位置属性每帧上传，但未声明动态使用；同时动态雪花横向漂移超出初始静态包围球后，Three.js 仍可能按过时边界裁剪整个粒子系统，导致画面边缘降雪消失。现将位置属性设为 `DynamicDrawUsage`，并按漂移上限扩展包围球，保持天气行为和粒子数不变；这只改善缓冲更新提示与裁剪正确性，未实测 GPU/FPS。最终 `npm test` 全部 56 项通过，`node --check public/three-scene.js`、`node --check public/app.js` 与 `git diff --check` 均通过；未启动服务，仅改前端渲染和计划文档。
+
 - `assets-src/*.sculta`：仅保存离线建模源文件；不作为网站静态资源提供。
 - `public/models/*.glb`：构建后运行时资产，由本地静态服务器提供；实现阶段补充正确 GLB MIME 类型和资源缓存策略。
 - `public/vendor/`：本地 Three.js `0.188.0` ES module、必要加载器和 MIT LICENSE；所有导入均为本地相对路径。
