@@ -24,6 +24,14 @@
   const fallback = residentPalette.mei;
   const dark = '#332c2b';
 
+  function spriteScale(value) {
+    const scale = Number(value);
+    // A bad zoom value should never turn a resident into an infinite canvas
+    // transform. Keep the public default simple while making renderer fallbacks
+    // deterministic for stale state adapters and test doubles.
+    return Number.isFinite(scale) && scale > 0 ? scale : 1;
+  }
+
   function residentKey(value) {
     return typeof value === 'string' ? value.trim() : value;
   }
@@ -668,17 +676,49 @@
     }
   }
 
+  function moodText(value, depth) {
+    if (value == null || value === '') return '';
+    if (typeof value !== 'object') return String(value);
+    const level = Number(depth) || 0;
+    if (level >= 3) return '';
+    // Behavior adapters sometimes wrap the mood in a status record (for example
+    // { status: { mood: 'happy' } }) or expose it only on a state snapshot. Read
+    // the small, mood-specific vocabulary without walking arbitrary state.
+    for (const field of ['mood', 'emotion', 'feeling', 'sentiment', 'condition', 'status', 'value', 'label', 'text']) {
+      const candidate = value[field];
+      if (candidate == null || candidate === '') continue;
+      const text = typeof candidate === 'object'
+        ? moodText(candidate, level + 1)
+        : String(candidate);
+      if (text) return text;
+    }
+    return '';
+  }
+
   function moodFor(r) {
     if (!r || typeof r !== 'object') return '';
-    const value = r.mood || r.emotion || r.feeling || r.status;
-    const text = String(activityText(value) || '').toLowerCase().trim();
-    if (!text) return '';
-    if (/开心|高兴|快乐|喜悦|兴奋|happy|joy|excited|cheerful/.test(text)) return 'happy';
-    if (/难过|伤心|低落|悲伤|sad|down|blue/.test(text)) return 'sad';
-    if (/疲惫|困倦|累|疲劳|tired|exhausted|sleepy/.test(text)) return 'tired';
-    if (/生病|不适|受伤|疼痛|病|sick|ill|hurt|injured/.test(text)) return 'unwell';
-    if (/生气|愤怒|恼火|angry|mad|annoyed/.test(text)) return 'angry';
-    if (/惊讶|吃惊|震惊|surpris|amazed|astonished/.test(text)) return 'surprised';
+    const values = [r.mood, r.emotion, r.feeling, r.status];
+    for (const value of values) {
+      const text = moodText(value, 0).toLowerCase().trim();
+      if (!text) continue;
+      if (/开心|高兴|快乐|喜悦|兴奋|happy|joy|excited|cheerful/.test(text)) return 'happy';
+      if (/难过|伤心|低落|悲伤|sad|down|blue/.test(text)) return 'sad';
+      if (/疲惫|困倦|累|疲劳|tired|exhausted|sleepy/.test(text)) return 'tired';
+      if (/生病|不适|受伤|疼痛|病|sick|ill|hurt|injured/.test(text)) return 'unwell';
+      if (/生气|愤怒|恼火|angry|mad|annoyed/.test(text)) return 'angry';
+      if (/惊讶|吃惊|震惊|surpris|amazed|astonished/.test(text)) return 'surprised';
+    }
+    // Keep the renderer tolerant when the state adapter nests condition fields
+    // below its generic state/behavior snapshot instead of flattening them.
+    for (const field of ['state', 'behavior', 'currentState', 'statusState']) {
+      const text = moodText(r[field], 0).toLowerCase().trim();
+      if (/开心|高兴|快乐|喜悦|兴奋|happy|joy|excited|cheerful/.test(text)) return 'happy';
+      if (/难过|伤心|低落|悲伤|sad|down|blue/.test(text)) return 'sad';
+      if (/疲惫|困倦|累|疲劳|tired|exhausted|sleepy/.test(text)) return 'tired';
+      if (/生病|不适|受伤|疼痛|病|sick|ill|hurt|injured/.test(text)) return 'unwell';
+      if (/生气|愤怒|恼火|angry|mad|annoyed/.test(text)) return 'angry';
+      if (/惊讶|吃惊|震惊|surpris|amazed|astonished/.test(text)) return 'surprised';
+    }
     return '';
   }
 
@@ -712,10 +752,32 @@
     return Number.isFinite(blend) ? Math.max(0, Math.min(1, blend)) : 1;
   }
 
+  function normalizeDirection(value, depth) {
+    const level = Number(depth) || 0;
+    // Some state adapters expose a direction record instead of the bare
+    // contract string (for example { facing: 'east' }). Unwrap only the small
+    // set of directional fields and cap recursion so arbitrary resident state
+    // cannot turn this renderer into a general object walker.
+    if (value && typeof value === 'object' && level < 3) {
+      for (const field of ['dir', 'direction', 'facing', 'orientation']) {
+        if (value[field] != null && value[field] !== '') return normalizeDirection(value[field], level + 1);
+      }
+    }
+    const key = String(value == null ? '' : value).trim().toLowerCase();
+    // Direction adapters are not all shaped alike. Keep the public contract's
+    // four canonical values, but accept common compass aliases at the rendering
+    // edge so a malformed/legacy state cannot silently face everyone south.
+    if (key === 'up' || key === 'north' || key === 'n' || key === '北' || key === '上') return 'up';
+    if (key === 'left' || key === 'west' || key === 'w' || key === '西' || key === '左') return 'left';
+    if (key === 'right' || key === 'east' || key === 'e' || key === '东' || key === '右') return 'right';
+    if (key === 'down' || key === 'south' || key === 's' || key === '南' || key === '下') return 'down';
+    return 'down';
+  }
+
   function drawResident(ctx, r, px, py, dir, frame, scale) {
     if (!ctx) return;
     const p = paletteFor(r);
-    const s = Math.max(1, Number(scale) || 1);
+    const s = spriteScale(scale);
     const rawFrame = Number(frame);
     const phase = Number.isFinite(rawFrame) ? ((rawFrame % 4) + 4) % 4 : 0;
     const movementBlend = movementBlendFor(r);
@@ -729,7 +791,7 @@
     const stepLift = -gait;
     const bob = -(1 - Math.cos(phase * Math.PI / 2)) / 2 * movementBlend;
     const pose = Math.trunc(phase);
-    const d = ['down', 'up', 'left', 'right'].includes(dir) ? dir : 'down';
+    const d = normalizeDirection(dir);
     const activity = activityFor(r);
     const actionPhase = activityPhaseFor(r, phase);
     const actionSwing = Math.sin(loopPhase(actionPhase) * Math.PI / 2);
@@ -1043,7 +1105,7 @@
     };
     const icon = icons[key];
     if (!icon) return;
-    const s = Math.max(1, Number(scale) || 1);
+    const s = spriteScale(scale);
     const phase = loopPhase(frame);
     // The activity badge follows the same caller-owned continuous clock as the
     // resident pose: a tiny eased hover avoids a static sticker look without
