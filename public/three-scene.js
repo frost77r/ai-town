@@ -49,8 +49,25 @@ function addGround() {
     const length = a.distanceTo(b); const road = new THREE.Mesh(new THREE.BoxGeometry(length, 0.06, 1.25), roadMaterial);
     road.position.set(mid.x, 0, mid.z); road.rotation.y = Math.atan2(a.z - b.z, b.x - a.x); road.name = `road-${from}-${to}`; world.add(road);
   }
-  const river = new THREE.Mesh(new THREE.PlaneGeometry(3.1, 31), makeMaterial(0x5ba5ad, 0.55));
-  river.rotation.x = -Math.PI / 2; river.position.set(17.2, -0.02, 0); river.name = 'river'; world.add(river);
+  // The river follows the pixel map's gentle west-bank bends instead of reading as a straight canal.
+  // Its east edge stays near the town boundary; the crossing remains centered on the narrowest reach.
+  const riverGeometry = new THREE.BufferGeometry();
+  const riverRows = [
+    [-15.5, 16.1], [-11.5, 15.8], [-7.5, 16.0], [-3.5, 15.6],
+    [0.5, 16.0], [2.2, 15.8], [5.0, 16.2], [9.0, 15.7], [13.0, 16.1], [15.5, 16.3],
+  ];
+  const riverVertices = [];
+  const riverIndices = [];
+  for (const [z, westX] of riverRows) riverVertices.push(westX, 0, z, 19.3, 0, z);
+  for (let row = 0; row < riverRows.length - 1; row++) {
+    const west = row * 2;
+    riverIndices.push(west, west + 2, west + 1, west + 1, west + 2, west + 3);
+  }
+  riverGeometry.setAttribute('position', new THREE.Float32BufferAttribute(riverVertices, 3));
+  riverGeometry.setIndex(riverIndices);
+  riverGeometry.computeVertexNormals();
+  const river = new THREE.Mesh(riverGeometry, makeMaterial(0x5ba5ad, 0.55));
+  river.position.y = -0.02; river.name = 'river'; world.add(river);
 }
 function addLights() {
   world.add(new THREE.HemisphereLight(0xd8ebff, 0x526b46, 1.6));
