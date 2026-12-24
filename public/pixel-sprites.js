@@ -80,6 +80,30 @@
   function normalizeActivity(value) {
     const key = String(value == null ? '' : value).toLowerCase().trim();
     if (activityAliases[key]) return activityAliases[key];
+    // Descriptive English status strings are also accepted, matching the server's
+    // Chinese descriptions without turning this renderer into a behavior layer.
+    if (/play(?:ing)? music|perform(?:ing)?|sing(?:ing)?|practice.*instrument/.test(key)) return 'playing';
+    if (/fish(?:ing)?|cast(?:ing)? a line/.test(key)) return 'fishing';
+    if (/water(?:ing)?|irrigat/.test(key)) return 'watering';
+    if (/plant(?:ing)?|sow(?:ing)?|farm(?:ing)?/.test(key)) return 'planting';
+    if (/harvest(?:ing)?|pick(?:ing)? crops/.test(key)) return 'harvesting';
+    if (/chop(?:ping)?|fell(?:ing)? trees|lumber/.test(key)) return 'chopping';
+    if (/min(?:e|ing)|prospect/.test(key)) return 'mining';
+    if (/cook(?:ing)?|bake(?:ing)?/.test(key)) return 'cooking';
+    if (/read(?:ing)?|study(?:ing)?/.test(key)) return 'reading';
+    if (/craft(?:ing)?|build(?:ing)?|construct(?:ing)?/.test(key)) return 'crafting';
+    if (/gather(?:ing)?|forag(?:ing)?|collect(?:ing)?/.test(key)) return 'gathering';
+    if (/repair(?:ing)?|fix(?:ing)?/.test(key)) return 'repairing';
+    if (/clean(?:ing)?|sweep(?:ing)?/.test(key)) return 'cleaning';
+    if (/sew(?:ing)?|knit(?:ting)?|weav(?:ing)?/.test(key)) return 'sewing';
+    if (/feed(?:ing)?|tend(?:ing)? animals|care for animals/.test(key)) return 'animalCare';
+    if (/talk(?:ing)?|chat(?:ting)?|socializ(?:e|ing)|trad(?:e|ing)/.test(key)) return 'socializing';
+    if (/eat(?:ing)?|dine/.test(key)) return 'eating';
+    if (/drink(?:ing)?|sip(?:ping)?/.test(key)) return 'drinking';
+    if (/writ(?:e|ing)|journal(?:ing)?/.test(key)) return 'writing';
+    if (/explor(?:e|ing)|walk(?:ing)?|wander(?:ing)?/.test(key)) return 'exploring';
+    if (/sleep(?:ing)?|nap(?:ping)?/.test(key)) return 'sleeping';
+    if (/rest(?:ing)?|relax(?:ing)?/.test(key)) return 'resting';
     // Server activities are intentionally descriptive. Keep this small fuzzy edge
     // here so a newly worded, legal activity still gets a readable prop without
     // making the sprite layer a second behavior system.
