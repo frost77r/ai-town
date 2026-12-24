@@ -220,12 +220,15 @@
   const decorationTypes = { T: 'tree', F: 'fence', f: 'flower', l: 'lamp', m: 'mineral' };
   const decorations = [];
   const decorationIndex = Object.create(null);
+  const decorationsByType = Object.create(null);
   for (let y = 0; y < rows; y += 1) for (let x = 0; x < cols; x += 1) {
     const type = decorationTypes[tiles[y][x]];
     if (type) {
       const decoration = { id: `${type}-${x}-${y}`, type, x, y, tile: tiles[y][x], solid: tileMetadata[tiles[y][x]].solid };
       decorations.push(decoration);
       decorationIndex[`${x},${y}`] = decoration;
+      if (!decorationsByType[type]) decorationsByType[type] = [];
+      decorationsByType[type].push(decoration);
     }
   }
 
@@ -438,5 +441,5 @@
     events: eventTemplates,
   };
 
-  window.PixelMap = { tile: 16, cols, rows, tiles, buildings, buildingById, buildingTileIndex, anchors, paths, pathById, crossings, interactables, interactableIndex, interactableAccessIndex, interactableById, interactablesByLocation, interactablesByAction, terrainRules, tileMetadata, decorations, decorationIndex, spawnZones, locationProfiles, regions, sandbox };
+  window.PixelMap = { tile: 16, cols, rows, tiles, buildings, buildingById, buildingTileIndex, anchors, paths, pathById, crossings, interactables, interactableIndex, interactableAccessIndex, interactableById, interactablesByLocation, interactablesByAction, terrainRules, tileMetadata, decorations, decorationIndex, decorationsByType, spawnZones, locationProfiles, regions, sandbox };
 })();
