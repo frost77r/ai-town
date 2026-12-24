@@ -286,6 +286,7 @@
   const interactableById = Object.create(null);
   const interactablesByLocation = Object.create(null);
   const interactablesByAction = Object.create(null);
+  const interactablesByType = Object.create(null);
   const addToIndex = (index, key, item) => {
     if (!index[key]) index[key] = [];
     index[key].push(item);
@@ -295,6 +296,7 @@
     addToIndex(interactableIndex, `${item.x},${item.y}`, item);
     addToIndex(interactableAccessIndex, `${item.access.x},${item.access.y}`, item);
     addToIndex(interactablesByLocation, item.location, item);
+    addToIndex(interactablesByType, item.type, item);
     for (const action of item.actions) addToIndex(interactablesByAction, action, item);
   }
   // A data-only capability manifest keeps the map useful to a future sandbox
@@ -441,5 +443,5 @@
     events: eventTemplates,
   };
 
-  window.PixelMap = { tile: 16, cols, rows, tiles, buildings, buildingById, buildingTileIndex, anchors, paths, pathById, crossings, interactables, interactableIndex, interactableAccessIndex, interactableById, interactablesByLocation, interactablesByAction, terrainRules, tileMetadata, decorations, decorationIndex, decorationsByType, spawnZones, locationProfiles, regions, sandbox };
+  window.PixelMap = { tile: 16, cols, rows, tiles, buildings, buildingById, buildingTileIndex, anchors, paths, pathById, crossings, interactables, interactableIndex, interactableAccessIndex, interactableById, interactablesByLocation, interactablesByAction, interactablesByType, terrainRules, tileMetadata, decorations, decorationIndex, decorationsByType, spawnZones, locationProfiles, regions, sandbox };
 })();
