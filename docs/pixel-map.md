@@ -41,7 +41,7 @@
 | `community-garden` | 农田 | (3, 23) | `till`, `plant`, `water`, `harvest` |
 | `river-fishing-west` / `river-fishing-east` | 钓点 | (40, 16) / (48, 28) | `fish` |
 | `market-counter` | 摊位 | (14, 30) | `trade`, `sell`, `buy` |
-| `orchard-tree-a` / `orchard-tree-b` | 树木 | (57, 10) / (59, 15) | `gather`, `chop` |
+| `orchard-tree-a` / `orchard-tree-b` / `orchard-tree-c` | 树木 | (56, 10) / (59, 15) / (58, 27) | `gather`, `chop` |
 | `quarry-stone` | 采石点 | (38, 4) | `mine`, `inspect` |
 | `workshop-bench` | 制作台 | (31, 30) | `craft`, `repair`, `build` |
 | `bakery-counter` | 商店柜台 | (31, 21) | `buy`, `trade` |
@@ -52,6 +52,8 @@
 
 格坐标原点在左上，x 向右、y 向下。建筑 `x/y` 是占地左上角，`w/h` 是格尺寸；`anchors`、`paths` 和交互点也都使用格坐标。地图文件只交付可复用的静态地图契约，不改 `server.js` 的居民决策、地点状态或存档结构；居民动画、日程移动、气泡和 Canvas 场景属于并行脚本职责。
 
+交互点坐标均指向对应资源/设施所在格，接入交互逻辑时应让居民从相邻可通行格触发动作。当前资源点包括菜园、双岸钓点、三株可采集/砍伐树木、采石点、花圃与制作台；这些是地图侧能力提示，不代表服务端已经实现物品或资源状态。
+
 ## 验证
 
-运行 `npm test` 检查项目。地图数据应保持 48 行、每行 64 格、12 栋建筑、12 个地点 anchor 和 12 个交互点，并且不依赖外部图像素材。
+运行 `npm test` 检查项目。地图数据应保持 48 行、每行 64 格、12 栋建筑、12 个地点 anchor 和至少 12 个交互点，并且不依赖外部图像素材。

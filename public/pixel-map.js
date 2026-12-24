@@ -123,6 +123,7 @@
     { id: 'market-counter', type: 'stall', name: '集市摊位', x: 14, y: 30, location: 'market', actions: ['trade', 'sell', 'buy'] },
     { id: 'orchard-tree-a', type: 'tree', name: '果园树木', x: 56, y: 10, location: 'homes', actions: ['gather', 'chop'] },
     { id: 'orchard-tree-b', type: 'tree', name: '河东树木', x: 59, y: 15, location: 'river', actions: ['gather', 'chop'] },
+    { id: 'orchard-tree-c', type: 'tree', name: '河湾林木', x: 58, y: 27, location: 'river', actions: ['gather', 'chop'] },
     { id: 'quarry-stone', type: 'mine', name: '旧采石点', x: 38, y: 4, location: 'library', actions: ['mine', 'inspect'] },
     { id: 'workshop-bench', type: 'crafting', name: '木工台', x: 31, y: 30, location: 'workshop', actions: ['craft', 'repair', 'build'] },
     { id: 'bakery-counter', type: 'shop', name: '面包柜台', x: 31, y: 21, location: 'bakery', actions: ['buy', 'trade'] },
