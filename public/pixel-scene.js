@@ -148,7 +148,9 @@
       return { ...walk.points[walk.points.length - 1], dir: 'down' };
     }
     function updateBubbles() {
-      for (const event of state?.events || []) {
+      // The state API returns events newest-first. Replay unseen events oldest-first
+      // so the newest line for a resident wins when several arrived between polls.
+      for (const event of [...(state?.events || [])].reverse()) {
         if (!['speech', 'conversation'].includes(event.type) || lastEvents.has(eventKey(event))) continue;
         for (const id of event.people || []) {
           bubbles.set(id, { text: String(event.text || '').replace(/^.*?[：:「“]/, '').replace(/[」”]$/, '').slice(0, 32), until: elapsed + 6000 });
@@ -438,7 +440,9 @@
       const scale = Math.min(width / (cols * tile), height / (rows * tile)) * zoom;
       const worldX = (event.offsetX - width / 2 - camX) / scale + cols * tile / 2, worldY = (event.offsetY - height / 2 - camY) / scale + rows * tile / 2;
       for (const resident of state?.residents || []) { let point = pos(resident.location); const walk = walks.get(resident.id); if (walk) point = pointAt(walk, clamp((elapsed - walk.start) / walk.duration, 0, 1)); if (Math.abs(worldX - point.x) < tile * .75 && Math.abs(worldY - point.y) < tile) { followedResident = resident.id; autoFollow = true; canvas.dispatchEvent(new CustomEvent('pixel-resident', { detail: resident.id, bubbles: true })); return; } }
-      for (const buildingData of map.buildings || []) if (worldX >= buildingData.x * tile - 4 && worldX <= (buildingData.x + buildingData.w) * tile + 4 && worldY >= buildingData.y * tile && worldY <= (buildingData.y + buildingData.h + 1) * tile) { canvas.dispatchEvent(new CustomEvent('pixel-location', { detail: buildingData.id, bubbles: true })); break; }
+      for (const buildingData of map.buildings || []) if (worldX >= buildingData.x * tile - 4 && worldX <= (buildingData.x + buildingData.w) * tile + 4 && worldY >= buildingData.y * tile && worldY <= (buildingData.y + buildingData.h + 1) * tile) { canvas.dispatchEvent(new CustomEvent('pixel-location', { detail: buildingData.id, bubbles: true })); return; }
+      // Non-building places such as the park and river still need a Canvas hit target.
+      for (const [id, point] of Object.entries(anchors)) if (Math.abs(worldX - point.x * tile) <= tile * 1.5 && Math.abs(worldY - point.y * tile) <= tile * 1.5) { canvas.dispatchEvent(new CustomEvent('pixel-location', { detail: id, bubbles: true })); return; }
     };
     const wheel = event => {
       event.preventDefault();
