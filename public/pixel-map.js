@@ -245,6 +245,34 @@
     locationPathIndex[locationId] = (pathTileIndex[`${anchor.x},${anchor.y}`] || [])
       .map((entry) => entry.pathId);
   }
+  // Precompute shortest path-network routes between named locations. A route
+  // lists the road segments to traverse and their shared junctions; consumers
+  // still validate each tile against terrainRules before moving residents.
+  const locationRouteIndex = Object.create(null);
+  for (const from of Object.keys(anchors)) {
+    locationRouteIndex[from] = Object.create(null);
+    const starts = locationPathIndex[from] || [];
+    const queue = starts.map((pathId) => ({ pathId, pathIds: [pathId], junctions: [] }));
+    const best = new Map(starts.map((pathId) => [pathId, 0]));
+    const routes = new Map();
+    while (queue.length) {
+      const current = queue.shift();
+      for (const to of Object.keys(anchors)) {
+        if (to === from || routes.has(to)) continue;
+        const targetPaths = locationPathIndex[to] || [];
+        const shared = targetPaths.find((pathId) => pathId === current.pathId);
+        if (shared) routes.set(to, { pathIds: current.pathIds, junctions: current.junctions });
+      }
+      for (const edge of pathGraph[current.pathId] || []) {
+        const distance = current.pathIds.length;
+        if (best.has(edge.pathId) && best.get(edge.pathId) <= distance) continue;
+        best.set(edge.pathId, distance);
+        const junction = edge.junctions[0];
+        queue.push({ pathId: edge.pathId, pathIds: [...current.pathIds, edge.pathId], junctions: [...current.junctions, junction] });
+      }
+    }
+    for (const to of Object.keys(anchors)) locationRouteIndex[from][to] = routes.get(to) || null;
+  }
   const crossings = [
     { id: 'north-wood-bridge', name: '北木桥', bounds: { x: 39, y: 11, w: 9, h: 3 }, west: { x: 38, y: 12 }, east: { x: 48, y: 12 }, path: 'river-crossing-north' },
     { id: 'village-wood-bridge', name: '村中木桥', bounds: { x: 39, y: 20, w: 9, h: 3 }, west: { x: 38, y: 21 }, east: { x: 48, y: 21 }, path: 'river-crossing-middle' },
@@ -707,5 +735,5 @@
     events: eventTemplates,
   };
 
-  window.PixelMap = { tile: 16, cols, rows, tiles, tileVariants, renderHints, mapMeta, tileLegend, locationOrder, buildings, buildingById, buildingTileIndex, buildingDoorIndex, buildingAccessIndex, anchors, locationAnchorIndex, paths, pathById, pathNodeIndex, pathTileIndex, pathTilesById, pathGraph, locationPathIndex, crossings, interactables, interactionRules, interactionResourceByType, interactableIndex, interactableAccessIndex, interactableById, interactablesByLocation, interactablesByAction, interactablesByType, interactablesByLocationAndAction, terrainRules, tileMetadata, decorations, decorationIndex, decorationsByType, spawnZones, districts, districtById, districtsByTile, districtsByLandmark, farmPlots, waterway, locationDirectory, locationProfiles, regions, sandbox };
+  window.PixelMap = { tile: 16, cols, rows, tiles, tileVariants, renderHints, mapMeta, tileLegend, locationOrder, buildings, buildingById, buildingTileIndex, buildingDoorIndex, buildingAccessIndex, anchors, locationAnchorIndex, paths, pathById, pathNodeIndex, pathTileIndex, pathTilesById, pathGraph, locationPathIndex, locationRouteIndex, crossings, interactables, interactionRules, interactionResourceByType, interactableIndex, interactableAccessIndex, interactableById, interactablesByLocation, interactablesByAction, interactablesByType, interactablesByLocationAndAction, terrainRules, tileMetadata, decorations, decorationIndex, decorationsByType, spawnZones, districts, districtById, districtsByTile, districtsByLandmark, farmPlots, waterway, locationDirectory, locationProfiles, regions, sandbox };
 })();
