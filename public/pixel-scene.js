@@ -36,6 +36,12 @@
     };
     const activityKey = value => String(activityText(value) ?? '').toLowerCase().trim();
     const anchors = map.anchors || {}, placeIds = Object.keys(placeNames);
+    const waterMarks = [];
+    for (let y = 0; y < rows; y += 1) for (let x = 0; x < cols; x += 1) {
+      if (map.tiles?.[y]?.[x] === 'W' && (x * 7 + y * 11) % 5 <= 1) {
+        waterMarks.push({ x, y, offset: (x * 2 + y) % 4, row: (x + y) % 8, color: (x + y) % 3 ? '#a7d9ca' : '#c1e4d0' });
+      }
+    }
     const tileAtlas = { G: [5, 0], D: [6, 0], W: [0, 0], B: [8, 0], F: [5, 1], f: [8, 0], S: [7, 0], T: [5, 0] };
     const isRoad = (x, y) => (map.paths || []).some(([from, to]) => {
       const a = anchors[from], b = anchors[to];
@@ -215,21 +221,21 @@
       }
     }
     function drawWater(now) {
-      const time = now / 1000;
-      const shimmer = reduceMotion ? 0 : time * 3;
-      for (let y = 0; y < rows; y += 1) for (let x = 0; x < cols; x += 1) {
-        if (map.tiles?.[y]?.[x] !== 'W' || (x * 7 + y * 11) % 5 > 1) continue;
-        const phase = (shimmer + x * 2 + y) % 4;
+      const shimmer = reduceMotion ? 0 : now / 1000 * 3;
+      ctx.save();
+      for (const mark of waterMarks) {
+        const phase = (shimmer + mark.offset) % 4;
         const drift = Math.floor(phase), blend = phase - drift;
-        ctx.fillStyle = (x + y) % 3 ? '#a7d9ca' : '#c1e4d0';
+        const x = mark.x * tile + 3, y = mark.y * tile + 4 + mark.row;
+        ctx.fillStyle = mark.color;
         ctx.globalAlpha = 1 - blend;
-        ctx.fillRect(x * tile + 3 + drift, y * tile + 4 + ((x + y) % 8), 4, 1);
+        ctx.fillRect(x + drift, y, 4, 1);
         if (blend > 0.001) {
           ctx.globalAlpha = blend;
-          ctx.fillRect(x * tile + 3 + ((drift + 1) % 4), y * tile + 4 + ((x + y) % 8), 4, 1);
+          ctx.fillRect(x + ((drift + 1) % 4), y, 4, 1);
         }
-        ctx.globalAlpha = 1;
       }
+      ctx.restore();
     }
     function drawWeather(weather, now) {
       const label = String(weather || '');
