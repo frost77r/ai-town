@@ -338,7 +338,7 @@
     if (!ctx || !name) return;
     ctx.save(); ctx.font = '9px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     const maxWidth = 88;
-    const chars = Array.from(String(name).replace(/[\\r\\n\\t]+/g, ' ').trim());
+    const chars = Array.from(String(name).replace(/[\r\n\t]+/g, ' ').trim());
     let label = chars.join('');
     if (ctx.measureText(label).width > maxWidth) {
       while (chars.length && ctx.measureText(chars.join('') + '…').width > maxWidth) chars.pop();
