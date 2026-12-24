@@ -80,7 +80,7 @@ function addGround() {
 }
 function addLights() {
   lights.hemisphere = new THREE.HemisphereLight(0xd8ebff, 0x526b46, 1.15); world.add(lights.hemisphere);
-  const sun = new THREE.DirectionalLight(0xfff2d0, 2.0); sun.position.set(-12, 18, 10); sun.castShadow = true; sun.shadow.mapSize.set(shadowMapSize, shadowMapSize); sun.shadow.camera.left = -27; sun.shadow.camera.right = 27; sun.shadow.camera.top = 22; sun.shadow.camera.bottom = -22; sun.shadow.camera.near = 1; sun.shadow.camera.far = 60; sun.shadow.camera.updateProjectionMatrix(); sun.shadow.bias = -0.0005; sun.name = 'sun'; world.add(sun);
+  const sun = new THREE.DirectionalLight(0xfff2d0, 2.0); sun.position.set(-12, 18, 10); sun.castShadow = true; sun.shadow.mapSize.set(shadowMapSize, shadowMapSize); sun.shadow.camera.left = -20; sun.shadow.camera.right = 20; sun.shadow.camera.top = 16; sun.shadow.camera.bottom = -16; sun.shadow.camera.near = 1; sun.shadow.camera.far = 50; sun.shadow.camera.updateProjectionMatrix(); sun.shadow.bias = -0.0005; sun.name = 'sun'; world.add(sun);
   const moon = new THREE.DirectionalLight(0x8aa4d5, 0); moon.position.set(8, 13, -7); moon.name = 'moon'; world.add(moon);
 }
 function addProps() {

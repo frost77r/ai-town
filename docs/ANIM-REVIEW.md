@@ -75,4 +75,9 @@
 - 为 GLB 加载失败时的程序化建筑补齐投射/接收阴影属性，使兼容建筑与道路、树木的日夜方向光影保持一致；不增加几何体或绘制调用。
 - 仅修改兼容建筑视觉呈现；不改变 API、模拟状态、相机交互或地点点击目标。
 
-**验证：**`PATH=/opt/node22/bin:$PATH node --check public/three-scene.js`、`PATH=/opt/node22/bin:$PATH npm test`、`git diff --check`。未启动服务，未做真实浏览器截图验证。
+## 第 11 轮 Three.js 阴影覆盖优化（2026-12-24）
+
+- 收紧主方向光的正交阴影相机覆盖范围，从 54×44 收至 40×32，覆盖实际城镇实体与道路/树木，同时避免将大量无关边缘地面纳入阴影贴图，提升有效阴影分辨率。
+- 保留现有阴影贴图尺寸、灯光强度、动态更新策略及实体投影/接收阴影配置；不影响渲染调用数量、交互或模拟/API。
+
+**验证：**`PATH=/opt/node22/bin:$PATH node --check public/three-scene.js`、`PATH=/opt/node22/bin:$PATH npm test`（16 项通过）、`git diff --check`。未启动服务，未做真实浏览器截图验证。
