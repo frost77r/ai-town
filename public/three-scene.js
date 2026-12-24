@@ -19,6 +19,9 @@ let state = null;
 let scene, camera, renderer, controls, world, clock, raf = 0;
 let ready = false;
 let currentPhase = '';
+let reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let overlayTargets = [];
+const projectedPosition = new THREE.Vector3();
 const residents = new Map();
 const locations = new Map();
 const loader = new GLTFLoader();
@@ -111,34 +114,48 @@ function updateLighting() {
   document.querySelector('#map')?.setAttribute('data-scene-phase', p);
 }
 function updateResidents() {
+  const now = clock.getElapsedTime();
   for (const def of state?.residents || []) {
     const model = residents.get(def.id); if (!model) continue;
     const target = mapPoint(def.location); target.y = 0.08;
-    model.position.lerp(target, state.paused ? 1 : 0.16);
+    model.position.lerp(target, state.paused || reduceMotion ? 1 : 0.16);
     const parts = model.userData.parts || {}; const walking = def.action === 'move'; const working = def.action === 'work';
-    const t = clock.getElapsedTime(); const swing = state.paused || matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : Math.sin(t * (walking ? 8 : 2.5)) * (walking ? 0.35 : 0.08);
+    const swing = state.paused || reduceMotion ? 0 : Math.sin(now * (walking ? 8 : 2.5)) * (walking ? 0.35 : 0.08);
     if (parts.left_leg) parts.left_leg.rotation.x = swing; if (parts.right_leg) parts.right_leg.rotation.x = -swing;
     if (parts.left_arm) parts.left_arm.rotation.z = working ? -0.35 + swing : swing * 0.6;
     if (parts.right_arm) parts.right_arm.rotation.z = working ? 0.35 - swing : -swing * 0.6;
-    model.rotation.y += ((model.position.x < target.x ? Math.PI / 2 : -Math.PI / 2) - model.rotation.y) * 0.08;
+    if (walking) {
+      const dx = target.x - model.position.x, dz = target.z - model.position.z;
+      if (Math.abs(dx) + Math.abs(dz) > 0.02) model.rotation.y = Math.atan2(dx, dz);
+    }
   }
 }
 function projectOverlays() {
   if (!camera || !renderer) return;
-  const rect = renderer.domElement.getBoundingClientRect();
-  const project = (element, position) => {
-    const point = position.clone().project(camera);
-    element.style.setProperty('--x', `${(point.x + 1) * 50}%`);
-    element.style.setProperty('--y', `${(1 - point.y) * 50}%`);
-  };
-  for (const element of document.querySelectorAll('#places [data-location]')) {
-    const model = locations.get(element.dataset.location);
-    if (model) project(element, model.position.clone().add(new THREE.Vector3(0, 0, 0)));
+  camera.updateMatrixWorld();
+  for (const { element, object, height } of overlayTargets) {
+    projectedPosition.copy(object.position);
+    projectedPosition.y += height;
+    projectedPosition.project(camera);
+    const visible = projectedPosition.z >= -1 && projectedPosition.z <= 1 && Math.abs(projectedPosition.x) <= 1.08 && Math.abs(projectedPosition.y) <= 1.08;
+    element.hidden = !visible;
+    if (!visible) continue;
+    element.style.setProperty('--x', `${(projectedPosition.x + 1) * 50}%`);
+    element.style.setProperty('--y', `${(1 - projectedPosition.y) * 50}%`);
   }
-  for (const element of document.querySelectorAll('#map-residents [data-resident]')) {
-    const model = residents.get(element.dataset.resident);
-    if (model) project(element, model.position.clone().add(new THREE.Vector3(0, 1.8, 0)));
-  }
+}
+function refreshOverlayTargets() {
+  overlayTargets = [
+    ...document.querySelectorAll('#places [data-location]'),
+    ...document.querySelectorAll('#map-residents [data-resident]'),
+  ].flatMap((element) => {
+    const isResident = element.hasAttribute('data-resident');
+    const object = isResident ? residents.get(element.dataset.resident) : locations.get(element.dataset.location);
+    return object ? [{ element, object, height: isResident ? 1.8 : 0 }] : [];
+  });
+}
+function mapPoint(location) {
+  return scenePoint(location);
 }
 function resolveClick(event) {
   if (!renderer || !camera) return;
@@ -147,7 +164,7 @@ function resolveClick(event) {
   if (!target) return;
   const element = document.querySelector(`[data-${target.kind === 'resident' ? 'resident' : 'location'}="${CSS.escape(target.id)}"]`); element?.click();
 }
-function render() { if (!renderer || !scene || document.hidden) { raf = 0; return; } updateLighting(); updateWeather(); updateResidents(); controls?.update(); renderer.render(scene, camera); raf = state?.paused ? 0 : requestAnimationFrame(render); }
+function render() { if (!renderer || !scene || document.hidden) { raf = 0; return; } updateLighting(); updateWeather(); updateResidents(); controls?.update(); projectOverlays(); renderer.render(scene, camera); raf = state?.paused || reduceMotion ? 0 : requestAnimationFrame(render); }
 async function init() {
   const canvas = document.querySelector('#town-scene'); if (!canvas) return;
   if (!window.WebGLRenderingContext) { setSceneStatus('当前设备不支持 WebGL，已切换为兼容地图。', true); return; }
@@ -156,7 +173,7 @@ async function init() {
     scene = new THREE.Scene(); scene.background = new THREE.Color(0x9fb99b); scene.fog = new THREE.Fog(0x9fb99b, 26, 60); world = new THREE.Group(); scene.add(world); clock = new THREE.Clock();
     camera = new THREE.PerspectiveCamera(38, canvas.clientWidth / Math.max(1, canvas.clientHeight), 0.1, 100); camera.position.set(18, 24, 25); camera.lookAt(0, 0, 0);
     controls = new OrbitControls(camera, canvas); controls.enableDamping = true; controls.minDistance = 12; controls.maxDistance = 48; controls.maxPolarAngle = Math.PI / 2.15; controls.target.set(0, 0, 0);
-    addGround(); addLights(); addProps(); addWeather(); canvas.addEventListener('click', resolveClick); window.addEventListener('resize', resize); ready = true;
+    addGround(); addLights(); addProps(); addWeather(); canvas.addEventListener('click', resolveClick); window.addEventListener('resize', resize); matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', onMotionPreferenceChange); ready = true;
     setSceneStatus(''); canvas.classList.add('scene-ready'); document.querySelector('#town-canvas')?.classList.add('scene-fallback-hidden');
     state = window.__townState || state; if (state) await loadStateAssets(); render();
   } catch (error) { console.error('Three.js 场景初始化失败', error); setSceneStatus('三维场景不可用，已切换为兼容地图。', true); }
@@ -165,8 +182,15 @@ async function loadStateAssets() {
   if (!state || !ready) return;
   await Promise.all((state.locations || []).map((location) => locations.has(location.id) || !locationAssets[location.id] ? null : loadLocation(location).catch(() => null)));
   await Promise.all((state.residents || []).map((resident) => residents.has(resident.id) ? null : loadResident(resident).catch(() => null)));
+  refreshOverlayTargets();
+  if (state.paused) { projectOverlays(); renderer.render(scene, camera); }
 }
-function resize() { if (!renderer || !camera) return; const canvas = renderer.domElement; const width = canvas.clientWidth; const height = Math.max(1, canvas.clientHeight); camera.aspect = width / height; camera.updateProjectionMatrix(); renderer.setSize(width, height, false); }
+function onMotionPreferenceChange(event) {
+  reduceMotion = event.matches;
+  if (reduceMotion && state && !state.paused) updateResidents();
+  if (ready && !raf && !document.hidden) render();
+}
+function resize() { if (!renderer || !camera) return; const canvas = renderer.domElement; const width = canvas.clientWidth; const height = Math.max(1, canvas.clientHeight); camera.aspect = width / height; camera.updateProjectionMatrix(); renderer.setSize(width, height, false); if (!raf && !document.hidden) { projectOverlays(); renderer.render(scene, camera); } }
 function onVisibilityChange() {
   if (document.hidden) { if (raf) cancelAnimationFrame(raf); raf = 0; return; }
   if (ready && !raf) render();
