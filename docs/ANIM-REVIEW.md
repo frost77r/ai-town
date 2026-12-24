@@ -61,3 +61,11 @@
 - 仅改渲染回退外观及地图辅助 UI，不改变模拟、API 或实体数据。
 
 **验证：**`node --check public/three-scene.js`、`node --check public/app.js`、`git diff --check`、`npm test`（16 项通过）。未启动服务；本轮未做真实浏览器/设备截图验证。
+
+## 第 9 轮 Three.js 居民回退动画枢轴（2026-12-24）
+
+- 修正兼容居民四肢的旋转枢轴：此前腿部/手臂网格直接作为角色根节点子项，绕自身中心转动，摆动表现为肢体扭转而非从髋部/肩部自然摆动。
+- 将具名 `left_leg`、`right_leg`、`left_arm`、`right_arm` 改为轻量分组枢轴，网格作为偏移子项；继续沿用既有动画状态和旋转更新，不改状态/API 或 GLB 模型处理。
+- 未增加网格数量之外的渲染调用（分组不提交 draw call），无新依赖；仅影响 GLB 失败时的程序化居民回退模型。
+
+**验证：**`PATH=/opt/node22/bin:$PATH npm test`（16 项通过）、`PATH=/opt/node22/bin:$PATH node --check public/three-scene.js`、`git diff --check`。未启动服务，未做真实浏览器截图验证。

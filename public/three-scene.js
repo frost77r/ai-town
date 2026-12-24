@@ -146,10 +146,12 @@ function createFallbackResident(id) {
   group.add(body, head, hair);
   for (const side of [-1, 1]) {
     const left = side < 0;
-    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.38, 0.12), makeMaterial(0x49372e));
-    leg.position.set(side * 0.1, 0.22, 0); leg.name = `${left ? 'left' : 'right'}_leg`;
-    const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.075, 0.3, 3, 6), makeMaterial(residentColors[id] || 0x829879));
-    arm.position.set(side * 0.29, 0.77, 0); arm.rotation.z = side * -0.12; arm.name = `${left ? 'left' : 'right'}_arm`;
+    const leg = new THREE.Group(); leg.position.set(side * 0.1, 0.4, 0); leg.name = `${left ? 'left' : 'right'}_leg`;
+    const legMesh = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.38, 0.12), makeMaterial(0x49372e));
+    legMesh.position.y = -0.19; leg.add(legMesh);
+    const arm = new THREE.Group(); arm.position.set(side * 0.29, 0.94, 0); arm.name = `${left ? 'left' : 'right'}_arm`;
+    const armMesh = new THREE.Mesh(new THREE.CapsuleGeometry(0.075, 0.3, 3, 6), makeMaterial(residentColors[id] || 0x829879));
+    armMesh.position.y = -0.19; arm.add(armMesh);
     group.add(leg, arm); parts[leg.name] = leg; parts[arm.name] = arm;
   }
   group.userData.parts = parts;
