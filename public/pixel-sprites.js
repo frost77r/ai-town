@@ -223,9 +223,14 @@
     }
 
     // Distinctive hair silhouettes and small profession/personality accents.
+    // The profile body is mirrored for left-facing residents, so mirror these
+    // overlays too; otherwise ponytails, satchels, and badges stay on the wrong side.
+    ctx.save();
+    if (d === 'left') ctx.scale(-1, 1);
     if (p.style === 'bob' || p.style === 'long') rect(2, 6, 2, 5, p.hair);
     if (p.style === 'long') rect(12, 6, 2, 5, p.hair);
-    if (p.style === 'fluff' || p.style === 'curl') { rect(2, 3, 2, 3, p.hair); rect(12, 3, 2, 3, p.hair); }
+    if (p.style === 'fluff') { rect(2, 3, 2, 3, p.hair); rect(12, 3, 2, 3, p.hair); rect(5, 1, 2, 2, p.hair); rect(9, 1, 2, 2, p.hair); }
+    if (p.style === 'curl') { rect(2, 3, 2, 3, p.hair); rect(12, 3, 2, 3, p.hair); rect(3, 1, 2, 2, p.hair); rect(11, 1, 2, 2, p.hair); }
     if (p.style === 'spike') { rect(5, 0, 2, 2, p.hair); rect(9, 0, 2, 2, p.hair); }
     if (p.style === 'wave' || p.style === 'part') rect(10, 2, 3, 2, p.hair);
     // Back-facing and profile silhouettes also get a highlight, so hair identity
@@ -243,6 +248,7 @@
     if (p.detail === 'brooch') { rect(10, 11, 1, 1, '#f4d66f'); rect(10, 12, 1, 1, '#fff2a8'); }
     if (p.detail === 'toolbelt') { rect(5, 15, 6, 1, p.trim); rect(10, 14, 2, 2, '#6d523a'); }
     if (p.detail === 'hat') { rect(3, 1, 10, 2, p.trim); rect(5, 0, 6, 1, '#c4d698'); }
+    ctx.restore();
     // An object resident may carry the server's current activity. Keep the pose
     // additive and read-only: callers passing a palette key still get a clean
     // idle sprite, and the scene remains responsible for choosing the state.
