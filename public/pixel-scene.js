@@ -230,8 +230,10 @@
         ctx.strokeStyle = 'rgba(205, 226, 225, .58)';
         ctx.lineWidth = 1;
         for (let i = 0; i < 72; i += 1) {
-          const x = (i * 47 + Math.floor(seconds * 31) * 3) % (cols * tile);
-          const y = (i * 71 + Math.floor(seconds * 78)) % (rows * tile);
+          // Keep particle coordinates continuous between animation frames; integer
+          // time buckets made rain jump at a visible ~30/78 Hz cadence.
+          const x = (i * 47 + seconds * 93) % (cols * tile);
+          const y = (i * 71 + seconds * 234) % (rows * tile);
           ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 2, y + 5); ctx.stroke();
         }
       } else {
