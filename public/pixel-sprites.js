@@ -271,6 +271,10 @@
     const side = actionSideFor(dir);
     const phase = phaseIndex(frame);
     const cycle = loopPhase(frame);
+    // Keep a discrete beat for crisp sparkle cadence, but use the continuous
+    // cycle for prop positions so carried tools and work poses do not snap at
+    // every quarter-turn of the activity loop.
+    const posePhase = cycle;
     // Keep the small tool/prop motions continuous when activityFrame is fed from
     // the same interpolated clock as the resident's gait. Sparkles and other
     // pixel accents still use the nearest logical frame below.
@@ -359,7 +363,7 @@
       mark(hand, 8 - toolLift, 1, 8, wood); mark(hand - side, 7 - toolLift, 5, 2, metal);
       mark(hand + side * 3, 9 - toolLift, 2, 1, metal);
     } else if (activity === 'building' || activity === 'crafting') {
-      mark(hand, 10 - phase, 1, 7, wood); mark(hand - side, 9 - phase, 4, 2, prop);
+      mark(hand, 10 - posePhase, 1, 7, wood); mark(hand - side, 9 - posePhase, 4, 2, prop);
       mark(hand + side * 2, 12, 2, 2, '#d7b475');
     } else if (activity === 'harvesting' || activity === 'gathering' || activity === 'collecting') {
       mark(hand, 12, 4, 4, '#9b6b48'); mark(hand + side, 10, 2, 2, green);
@@ -376,9 +380,9 @@
       mark(hand, 12, 4, 3, '#e7d7a4'); mark(hand + side, 10 - phase, 1, 2, wood);
       mark(hand + side * 2, 9 - phase, 2, 2, '#e8bf62');
     } else if (activity === 'drinking') {
-      mark(hand, 11 - phase, 3, 4, '#8fc5d0'); mark(hand + side, 10 - phase, 2, 1, metal);
+      mark(hand, 11 - posePhase, 3, 4, '#8fc5d0'); mark(hand + side, 10 - posePhase, 2, 1, metal);
     } else if (activity === 'writing') {
-      mark(hand, 12, 5, 4, '#e7d7a4'); mark(hand + side, 10 - phase, 1, 4, wood);
+      mark(hand, 12, 5, 4, '#e7d7a4'); mark(hand + side, 10 - posePhase, 1, 4, wood);
       mark(hand + side * 2, 13, 2, 1, '#6d86a1');
     } else if (activity === 'painting') {
       mark(4, 12, 6, 5, '#e7d7a4'); mark(5, 13, 4, 1, '#735647');
