@@ -119,12 +119,28 @@ test('system execution rejects stale or forged actions without partial effects',
   assert.equal(state.resources['river-fish'].remaining, 4);
 });
 
+test('gift appreciation depends on the recipient preference while preserving the daily cap', () => {
+  const state = town._getState();
+  const giver = state.residents.mei;
+  const recipient = state.residents.jun;
+  giver.location = recipient.location = 'square';
+  giver.inventory = { wood: 1, fiber: 1 };
+  giver.giftsToday = {};
+  const beforePreferred = giver.relationshipScores.jun ?? 75;
+  assert.equal(town.giveGift('mei', 'jun', 'wood'), true);
+  assert.equal(giver.relationshipScores.jun, beforePreferred + 8, 'Jun appreciates a practical gift');
+  state.day += 1;
+  const beforeOrdinary = giver.relationshipScores.jun;
+  assert.equal(town.giveGift('mei', 'jun', 'fiber'), true);
+  assert.equal(giver.relationshipScores.jun, beforeOrdinary + 3, 'a non-preferred nature gift is ordinary');
+});
+
 test('gifts update reciprocal relationship once per resident pair per day', () => {
   const state = town._getState(); const a = state.residents.mei; const b = state.residents.jun;
   a.location = b.location = 'square'; a.inventory = { berry: 1 };
   const before = a.relationshipScores.jun ?? 75;
   assert.equal(town.giveGift('mei', 'jun', 'berry'), true);
-  assert.equal((a.relationshipScores.jun ?? 0) - before, 8);
+  assert.equal((a.relationshipScores.jun ?? 0) - before, 3);
   assert.equal(town.giveGift('mei', 'jun', 'berry'), false);
 });
 
@@ -461,7 +477,7 @@ test('gift system action executes through the same atomic relationship rules', (
   const result = town.executeSystemActivity('mei', 'gift:jun:berry');
   assert.ok(result);
   assert.equal(from.inventory.berry, 0);
-  assert.equal(from.relationshipScores.jun, Math.min(100, before + 8));
+  assert.equal(from.relationshipScores.jun, Math.min(100, before + 3));
   assert.equal(town.executeSystemActivity('mei', 'gift:jun:berry'), null);
 });
 test('town event participation grants a defined reward once and rejects a full backpack atomically', () => {

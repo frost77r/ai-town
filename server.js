@@ -47,13 +47,13 @@ const RESIDENTS = [
 const LOCATION_IDS = new Set(LOCATIONS.map((l) => l.id));
 const RESIDENT_IDS = new Set(RESIDENTS.map((r) => r.id));
 const ITEMS = {
-  wood: { name: '木料', category: 'material', sell: 4, stack: 99 }, stone: { name: '石块', category: 'material', sell: 3, stack: 99 },
-  fiber: { name: '韧草', category: 'material', sell: 2, stack: 99 }, ore: { name: '矿砂', category: 'material', sell: 7, stack: 99 },
-  fish: { name: '河鱼', category: 'food', sell: 9, stack: 99 }, berry: { name: '野莓', category: 'food', sell: 5, stack: 99 },
-  turnip_seed: { name: '芜菁种子', category: 'seed', sell: 3, stack: 99 }, bean_seed: { name: '豆种', category: 'seed', sell: 5, stack: 99 },
-  turnip: { name: '芜菁', category: 'crop', sell: 11, stack: 99 }, beans: { name: '豆荚', category: 'crop', sell: 14, stack: 99 },
-  meal: { name: '家常餐', category: 'food', sell: 12, stack: 99 }, wooden_rod: { name: '木钓竿', category: 'tool', sell: 0, stack: 1 },
-  hoe: { name: '园艺锄', category: 'tool', sell: 0, stack: 1 }, watering_can: { name: '洒水壶', category: 'tool', sell: 0, stack: 1 }, lantern: { name: '手提灯', category: 'tool', sell: 0, stack: 1 },
+  wood: { name: '木料', category: 'material', giftTag: 'practical', sell: 4, stack: 99 }, stone: { name: '石块', category: 'material', giftTag: 'practical', sell: 3, stack: 99 },
+  fiber: { name: '韧草', category: 'material', giftTag: 'nature', sell: 2, stack: 99 }, ore: { name: '矿砂', category: 'material', giftTag: 'practical', sell: 7, stack: 99 },
+  fish: { name: '河鱼', category: 'food', giftTag: 'fresh', sell: 9, stack: 99 }, berry: { name: '野莓', category: 'food', giftTag: 'nature', sell: 5, stack: 99 },
+  turnip_seed: { name: '芜菁种子', category: 'seed', giftTag: 'garden', sell: 3, stack: 99 }, bean_seed: { name: '豆种', category: 'seed', giftTag: 'garden', sell: 5, stack: 99 },
+  turnip: { name: '芜菁', category: 'crop', giftTag: 'harvest', sell: 11, stack: 99 }, beans: { name: '豆荚', category: 'crop', giftTag: 'harvest', sell: 14, stack: 99 },
+  meal: { name: '家常餐', category: 'food', giftTag: 'crafted', sell: 12, stack: 99 }, wooden_rod: { name: '木钓竿', category: 'tool', giftTag: 'practical', sell: 0, stack: 1 },
+  hoe: { name: '园艺锄', category: 'tool', giftTag: 'practical', sell: 0, stack: 1 }, watering_can: { name: '洒水壶', category: 'tool', giftTag: 'practical', sell: 0, stack: 1 }, lantern: { name: '手提灯', category: 'tool', giftTag: 'practical', sell: 0, stack: 1 },
 };
 const CROPS = { turnip: { seed: 'turnip_seed', seasons: ['spring', 'autumn'], days: 3, yield: 2 }, beans: { seed: 'bean_seed', seasons: ['spring', 'summer'], days: 4, yield: 2 } };
 const RECIPES = {
@@ -186,6 +186,19 @@ const RESIDENT_PROFILES = {
   mo: { interests: ['cafe', 'square'], leisure: '读报', favoriteLocations: ['cafe', 'square', 'market'], favoriteActivities: ['喝咖啡', '聊天', '尝试新品'], social: 1.2, workStart: 10, workEnd: 18 },
 };
 const RELATION_SCORES = { 好友: 75, 老友: 85, 同事: 55, 邻居: 40, 同行: 50, 熟客: 35, 学徒: 45, 读者: 35, 熟人: 25 };
+const GIFT_PREFERENCES = {
+  mei: ['crafted', 'fresh'], jun: ['practical'], an: ['curiosity', 'crafted'], bo: ['fresh', 'garden'],
+  qing: ['garden', 'curiosity'], lin: ['practical', 'garden'], wei: ['fresh', 'harvest'], tao: ['fresh', 'nature'],
+  yue: ['nature', 'curiosity'], ke: ['practical', 'crafted'], ning: ['garden', 'nature', 'harvest'], mo: ['crafted', 'fresh'],
+};
+function giftRelationshipDelta(recipientId, itemId) {
+  const tag = ITEMS[itemId]?.giftTag;
+  if (!tag) return 0;
+  const preferences = GIFT_PREFERENCES[recipientId] || [];
+  if (preferences.includes(tag)) return 8;
+  if (tag === 'practical' || tag === 'nature' || tag === 'harvest' || tag === 'fresh' || tag === 'garden' || tag === 'crafted') return 3;
+  return -2;
+}
 const EVENT_DEFINITIONS = [
   { id: 'market-day', text: '广场举办了邻里集市', location: 'square', impact: 'social', activities: ['交换消息', '挑选食材'], reward: { coins: 4 } },
   { id: 'book-swap', text: '镇图书馆推出了旧书交换日', location: 'library', impact: 'curiosity', activities: ['安静阅读', '给人推荐书', '查找资料'], reward: { mood: 6 } },
@@ -240,7 +253,7 @@ function harvestPlot(residentId, plotId) { const own = state.residents[residentI
 function craftItem(residentId, recipeId) { const own = state.residents[residentId]; const recipe = RECIPES[recipeId]; if (!own || !recipe || own.location !== recipe.location || Object.entries(recipe.inputs).some(([id, count]) => (own.inventory[id] || 0) < count) || !canAddItems(own.inventory, recipe.output, own.inventoryCapacity)) return false; for (const [id, count] of Object.entries(recipe.inputs)) own.inventory[id] -= count; addItems(own.inventory, recipe.output, own.inventoryCapacity); return true; }
 function sellItem(residentId, itemId, amount) { const own = state.residents[residentId]; const price = state.market.prices?.[itemId] || ITEMS[itemId]?.sell || 0; if (!own || own.location !== 'market' || !ITEMS[itemId] || ITEMS[itemId].category === 'tool' || !Number.isInteger(amount) || amount < 1 || !price || (own.inventory[itemId] || 0) < amount) return false; own.inventory[itemId] -= amount; own.coins += amount * price; return true; }
 function buyItem(residentId, itemId, amount = 1) { const own = state.residents[residentId]; const price = marketBuyPrice(itemId); if (!own || own.location !== 'market' || !Number.isInteger(amount) || amount < 1 || !price || (state.market.inventory[itemId] || 0) < amount || own.coins < price * amount || !canAddItems(own.inventory, { [itemId]: amount }, own.inventoryCapacity)) return false; own.coins -= price * amount; state.market.inventory[itemId] -= amount; addItems(own.inventory, { [itemId]: amount }, own.inventoryCapacity); return true; }
-function giveGift(fromId, toId, itemId) { const from = state.residents[fromId]; const to = state.residents[toId]; if (!from || !to || fromId === toId || from.location !== to.location || !ITEMS[itemId] || !from.inventory[itemId] || from.giftsToday[toId] === state.day || !canAddItems(to.inventory, { [itemId]: 1 }, to.inventoryCapacity)) return false; from.inventory[itemId]--; addItems(to.inventory, { [itemId]: 1 }, to.inventoryCapacity); from.giftsToday[toId] = state.day; const delta = ITEMS[itemId].category === 'food' ? 8 : 3; from.relationshipScores[toId] = clamp(relationScore(from, toId) + delta); to.relationshipScores[fromId] = clamp(relationScore(to, fromId) + delta); from.relationships[toId] = relationLabel(from.relationshipScores[toId]); to.relationships[fromId] = relationLabel(to.relationshipScores[fromId]); from.relationshipHistory.push({ day: state.day, tick: state.tick, resident: toId, type: 'gift', item: itemId, delta }); to.relationshipHistory.push({ day: state.day, tick: state.tick, resident: fromId, type: 'gift', item: itemId, delta }); addEvent('gift', `${getResident(fromId).name}送给${getResident(toId).name}${ITEMS[itemId].name}。`, [fromId, toId], from.location, { item: itemId, delta }); return true; }
+function giveGift(fromId, toId, itemId) { const from = state.residents[fromId]; const to = state.residents[toId]; if (!from || !to || fromId === toId || from.location !== to.location || !ITEMS[itemId] || !from.inventory[itemId] || from.giftsToday[toId] === state.day || !canAddItems(to.inventory, { [itemId]: 1 }, to.inventoryCapacity)) return false; const delta = giftRelationshipDelta(toId, itemId); from.inventory[itemId]--; addItems(to.inventory, { [itemId]: 1 }, to.inventoryCapacity); from.giftsToday[toId] = state.day; from.relationshipScores[toId] = clamp(relationScore(from, toId) + delta); to.relationshipScores[fromId] = clamp(relationScore(to, fromId) + delta); from.relationships[toId] = relationLabel(from.relationshipScores[toId]); to.relationships[fromId] = relationLabel(to.relationshipScores[fromId]); from.relationshipHistory.push({ day: state.day, tick: state.tick, resident: toId, type: 'gift', item: itemId, delta }); to.relationshipHistory.push({ day: state.day, tick: state.tick, resident: fromId, type: 'gift', item: itemId, delta }); addEvent('gift', `${getResident(fromId).name}送给${getResident(toId).name}${ITEMS[itemId].name}。`, [fromId, toId], from.location, { item: itemId, delta }); return true; }
 function participateInEvent(residentId, activity) {
   const own = state?.residents?.[residentId];
   const active = own?.activeEvent;
