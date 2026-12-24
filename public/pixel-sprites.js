@@ -625,6 +625,9 @@
     // Four-step gait: frame 0 rests; frame 1 and 3 are opposing strides,
     // while frame 2 is the centered passing pose with a small body bob.
     const gait = phase === 1 ? 1 : (phase === 3 ? -1 : 0);
+    // A one-pixel lift on the advancing foot makes the alternating stride read
+    // as a step instead of a sideways shuffle at the native 16px scale.
+    const stepLift = phase === 1 ? -1 : (phase === 3 ? 1 : 0);
     const bob = phase === 2 ? -1 : 0;
     const d = ['down', 'up', 'left', 'right'].includes(dir) ? dir : 'down';
     const activity = activityFor(r);
@@ -657,8 +660,8 @@
       rect(3, 16, 5, 2, p.pants); rect(8, 16, 5, 2, p.pants);
       rect(2, 18, 5, 1, p.shoes); rect(9, 18, 5, 1, p.shoes);
     } else {
-      rect(4 + leg, 16, 3, 3, p.pants); rect(9 - leg, 16, 3, 3, p.pants);
-      rect(3 + leg, 18, 4, 2, p.shoes); rect(9 - leg, 18, 4, 2, p.shoes);
+      rect(4 + leg, 16 + stepLift, 3, 3, p.pants); rect(9 - leg, 16 - stepLift, 3, 3, p.pants);
+      rect(3 + leg, 18 + stepLift, 4, 2, p.shoes); rect(9 - leg, 18 - stepLift, 4, 2, p.shoes);
     }
     // Keep the front/back torso solid; profile gets the same planted core.
     if (d === 'down' || d === 'up') rect(4, 10, 8, 7, p.shirt);
