@@ -87,15 +87,29 @@
       for (let id = to; id; id = previousNode.get(id)) ids.unshift(id);
       return ids.slice(1).reduce((points, id, index) => points.concat(orthogonal(ids[index], id).slice(1)), [pos(ids[0])]);
     }
-    function beginMove(resident, from, to, startPoint) {
-      if (reduceMotion) { walks.delete(resident.id); return; }
-      const destination = route(from, to);
-      const points = startPoint
-        ? [{ x: startPoint.x, y: startPoint.y }, ...destination]
-        : destination;
-      const length = points.slice(1).reduce((sum, point, index) => sum + Math.hypot(point.x - points[index].x, point.y - points[index].y), 0);
-      walks.set(resident.id, { points, start: elapsed, duration: Math.max(1, length / 0.09), length });
+    function continueRoute(walk, progress, destination) {
+      let remaining = walk.length * easedProgress(progress);
+      const points = [pointAt(walk, progress)];
+      for (let i = 1; i < walk.points.length; i += 1) {
+        const a = walk.points[i - 1], b = walk.points[i], length = Math.hypot(b.x - a.x, b.y - a.y);
+        if (remaining < length) {
+          points.push(b);
+          points.push(...walk.points.slice(i + 1));
+          break;
+        }
+        remaining -= length;
+      }
+      return points.concat(route(walk.destination, destination).slice(1));
     }
+    function beginMove(resident, from, to, startPoint, activeWalk, progress = 0) {
+      if (reduceMotion) { walks.delete(resident.id); return; }
+      const points = startPoint && activeWalk
+        ? continueRoute(activeWalk, progress, to)
+        : startPoint ? [{ x: startPoint.x, y: startPoint.y }, ...route(from, to)] : route(from, to);
+      const length = points.slice(1).reduce((sum, point, index) => sum + Math.hypot(point.x - points[index].x, point.y - points[index].y), 0);
+      walks.set(resident.id, { points, start: elapsed, duration: Math.max(1, length / 0.09), length, destination: to });
+    }
+
     function easedProgress(progress) {
       // Keep a constant cruise for most of the route, then settle into the destination.
       const cruise = 0.88;
@@ -277,10 +291,13 @@
         const old = previous.get(resident.id);
         if (old && old !== resident.location) {
           const activeWalk = walks.get(resident.id);
-          const currentPoint = activeWalk
-            ? pointAt(activeWalk, clamp((elapsed - activeWalk.start) / activeWalk.duration, 0, 1))
-            : null;
-          beginMove(resident, old, resident.location, currentPoint);
+          if (activeWalk) {
+            const progress = clamp((elapsed - activeWalk.start) / activeWalk.duration, 0, 1);
+            const currentPoint = pointAt(activeWalk, progress);
+            beginMove(resident, old, resident.location, currentPoint, activeWalk, progress);
+          } else {
+            beginMove(resident, old, resident.location);
+          }
         }
         previous.set(resident.id, resident.location);
         let point = pos(resident.location), direction = facing.get(resident.id) || 'down', walking = false;
@@ -306,6 +323,7 @@
       ctx.restore(); canvas.dataset.phase = phase(state.gameTime);
     }
     function frame(now) {
+      raf = 0;
       const current = getState?.(); if (current) state = current;
       const delta = Math.min(50, now - (last || now)); last = now;
       if (!state?.paused && !document.hidden && !reduceMotion) elapsed += delta;
@@ -319,8 +337,19 @@
         if (Math.abs(aimCamY - camY) < .1) camY = aimCamY;
         clampCamera();
       } else if (reduceMotion) { zoom = aimZoom; camX = aimCamX; camY = aimCamY; }
-      draw(); if (!document.hidden) raf = requestAnimationFrame(frame);
+      draw();
+      if (!document.hidden) raf = requestAnimationFrame(frame);
     }
+    const resumeFrame = () => {
+      if (document.hidden) {
+        if (raf) cancelAnimationFrame(raf);
+        raf = 0;
+        return;
+      }
+      // Do not let a long background-tab gap become a teleport or a camera jump.
+      last = performance.now();
+      if (!raf) raf = requestAnimationFrame(frame);
+    };
     const down = event => { if (event.target.closest?.('button')) return; drag = { x: event.clientX, y: event.clientY, cx: camX, cy: camY, id: event.pointerId, moved: false }; canvas.setPointerCapture?.(event.pointerId); };
     const move = event => { if (drag?.id === event.pointerId) { const dx = event.clientX - drag.x, dy = event.clientY - drag.y; if (Math.abs(dx) + Math.abs(dy) > 4) drag.moved = true; camX = drag.cx + dx; camY = drag.cy + dy; aimCamX = camX; aimCamY = camY; clampCamera(); draw(); } };
     const up = event => { if (drag?.id === event.pointerId) { if (drag.moved) suppressClickUntil = performance.now() + 100; drag = null; } };
@@ -344,7 +373,8 @@
     const motionChanged = event => { reduceMotion = event.matches; if (reduceMotion) walks.clear(); draw(); };
     const observer = new ResizeObserver(resize); observer.observe(canvas); resize(); raf = requestAnimationFrame(frame);
     if (reduceMotionQuery?.addEventListener) reduceMotionQuery.addEventListener('change', motionChanged);
-    return () => { cancelAnimationFrame(raf); observer.disconnect(); if (reduceMotionQuery?.removeEventListener) reduceMotionQuery.removeEventListener('change', motionChanged); canvas.removeEventListener('pointerdown', down); canvas.removeEventListener('pointermove', move); canvas.removeEventListener('pointerup', up); canvas.removeEventListener('pointercancel', up); canvas.removeEventListener('click', click); canvas.removeEventListener('wheel', wheel); };
+    document.addEventListener('visibilitychange', resumeFrame);
+    return () => { cancelAnimationFrame(raf); observer.disconnect(); document.removeEventListener('visibilitychange', resumeFrame); if (reduceMotionQuery?.removeEventListener) reduceMotionQuery.removeEventListener('change', motionChanged); canvas.removeEventListener('pointerdown', down); canvas.removeEventListener('pointermove', move); canvas.removeEventListener('pointerup', up); canvas.removeEventListener('pointercancel', up); canvas.removeEventListener('click', click); canvas.removeEventListener('wheel', wheel); };
   }
   window.PixelScene = { mount };
 })();
