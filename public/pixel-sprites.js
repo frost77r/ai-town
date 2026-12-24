@@ -196,13 +196,23 @@
     return '';
   }
 
+  function loopPhase(value) {
+    const frame = Number(value);
+    if (!Number.isFinite(frame)) return 0;
+    return ((frame % 4) + 4) % 4;
+  }
+
+  function phaseIndex(value) {
+    return Math.floor(loopPhase(value)) % 4;
+  }
+
   function activityPhaseFor(r, gaitPhase) {
-    if (!r || typeof r !== 'object') return gaitPhase;
+    if (!r || typeof r !== 'object') return loopPhase(gaitPhase);
     const directFields = ['activityFrame', 'actionFrame', 'animationFrame'];
     for (const field of directFields) {
       if (r[field] == null || r[field] === '') continue;
       const frame = Number(r[field]);
-      if (Number.isFinite(frame)) return ((Math.trunc(frame) % 4) + 4) % 4;
+      if (Number.isFinite(frame)) return loopPhase(frame);
     }
     // Activity adapters sometimes keep the phase alongside the structured
     // record rather than flattening it onto the resident. Read that optional
@@ -211,14 +221,14 @@
       r.activity || r.subActivity || r.currentActivity || r.action || r.activityState || r.currentAction || r.task,
       0
     );
-    if (nestedFrame != null) return ((Math.trunc(nestedFrame) % 4) + 4) % 4;
+    if (nestedFrame != null) return loopPhase(nestedFrame);
     // Keep phase metadata aligned when the adapter stores both the activity and
     // its frame inside a generic state node (the same fallback as activityFor).
     for (const field of ['state', 'behavior', 'currentState', 'statusState']) {
       const stateFrame = nestedActivityFrame(r[field], 0);
-      if (stateFrame != null) return ((Math.trunc(stateFrame) % 4) + 4) % 4;
+      if (stateFrame != null) return loopPhase(stateFrame);
     }
-    return gaitPhase;
+    return loopPhase(gaitPhase);
   }
 
   function nestedActivityFrame(value, depth) {
@@ -246,7 +256,13 @@
     // Pixel props are small silhouettes, not a second behavior system. They make
     // the current server-provided activity legible even when the badge is hidden.
     const side = dir === 'left' ? -1 : 1;
-    const phase = ((Math.trunc(Number(frame) || 0) % 4) + 4) % 4;
+    const phase = phaseIndex(frame);
+    const cycle = loopPhase(frame);
+    // Keep the small tool/prop motions continuous when activityFrame is fed from
+    // the same interpolated clock as the resident's gait. Sparkles and other
+    // pixel accents still use the nearest logical frame below.
+    const swing = Math.sin(cycle * Math.PI / 2);
+    const drift = Math.sin(cycle * Math.PI) * 0.35;
     const hand = 8 + side * 5;
     const far = 8 + side * 7;
     const prop = p.trim;
@@ -256,6 +272,11 @@
     const ink = '#4b4037';
     const mark = (x, y, w, h, color) => rect(x, y, w, h, color);
 
+    // Activity props share the caller's interpolated phase. A sub-pixel drift
+    // keeps a tool, book, or held parcel from snapping at every logical frame;
+    // the silhouette itself remains made from crisp logical-pixel rectangles.
+    ctx.save();
+    ctx.translate(swing * 0.35, drift);
     if (activity === 'fishing') {
       mark(hand, 10, 1, 7, wood); mark(hand + side, 9, 1, 1, wood);
       mark(hand + side * 2, 10, 1, 1, ink); mark(hand + side * 2, 11, 1, 4, '#78c7db');
@@ -390,6 +411,7 @@
         mark(4 + phase, 10, 1, 1, '#bfe8ee'); mark(12 - phase, 15, 1, 1, '#78c7db');
       }
     }
+    ctx.restore();
   }
 
   function carriedItemText(value, depth) {
