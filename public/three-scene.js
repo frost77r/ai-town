@@ -15,6 +15,24 @@ const locationAssets = {
 const residentColors = { mei: 0xe9a878, jun: 0x6d9db1, an: 0xa38ab4, bo: 0x6da894, qing: 0xe2bf69, lin: 0x91a77d, wei: 0xd87e70, tao: 0x64a8b3, yue: 0xaa86c0, ke: 0x83ae8f, ning: 0xa5c277, mo: 0xc89867 };
 const residentHairColors = { mei: 0x49342e, jun: 0x41352c, an: 0x473c43, bo: 0x423931, qing: 0x51433d, lin: 0x3d4234, wei: 0x55413a, tao: 0x34454b, yue: 0x493742, ke: 0x544038, ning: 0x4a4232, mo: 0x42332a };
 const edges = [['square', 'cafe'], ['cafe', 'library'], ['park', 'market'], ['market', 'bakery'], ['clinic', 'school'], ['school', 'workshop'], ['workshop', 'river'], ['river', 'homes'], ['square', 'market'], ['market', 'school'], ['cafe', 'market'], ['bakery', 'river'], ['market', 'townhall'], ['park', 'clinic'], ['bakery', 'workshop']];
+const locationScales = {
+  square: 0.31, cafe: 0.32, library: 0.3, park: 0.31, market: 0.31, bakery: 0.32,
+  clinic: 0.31, school: 0.28, workshop: 0.31, river: 0.29, homes: 0.3, townhall: 0.27,
+};
+const activityAnchors = Object.fromEntries(Object.keys(locationLayout).map((id) => {
+  const origin = scenePoint(id);
+  const neighbors = edges.flatMap(([from, to]) => from === id ? [to] : to === id ? [from] : []);
+  if (id === 'river') return [id, [-1.4, 0]];
+  const direction = neighbors.reduce((sum, neighbor) => sum.add(scenePoint(neighbor).sub(origin)), new THREE.Vector3());
+  if (direction.lengthSq() === 0) return [id, [0, 0]];
+  direction.normalize().multiplyScalar(0.9);
+  return [id, [direction.x, direction.z]];
+}));
+const residentSlots = {
+  mei: [-0.65, 0.2], jun: [0.65, 0.2], an: [-0.65, -0.25], bo: [0.65, -0.25],
+  qing: [-0.95, 0.55], lin: [0.95, 0.55], wei: [-0.95, -0.6], tao: [0.95, -0.6],
+  yue: [-1.3, 0], ke: [1.3, 0], ning: [0, 0.8], mo: [0, -0.85],
+};
 
 let state = null;
 let scene, camera, renderer, controls, world, clock, raf = 0;

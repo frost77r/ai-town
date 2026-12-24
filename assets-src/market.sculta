@@ -29,3 +29,17 @@ crate_slat_a = box(0.06, 0.72, 0.38, at=(-3.72, -2.11, 1.78)) | mat("crate-slat"
 crate_slat_b = box(0.06, 0.72, 0.38, at=(-3.18, -2.11, 1.78)) | mat("crate-slat", color=(0.59, 0.39, 0.22))
 crate_slat_c = box(0.06, 0.72, 0.38, at=(2.23, -2.11, 1.78)) | mat("crate-slat", color=(0.59, 0.39, 0.22))
 crate_slat_d = box(0.06, 0.72, 0.38, at=(2.77, -2.11, 1.78)) | mat("crate-slat", color=(0.59, 0.39, 0.22))
+# Add outer canopy supports so the wide market roof reads as a practical stall structure.
+post_left = box(0.2, 0.2, 3, at=(-4.45, 0, 1.7)) | mat("wood", color=(0.39, 0.25, 0.14))
+post_right = box(0.2, 0.2, 3, at=(4.45, 0, 1.7)) | mat("wood", color=(0.39, 0.25, 0.14))
+# A darker fascia and inset panels give each vendor counter a clear, finished street face.
+counter_front_a = box(2.78, 0.12, 0.72, at=(-3, -2.38, 0.91)) | mat("counter-front-wood", color=(0.34, 0.22, 0.14))
+counter_front_b = box(2.78, 0.12, 0.72, at=(3, -2.38, 0.91)) | mat("counter-front-wood", color=(0.34, 0.22, 0.14))
+counter_panel_a = box(1.25, 0.05, 0.34, at=(-3, -2.45, 0.93)) | mat("counter-panel-gold", color=(0.79, 0.54, 0.23))
+counter_panel_b = box(1.25, 0.05, 0.34, at=(3, -2.45, 0.93)) | mat("counter-panel-gold", color=(0.79, 0.54, 0.23))
+# Small grouped produce displays add variety while staying above the existing counters.
+produce_d = sphere(0.16, at=(-3.72, -1.72, 2.08)) | mat("produce-green", color=(0.38, 0.62, 0.29))
+produce_e = sphere(0.16, at=(-3.4, -1.72, 2.08)) | mat("produce-gold", color=(0.93, 0.68, 0.22))
+produce_f = sphere(0.16, at=(2.18, -1.72, 2.08)) | mat("produce-red", color=(0.78, 0.24, 0.16))
+produce_g = sphere(0.16, at=(2.5, -1.72, 2.08)) | mat("produce-gold", color=(0.93, 0.68, 0.22))
+produce_h = sphere(0.16, at=(2.82, -1.72, 2.08)) | mat("produce-green", color=(0.38, 0.62, 0.29))

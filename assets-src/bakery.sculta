@@ -5,4 +5,11 @@ chimney = box(0.8, 0.8, 2.4, at=(2.6, -1.1, 5.2)) | mat("roof-terracotta", color
 entrance = box(1.1, 0.25, 2.1, at=(0, -3.12, 1.05)) | mat("sign-gold", color=(0.96, 0.68, 0.18), roughness=0.7)
 window_left = box(1.2, 0.2, 1.1, at=(-2.3, -3.12, 1.9)) | mat("glass-blue", color=(0.27, 0.56, 0.68), roughness=0.3)
 bakery_sign = box(2.4, 0.2, 0.6, at=(0, -3.18, 2.7)) | mat("sign-gold", color=(0.96, 0.68, 0.18), roughness=0.7)
+# Door and window trim make the street-facing service front readable at map scale.
+door_panel = box(0.72, 0.08, 1.45, at=(0, -3.30, 0.88)) | mat("door-wood", color=(0.45, 0.25, 0.14))
+door_handle = sphere(0.08, at=(0.27, -3.38, 1.0)) | mat("brass", color=(0.92, 0.67, 0.20), roughness=0.6)
+window_right = box(1.2, 0.2, 1.1, at=(2.3, -3.12, 1.9)) | mat("glass-blue", color=(0.27, 0.56, 0.68), roughness=0.3)
+window_mullion_left = box(0.1, 0.08, 1.1, at=(-2.3, -3.25, 1.9)) | mat("window-frame", color=(0.92, 0.80, 0.56))
+window_mullion_right = box(0.1, 0.08, 1.1, at=(2.3, -3.25, 1.9)) | mat("window-frame", color=(0.92, 0.80, 0.56))
+chimney_cap = box(1.0, 1.0, 0.18, at=(2.6, -1.1, 6.32)) | mat("chimney-cap", color=(0.40, 0.19, 0.13))
 # Parts are placed with their lowest Z at 0; entrance faces -Y.

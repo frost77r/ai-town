@@ -1,7 +1,14 @@
-# Workshop — high industrial shed with chimney and broad orange door; Z-up.
+# Workshop — high industrial shed with layered roof, chimney and service frontage; Z-up.
+foundation = box(9.3, 7.3, 0.28, at=(0, 0, 0.14)) | mat("stone-foundation", color=(0.36, 0.35, 0.31))
 main = box(9, 7, 4.8, at=(0, 0, 2.4)) | mat("wall-timber", color=(0.47, 0.32, 0.21))
 roof = box(9.6, 7.6, 0.5, at=(0, 0, 5.05)) | mat("roof-charcoal", color=(0.20, 0.23, 0.25))
+roof_ridge = box(9.7, 0.3, 0.24, at=(0, 0, 5.38)) | mat("roof-ridge", color=(0.32, 0.34, 0.33))
 chimney = box(1.1, 1.1, 3.0, at=(3.0, 1.8, 6.8)) | mat("brick", color=(0.56, 0.25, 0.17))
+chimney_cap = box(1.35, 1.35, 0.24, at=(3.0, 1.8, 8.42)) | mat("brick-cap", color=(0.43, 0.22, 0.18))
+chimney_band = box(1.14, 1.14, 0.18, at=(3.0, 1.8, 6.25)) | mat("brick-detail", color=(0.68, 0.36, 0.25))
 door = box(3.2, 0.25, 3.8, at=(0, -3.62, 1.9)) | mat("door-orange", color=(0.81, 0.35, 0.14))
+door_seam = box(0.1, 0.08, 3.7, at=(0, -3.78, 1.9)) | mat("door-iron", color=(0.34, 0.33, 0.29))
+lintel = box(3.5, 0.34, 0.28, at=(0, -3.7, 3.95)) | mat("beam", color=(0.24, 0.22, 0.19))
 window = box(1.8, 0.2, 1.1, at=(-3.2, -3.62, 3.6)) | mat("glass", color=(0.36, 0.56, 0.62))
+window_frame = box(0.12, 0.12, 1.25, at=(-3.2, -3.76, 3.6)) | mat("window-frame", color=(0.73, 0.64, 0.47))
 beam = box(9.3, 0.35, 0.35, at=(0, -3.65, 4.65)) | mat("beam", color=(0.24, 0.22, 0.19))

@@ -5,5 +5,13 @@ post_b = box(0.35, 0.35, 3.0, at=(3, -2, 1.7)) | mat("wood", color=(0.47, 0.30, 
 post_c = box(0.35, 0.35, 3.0, at=(-3, 2, 1.7)) | mat("wood", color=(0.47, 0.30, 0.16))
 post_d = box(0.35, 0.35, 3.0, at=(3, 2, 1.7)) | mat("wood", color=(0.47, 0.30, 0.16))
 roof = cone(r0=4.2, r1=0, h=2.2, at=(0, 0, 3.2)) | mat("roof-green", color=(0.25, 0.43, 0.25))
+roof_cap = cyl(0.28, 0.22, at=(0, 0, 4.35)) | mat("roof-wood", color=(0.47, 0.30, 0.16))
+bench_seat = box(3.0, 0.55, 0.16, at=(0, 0.65, 0.78)) | mat("bench-wood", color=(0.48, 0.29, 0.15))
+bench_leg_left = box(0.14, 0.28, 0.65, at=(-1.05, 0.65, 0.42)) | mat("bench-iron", color=(0.20, 0.21, 0.22))
+bench_leg_right = box(0.14, 0.28, 0.65, at=(1.05, 0.65, 0.42)) | mat("bench-iron", color=(0.20, 0.21, 0.22))
 trunk = cyl(0.45, 2.8, at=(-5, 4, 1.5)) | mat("bark", color=(0.35, 0.22, 0.12))
 canopy = icosphere(1.7, at=(-5, 4, 3.7)) | mat("leaves", color=(0.22, 0.42, 0.23))
+flower_bed = cyl(0.9, 0.1, at=(4.5, -3.8, 0.16)) | mat("flower-bed", color=(0.22, 0.39, 0.20))
+flower_a = sphere(0.18, at=(4.1, -3.8, 0.32)) | mat("flower-yellow", color=(0.92, 0.72, 0.26))
+flower_b = sphere(0.18, at=(4.9, -3.8, 0.32)) | mat("flower-pink", color=(0.82, 0.32, 0.40))
+# The clear southern edge remains available for the park road and resident approach.
