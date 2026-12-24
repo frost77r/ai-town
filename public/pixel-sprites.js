@@ -545,6 +545,21 @@
     ctx.restore();
   }
 
+  function fitText(ctx, value, maxWidth, maxChars) {
+    const chars = [];
+    let wasLimited = false;
+    for (const char of String(value == null ? '' : value)) {
+      if (chars.length >= maxChars) { wasLimited = true; break; }
+      chars.push(char);
+    }
+    let label = chars.join('');
+    if (wasLimited || ctx.measureText(label).width > maxWidth) {
+      while (chars.length && ctx.measureText(chars.join('') + '…').width > maxWidth) chars.pop();
+      label = chars.join('') + '…';
+    }
+    return label;
+  }
+
   function drawBubble(ctx, text, px, py) {
     if (!ctx) return;
     const content = String(text == null ? '' : text).replace(/[\u0000-\u001f\u007f-\u009f]+/g, ' ').trim();
@@ -554,12 +569,7 @@
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     const maxWidth = 96;
-    const chars = Array.from(content);
-    let label = content;
-    if (ctx.measureText(label).width > maxWidth) {
-      while (chars.length && ctx.measureText(chars.join('') + '…').width > maxWidth) chars.pop();
-      label = chars.join('') + '…';
-    }
+    const label = fitText(ctx, content, maxWidth, 256);
     const width = Math.max(24, Math.min(112, ctx.measureText(label).width + 12));
     const height = 20;
     const x = Math.round(px - width / 2), y = Math.round(py - height - 5);
@@ -593,11 +603,7 @@
     ctx.save(); ctx.font = '9px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     const maxWidth = 88;
     const chars = Array.from(String(name).replace(/[\u0000-\u001f\u007f-\u009f]+/g, ' ').trim());
-    let label = chars.join('');
-    if (ctx.measureText(label).width > maxWidth) {
-      while (chars.length && ctx.measureText(chars.join('') + '…').width > maxWidth) chars.pop();
-      label = chars.join('') + '…';
-    }
+    const label = fitText(ctx, chars.join(''), maxWidth, 128);
     if (!label) { ctx.restore(); return; }
     const w = Math.min(maxWidth + 8, ctx.measureText(label).width + 8);
     ctx.fillStyle = 'rgba(41,49,39,.78)'; ctx.fillRect(px - w / 2, py - 25, w, 12);
