@@ -624,6 +624,9 @@ function updateResidents(delta = 1 / 60) {
     if (walking) {
       model.userData.facingYaw = Math.atan2(dx, dz);
       model.userData.walkDistance = (model.userData.walkDistance || 0) + travel;
+    } else if (!directPosition && !paused && distance <= settleDistance) {
+      const anchor = activityAnchors[def.location];
+      if (anchor) model.userData.facingYaw = Math.atan2(anchor[0], anchor[1]);
     }
     if (walking || model.userData.facingYaw !== undefined) {
       const targetYaw = model.userData.facingYaw ?? model.rotation.y;
