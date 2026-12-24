@@ -155,6 +155,40 @@
     }
   }
 
+  function drawCarriedItem(ctx, resident, dir, rect) {
+    if (!resident || typeof resident !== 'object') return;
+    const value = resident.carriedItem || resident.heldItem || resident.currentItem || resident.item;
+    if (!value) return;
+    const label = typeof value === 'object' ? (value.id || value.name || value.type || '') : value;
+    const item = String(label).toLowerCase();
+    let kind = '';
+    if (/鱼|fish/.test(item)) kind = 'fish';
+    else if (/种子|作物|果|菜|flower|crop|seed|produce/.test(item)) kind = 'produce';
+    else if (/木|柴|wood|log/.test(item)) kind = 'wood';
+    else if (/书|信|book|note/.test(item)) kind = 'book';
+    else if (/矿|石|ore|stone/.test(item)) kind = 'stone';
+    else if (/水|药|瓶|drink|potion/.test(item)) kind = 'bottle';
+    else return;
+
+    // A tiny held prop is independent of the activity pose; state owners can
+    // expose an inventory item without adding another behavior rule here.
+    const x = dir === 'left' ? 2 : 11;
+    const y = 13;
+    if (kind === 'fish') {
+      rect(x, y, 4, 2, '#78c7db'); rect(x + 4, y, 2, 2, '#e9d29a'); rect(x + 1, y, 1, 1, '#3b4947');
+    } else if (kind === 'produce') {
+      rect(x + 1, y, 3, 3, '#e8bf62'); rect(x + 2, y - 1, 2, 1, '#78a85e');
+    } else if (kind === 'wood') {
+      rect(x, y + 1, 5, 2, '#9b6b48'); rect(x + 1, y, 3, 1, '#c58a5c');
+    } else if (kind === 'book') {
+      rect(x, y, 5, 4, '#e7d7a4'); rect(x + 2, y, 1, 4, '#735647');
+    } else if (kind === 'stone') {
+      rect(x + 1, y, 3, 1, '#c9d0d5'); rect(x, y + 1, 5, 3, '#8998a4'); rect(x + 1, y + 2, 2, 1, '#b5c0c6');
+    } else {
+      rect(x + 1, y, 3, 4, '#78c7db'); rect(x + 2, y - 1, 1, 1, '#c9d0b5'); rect(x + 2, y + 1, 1, 2, '#d8e8ee');
+    }
+  }
+
   function drawResident(ctx, r, px, py, dir, frame, scale) {
     if (!ctx) return;
     const p = paletteFor(r);
@@ -253,6 +287,7 @@
     // additive and read-only: callers passing a palette key still get a clean
     // idle sprite, and the scene remains responsible for choosing the state.
     drawActionPose(ctx, activityFor(r), d, phase, p, rect);
+    drawCarriedItem(ctx, r, d, rect);
     ctx.restore();
   }
 
@@ -288,7 +323,13 @@
     }
     ctx.fill(); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(px - 3, y + height - 1); ctx.lineTo(px, y + height + 4); ctx.lineTo(px + 3, y + height - 1);
-    ctx.fillStyle = '#fffdf4'; ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#fffdf4'; ctx.fill();
+    // Stroke only the two tail edges, then mask the bubble's bottom border at
+    // the join so the pointer reads as one clean speech balloon, not a diamond.
+    ctx.beginPath(); ctx.moveTo(px - 3, y + height - 1); ctx.lineTo(px, y + height + 4); ctx.lineTo(px + 3, y + height - 1);
+    ctx.strokeStyle = '#564b3d'; ctx.lineWidth = 1; ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(px - 2, y + height - 1); ctx.lineTo(px + 2, y + height - 1);
+    ctx.strokeStyle = '#fffdf4'; ctx.lineWidth = 2; ctx.stroke();
     ctx.fillStyle = '#3b352e'; ctx.fillText(label, px, y + height / 2 + .5, width - 8);
     ctx.restore();
   }
@@ -296,9 +337,17 @@
   function drawName(ctx, name, px, py) {
     if (!ctx || !name) return;
     ctx.save(); ctx.font = '9px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    const label = String(name).slice(0, 12), w = ctx.measureText(label).width + 8;
+    const maxWidth = 88;
+    const chars = Array.from(String(name).replace(/[\r\n\t]+/g, ' ').trim());
+    let label = chars.join('');
+    if (ctx.measureText(label).width > maxWidth) {
+      while (chars.length && ctx.measureText(chars.join('') + '…').width > maxWidth) chars.pop();
+      label = chars.join('') + '…';
+    }
+    if (!label) { ctx.restore(); return; }
+    const w = Math.min(maxWidth + 8, ctx.measureText(label).width + 8);
     ctx.fillStyle = 'rgba(41,49,39,.78)'; ctx.fillRect(px - w / 2, py - 25, w, 12);
-    ctx.fillStyle = '#fff7dc'; ctx.fillText(label, px, py - 19);
+    ctx.fillStyle = '#fff7dc'; ctx.fillText(label, px, py - 19, maxWidth);
     ctx.restore();
   }
 
