@@ -271,7 +271,15 @@ function collectResource(residentId, nodeId, amount = 1) {
   stored.remaining -= amount; if (stored.remaining < node.capacity && (!Number.isInteger(stored.nextDay) || stored.nextDay <= state.day)) stored.nextDay = state.day + node.respawn; addItems(own.inventory, { [node.item]: amount }, own.inventoryCapacity);
   addEvent('gather', `${getResident(residentId).name}获得${ITEMS[node.item].name} ×${amount}。`, [residentId], own.location, { item: node.item, amount, node: nodeId }); return true;
 }
-function tillPlot(residentId, plotId) { const own = state.residents[residentId]; const plot = state.farmland.find((entry) => entry.id === plotId); if (!own || !plot || own.location !== plot.location || plot.soil !== 'untilled' || !own.inventory.hoe) return false; plot.soil = 'tilled'; return true; }
+function tillPlot(residentId, plotId) { return tillPlots(residentId, [plotId]); }
+function tillPlots(residentId, plotIds) {
+  const own = state.residents[residentId];
+  if (!own || !Array.isArray(plotIds) || !plotIds.length || new Set(plotIds).size !== plotIds.length) return false;
+  const plots = plotIds.map((id) => state.farmland.find((entry) => entry.id === id));
+  if (plots.some((plot) => !plot || own.location !== plot.location || plot.soil !== 'untilled' || plot.cropId || plot.ready || !own.inventory.hoe)) return false;
+  for (const plot of plots) plot.soil = 'tilled';
+  return true;
+}
 function plantPlots(residentId, plotIds, cropId) {
   const own = state.residents[residentId]; const crop = CROPS[cropId];
   if (!own || !crop || !Array.isArray(plotIds) || !plotIds.length || new Set(plotIds).size !== plotIds.length || !crop.seasons.includes(seasonForDay(state.day))) return false;
@@ -453,7 +461,7 @@ function executeSystemActivity(residentId, activity) {
   else if (kind === 'craft') { ok = craftItem(residentId, first); item = RECIPES[first] && Object.keys(RECIPES[first].output)[0]; }
   else if (kind === 'harvest') { const plotIds = first.split(','); const plot = state.farmland.find((entry) => entry.id === plotIds[0]); item = plot?.cropId; ok = harvestPlots(residentId, plotIds); }
   else if (kind === 'water') { const plotIds = first.split(','); ok = waterPlots(residentId, plotIds); }
-  else if (kind === 'till') ok = tillPlot(residentId, first);
+  else if (kind === 'till') ok = tillPlots(residentId, first.split(','));
   else if (kind === 'plant') { item = CROPS[second]?.seed; const plotIds = first.split(','); ok = plantPlots(residentId, plotIds, second); }
   else if (kind === 'sell') { const amount = second ? Number(second) : (own.inventory?.[first] || 0); ok = Number.isInteger(amount) && amount > 0 && sellItem(residentId, first, amount); item = first; }
   else if (kind === 'buy') { const amount = second ? Number(second) : 1; ok = Number.isInteger(amount) && amount > 0 && buyItem(residentId, first, amount); item = first; }
@@ -617,6 +625,16 @@ function fallbackDecision(def, own, context = {}) {
     for (const plot of (world.farmland || []).filter((entry) => entry.location === 'park' && !entry.ready && (!entry.cropId || entry.wateredDay === day))) {
       if (plot.soil === 'untilled' && inventory.hoe) addSystem('work', 'park', `till:${plot.id}`, 0.35);
       else if (plot.soil === 'tilled' && !plot.cropId) for (const [cropId, crop] of Object.entries(CROPS)) if (inventory[crop.seed] && crop.seasons.includes(seasonForDay(day))) addSystem('work', 'park', `plant:${plot.id}:${cropId}`, 1.05);
+    }
+    // Bundled tilling lets residents prepare a small patch in one atomic
+    // choice, while keeping single-plot work available for partial upkeep.
+    if (inventory.hoe) {
+      const tillablePlots = (world.farmland || []).filter((plot) => plot.location === 'park' && plot.soil === 'untilled' && !plot.cropId && !plot.ready);
+      const bundles = [...new Set([2, 3, tillablePlots.length])].filter((size) => size > 1 && size <= tillablePlots.length);
+      for (const size of bundles) for (let start = 0; start + size <= tillablePlots.length; start += 1) {
+        const plots = tillablePlots.slice(start, start + size);
+        addSystem('work', 'park', `till:${plots.map((plot) => plot.id).join(',')}`, 0.75 / Math.sqrt(size));
+      }
     }
     // Bundled planting is a single atomic choice: all plots use one crop and
     // seeds are only spent if every selected plot can be planted.
@@ -1094,4 +1112,4 @@ if (require.main === module) {
   process.on('SIGINT', shutdown);
   process.on('SIGTERM', shutdown);
 }
-module.exports = { RESIDENTS, LOCATIONS, ITEMS, CROPS, RECIPES, RESOURCE_DEFINITIONS, seasonForDay, weatherForDay, giftRelationshipDelta, collectResource, tillPlot, plantPlot, waterPlot, harvestPlot, harvestPlots, craftItem, sellItem, buyItem, giveGift, participateInEvent, advanceWorldDay, executeSystemActivity, fallbackDecision, createServer, requestDecision, runTick, snapshot, generateDailyReport, _getState() { return state; } };
+module.exports = { RESIDENTS, LOCATIONS, ITEMS, CROPS, RECIPES, RESOURCE_DEFINITIONS, seasonForDay, weatherForDay, giftRelationshipDelta, collectResource, tillPlot, tillPlots, plantPlot, plantPlots, waterPlot, waterPlots, harvestPlot, harvestPlots, craftItem, sellItem, buyItem, giveGift, participateInEvent, advanceWorldDay, executeSystemActivity, fallbackDecision, createServer, requestDecision, runTick, snapshot, generateDailyReport, _getState() { return state; } };

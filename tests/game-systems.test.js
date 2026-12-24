@@ -591,6 +591,26 @@ test('residents can choose and atomically settle bundled crop watering', () => {
   assert.equal(town.executeSystemActivity('ning', 'water:plot-2,plot-3'), null, 'a stale bundle fails as a whole');
   assert.equal(plots[2].wateredDay, state.day - 1);
 });
+test('residents can choose and atomically settle bundled plot tilling', () => {
+  const state = town._getState();
+  const own = state.residents.ning;
+  const def = town.RESIDENTS.find((resident) => resident.id === 'ning');
+  own.location = 'park'; own.inventory = { hoe: 1 }; own.inventoryCapacity = 24;
+  const plots = state.farmland.slice(0, 3);
+  for (const plot of plots) { plot.soil = 'untilled'; plot.cropId = null; plot.ready = false; }
+  const decision = town.fallbackDecision(def, own, {
+    gameMinutes: 12 * 60, day: state.day, weather: '晴', seed: 'till-bundle',
+    world: state, residents: town.RESIDENTS, snapshot: state.residents,
+  });
+  assert.ok(decision.candidates.some((candidate) => candidate.activity === 'till:plot-1,plot-2'));
+  assert.equal(town.executeSystemActivity('ning', 'till:plot-1,plot-2').energyCost, 2);
+  assert.equal(plots[0].soil, 'tilled');
+  assert.equal(plots[1].soil, 'tilled');
+  assert.equal(plots[2].soil, 'untilled');
+  assert.equal(town.executeSystemActivity('ning', 'till:plot-2,plot-3'), null, 'stale mixed bundle fails atomically');
+  assert.equal(plots[2].soil, 'untilled');
+});
+
 test('residents can choose and atomically settle bundled crop planting', () => {
   const state = town._getState();
   const own = state.residents.ning;
