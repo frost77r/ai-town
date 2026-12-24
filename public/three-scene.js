@@ -56,6 +56,7 @@ let lastCanvasHeight = 0;
 let lastRendererPixelRatio = 0;
 let pointerDown = null;
 let pointerMoved = false;
+let pointerSequence = 0;
 const projectedPosition = new THREE.Vector3();
 const compassNorth = new THREE.Vector3(0, 0, -1);
 const cameraRight = new THREE.Vector3();
@@ -619,7 +620,8 @@ function onControlChange() {
   if (ready && !raf && !document.hidden) raf = requestAnimationFrame(render);
 }
 function onPointerDown(event) {
-  pointerDown = { x: event.clientX, y: event.clientY, pointerId: event.pointerId };
+  pointerSequence++;
+  pointerDown = { x: event.clientX, y: event.clientY, pointerId: event.pointerId, sequence: pointerSequence };
   pointerMoved = false;
 }
 function onPointerMove(event) {
@@ -628,12 +630,15 @@ function onPointerMove(event) {
 }
 function onPointerUp(event) {
   if (pointerDown?.pointerId !== event.pointerId) return;
+  const endedSequence = pointerDown.sequence;
   const dragged = pointerMoved;
   if (event.type === 'pointercancel') pointerMoved = false;
   else if (dragged) {
     event.preventDefault();
     // Clear suppression when a drag ends outside the canvas and no click follows.
-    setTimeout(() => { pointerMoved = false; }, 0);
+    setTimeout(() => {
+      if (pointerSequence === endedSequence && !pointerDown) pointerMoved = false;
+    }, 0);
   }
   pointerDown = null;
 }
