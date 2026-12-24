@@ -712,7 +712,17 @@
     return Number.isFinite(blend) ? Math.max(0, Math.min(1, blend)) : 1;
   }
 
-  function normalizeDirection(value) {
+  function normalizeDirection(value, depth) {
+    const level = Number(depth) || 0;
+    // Some state adapters expose a direction record instead of the bare
+    // contract string (for example { facing: 'east' }). Unwrap only the small
+    // set of directional fields and cap recursion so arbitrary resident state
+    // cannot turn this renderer into a general object walker.
+    if (value && typeof value === 'object' && level < 3) {
+      for (const field of ['dir', 'direction', 'facing', 'orientation']) {
+        if (value[field] != null && value[field] !== '') return normalizeDirection(value[field], level + 1);
+      }
+    }
     const key = String(value == null ? '' : value).trim().toLowerCase();
     // Direction adapters are not all shaped alike. Keep the public contract's
     // four canonical values, but accept common compass aliases at the rendering
@@ -720,6 +730,7 @@
     if (key === 'up' || key === 'north' || key === 'n' || key === '北' || key === '上') return 'up';
     if (key === 'left' || key === 'west' || key === 'w' || key === '西' || key === '左') return 'left';
     if (key === 'right' || key === 'east' || key === 'e' || key === '东' || key === '右') return 'right';
+    if (key === 'down' || key === 'south' || key === 's' || key === '南' || key === '下') return 'down';
     return 'down';
   }
 
