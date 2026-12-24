@@ -26,6 +26,13 @@
     const previous = new Map(), walks = new Map(), facing = new Map(), turns = new Map(), bubbles = new Map();
     let lastEvents = new Set(), tileset = null, atlasReady = false;
     const eventKey = event => event?.id ?? [event?.type, event?.day, event?.time, event?.text, ...(event?.people || [])].join('|');
+    const activityText = value => {
+      if (!value || typeof value !== 'object') return value;
+      // State adapters may expose an activity as { key, label } or { activity, name }.
+      return value.key || value.id || value.type || value.activity || value.action
+        || value.name || value.label || value.text || '';
+    };
+    const activityKey = value => String(activityText(value) ?? '').toLowerCase().trim();
     const anchors = map.anchors || {}, placeIds = Object.keys(placeNames);
     const tileAtlas = { G: [5, 0], D: [6, 0], W: [0, 0], B: [8, 0], F: [5, 1], f: [8, 0], S: [7, 0], T: [5, 0] };
     const isRoad = (x, y) => (map.paths || []).some(([from, to]) => {
@@ -201,7 +208,8 @@
     }
     function drawActivity(resident, point, walking) {
       if (walking) return;
-      const activity = String(resident.activity || resident.action || '').toLowerCase();
+      const action = activityKey(resident.action);
+      const activity = activityKey(resident.activity || action);
       const pulse = reduceMotion ? 0 : Math.sin(elapsed / 360 + String(resident.id).length) * 0.5 + 0.5;
       const lift = Math.round(pulse * 2);
       ctx.save();
@@ -216,14 +224,14 @@
       } else if (/wood|tree|砍|木/.test(activity)) {
         ctx.fillStyle = '#b77b4f'; ctx.fillRect(point.x + 5, point.y - 4 - lift, 2, 7);
         ctx.fillStyle = '#d8e2c0'; ctx.fillRect(point.x + 7, point.y - 5 - lift, 3, 2);
-      } else if (/talk|chat|聊|conversation/.test(activity) || resident.action === 'talk') {
+      } else if (/talk|chat|聊|conversation/.test(activity) || action === 'talk') {
         ctx.fillStyle = '#fff1b8'; ctx.fillRect(point.x + 5, point.y - 12 - lift, 2, 2);
-      } else if (/sleep|睡/.test(activity) || resident.action === 'sleep') {
+      } else if (/sleep|睡/.test(activity) || action === 'sleep') {
         ctx.fillStyle = '#e8d7a7'; ctx.fillRect(point.x + 5, point.y - 10, 5, 2);
         ctx.fillRect(point.x + 8, point.y - 8, 2, 2);
-      } else if (/rest|休|sit|坐/.test(activity) || resident.action === 'rest') {
+      } else if (/rest|休|sit|坐/.test(activity) || action === 'rest') {
         ctx.fillStyle = '#d8c78d'; ctx.fillRect(point.x - 5, point.y + 10, 10, 2);
-      } else if (resident.action === 'work') {
+      } else if (action === 'work') {
         ctx.fillRect(point.x + 5, point.y - 2 - lift, 2, 3);
         ctx.fillStyle = '#856444'; ctx.fillRect(point.x + 7, point.y - 1 - lift, 2, 2);
       }
