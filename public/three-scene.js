@@ -89,6 +89,7 @@ const waterRippleColor = new THREE.Color();
 const waterRippleSlots = [];
 const weatherBasePositions = new Float32Array(weatherParticleCount * 3);
 let weatherElapsed = 0;
+let weatherOpacity = 0;
 let currentWeather = null;
 const raycaster = new THREE.Raycaster();
 const pointer = new THREE.Vector2();
@@ -495,12 +496,12 @@ function addWeather() {
   const material = new THREE.PointsMaterial({ color: 0xe8f2ff, size: 0.11, transparent: true, opacity: 0.8, depthWrite: false });
   weatherParticles.add(new THREE.Points(geometry, material)); weatherParticles.visible = false; world.add(weatherParticles);
 }
-function updateWeather() {
+function updateWeather(delta = 1 / 60) {
   if (!state) return;
   const weather = state.weather;
+  const isPrecipitating = weather === '雨' || weather === '雪';
   if (weather !== currentWeather) {
     currentWeather = weather;
-    weatherParticles.visible = weather === '雨' || weather === '雪';
     const particles = weatherParticles.children[0];
     if (particles) {
       const snow = weather === '雪';
@@ -508,7 +509,15 @@ function updateWeather() {
       particles.material.size = snow ? 0.16 : 0.07;
     }
   }
+  if (reduceMotion || state.paused) weatherOpacity = isPrecipitating ? 1 : 0;
+  else {
+    const targetOpacity = isPrecipitating ? 1 : 0;
+    weatherOpacity += (targetOpacity - weatherOpacity) * (1 - Math.exp(-Math.min(delta, 0.05) * 2.8));
+    if (Math.abs(targetOpacity - weatherOpacity) < 0.002) weatherOpacity = targetOpacity;
+  }
+  weatherParticles.visible = weatherOpacity > 0.002;
   const particles = weatherParticles.children[0]; if (!particles) return;
+  particles.material.opacity = 0.8 * weatherOpacity;
   const snow = weather === '雪';
   if (!weatherParticles.visible || state.paused || reduceMotion) return;
   const positions = particles.geometry.attributes.position;
@@ -736,7 +745,7 @@ function render() {
   if (!renderer || !scene || document.hidden) { raf = 0; return; }
   const delta = Math.min(Math.max(clock.getDelta(), 0), 0.05);
   if (!state?.paused && !reduceMotion) visualTime += delta;
-  updateLighting(); updateWeather(); updateWaterRipples(); updateResidents(delta);
+  updateLighting(); updateWeather(delta); updateWaterRipples(); updateResidents(delta);
   const controlsDelta = Math.max(1 / 240, delta);
   if (controls) controls.dampingFactor = 1 - (1 - cameraDampingAt60Hz) ** (controlsDelta * 60);
   const controlsChanged = controls?.update(controlsDelta) || false;
