@@ -213,7 +213,7 @@ function collectResource(residentId, nodeId, amount = 1) {
   addEvent('gather', `${getResident(residentId).name}获得${ITEMS[node.item].name} ×${amount}。`, [residentId], own.location, { item: node.item, amount, node: nodeId }); return true;
 }
 function tillPlot(residentId, plotId) { const own = state.residents[residentId]; const plot = state.farmland.find((entry) => entry.id === plotId); if (!own || !plot || own.location !== plot.location || plot.soil !== 'untilled' || !own.inventory.hoe) return false; plot.soil = 'tilled'; return true; }
-function plantPlot(residentId, plotId, cropId) { const own = state.residents[residentId]; const plot = state.farmland.find((entry) => entry.id === plotId); const crop = CROPS[cropId]; if (!own || !plot || !crop || own.location !== plot.location || plot.soil !== 'tilled' || !own.inventory[crop.seed] || !crop.seasons.includes(seasonForDay(state.day))) return false; own.inventory[crop.seed]--; plot.cropId = cropId; plot.growth = 0; plot.ready = false; plot.plantedDay = state.day; return true; }
+function plantPlot(residentId, plotId, cropId) { const own = state.residents[residentId]; const plot = state.farmland.find((entry) => entry.id === plotId); const crop = CROPS[cropId]; if (!own || !plot || !crop || own.location !== plot.location || plot.soil !== 'tilled' || plot.cropId || plot.ready || !own.inventory[crop.seed] || !crop.seasons.includes(seasonForDay(state.day))) return false; own.inventory[crop.seed]--; plot.cropId = cropId; plot.growth = 0; plot.ready = false; plot.plantedDay = state.day; return true; }
 function waterPlot(residentId, plotId) { const own = state.residents[residentId]; const plot = state.farmland.find((entry) => entry.id === plotId); if (!own || !plot || own.location !== plot.location || !plot.cropId || plot.ready || !own.inventory.watering_can || plot.wateredDay === state.day) return false; plot.wateredDay = state.day; return true; }
 function harvestPlot(residentId, plotId) { const own = state.residents[residentId]; const plot = state.farmland.find((entry) => entry.id === plotId); const crop = plot && CROPS[plot.cropId]; if (!own || !plot || !crop || !plot.ready || own.location !== plot.location || !canAddItems(own.inventory, { [plot.cropId]: crop.yield }, own.inventoryCapacity)) return false; addItems(own.inventory, { [plot.cropId]: crop.yield }, own.inventoryCapacity); plot.cropId = null; plot.growth = 0; plot.ready = false; plot.soil = 'tilled'; plot.plantedDay = null; plot.wateredDay = null; return true; }
 function craftItem(residentId, recipeId) { const own = state.residents[residentId]; const recipe = RECIPES[recipeId]; if (!own || !recipe || own.location !== recipe.location || Object.entries(recipe.inputs).some(([id, count]) => (own.inventory[id] || 0) < count) || !canAddItems(own.inventory, recipe.output, own.inventoryCapacity)) return false; for (const [id, count] of Object.entries(recipe.inputs)) own.inventory[id] -= count; addItems(own.inventory, recipe.output, own.inventoryCapacity); return true; }
@@ -432,18 +432,26 @@ function fallbackDecision(def, own, context = {}) {
   const world = context.world || state;
   const inventory = own.inventory || {};
   const addSystem = (action, location, activity, weight) => add(action, location, activity, weight);
+  // A resident should not choose a collection action that is already impossible
+  // because the snapshot backpack is full. The executor still rechecks this at
+  // settlement, but filtering here keeps model and local candidate sets honest.
+  const canCollectNode = (node) => canAddItems(inventory, { [node.item]: 1 }, own.inventoryCapacity);
+  const availableNodesAt = (location) => RESOURCE_DEFINITIONS.filter((entry) => entry.location === location
+    && (world.resources?.[entry.id]?.remaining ?? entry.capacity) > 0
+    && (entry.item !== 'fish' || inventory.wooden_rod)
+    && canCollectNode(entry));
   if (own.location === 'park') {
-    for (const node of RESOURCE_DEFINITIONS.filter((entry) => entry.location === 'park' && (world.resources?.[entry.id]?.remaining ?? entry.capacity) > 0)) {
+    for (const node of availableNodesAt('park')) {
       addSystem('work', 'park', `gather:${node.id}`, (profile.interests.includes('park') ? 1.5 : 0.75) * (energy < 25 ? 0.45 : 1));
     }
   }
   if (own.location === 'river') {
-    for (const node of RESOURCE_DEFINITIONS.filter((entry) => entry.location === 'river' && (world.resources?.[entry.id]?.remaining ?? entry.capacity) > 0 && (entry.item !== 'fish' || inventory.wooden_rod))) {
+    for (const node of availableNodesAt('river')) {
       addSystem('work', 'river', `gather:${node.id}`, (profile.interests.includes('river') ? 1.7 : 0.7) * (energy < 25 ? 0.4 : 1));
     }
   }
   if (own.location === 'workshop') {
-    for (const node of RESOURCE_DEFINITIONS.filter((entry) => entry.location === 'workshop' && (world.resources?.[entry.id]?.remaining ?? entry.capacity) > 0)) addSystem('work', 'workshop', `gather:${node.id}`, 0.8);
+    for (const node of availableNodesAt('workshop')) addSystem('work', 'workshop', `gather:${node.id}`, 0.8);
     for (const [recipeId, recipe] of Object.entries(RECIPES)) if (recipe.location === 'workshop' && Object.entries(recipe.inputs).every(([id, n]) => (inventory[id] || 0) >= n) && canAddItems(inventory, recipe.output, own.inventoryCapacity)) addSystem('work', 'workshop', `craft:${recipeId}`, 0.65);
   }
   if (own.location === 'bakery' && inventory.fish && inventory.berry && canAddItems(inventory, { meal: 1 }, own.inventoryCapacity)) addSystem('work', 'bakery', 'craft:meal', 0.7);
@@ -485,10 +493,11 @@ function fallbackDecision(def, own, context = {}) {
   }
   // System destinations are opportunities, not schedules: residents may travel toward
   // available resources, useful farm work, crafting, or trade when their state supports it.
-  const resourceOpportunity = RESOURCE_DEFINITIONS.filter((node) => (world.resources?.[node.id]?.remaining ?? node.capacity) > 0 && (node.item !== 'fish' || inventory.wooden_rod)).length;
-  if (own.location !== 'park' && resourceOpportunity) add('move', 'park', '前往公园采集', (0.25 + Math.min(resourceOpportunity, 4) * 0.2) * (profile.interests.includes('park') ? 1.8 : 1));
-  if (own.location !== 'river' && inventory.wooden_rod && (world.resources?.['river-fish']?.remaining ?? 0) > 0) add('move', 'river', '前往河边钓鱼', profile.interests.includes('river') ? 0.85 : 0.35);
-  const workshopResourceOpportunity = RESOURCE_DEFINITIONS.filter((node) => node.location === 'workshop' && (world.resources?.[node.id]?.remaining ?? node.capacity) > 0).length;
+  const parkResourceOpportunity = availableNodesAt('park').length;
+  if (own.location !== 'park' && parkResourceOpportunity) add('move', 'park', '前往公园采集', (0.25 + Math.min(parkResourceOpportunity, 4) * 0.2) * (profile.interests.includes('park') ? 1.8 : 1));
+  const riverResourceOpportunity = availableNodesAt('river').length;
+  if (own.location !== 'river' && riverResourceOpportunity) add('move', 'river', '前往河边采集', (profile.interests.includes('river') ? 0.85 : 0.35) * Math.min(1.5, 0.7 + riverResourceOpportunity * 0.2));
+  const workshopResourceOpportunity = availableNodesAt('workshop').length;
   if (own.location !== 'workshop' && workshopResourceOpportunity) add('move', 'workshop', '前往工坊搜集材料', (0.2 + Math.min(workshopResourceOpportunity, 3) * 0.18) * (profile.interests.includes('workshop') ? 1.8 : 0.8));
   const farmOpportunity = (world.farmland || []).some((plot) => plot.ready
     || (plot.cropId && !plot.ready && plot.wateredDay !== day)
@@ -685,7 +694,10 @@ async function runTick(fetchImpl = global.fetch) {
       }
     }
     const decisionSnapshot = structuredClone(state.residents);
-    const decisionContext = { gameMinutes: state.gameMinutes, day: state.day, weather: state.weather, snapshot: decisionSnapshot, residents: RESIDENTS, seed: state.tick, recentDialogue: state.recentDialogue };
+    // Decision-only context intentionally includes the same world snapshot used for
+    // local candidates, so one resident's earlier settlement cannot change another's
+    // choice or make a full backpack look actionable to a model.
+    const decisionContext = { gameMinutes: state.gameMinutes, day: state.day, weather: state.weather, snapshot: decisionSnapshot, residents: RESIDENTS, seed: state.tick, recentDialogue: state.recentDialogue, world: { ...state, residents: decisionSnapshot } };
     if (!awake()) {
       for (const def of RESIDENTS) {
         const own = state.residents[def.id];

@@ -63,9 +63,9 @@ test('farm actions enforce tools and seasons; watered crops mature and harvest',
   assert.equal(plot.ready, true);
   assert.equal(town.harvestPlot('ning', plot.id), true);
   assert.equal(own.inventory.turnip, 2);
-  state.day = 29; plot.soil = 'tilled'; own.inventory.bean_seed = 1;
+  state.day = 29; plot.soil = 'tilled'; plot.cropId = null; plot.ready = false; own.inventory.bean_seed = 1;
   assert.equal(town.plantPlot('ning', plot.id, 'beans'), true);
-  state.day = 57; own.inventory.turnip_seed = 1;
+  state.day = 57; plot.cropId = null; plot.ready = false; own.inventory.turnip_seed = 1;
   assert.equal(town.plantPlot('ning', plot.id, 'turnip'), true);
 });
 
@@ -204,6 +204,37 @@ test('residents can autonomously travel to workshop resource nodes', () => {
     world: state, residents: town.RESIDENTS, snapshot,
   });
   assert.ok(!depleted.candidates.some((candidate) => candidate.target_location === 'workshop' && candidate.activity === '前往工坊搜集材料'));
+});
+
+test('gather choices require backpack capacity and travel only targets nodes resident can collect', () => {
+  const state = town._getState();
+  const own = state.residents.mei;
+  const def = town.RESIDENTS.find((resident) => resident.id === 'mei');
+  own.location = 'park'; own.inventory = { wood: 99 }; own.inventoryCapacity = 1;
+  const full = town.fallbackDecision(def, own, {
+    gameMinutes: 12 * 60, day: state.day, weather: '晴', seed: 'full-pack-no-gather',
+    world: state, residents: town.RESIDENTS, snapshot: state.residents,
+  });
+  assert.ok(!full.candidates.some((candidate) => candidate.activity.startsWith('gather:')));
+  assert.ok(!full.candidates.some((candidate) => candidate.target_location === 'river' && candidate.activity === '前往河边采集'));
+  assert.ok(!full.candidates.some((candidate) => candidate.target_location === 'workshop' && candidate.activity === '前往工坊搜集材料'));
+
+  own.location = 'homes'; own.inventory = { wood: 99 }; own.inventoryCapacity = 1;
+  const noRoom = town.fallbackDecision(def, own, {
+    gameMinutes: 12 * 60, day: state.day, weather: '晴', seed: 'no-room-trip',
+    world: state, residents: town.RESIDENTS, snapshot: state.residents,
+  });
+  assert.ok(!noRoom.candidates.some((candidate) => ['park', 'river', 'workshop'].includes(candidate.target_location)
+    && /采集|钓鱼|搜集材料/.test(candidate.activity)));
+});
+
+test('occupied farmland cannot be planted again through a stale action', () => {
+  const state = town._getState(); const own = state.residents.ning; const plot = state.farmland[0];
+  own.location = plot.location; own.inventory = { turnip_seed: 2 };
+  plot.soil = 'tilled'; plot.cropId = 'turnip'; plot.growth = 1; plot.ready = false;
+  assert.equal(town.plantPlot('ning', plot.id, 'turnip'), false);
+  assert.equal(own.inventory.turnip_seed, 2);
+  assert.equal(plot.cropId, 'turnip');
 });
 
 test('local chooser exposes travel opportunities and reciprocal gift candidates from state', () => {
