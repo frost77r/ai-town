@@ -73,6 +73,7 @@ const weatherParticles = new THREE.Group();
 const weatherParticleCount = lowPowerDevice ? 96 : 180;
 const weatherBasePositions = new Float32Array(weatherParticleCount * 3);
 let weatherElapsed = 0;
+let currentWeather = null;
 const raycaster = new THREE.Raycaster();
 const pointer = new THREE.Vector2();
 const lights = {};
@@ -148,10 +149,18 @@ function addProps() {
   });
   trunks.instanceMatrix.needsUpdate = true; crowns.instanceMatrix.needsUpdate = true; world.add(trunks, crowns);
   const shrubMaterial = makeMaterial(0x668653);
-  for (const [x, z] of [[-13.8, -7.3], [-12.6, -7.3], [-11.4, -7.3], [-13.8, 0.4], [-13.8, 1.7]]) {
-    const shrub = new THREE.Mesh(new THREE.IcosahedronGeometry(0.48, 0), shrubMaterial);
-    shrub.position.set(x, 0.42, z); shrub.scale.set(1.15, 0.8, 0.9); shrub.name = 'town-shrub'; world.add(shrub);
-  }
+  const shrubPositions = [[-13.8, -7.3], [-12.6, -7.3], [-11.4, -7.3], [-13.8, 0.4], [-13.8, 1.7]];
+  const shrubs = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.48, 0), shrubMaterial, shrubPositions.length);
+  shrubs.name = 'town-shrubs';
+  shrubPositions.forEach(([x, z], index) => {
+    instanceTransform.position.set(x, 0.42, z);
+    instanceTransform.rotation.set(0, 0, 0);
+    instanceTransform.scale.set(1.15, 0.8, 0.9);
+    instanceTransform.updateMatrix();
+    shrubs.setMatrixAt(index, instanceTransform.matrix);
+  });
+  shrubs.instanceMatrix.needsUpdate = true;
+  world.add(shrubs);
   const wood = makeMaterial(0x805a39); const iron = makeMaterial(0x4a514d);
   const benchPositions = [[-12.2, 0.2], [-10.4, 1.0], [-1.4, 2.2]];
   const benchSeat = new THREE.InstancedMesh(new THREE.BoxGeometry(1.8, 0.16, 0.56), wood, benchPositions.length);
@@ -383,11 +392,19 @@ function addWeather() {
 }
 function updateWeather() {
   if (!state) return;
-  const weather = state.weather; weatherParticles.visible = weather === '雨' || weather === '雪';
+  const weather = state.weather;
+  if (weather !== currentWeather) {
+    currentWeather = weather;
+    weatherParticles.visible = weather === '雨' || weather === '雪';
+    const particles = weatherParticles.children[0];
+    if (particles) {
+      const snow = weather === '雪';
+      particles.material.color.set(snow ? 0xffffff : 0xb8d8ec);
+      particles.material.size = snow ? 0.16 : 0.07;
+    }
+  }
   const particles = weatherParticles.children[0]; if (!particles) return;
   const snow = weather === '雪';
-  particles.material.color.set(snow ? 0xffffff : 0xb8d8ec);
-  particles.material.size = snow ? 0.16 : 0.07;
   if (!weatherParticles.visible || state.paused || reduceMotion) return;
   const positions = particles.geometry.attributes.position;
   const elapsed = clock.getElapsedTime();
@@ -421,6 +438,7 @@ function updateLighting() {
   const sunIntensity = morning ? THREE.MathUtils.lerp(0.12, 2.4, dawnBlend)
     : dusk ? THREE.MathUtils.lerp(2.4, 0.12, duskBlend) : night ? 0.12 : 2.4;
   sun.intensity = sunIntensity;
+  if (residentShadowMesh) residentShadowMesh.material.opacity = 0.08 + sunIntensity * 0.07;
   const sunMorning = new THREE.Color(0xffdfaa);
   const sunDay = new THREE.Color(0xfff2d0);
   const sunDusk = new THREE.Color(0xffa77c);
@@ -553,7 +571,7 @@ function onCanvasClick(event) {
 }
 async function init() {
   const canvas = document.querySelector('#town-scene'); if (!canvas) return;
-  if (!window.WebGLRenderingContext) { setSceneStatus('当前设备不支持 WebGL，已切换为兼容地图。', true); return; }
+  if (!window.WebGLRenderingContext) { canvas.classList.add('scene-failed'); setSceneStatus('当前设备不支持 WebGL，已切换为兼容地图。', true); return; }
   try {
     renderer = new THREE.WebGLRenderer({ canvas, antialias: !lowPowerDevice, alpha: false }); renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, renderPixelRatio)); renderer.setSize(canvas.clientWidth, canvas.clientHeight, false); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true; renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.08;
     scene = new THREE.Scene(); scene.background = new THREE.Color(0x9fb99b); scene.fog = new THREE.Fog(0x9fb99b, 26, 60); world = new THREE.Group(); scene.add(world); clock = new THREE.Clock();
@@ -561,7 +579,7 @@ async function init() {
     controls = new OrbitControls(camera, canvas); controls.enableDamping = true; controls.minDistance = 12; controls.maxDistance = 48; controls.maxPolarAngle = Math.PI / 2.15; controls.target.set(0, 0, 0); controls.update(); controls.saveState(); controls.listenToKeyEvents(canvas); controls.addEventListener('change', onControlChange);
     addGround(); addLights(); addProps(); addResidentShadows(); addWeather(); canvas.addEventListener('pointerdown', onPointerDown); canvas.addEventListener('pointermove', onPointerMove); canvas.addEventListener('pointerup', onPointerUp); canvas.addEventListener('pointercancel', onPointerUp); canvas.addEventListener('click', onCanvasClick); const resetButton = document.querySelector('#map-reset'); if (resetButton) { resetButton.hidden = false; resetButton.addEventListener('click', resetCamera); } window.addEventListener('resize', resize); if (window.ResizeObserver) { resizeObserver = new ResizeObserver(resize); resizeObserver.observe(canvas.parentElement); } resize(); matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', onMotionPreferenceChange); ready = true; canvas.classList.add('scene-ready'); document.querySelector('#town-canvas')?.classList.add('scene-fallback-hidden'); window.__townSceneReady = true; window.dispatchEvent(new CustomEvent('town-scene-ready'));
     state = window.__townState || state; if (state) await loadStateAssets(); render();
-  } catch (error) { console.error('Three.js 场景初始化失败', error); setSceneStatus('三维场景不可用，已切换为兼容地图。', true); }
+  } catch (error) { canvas.classList.add('scene-failed'); console.error('Three.js 场景初始化失败', error); setSceneStatus('三维场景不可用，已切换为兼容地图。', true); }
 }
 async function loadStateAssets() {
   if (!state || !ready) return;
