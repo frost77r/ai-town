@@ -275,6 +275,14 @@
     if (d === 'left') ctx.scale(-1, 1);
     if (p.style === 'bob' || p.style === 'long') rect(2, 6, 2, 5, p.hair);
     if (p.style === 'long') rect(12, 6, 2, 5, p.hair);
+    // Give the simpler cuts a silhouette cue too; these details remain visible
+    // from the back and profile without depending on face pixels.
+    if (p.style === 'short') { rect(3, 3, 2, 2, p.hairLight); rect(11, 3, 2, 2, p.hair); }
+    if (p.style === 'part') { rect(9, 1, 3, 2, p.hairLight); rect(11, 3, 2, 2, p.hair); }
+    if (p.style === 'tie') { rect(6, 1, 4, 2, p.hairLight); rect(7, 3, 2, 2, p.hair); }
+    if (p.style === 'wave') { rect(3, 2, 2, 2, p.hairLight); rect(11, 5, 2, 2, p.hair); }
+    if (p.style === 'bob') { rect(3, 8, 2, 3, p.hairLight); rect(11, 8, 2, 3, p.hair); }
+    if (p.style === 'long') { rect(2, 9, 2, 3, p.hairLight); rect(12, 9, 2, 3, p.hairLight); }
     if (p.style === 'fluff') { rect(2, 3, 2, 3, p.hair); rect(12, 3, 2, 3, p.hair); rect(5, 1, 2, 2, p.hair); rect(9, 1, 2, 2, p.hair); }
     if (p.style === 'curl') { rect(2, 3, 2, 3, p.hair); rect(12, 3, 2, 3, p.hair); rect(3, 1, 2, 2, p.hair); rect(11, 1, 2, 2, p.hair); }
     if (p.style === 'spike') { rect(5, 0, 2, 2, p.hair); rect(9, 0, 2, 2, p.hair); }
