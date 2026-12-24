@@ -276,6 +276,13 @@
     // pixel accents still use the nearest logical frame below.
     const swing = Math.sin(cycle * Math.PI / 2);
     const drift = Math.sin(cycle * Math.PI) * 0.35;
+    // Split the gait into two smooth half-waves.  Activity poses use these
+    // envelopes instead of testing an integer frame, so a caller-supplied
+    // fractional phase never makes an arm/tool teleport at a beat boundary.
+    const leftBeat = Math.max(0, swing);
+    const rightBeat = Math.max(0, -swing);
+    const pulse = (swing + 1) / 2;
+    const breath = Math.sin(cycle * Math.PI / 2) * 0.5;
     // A cosine envelope gives work tools a smooth lift-and-return arc whose
     // velocity eases at both ends of each cycle (including the wrap to zero).
     const toolLift = (1 - Math.cos(cycle * Math.PI / 2)) * 1.5;
@@ -307,31 +314,31 @@
       mark(hand + side * (3 + Math.sin(cycle * Math.PI / 2) * 0.5), 15.5 + Math.cos(cycle * Math.PI / 2) * 0.35, 1, 1, '#bfe8ee');
     } else if (activity === 'exercising') {
       // A gentle alternating arm raise and knee lift reads clearly at sprite scale.
-      mark(4, 11 + (phase === 1 ? -2 : 0), 2, 4, p.shirt);
-      mark(10, 11 + (phase === 3 ? -2 : 0), 2, 4, p.shirt);
-      mark(4, 15 + (phase === 3 ? -1 : 0), 3, 2, p.skin);
-      mark(9, 15 + (phase === 1 ? -1 : 0), 3, 2, p.skin);
-      mark(6, 6, 4, 1, '#f3d66b');
+      mark(4, 11 - leftBeat * 2, 2, 4, p.shirt);
+      mark(10, 11 - rightBeat * 2, 2, 4, p.shirt);
+      mark(4, 15 - rightBeat, 3, 2, p.skin);
+      mark(9, 15 - leftBeat, 3, 2, p.skin);
+      mark(6, 6 - breath, 4, 1, '#f3d66b');
     } else if (activity === 'dancing') {
       // Broad alternating arm poses and a shifting hem suggest a light dance step.
-      mark(1 + (phase === 1 ? -1 : 0), 9, 3, 2, p.shirt);
-      mark(12 + (phase === 3 ? 1 : 0), 9, 3, 2, p.shirt);
-      mark(2 + (phase === 1 ? -1 : 0), 8, 2, 1, p.skin);
-      mark(12 + (phase === 3 ? 1 : 0), 8, 2, 1, p.skin);
-      mark(4 + (phase === 1 ? 1 : 0), 16, 3, 2, p.pants);
-      mark(9 - (phase === 3 ? 1 : 0), 16, 3, 2, p.pants);
-      mark(6, 5 - (phase === 2 ? 1 : 0), 1, 1, '#f3d66b');
+      mark(1 - leftBeat, 9 - breath, 3, 2, p.shirt);
+      mark(12 + rightBeat, 9 + breath, 3, 2, p.shirt);
+      mark(2 - leftBeat, 8 - breath, 2, 1, p.skin);
+      mark(12 + rightBeat, 8 + breath, 2, 1, p.skin);
+      mark(4 + leftBeat, 16, 3, 2, p.pants);
+      mark(9 - rightBeat, 16, 3, 2, p.pants);
+      mark(6, 5 - pulse, 1, 1, '#f3d66b');
     } else if (activity === 'meditating') {
       // Keep hands and knees tucked in, with a softly changing breath cue.
-      mark(3, 13, 3, 2, p.shirt); mark(10, 13, 3, 2, p.shirt);
+      mark(3, 13 + breath, 3, 2, p.shirt); mark(10, 13 - breath, 3, 2, p.shirt);
       mark(4, 16, 4, 2, p.pants); mark(8, 16, 4, 2, p.pants);
-      mark(6, 5 - (phase === 2 ? 1 : 0), 4, 1, '#b7a9d2');
+      mark(6, 5 - pulse, 4, 1, '#b7a9d2');
     } else if (activity === 'swimming') {
       // Compact alternating strokes are legible even when used as a shore pose.
-      mark(2 + (phase === 1 ? 1 : 0), 12, 4, 2, p.shirt);
-      mark(10 - (phase === 3 ? 1 : 0), 12, 4, 2, p.shirt);
-      mark(1, 15 + (phase % 2), 4, 1, '#78c7db');
-      mark(11, 14 + (phase % 2), 4, 1, '#78c7db');
+      mark(2 + rightBeat, 12 - breath, 4, 2, p.shirt);
+      mark(10 - leftBeat, 12 + breath, 4, 2, p.shirt);
+      mark(1, 15 + pulse, 4, 1, '#78c7db');
+      mark(11, 14 + (1 - pulse), 4, 1, '#78c7db');
     } else if (activity === 'farming' || activity === 'planting') {
       mark(hand, 10, 2, 6, wood); mark(hand - side, 9, 4, 1, metal);
       mark(hand, 15, 1, 2, green); mark(hand + side * 2, 14, 2, 1, green);
@@ -344,7 +351,7 @@
       mark(hand + side * 3, 7 - toolLift, 1, 2, metal);
     } else if (activity === 'cooking') {
       mark(5, 14, 6, 3, '#6c5142'); mark(4, 13, 8, 1, metal);
-      mark(6, 12 - phase, 1, 1, '#f2d17b'); mark(9, 11 + phase, 1, 2, '#f2d17b');
+      mark(6, 12 - leftBeat * 1.2, 1, 1, '#f2d17b'); mark(9, 11 + rightBeat * 1.2, 1, 2, '#f2d17b');
     } else if (activity === 'reading') {
       mark(4, 11, 4, 4, '#e7d7a4'); mark(8, 12, 4, 3, '#e7d7a4');
       mark(7, 12, 1, 3, '#735647'); mark(10, 13, 1, 1, '#735647');
