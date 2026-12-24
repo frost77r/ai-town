@@ -237,10 +237,10 @@
 
 **验证：**`PATH=/opt/node22/bin:$PATH node --check public/app.js`、`PATH=/opt/node22/bin:$PATH node --check public/three-scene.js`、`PATH=/opt/node22/bin:$PATH npm test`（78 项通过）、`git diff --check`。未启动服务，未做真实浏览器/设备截图验证。
 
-## 第 34 轮 Canvas 河面粒子边缘连续性
 
-- Canvas 水面闪光原先沿画布垂直方向循环，抵达上下边缘时会整条突然重置；现在按距边界的距离平滑淡入/淡出，避免粒子在边缘硬切出现闪烁。
-- 水面亮度同步昼夜色调，仍复用现有 `animationTime` 与单一 rAF；暂停、减少动态效果和 Three.js 优先逻辑不变。
-- 仅修改 `public/app.js` 的 Canvas 水面绘制，不改变模拟/API、居民动画、相机或场景对象数量。
+## 第 35 轮 Canvas 尺寸同步避免无效缓冲区重置
 
-**验证：**`PATH=/opt/node22/bin:$PATH node --check public/app.js`、`PATH=/opt/node22/bin:$PATH node --check public/three-scene.js`、`PATH=/opt/node22/bin:$PATH npm test`、`git diff --check`。未启动服务，未做真实浏览器/设备截图验证。
+- Canvas `width` / `height` 仅在目标像素尺寸实际变化时写入；此前 ResizeObserver 或状态重绘即使尺寸相同也会重置画布缓冲区、清空上下文状态并触发重复初始化。
+- 保持原有整数 DPR、像素风关闭平滑、逻辑画布比例和每次状态更新重绘语义；仅优化 `public/app.js` 的画布尺寸同步，不改变居民、天气或 API。
+
+**验证：**`PATH=/opt/node22/bin:$PATH node --check public/app.js`、`PATH=/opt/node22/bin:$PATH node --check public/three-scene.js`、`PATH=/opt/node22/bin:$PATH npm test`（78 项通过）、`git diff --check`。未启动服务，未做真实浏览器/设备截图验证。
