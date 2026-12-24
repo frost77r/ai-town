@@ -291,9 +291,9 @@
     const rightBeat = Math.max(0, -swing);
     const pulse = (swing + 1) / 2;
     const breath = Math.sin(cycle * Math.PI / 2) * 0.5;
-    // A cosine envelope gives work tools a smooth lift-and-return arc whose
-    // velocity eases at both ends of each cycle (including the wrap to zero).
-    const toolLift = (1 - Math.cos(cycle * Math.PI / 2)) * 1.5;
+    // Work tools use the same eased lift as hand-held props so every pose
+    // returns to its resting height continuously at the cycle boundary.
+    const toolLift = actionLift;
     const hand = 8 + side * 5;
     const far = 8 + side * 7;
     const prop = p.trim;
