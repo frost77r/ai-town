@@ -107,7 +107,7 @@
         ? continueRoute(activeWalk, progress, to)
         : startPoint ? [{ x: startPoint.x, y: startPoint.y }, ...route(from, to)] : route(from, to);
       const length = points.slice(1).reduce((sum, point, index) => sum + Math.hypot(point.x - points[index].x, point.y - points[index].y), 0);
-      walks.set(resident.id, { points, start: elapsed, duration: Math.max(1, length / 0.09), length, destination: to });
+      walks.set(resident.id, { points, start: elapsed, duration: Math.max(1, length / 0.09), length, destination: to, distanceOffset: activeWalk ? (activeWalk.distanceOffset || 0) + activeWalk.length * easedProgress(progress) : 0 });
     }
 
     function easedProgress(progress) {
@@ -309,7 +309,7 @@
           facing.set(resident.id, direction);
           if (!walking) { walks.delete(resident.id); point = pos(resident.location); }
         }
-        const frame = walking ? Math.floor((point.distance || 0) / 5) % 4 : 0;
+        const frame = walking ? Math.floor(((walk.distanceOffset || 0) + (point.distance || 0)) / 5) % 4 : 0;
         drawResidentSprite(resident, point, direction, frame);
         drawActivity(resident, point, walking);
         actors.push({ resident, point });
