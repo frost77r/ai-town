@@ -681,7 +681,11 @@
       if (d === 'down') {
         rect(3, 2, 10, 8, p.hair); rect(4, 3, 8, 7, p.skin);
         rect(4, 2, 8, 2, p.hair); rect(3, 4, 2, 4, p.hair); rect(11, 4, 2, 4, p.hair);
-        if (phase === 2) { rect(5, 6, 2, 1, dark); rect(9, 6, 2, 1, dark); }
+        if (activity === 'sleeping' || activity === 'meditating') {
+          // Quiet poses close the eyes so sleep and meditation read differently
+          // from a resident who is merely standing still.
+          rect(5, 6, 2, 1, dark); rect(9, 6, 2, 1, dark);
+        } else if (phase === 2) { rect(5, 6, 2, 1, dark); rect(9, 6, 2, 1, dark); }
         else { rect(5, 6, 1, 1, dark); rect(10, 6, 1, 1, dark); }
         rect(7, 8, 2, 1, '#b66f68');
         // Tiny personal face marks provide another readable cue at close zoom.
