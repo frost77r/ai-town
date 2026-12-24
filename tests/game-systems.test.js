@@ -142,6 +142,24 @@ test('market candidates cover missing farming tools and in-season seeds without 
   assert.ok(!decision.candidates.some((candidate) => candidate.activity === 'buy:bean_seed'));
 });
 
+test('market purchase candidates are omitted when the resident cannot carry the item', () => {
+  const state = town._getState();
+  const def = town.RESIDENTS.find((resident) => resident.id === 'mei');
+  const own = state.residents.mei;
+  own.location = 'market';
+  own.inventory = { wood: 99 };
+  own.inventoryCapacity = 1;
+  own.coins = 100;
+  state.market.inventory = { meal: 4, turnip_seed: 12, hoe: 2 };
+  const decision = town.fallbackDecision(def, own, {
+    gameMinutes: 12 * 60, day: state.day, weather: '晴', seed: 'full-pack-no-buy',
+    world: state, residents: town.RESIDENTS, snapshot: state.residents,
+  });
+  assert.ok(!decision.candidates.some((candidate) => candidate.activity.startsWith('buy:')));
+  assert.equal(own.coins, 100, 'candidate generation must not spend coins');
+  assert.equal(state.market.inventory.meal, 4, 'candidate generation must not change market stock');
+});
+
 test('market candidates include partial sale choices and settle only the selected amount', () => {
   const state = town._getState();
   const own = state.residents.mei;
