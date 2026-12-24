@@ -273,3 +273,10 @@
 - 目的地不变时仍复用路线，路线距离/速度/步态计算、暂停与减少动态效果语义不变；仅修改 Canvas 显示路线规划，不改变服务端/API。
 
 **验证：**`PATH=/opt/node22/bin:$PATH node --check public/app.js`、`PATH=/opt/node22/bin:$PATH node --check public/three-scene.js`、`PATH=/opt/node22/bin:$PATH npm test`（78 项通过）、`git diff --check`。未启动服务，未做真实浏览器/设备截图验证。
+
+## 第 43 轮 Canvas 路线长度缓存
+
+- 创建居民路线时缓存其总像素距离，帧内定位、移动进度与步态相位复用同一距离，避免每位居民每帧重新遍历整条路线求长度。
+- 路线改道仍按新路径重新测距并计算时长，恒速、距离驱动步态与当前位置续接保持不变；仅改 Canvas 显示层，不改变服务端/API、模拟或交互。
+
+**验证：**`PATH=/opt/node22/bin:$PATH node --check public/app.js`、`PATH=/opt/node22/bin:$PATH node --check public/three-scene.js`、`PATH=/opt/node22/bin:$PATH npm test`、`git diff --check`。未启动服务，未做真实浏览器/设备截图验证。
