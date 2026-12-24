@@ -450,6 +450,29 @@ test('market candidates include affordable food when hungry and daily restock re
   assert.equal(state.market.inventory.berry, 8);
 });
 
+test('crafting travel candidates include each feasible recipe location', () => {
+  const state = town._getState();
+  const def = town.RESIDENTS.find((resident) => resident.id === 'mei');
+  const own = state.residents.mei;
+  own.location = 'homes';
+  own.inventory = { fish: 1, berry: 1, wood: 3, fiber: 2 };
+  own.inventoryCapacity = 24;
+  const decision = town.fallbackDecision(def, own, {
+    gameMinutes: 12 * 60, day: state.day, weather: '晴', seed: 'craft-multiple-destinations',
+    world: state, residents: town.RESIDENTS, snapshot: state.residents,
+  });
+  assert.ok(decision.candidates.some((candidate) => candidate.target_location === 'bakery' && candidate.activity === '前往面包房制作物品'));
+  assert.ok(decision.candidates.some((candidate) => candidate.target_location === 'workshop' && candidate.activity === '前往工坊制作物品'));
+
+  own.inventoryCapacity = 1;
+  own.inventory = { fish: 1, berry: 1 };
+  const noRoom = town.fallbackDecision(def, own, {
+    gameMinutes: 12 * 60, day: state.day, weather: '晴', seed: 'craft-full-output-bag',
+    world: state, residents: town.RESIDENTS, snapshot: state.residents,
+  });
+  assert.ok(!noRoom.candidates.some((candidate) => candidate.target_location === 'bakery' && candidate.activity === '前往面包房制作物品'));
+});
+
 test('residents can autonomously travel to workshop resource nodes', () => {
   const state = town._getState();
   const def = town.RESIDENTS.find((resident) => resident.id === 'mei');

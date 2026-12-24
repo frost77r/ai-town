@@ -754,9 +754,17 @@ function fallbackDecision(def, own, context = {}) {
       && Object.values(CROPS).some((crop) => inventory[crop.seed] > 0 && crop.seasons.includes(seasonForDay(day)));
   });
   if (own.location !== 'park' && farmOpportunity) add('move', 'park', '前往农田照料作物', (profile.interests.includes('park') ? 1.1 : 0.5) * (energy > 20 ? 1 : 0.35));
-  const craftOpportunity = Object.values(RECIPES).some((recipe) => Object.entries(recipe.inputs).every(([id, amount]) => (inventory[id] || 0) >= amount)
-    && canAddItems(inventory, recipe.output, own.inventoryCapacity));
-  if (own.location !== 'workshop' && craftOpportunity) add('move', 'workshop', '前往工坊制作物品', profile.interests.includes('workshop') ? 0.9 : 0.3);
+  const craftDestinations = [...new Set(Object.values(RECIPES)
+    .filter((recipe) => recipe.location !== own.location
+      && Object.entries(recipe.inputs).every(([id, amount]) => (inventory[id] || 0) >= amount)
+      && canAddItems(inventory, recipe.output, own.inventoryCapacity))
+    .map((recipe) => recipe.location))];
+  for (const location of craftDestinations) {
+    const recipesAtLocation = Object.values(RECIPES).filter((recipe) => recipe.location === location
+      && Object.entries(recipe.inputs).every(([id, amount]) => (inventory[id] || 0) >= amount)
+      && canAddItems(inventory, recipe.output, own.inventoryCapacity)).length;
+    add('move', location, `前往${LOCATIONS.find((place) => place.id === location)?.name || location}制作物品`, (profile.interests.includes(location) ? 0.9 : 0.3) * Math.min(1.5, 1 + (recipesAtLocation - 1) * 0.15));
+  }
   const canReachMarket = own.location === 'market' || LOCATION_IDS.has('market');
   if (own.location !== 'market' && canReachMarket && (
     Object.entries(inventory).some(([id, amount]) => amount > 0 && ITEMS[id]?.category !== 'tool')
