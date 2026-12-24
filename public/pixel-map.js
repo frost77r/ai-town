@@ -182,7 +182,15 @@
     buildingAccessIndex[`${building.entry.access.x},${building.entry.access.y}`] = building;
   }
   const pathById = Object.create(null);
-  for (const path of paths) pathById[path.id] = path;
+  const pathNodeIndex = Object.create(null);
+  for (const path of paths) {
+    pathById[path.id] = path;
+    path.nodes.forEach(([x, y], index) => {
+      const key = `${x},${y}`;
+      if (!pathNodeIndex[key]) pathNodeIndex[key] = [];
+      pathNodeIndex[key].push({ path, pathId: path.id, index, x, y });
+    });
+  }
   const crossings = [
     { id: 'north-wood-bridge', name: '北木桥', bounds: { x: 39, y: 11, w: 9, h: 3 }, west: { x: 38, y: 12 }, east: { x: 48, y: 12 }, path: 'river-crossing-north' },
     { id: 'village-wood-bridge', name: '村中木桥', bounds: { x: 39, y: 20, w: 9, h: 3 }, west: { x: 38, y: 21 }, east: { x: 48, y: 21 }, path: 'river-crossing-middle' },
@@ -451,5 +459,5 @@
     events: eventTemplates,
   };
 
-  window.PixelMap = { tile: 16, cols, rows, tiles, buildings, buildingById, buildingTileIndex, buildingDoorIndex, buildingAccessIndex, anchors, paths, pathById, crossings, interactables, interactableIndex, interactableAccessIndex, interactableById, interactablesByLocation, interactablesByAction, interactablesByType, interactablesByLocationAndAction, terrainRules, tileMetadata, decorations, decorationIndex, decorationsByType, spawnZones, locationProfiles, regions, sandbox };
+  window.PixelMap = { tile: 16, cols, rows, tiles, buildings, buildingById, buildingTileIndex, buildingDoorIndex, buildingAccessIndex, anchors, paths, pathById, pathNodeIndex, crossings, interactables, interactableIndex, interactableAccessIndex, interactableById, interactablesByLocation, interactablesByAction, interactablesByType, interactablesByLocationAndAction, terrainRules, tileMetadata, decorations, decorationIndex, decorationsByType, spawnZones, locationProfiles, regions, sandbox };
 })();
