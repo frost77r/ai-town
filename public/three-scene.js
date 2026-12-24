@@ -23,6 +23,7 @@ let reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let overlayTargets = [];
 let resizeObserver = null;
 const projectedPosition = new THREE.Vector3();
+const instanceTransform = new THREE.Object3D();
 const residents = new Map();
 const locations = new Map();
 const loadingLocations = new Set();
@@ -50,11 +51,17 @@ function addGround() {
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(42, 31), makeMaterial(0x78966b));
   ground.rotation.x = -Math.PI / 2; ground.position.y = -0.08; ground.name = 'town-ground'; world.add(ground);
   const roadMaterial = makeMaterial(0xcdbb91);
-  for (const [from, to] of edges) {
+  const roadGeometry = new THREE.BoxGeometry(1, 0.06, 1.25);
+  const roads = new THREE.InstancedMesh(roadGeometry, roadMaterial, edges.length);
+  roads.name = 'town-roads';
+  edges.forEach(([from, to], index) => {
     const a = scenePoint(from); const b = scenePoint(to); const mid = a.clone().add(b).multiplyScalar(0.5);
-    const length = a.distanceTo(b); const road = new THREE.Mesh(new THREE.BoxGeometry(length, 0.06, 1.25), roadMaterial);
-    road.position.set(mid.x, 0, mid.z); road.rotation.y = Math.atan2(b.z - a.z, b.x - a.x); world.add(road);
-  }
+    instanceTransform.position.set(mid.x, 0, mid.z);
+    instanceTransform.rotation.set(0, Math.atan2(b.z - a.z, b.x - a.x), 0);
+    instanceTransform.scale.set(a.distanceTo(b), 1, 1);
+    instanceTransform.updateMatrix(); roads.setMatrixAt(index, instanceTransform.matrix);
+  });
+  roads.instanceMatrix.needsUpdate = true; world.add(roads);
   const river = new THREE.Mesh(new THREE.PlaneGeometry(3.1, 31), makeMaterial(0x5ba5ad, 0.55));
   river.rotation.x = -Math.PI / 2; river.position.set(17.2, -0.02, 0); river.name = 'river'; world.add(river);
 }
@@ -103,14 +110,30 @@ async function loadResident(def) {
 function addWeather() {
   const geometry = new THREE.BufferGeometry(); const points = [];
   for (let i = 0; i < 180; i++) points.push((Math.random() - 0.5) * 38, Math.random() * 12, (Math.random() - 0.5) * 26);
+  weatherBasePositions.set(points);
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(points, 3));
-  const material = new THREE.PointsMaterial({ color: 0xe8f2ff, size: 0.11, transparent: true, opacity: 0.8 });
+  const material = new THREE.PointsMaterial({ color: 0xe8f2ff, size: 0.11, transparent: true, opacity: 0.8, depthWrite: false });
   weatherParticles.add(new THREE.Points(geometry, material)); weatherParticles.visible = false; world.add(weatherParticles);
 }
 function updateWeather() {
   if (!state) return;
   const weather = state.weather; weatherParticles.visible = weather === '雨' || weather === '雪';
-  const particles = weatherParticles.children[0]; if (particles) { particles.material.color.set(weather === '雨' ? 0xb8d8ec : 0xffffff); particles.material.size = weather === '雨' ? 0.07 : 0.16; }
+  const particles = weatherParticles.children[0]; if (!particles) return;
+  const snow = weather === '雪';
+  particles.material.color.set(snow ? 0xffffff : 0xb8d8ec);
+  particles.material.size = snow ? 0.16 : 0.07;
+  if (!weatherParticles.visible || state.paused || reduceMotion) return;
+  const positions = particles.geometry.attributes.position;
+  const elapsed = clock.getElapsedTime();
+  for (let i = 0; i < positions.count; i++) {
+    const offset = i * 3;
+    const drift = snow ? Math.sin(elapsed * 0.7 + i) * 0.3 : 0;
+    positions.array[offset] = weatherBasePositions[offset] + drift;
+    const fall = (weatherBasePositions[offset + 1] - elapsed * (snow ? 1.2 : 5.2)) % 12;
+    positions.array[offset + 1] = (fall + 12) % 12;
+    positions.array[offset + 2] = weatherBasePositions[offset + 2] + (snow ? Math.cos(elapsed * 0.6 + i) * 0.22 : 0);
+  }
+  positions.needsUpdate = true;
 }
 function updateLighting() {
   const p = phase(state?.gameTime); if (p === currentPhase && ready) return; currentPhase = p;
