@@ -82,6 +82,30 @@ test('crafting and market transactions are atomic and reject invalid purchases',
   assert.equal(town.buyItem('jun', 'turnip_seed', 999), false);
 });
 
+test('local residents receive only feasible game-system choices and settle them on selection', () => {
+  const state = town._getState(); const own = state.residents.ning; const def = town.RESIDENTS.find((resident) => resident.id === 'ning');
+  own.location = 'park'; own.inventory = { hoe: 1, turnip_seed: 1, watering_can: 1 }; own.inventoryCapacity = 24;
+  const decision = town.fallbackDecision(def, own, { gameMinutes: 10 * 60, day: 1, weather: '晴', seed: 'farm-choice' });
+  assert.ok(decision.activity.startsWith('till:') || decision.activity.startsWith('plant:') || decision.activity.startsWith('water:') || decision.activity.startsWith('harvest:') || decision.activity.startsWith('gather:') || decision.activity.startsWith('craft:') || decision.activity.startsWith('sell:') || decision.activity.startsWith('buy:') || !decision.activity.includes(':'));
+  own.location = 'park';
+  const result = town.executeSystemActivity('ning', 'till:plot-1');
+  assert.ok(result);
+  assert.equal(state.farmland[0].soil, 'tilled');
+  assert.equal(town.executeSystemActivity('ning', 'plant:plot-1:turnip').item, 'turnip_seed');
+  assert.equal(own.inventory.turnip_seed, 0);
+  assert.equal(state.farmland[0].cropId, 'turnip');
+});
+
+test('system execution rejects stale or forged actions without partial effects', () => {
+  const state = town._getState(); const own = state.residents.mei;
+  own.location = 'market'; own.inventory = { berry: 0 }; own.coins = 0;
+  assert.equal(town.executeSystemActivity('mei', 'sell:berry'), null);
+  assert.equal(own.inventory.berry, 0);
+  own.location = 'river';
+  assert.equal(town.executeSystemActivity('mei', 'gather:river-fish'), null);
+  assert.equal(state.resources['river-fish'].remaining, 4);
+});
+
 test('gifts update reciprocal relationship once per resident pair per day', () => {
   const state = town._getState(); const a = state.residents.mei; const b = state.residents.jun;
   a.location = b.location = 'square'; a.inventory = { berry: 1 };

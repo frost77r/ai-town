@@ -311,6 +311,35 @@ function dialogueFor(def, other, own, selected, context) {
   const variant = hash(`speech-variant:${context.seed ?? 0}:${context.day}:${def.id}:${other.id}:${own.speechHistory?.length || own.recentSpeech?.length || 0}`);
   return `${other.name}，${timeHints[variant % timeHints.length]}聊聊${topics[Math.floor(variant / timeHints.length) % topics.length]}吧，${details[Math.floor(variant / (timeHints.length * topics.length)) % details.length]}。`;
 }
+function executeSystemActivity(residentId, activity) {
+  const own = state?.residents?.[residentId];
+  if (!own) return null;
+  const match = /^(gather|craft|harvest|water|till|plant|sell|buy):(.+?)(?::(.+))?$/.exec(activity);
+  if (!match) {
+    if (activity === 'eat:best') {
+      const item = ['meal', 'fish', 'berry'].find((id) => (own.inventory?.[id] || 0) > 0);
+      if (!item) return null;
+      own.inventory[item]--;
+      own.energy = needClamp((own.energy || 0) + (item === 'meal' ? 22 : 10), needCeiling(residentId));
+      own.hunger = needClamp((own.hunger || 0) - (item === 'meal' ? 32 : 18), needCeiling(residentId));
+      return { energyCost: 0, item, message: `${getResident(residentId).name}吃了${ITEMS[item].name}。` };
+    }
+    return null;
+  }
+  const [, kind, first, second] = match;
+  let ok = false; let item = null;
+  if (kind === 'gather') { const node = RESOURCE_DEFINITIONS.find((entry) => entry.id === first); ok = !!node && collectResource(residentId, first, 1); item = node?.item; }
+  else if (kind === 'craft') { ok = craftItem(residentId, first); item = RECIPES[first] && Object.keys(RECIPES[first].output)[0]; }
+  else if (kind === 'harvest') { const plot = state.farmland.find((entry) => entry.id === first); item = plot?.cropId; ok = harvestPlot(residentId, first); }
+  else if (kind === 'water') ok = waterPlot(residentId, first);
+  else if (kind === 'till') ok = tillPlot(residentId, first);
+  else if (kind === 'plant') { item = CROPS[second]?.seed; ok = plantPlot(residentId, first, second); }
+  else if (kind === 'sell') { const amount = own.inventory?.[first] || 0; ok = amount > 0 && sellItem(residentId, first, amount); item = first; }
+  else if (kind === 'buy') { ok = buyItem(residentId, first, 1); item = first; }
+  if (!ok) return null;
+  const message = `${getResident(residentId).name}完成${activity}。`;
+  return { energyCost: kind === 'water' || kind === 'till' || kind === 'plant' ? 2 : 4, item, message };
+}
 function fallbackDecision(def, own, context = {}) {
   const mins = (context.gameMinutes ?? state.gameMinutes) % 1440;
   const day = context.day ?? state.day;
@@ -395,7 +424,40 @@ function fallbackDecision(def, own, context = {}) {
     if (eventActivity) add(own.location === activeEvent.location ? 'rest' : 'move', activeEvent.location, eventActivity, own.location === activeEvent.location ? 3.2 : 2.4);
   }
   add('rest', def.home, '回家休息', energy < 30 ? 7 : 1.4);
-  if (hunger > 50) add('rest', def.job === '面包师' ? 'bakery' : 'market', '吃点东西', hunger / 14);
+  // Game-system actions are generated from the tick snapshot and remain ordinary
+  // weighted choices: residents are not assigned fixed profession scripts.
+  const world = context.world || state;
+  const inventory = own.inventory || {};
+  const addSystem = (action, location, activity, weight) => add(action, location, activity, weight);
+  if (own.location === 'park') {
+    for (const node of RESOURCE_DEFINITIONS.filter((entry) => entry.location === 'park' && (world.resources?.[entry.id]?.remaining ?? entry.capacity) > 0)) {
+      addSystem('work', 'park', `gather:${node.id}`, (profile.interests.includes('park') ? 1.5 : 0.75) * (energy < 25 ? 0.45 : 1));
+    }
+  }
+  if (own.location === 'river') {
+    for (const node of RESOURCE_DEFINITIONS.filter((entry) => entry.location === 'river' && (world.resources?.[entry.id]?.remaining ?? entry.capacity) > 0 && (entry.item !== 'fish' || inventory.wooden_rod))) {
+      addSystem('work', 'river', `gather:${node.id}`, (profile.interests.includes('river') ? 1.7 : 0.7) * (energy < 25 ? 0.4 : 1));
+    }
+  }
+  if (own.location === 'workshop') {
+    for (const node of RESOURCE_DEFINITIONS.filter((entry) => entry.location === 'workshop' && (world.resources?.[entry.id]?.remaining ?? entry.capacity) > 0)) addSystem('work', 'workshop', `gather:${node.id}`, 0.8);
+    for (const [recipeId, recipe] of Object.entries(RECIPES)) if (recipe.location === 'workshop' && Object.entries(recipe.inputs).every(([id, n]) => (inventory[id] || 0) >= n) && canAddItems(inventory, recipe.output, own.inventoryCapacity)) addSystem('work', 'workshop', `craft:${recipeId}`, 0.65);
+  }
+  if (own.location === 'bakery' && inventory.fish && inventory.berry && canAddItems(inventory, { meal: 1 }, own.inventoryCapacity)) addSystem('work', 'bakery', 'craft:meal', 0.7);
+  if (own.location === 'park') {
+    for (const plot of (world.farmland || []).filter((entry) => entry.location === 'park')) {
+      if (plot.ready && plot.cropId && canAddItems(inventory, { [plot.cropId]: CROPS[plot.cropId].yield }, own.inventoryCapacity)) addSystem('work', 'park', `harvest:${plot.id}`, 2.2);
+      else if (plot.cropId && !plot.ready && plot.wateredDay !== day && inventory.watering_can) addSystem('work', 'park', `water:${plot.id}`, 1.15);
+      else if (plot.soil === 'untilled' && inventory.hoe) addSystem('work', 'park', `till:${plot.id}`, 0.35);
+      else if (plot.soil === 'tilled' && !plot.cropId) for (const [cropId, crop] of Object.entries(CROPS)) if (inventory[crop.seed] && crop.seasons.includes(seasonForDay(day))) addSystem('work', 'park', `plant:${plot.id}:${cropId}`, 1.05);
+    }
+  }
+  if (own.location === 'market') {
+    for (const [itemId, count] of Object.entries(inventory)) if (count > 0 && ITEMS[itemId]?.category !== 'tool') addSystem('work', 'market', `sell:${itemId}`, Math.min(1.6, 0.45 + ITEMS[itemId].sell / 20));
+    if (own.coins >= 6 && (world.market?.inventory?.turnip_seed || 0) > 0) addSystem('work', 'market', 'buy:turnip_seed', 0.45);
+  }
+  if (hunger > 50 && (inventory.meal || inventory.fish || inventory.berry)) addSystem('rest', own.location, 'eat:best', hunger / 16);
+  if (hunger > 50) add('move', 'market', '购买食物', Math.min(1.2, hunger / 70));
   if (socialNeed > 45) {
     const companionLocations = [...new Set(residents.filter((resident) => resident.id !== def.id && snapshot[resident.id]?.location).map((resident) => snapshot[resident.id].location))];
     if (own.lastTalkTick === undefined || (context.tick ?? state.tick) - own.lastTalkTick >= 2) {
@@ -577,6 +639,11 @@ async function runTick(fetchImpl = global.fetch) {
       if (d.action === 'move' || d.action === 'talk') own.location = target;
       else if (d.action === 'sleep') own.location = def.home;
       else if (d.action === 'wake') own.location = def.home;
+      const systemResult = result.modelUsed ? null : executeSystemActivity(def.id, d.activity || '');
+      if (systemResult) {
+        own.energy = needClamp((own.energy ?? 75) - systemResult.energyCost, needCeiling(def.id));
+        if (systemResult.item) addMemory(def.id, { type: 'game', text: systemResult.message, source: systemResult.item });
+      }
       own.action = d.action; own.activity = d.activity || d.action; own.thought = d.thought;
       own.goal = d.goal || own.goal; own.goalActivity = d.goalActivity || own.goalActivity;
       if (own.goalActivity && own.activity === own.goalActivity) own.goalProgress = clamp((own.goalProgress ?? 0) + 1);
@@ -718,4 +785,4 @@ if (require.main === module) {
   process.on('SIGINT', shutdown);
   process.on('SIGTERM', shutdown);
 }
-module.exports = { RESIDENTS, LOCATIONS, ITEMS, CROPS, RECIPES, RESOURCE_DEFINITIONS, seasonForDay, weatherForDay, collectResource, tillPlot, plantPlot, waterPlot, harvestPlot, craftItem, sellItem, buyItem, giveGift, advanceWorldDay, fallbackDecision, createServer, requestDecision, runTick, snapshot, generateDailyReport, _getState() { return state; } };
+module.exports = { RESIDENTS, LOCATIONS, ITEMS, CROPS, RECIPES, RESOURCE_DEFINITIONS, seasonForDay, weatherForDay, collectResource, tillPlot, plantPlot, waterPlot, harvestPlot, craftItem, sellItem, buyItem, giveGift, advanceWorldDay, executeSystemActivity, fallbackDecision, createServer, requestDecision, runTick, snapshot, generateDailyReport, _getState() { return state; } };
