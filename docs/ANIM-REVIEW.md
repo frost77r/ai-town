@@ -274,10 +274,20 @@
 
 **验证：**`PATH=/opt/node22/bin:$PATH node --check public/app.js`、`PATH=/opt/node22/bin:$PATH node --check public/three-scene.js`、`PATH=/opt/node22/bin:$PATH npm test`、`git diff --check`。未启动服务，未做真实浏览器/设备截图验证。
 
-## 第 45 轮 Canvas 覆盖按钮续接插值位置
+**验证：**`PATH=/opt/node22/bin:$PATH node --check public/app.js`、`PATH=/opt/node22/bin:$PATH node --check public/three-scene.js`、`PATH=/opt/node22/bin:$PATH npm test`、`git diff --check`。未启动服务，未做真实浏览器/设备截图验证。
 
-- 状态轮询重建居民 DOM 覆盖按钮时，若对应 Canvas 路线仍在播放，按钮初始坐标复用当前路线进度，而不是直接落到服务端终点；避免轮询瞬间出现可点击头像跳点，随后又被 rAF 拉回画布人物。
-- 继续由 Canvas 绘制帧同步按钮位置，目的地变更、暂停、减少动态效果和隐藏页面仍沿用既有路线清理与直接定位语义；抽取统一的覆盖点计算，避免 Canvas 与 DOM 使用不同坐标规则。
-- 仅修改 `public/app.js` 与本动画记录，不改变服务端、API、路线图、Three.js 或居民模拟状态。
+## 第 47 轮 居民到达减速曲线与 Canvas 工具朝向（2026-12-24）
+
+- Three.js 居民进入到达缓冲区时改用平滑阶梯减速曲线，速度在巡航与停下之间连续变化，减少旧线性分支在缓冲区边界的速度折点；不改变恒速巡航、转向、步态距离相位或目标位置。
+- Canvas 工作工具标记跟随居民当前朝向左右切换，避免人物转身后工具仍悬在固定一侧；动作周期、活动混合、暂停/减少动态效果语义保持不变。
+- 仅修改 `public/three-scene.js`、`public/app.js` 与本动画记录，不改变服务端、API 或模拟状态。
 
 **验证：**`PATH=/opt/node22/bin:$PATH node --check public/app.js`、`PATH=/opt/node22/bin:$PATH node --check public/three-scene.js`、`PATH=/opt/node22/bin:$PATH npm test`（78 项通过）、`git diff --check`。未启动服务，未做真实浏览器/设备截图验证。
+
+## 第 48 轮 Three.js 到达微距收敛
+
+- 为到达减速曲线增加 0.025 世界单位的最终收敛阈值：居民进入极近距离后停止保留微小速度尾巴，并在单帧内补齐很短的末端距离，避免指数趋近导致长期贴近目标却不精确落点。
+- 阈值外继续使用既有平滑减速与时间插值；移动步态仍由实际位移驱动，暂停/减少动态效果仍直接同步，不改变路线、服务端位置或 API。
+- 仅修改 `public/three-scene.js` 的居民到达表现。
+
+**验证：**`PATH=/opt/node22/bin:$PATH node --check public/three-scene.js`、`PATH=/opt/node22/bin:$PATH node --check public/app.js`、`PATH=/opt/node22/bin:$PATH npm test`（78 项通过）、`git diff --check`。未启动服务，未做真实浏览器/设备截图验证。

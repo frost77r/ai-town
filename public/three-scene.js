@@ -595,11 +595,15 @@ function updateResidents(delta = 1 / 60) {
     const distance = Math.hypot(dx, dz);
     const cruiseSpeed = 2.6;
     const arrivalEaseTime = 0.34;
-    const desiredSpeed = distance < cruiseSpeed * arrivalEaseTime ? distance / arrivalEaseTime : cruiseSpeed;
-    if (directPosition || paused) model.userData.moveSpeed = 0;
+    const brakingDistance = cruiseSpeed * arrivalEaseTime;
+    const arrivalRatio = THREE.MathUtils.clamp(distance / brakingDistance, 0, 1);
+    const desiredSpeed = cruiseSpeed * THREE.MathUtils.smoothstep(arrivalRatio, 0, 1);
+    const settleDistance = 0.025;
+    const settling = !directPosition && !paused && distance <= settleDistance;
+    if (directPosition || paused || settling) model.userData.moveSpeed = 0;
     else model.userData.moveSpeed = (model.userData.moveSpeed || 0)
       + (desiredSpeed - (model.userData.moveSpeed || 0)) * (1 - Math.exp(-Math.min(delta, 0.05) * 14));
-    const travel = Math.min(distance, directPosition ? distance : paused ? 0 : (model.userData.moveSpeed || 0) * delta);
+    const travel = Math.min(distance, directPosition ? distance : paused ? 0 : settling ? distance : (model.userData.moveSpeed || 0) * delta);
     if (distance > 1e-5 && travel > 0) {
       model.position.x += dx / distance * travel;
       model.position.z += dz / distance * travel;
