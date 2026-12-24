@@ -51,7 +51,8 @@
   road(40, 12, 40, 16, 2); road(47, 12, 57, 12, 2); road(57, 10, 57, 15, 2);
   road(48, 28, 50, 28, 2); road(48, 28, 49, 35, 2); road(49, 28, 57, 27, 2);
   road(57, 15, 58, 15, 2);
-  road(7, 25, 5, 23, 2); put(5, 23, 'r');
+  road(7, 25, 5, 23, 2); put(5, 23, 'r'); road(18, 30, 18, 39, 2);
+  road(40, 12, 40, 17, 2);
 
   const buildings = [
     { id: 'square', name: '广场亭与公告屋', x: 10, y: 10, w: 5, h: 4, roof: '#c96a4b', wall: '#ead49a', door: '#70452e' },
@@ -117,6 +118,9 @@
     { id: 'south-lane', nodes: [[7, 39], [20, 39], [35, 39]] },
     { id: 'river-crossings', nodes: [[35, 12], [43, 12], [43, 21], [35, 21], [43, 35], [35, 35]] },
     { id: 'garden-link', nodes: [[7, 22], [7, 25], [5, 23]] },
+    { id: 'market-crates-link', nodes: [[14, 30], [18, 30], [18, 39]] },
+    { id: 'river-lookout-link', nodes: [[35, 12], [40, 12], [40, 17]] },
+    { id: 'orchard-herbs-link', nodes: [[49, 28], [53, 28], [57, 27]] },
     { id: 'quarry-link', nodes: [[35, 8], [37, 5]] },
     { id: 'west-bank-fishing', nodes: [[35, 12], [40, 12], [40, 16]] },
     { id: 'east-orchard', nodes: [[47, 12], [57, 12], [57, 15]] },
@@ -152,6 +156,10 @@
     { id: 'bakery-counter', type: 'shop', name: '面包柜台', x: 31, y: 21, access: { x: 31, y: 22 }, location: 'bakery', actions: ['buy', 'trade'] },
     { id: 'park-flowerbed', type: 'gathering', name: '公园花圃', x: 9, y: 16, access: { x: 8, y: 16 }, location: 'park', actions: ['gather', 'plant', 'water'] },
     { id: 'townhall-board', type: 'civic', name: '镇务窗口', x: 20, y: 41, access: { x: 20, y: 40 }, location: 'townhall', actions: ['report', 'request', 'inspect'] },
+    { id: 'park-bench', type: 'rest', name: '林荫长椅', x: 8, y: 17, access: { x: 7, y: 17 }, location: 'park', actions: ['rest', 'talk', 'observe'] },
+    { id: 'river-lookout', type: 'scenic', name: '河湾观景石', x: 41, y: 17, access: { x: 40, y: 17 }, location: 'river', actions: ['observe', 'rest', 'talk'] },
+    { id: 'orchard-herbs', type: 'gathering', name: '河东香草丛', x: 54, y: 28, access: { x: 53, y: 28 }, location: 'river', actions: ['gather', 'plant', 'water'] },
+    { id: 'market-crates', type: 'storage', name: '集市周转箱', x: 18, y: 31, access: { x: 18, y: 32 }, location: 'market', actions: ['inspect', 'store', 'trade'] },
   ];
   window.PixelMap = { tile: 16, cols, rows, tiles, buildings, anchors, paths, interactables };
 })();
