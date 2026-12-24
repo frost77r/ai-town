@@ -75,11 +75,17 @@ function addLights() {
   const moon = new THREE.DirectionalLight(0x8aa4d5, 0); moon.position.set(8, 13, -7); moon.name = 'moon'; world.add(moon);
 }
 function addProps() {
-  for (const [x, z] of [[-14, -10], [-9, 7], [4, 8], [12, -10], [14, 5], [-14, 3]]) {
-    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.23, 1.3, 6), makeMaterial(0x765239)); trunk.position.set(x, 0.65, z);
-    const crown = new THREE.Mesh(new THREE.IcosahedronGeometry(1.15, 0), makeMaterial(0x4e814e)); crown.position.set(x, 1.85, z); world.add(trunk, crown);
-  }
-  const bridge = new THREE.Mesh(new THREE.BoxGeometry(3.3, 0.2, 1.5), makeMaterial(0x9a6c43)); bridge.position.set(15.5, 0.12, 2.2); bridge.name = 'bridge'; world.add(bridge);
+  const treePositions = [[-14, -10], [-9, 7], [4, 8], [12, -10], [14, 5], [-14, 3]];
+  const trunks = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.18, 0.23, 1.3, 6), makeMaterial(0x765239), treePositions.length);
+  const crowns = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1.15, 0), makeMaterial(0x4e814e), treePositions.length);
+  trunks.name = 'town-tree-trunks'; crowns.name = 'town-tree-crowns';
+  trunks.castShadow = true; trunks.receiveShadow = true; crowns.castShadow = true; crowns.receiveShadow = true;
+  treePositions.forEach(([x, z], index) => {
+    instanceTransform.position.set(x, 0.65, z); instanceTransform.rotation.set(0, 0, 0); instanceTransform.scale.set(1, 1, 1); instanceTransform.updateMatrix(); trunks.setMatrixAt(index, instanceTransform.matrix);
+    instanceTransform.position.set(x, 1.85, z); instanceTransform.updateMatrix(); crowns.setMatrixAt(index, instanceTransform.matrix);
+  });
+  trunks.instanceMatrix.needsUpdate = true; crowns.instanceMatrix.needsUpdate = true; world.add(trunks, crowns);
+  const bridge = new THREE.Mesh(new THREE.BoxGeometry(3.3, 0.2, 1.5), makeMaterial(0x9a6c43)); bridge.position.set(15.5, 0.12, 2.2); bridge.name = 'bridge'; bridge.castShadow = true; bridge.receiveShadow = true; world.add(bridge);
 }
 function setSceneStatus(text, error = false) {
   const status = document.querySelector('#scene-status'); if (!status) return;
