@@ -21,13 +21,20 @@ let ready = false;
 let currentPhase = '';
 let reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let overlayTargets = [];
+let resizeObserver = null;
 const projectedPosition = new THREE.Vector3();
 const residents = new Map();
 const locations = new Map();
+const loadingLocations = new Set();
+const loadingResidents = new Set();
+const failedLocations = new Set();
 const loader = new GLTFLoader();
 const weatherParticles = new THREE.Group();
+const weatherBasePositions = new Float32Array(180 * 3);
+let weatherElapsed = 0;
 const raycaster = new THREE.Raycaster();
 const pointer = new THREE.Vector2();
+const lights = {};
 
 function scenePoint(id) {
   const [x, y] = locationLayout[id] || [5, 5];
@@ -56,8 +63,8 @@ function addGround() {
   river.rotation.x = -Math.PI / 2; river.position.set(17.2, -0.02, 0); river.name = 'river'; world.add(river);
 }
 function addLights() {
-  world.add(new THREE.HemisphereLight(0xd8ebff, 0x526b46, 1.6));
-  const sun = new THREE.DirectionalLight(0xfff2d0, 2.4); sun.position.set(-12, 18, 10); sun.castShadow = false; sun.name = 'sun'; world.add(sun);
+  world.add(new THREE.HemisphereLight(0xd8ebff, 0x526b46, 1.15));
+  const sun = new THREE.DirectionalLight(0xfff2d0, 2.0); sun.position.set(-12, 18, 10); sun.castShadow = false; sun.name = 'sun'; world.add(sun);
   const moon = new THREE.DirectionalLight(0x8aa4d5, 0); moon.position.set(8, 13, -7); moon.name = 'moon'; world.add(moon);
 }
 function addProps() {
@@ -244,8 +251,24 @@ async function init() {
 }
 async function loadStateAssets() {
   if (!state || !ready) return;
-  await Promise.all((state.locations || []).map((location) => locations.has(location.id) || !locationAssets[location.id] ? null : loadLocation(location).catch(() => null)));
-  await Promise.all((state.residents || []).map((resident) => residents.has(resident.id) ? null : loadResident(resident).catch(() => null)));
+  const locationsToLoad = (state.locations || []).filter((location) =>
+    locationAssets[location.id] && !locations.has(location.id) && !loadingLocations.has(location.id) && !failedLocations.has(location.id));
+  const residentsToLoad = (state.residents || []).filter((resident) =>
+    !residents.has(resident.id) && !loadingResidents.has(resident.id));
+  await Promise.all([
+    ...locationsToLoad.map(async (location) => {
+      loadingLocations.add(location.id);
+      try { await loadLocation(location); }
+      catch (error) { failedLocations.add(location.id); console.warn(`地点模型加载失败：${location.id}`, error); }
+      finally { loadingLocations.delete(location.id); }
+    }),
+    ...residentsToLoad.map(async (resident) => {
+      loadingResidents.add(resident.id);
+      try { await loadResident(resident); }
+      catch (error) { console.warn(`居民模型加载失败：${resident.id}`, error); }
+      finally { loadingResidents.delete(resident.id); }
+    }),
+  ]);
   refreshOverlayTargets();
   if (state.paused) { projectOverlays(); renderer.render(scene, camera); }
 }
