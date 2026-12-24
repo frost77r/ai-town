@@ -432,6 +432,14 @@
       rect(4, 11, 8, 1, p.trim);
       rect(4, 2, 9, 8, p.hair); rect(5, 3, 7, 7, p.skin); rect(4, 2, 8, 2, p.hair); rect(4, 4, 2, 4, p.hair);
       rect(10, 6, 1, 1, dark);
+      // Keep a few signature facial cues legible in profile, not only when the
+      // resident happens to face the camera. These stay within the head pixels.
+      if (p.face === 'glasses') { rect(9, 5, 3, 2, '#7a6250'); rect(10, 6, 1, 1, '#e8bd9f'); }
+      if (p.face === 'sunglasses') rect(9, 5, 3, 2, '#343b3c');
+      if (p.face === 'blush' || p.face === 'freckles') rect(11, 7, 1, 1, p.face === 'blush' ? '#e78b91' : '#bd806c');
+      if (p.face === 'stubble') { rect(9, 8, 1, 1, '#795746'); rect(11, 8, 1, 1, '#795746'); }
+      if (p.face === 'bandage') { rect(9, 5, 3, 1, '#fff0c2'); rect(10, 4, 1, 1, '#fff0c2'); }
+      if (p.face === 'monocle') { rect(9, 5, 3, 3, '#d7b475'); rect(10, 6, 1, 1, '#efbf91'); rect(11, 7, 1, 2, '#d7b475'); }
       if (p.style === 'cap') rect(3, 2, 10, 2, p.trim);
       if (p.style === 'pony') rect(12, 5, 2, 4, p.hair);
       ctx.restore();
