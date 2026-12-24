@@ -355,6 +355,54 @@
     'home-porch': 'homes-doorstep',
   };
   for (const item of interactables) item.path = interactablePaths[item.id];
+  // Action capabilities make each static point useful to a free-form sandbox
+  // chooser. They are hints rather than a script: the server still validates
+  // inventory, time, weather, and save-state before applying an action.
+  const interactionRules = {
+    read: { label: '阅读', duration: 20, energy: 1, tool: null, output: ['knowledge'], repeatable: true },
+    post: { label: '张贴', duration: 25, energy: 2, tool: null, output: ['town-news'], repeatable: true },
+    till: { label: '翻土', duration: 18, energy: 4, tool: 'hoe', output: ['prepared-soil'], repeatable: true },
+    plant: { label: '播种', duration: 16, energy: 2, tool: null, output: ['growing-crop'], repeatable: false },
+    water: { label: '浇水', duration: 12, energy: 1, tool: 'watering-can', output: ['crop-growth'], repeatable: true },
+    harvest: { label: '收获', duration: 18, energy: 3, tool: null, output: ['crop'], repeatable: false },
+    fish: { label: '垂钓', duration: 45, energy: 5, tool: 'rod', output: ['fish'], repeatable: true },
+    trade: { label: '交换', duration: 15, energy: 1, tool: null, output: ['coin', 'item'], repeatable: true },
+    sell: { label: '出售', duration: 12, energy: 1, tool: null, output: ['coin'], repeatable: true },
+    buy: { label: '购买', duration: 12, energy: 1, tool: null, output: ['item'], repeatable: true },
+    gather: { label: '采集', duration: 20, energy: 3, tool: null, output: ['forage'], cooldownDays: 2, repeatable: false },
+    chop: { label: '砍伐', duration: 30, energy: 8, tool: 'axe', output: ['wood'], cooldownDays: 2, repeatable: false },
+    mine: { label: '采矿', duration: 35, energy: 10, tool: 'pickaxe', output: ['stone', 'ore'], cooldownDays: 2, repeatable: false },
+    inspect: { label: '查看', duration: 10, energy: 1, tool: null, output: ['clue'], repeatable: true },
+    craft: { label: '制作', duration: 40, energy: 6, tool: null, output: ['crafted-item'], repeatable: true },
+    repair: { label: '修理', duration: 35, energy: 5, tool: null, output: ['restored-tool'], repeatable: true },
+    build: { label: '建造', duration: 60, energy: 12, tool: null, output: ['placed-structure'], repeatable: true },
+    rest: { label: '休息', duration: 30, energy: -8, tool: null, output: ['energy'], repeatable: true },
+    talk: { label: '交谈', duration: 20, energy: 1, tool: null, output: ['relationship'], repeatable: true },
+    observe: { label: '观察', duration: 20, energy: 1, tool: null, output: ['mood', 'knowledge'], repeatable: true },
+    drink: { label: '饮用', duration: 15, energy: -2, tool: null, output: ['mood'], repeatable: true },
+    return: { label: '归还', duration: 12, energy: 1, tool: null, output: ['library-credit'], repeatable: true },
+    borrow: { label: '借阅', duration: 15, energy: 1, tool: null, output: ['book'], repeatable: true },
+    'check-in': { label: '登记', duration: 15, energy: 1, tool: null, output: ['care'], repeatable: true },
+    learn: { label: '学习', duration: 35, energy: 3, tool: null, output: ['skill'], repeatable: true },
+    teach: { label: '授课', duration: 35, energy: 4, tool: null, output: ['skill', 'relationship'], repeatable: true },
+    report: { label: '汇报', duration: 20, energy: 1, tool: null, output: ['civic-progress'], repeatable: true },
+    request: { label: '申请', duration: 20, energy: 1, tool: null, output: ['permit', 'quest'], repeatable: true },
+    store: { label: '存放', duration: 15, energy: 1, tool: null, output: ['stored-item'], repeatable: true },
+    cook: { label: '烹饪', duration: 35, energy: 5, tool: null, output: ['meal'], repeatable: true },
+  };
+  const interactionResourceByType = {
+    noticeboard: 'town-news', farm: 'community-crops', 'crop-plot': 'crop-row', fishing: 'river-fish',
+    stall: 'market-goods', tree: 'wild-tree', mine: 'stone-vein', crafting: 'workbench', shop: 'bakery-goods',
+    gathering: 'wild-plants', civic: 'town-services', rest: 'resting-place', scenic: 'viewpoint', storage: 'shared-storage',
+    social: 'social-space', library: 'library-service', service: 'clinic-service', home: 'home-space',
+  };
+  for (const item of interactables) {
+    item.resource = interactionResourceByType[item.type] || item.type;
+    item.capabilities = item.actions.map((action) => ({
+      action,
+      ...(interactionRules[action] || { label: action, duration: 20, energy: 1, tool: null, output: [], repeatable: true }),
+    }));
+  }
   // Access orientation points residents toward the resource or fixture when
   // they arrive, matching building entry.facing without changing route data.
   for (const item of interactables) {
@@ -533,5 +581,5 @@
     events: eventTemplates,
   };
 
-  window.PixelMap = { tile: 16, cols, rows, tiles, buildings, buildingById, buildingTileIndex, buildingDoorIndex, buildingAccessIndex, anchors, paths, pathById, pathNodeIndex, pathTileIndex, pathTilesById, pathGraph, crossings, interactables, interactableIndex, interactableAccessIndex, interactableById, interactablesByLocation, interactablesByAction, interactablesByType, interactablesByLocationAndAction, terrainRules, tileMetadata, decorations, decorationIndex, decorationsByType, spawnZones, locationProfiles, regions, sandbox };
+  window.PixelMap = { tile: 16, cols, rows, tiles, buildings, buildingById, buildingTileIndex, buildingDoorIndex, buildingAccessIndex, anchors, paths, pathById, pathNodeIndex, pathTileIndex, pathTilesById, pathGraph, crossings, interactables, interactionRules, interactionResourceByType, interactableIndex, interactableAccessIndex, interactableById, interactablesByLocation, interactablesByAction, interactablesByType, interactablesByLocationAndAction, terrainRules, tileMetadata, decorations, decorationIndex, decorationsByType, spawnZones, locationProfiles, regions, sandbox };
 })();
