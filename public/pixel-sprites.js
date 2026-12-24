@@ -806,7 +806,11 @@
         : r.walkBlend;
     if (value == null || value === '') return 1;
     const blend = Number(value);
-    return Number.isFinite(blend) ? Math.max(0, Math.min(1, blend)) : 1;
+    if (!Number.isFinite(blend)) return 1;
+    // Treat the adapter value as a normalized envelope, then ease its edges so
+    // a linear scene-side stop does not make limbs snap into the idle pose.
+    const t = Math.max(0, Math.min(1, blend));
+    return t * t * (3 - 2 * t);
   }
 
   function normalizeDirection(value, depth) {
