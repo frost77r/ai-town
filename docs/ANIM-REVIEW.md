@@ -149,3 +149,11 @@
 - 仅调整 `public/three-scene.js` 的天气视觉计时，不改变天气状态、粒子数量、渲染循环或 API。
 
 **验证：**`PATH=/opt/node22/bin:$PATH node --check public/three-scene.js`、`PATH=/opt/node22/bin:$PATH node --check public/app.js`、`PATH=/opt/node22/bin:$PATH npm test`（78 项通过）、`git diff --check`。未启动服务，未做真实浏览器截图验证。
+
+## 第 23 轮 Three.js 相机阻尼帧率一致性（2026-12-25）
+
+- 将 OrbitControls 的阻尼系数按实际渲染步长换算，保持 60Hz 下原有的 0.05 手感，同时避免高刷新率拖拽过快收敛、低帧率拖拽明显发黏。
+- 相机控制继续复用现有单一渲染循环；阻尼换算步长与视觉时钟、居民移动一致封顶 50ms，不改变缩放边界、拖拽交互、相机重置或投影标签。
+- 仅调整 `public/three-scene.js` 的相机视觉更新，不改变模拟状态、API、居民动画和天气/水面效果。
+
+**验证：**`PATH=/opt/node22/bin:$PATH node --check public/three-scene.js`、`PATH=/opt/node22/bin:$PATH npm test`（78 项通过）、`git diff --check`。未启动服务，未做真实浏览器截图验证。

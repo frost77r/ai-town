@@ -37,6 +37,7 @@ const residentSlots = {
 let state = null;
 let scene, camera, renderer, controls, world, clock, raf = 0;
 let visualTime = 0;
+const cameraDampingAt60Hz = 0.05;
 let ready = false;
 let rendering = false;
 let currentPhase = '';
@@ -689,7 +690,9 @@ function render() {
   const delta = clock.getDelta();
   if (!state?.paused && !reduceMotion) visualTime += Math.min(delta, 0.05);
   updateLighting(); updateWeather(); updateWaterRipples(); updateResidents(delta);
-  const controlsChanged = controls?.update() || false;
+  const controlsDelta = Math.min(delta, 0.05);
+  if (controls) controls.dampingFactor = 1 - (1 - cameraDampingAt60Hz) ** (controlsDelta * 60);
+  const controlsChanged = controls?.update(delta) || false;
   projectOverlays(); renderer.render(scene, camera);
   raf = state?.paused || reduceMotion
     ? (controlsChanged ? requestAnimationFrame(render) : 0)
