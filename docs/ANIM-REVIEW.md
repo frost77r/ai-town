@@ -197,3 +197,11 @@
 - 仅修改 `public/app.js`、`public/three-scene.js` 的动画计时与步态表现，不改变 API、模拟状态、资源路径或交互语义。
 
 **验证：**`PATH=/opt/node22/bin:$PATH node --check public/three-scene.js`、`PATH=/opt/node22/bin:$PATH node --check public/app.js`、`PATH=/opt/node22/bin:$PATH npm test`、`git diff --check`。未启动服务，未做真实浏览器截图验证。
+
+## 第 29 轮 Canvas 昼夜过渡连续性（2026-12-25）
+
+- 将兼容 Canvas 地图的昼夜遮罩从离散夜间开关改为按游戏分钟的平滑 dawn/dusk 权重，清晨与黄昏不再在阶段边界突然变暗或变亮。
+- 草地、纹理点、河水与河岸色调共享同一昼夜混合值；夜间建筑灯光与整体遮罩也按权重渐入/渐出，保持原有静止暂停、减少动态效果和单一 rAF 语义。
+- 仅修改 `public/app.js` 的 Canvas 视觉绘制，不改变 API、模拟状态、居民移动、Three.js 场景或交互行为。
+
+**验证：**`PATH=/opt/node22/bin:$PATH node --check public/app.js`、`PATH=/opt/node22/bin:$PATH node --check public/three-scene.js`、`PATH=/opt/node22/bin:$PATH npm test`、`git diff --check`。未启动服务，未做真实浏览器截图验证。
