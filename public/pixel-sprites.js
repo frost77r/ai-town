@@ -503,7 +503,7 @@
     }
     return null;
   }
-  function drawCarriedItem(ctx, resident, dir, rect, frame, carriedValue) {
+  function drawCarriedItem(ctx, resident, dir, rect, frame, carriedValue, movementBlend) {
     if (!resident || typeof resident !== 'object') return;
     // The caller may provide the already-normalized item snapshot. Keeping the
     // fallback preserves this helper's defensive behavior while drawResident can
@@ -557,8 +557,11 @@
     // small gait-synced bob keeps a basket, tool, or fish from looking pinned to
     // the torso while the caller moves the resident between logical pixels.
     const motion = Number(frame);
+    const gaitEnvelope = Number.isFinite(Number(movementBlend))
+      ? Math.max(0, Math.min(1, Number(movementBlend)))
+      : 1;
     const itemBob = Number.isFinite(motion)
-      ? Math.sin(loopPhase(motion) * Math.PI / 2) * 0.35
+      ? Math.sin(loopPhase(motion) * Math.PI / 2) * 0.35 * gaitEnvelope
       : 0;
     ctx.save();
     ctx.translate(0, itemBob);
@@ -1072,7 +1075,7 @@
     // the same activity if a live state bridge updates during rendering.
     drawMoodCue(moodFor(r), rect);
     drawActionPose(ctx, activity, d, actionPhase, p, rect);
-    drawCarriedItem(ctx, r, d, rect, phase, carriedItem);
+    drawCarriedItem(ctx, r, d, rect, phase, carriedItem, movementBlend);
     drawActionEffects(ctx, activity, d, actionPhase, rect);
     ctx.restore();
   }
