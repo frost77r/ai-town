@@ -53,6 +53,10 @@
     work: 'crafting', rest: 'resting', sleep: 'sleeping', wake: 'resting', move: 'exploring',
     exercise: 'exercising', train: 'exercising', training: 'exercising', workout: 'exercising',
     dance: 'dancing', meditate: 'meditating', swim: 'swimming',
+    heal: 'healing', healing: 'healing', diagnose: 'healing', diagnosing: 'healing', clinic: 'healing', consultation: 'healing',
+    serve: 'socializing', serving: 'socializing', host: 'socializing', hospitality: 'socializing', teach: 'reading', teaching: 'reading', lesson: 'reading', lecture: 'reading',
+    organize: 'cleaning', organizing: 'cleaning', tidy: 'cleaning', tidying: 'cleaning',
+    bake: 'cooking', baking: 'cooking', sunbathe: 'resting', sunbathing: 'resting',
     feed: 'animalCare', tend: 'animalCare', 'animal care': 'animalCare', animals: 'animalCare', 'care animals': 'animalCare', sew: 'sewing', stitch: 'sewing',
     socialize: 'socializing', social: 'socializing', chat: 'socializing',
     music: 'playing', play: 'playing', perform: 'playing', singing: 'playing',
@@ -68,12 +72,12 @@
     '除草': 'planting', '施肥': 'planting', '翻土': 'planting', '耕作': 'planting', '松土': 'planting',
     '熔炼': 'crafting', '锻造': 'crafting', '打铁': 'crafting', '加工矿石': 'crafting',
     '做菜': 'cooking', '做饭': 'cooking', '看书': 'reading', '读书': 'reading',
-    '摆摊经营': 'socializing', '交换消息': 'socializing', '招待客人': 'socializing',
-    '健康巡访': 'socializing', '接待居民': 'socializing', '聊天': 'socializing', '找人聊天': 'socializing',
+    '摆摊经营': 'socializing', '交换消息': 'socializing', '招待客人': 'socializing', '接待居民': 'socializing', '和邻居闲聊': 'socializing', '尝试新品': 'eating',
+    '健康巡访': 'healing', '接诊': 'healing', '护理': 'healing', '诊疗': 'healing', '整理药品': 'healing',
     '帮忙搬货': 'building', '制作木器': 'crafting', '修理物件': 'repairing',
-    '打磨作品': 'crafting', '整理工具': 'crafting', '整理药品': 'crafting',
+    '打磨作品': 'crafting', '整理工具': 'crafting',
     '烤面包': 'cooking', '做饭': 'cooking', '准备明日食材': 'cooking', '尝试新品': 'cooking',
-    '吃点东西': 'eating', '喝水': 'drinking', '喝咖啡': 'drinking', '清洁烤炉': 'cleaning', '收拾屋子': 'cleaning',
+    '吃点东西': 'eating', '喝水': 'drinking', '喝咖啡': 'drinking', '清洁烤炉': 'cleaning', '收拾屋子': 'cleaning', '整理教室': 'cleaning',
     '安静阅读': 'reading', '读书放松': 'reading', '读报': 'reading', '阅读来信': 'reading',
     '阅读医学笔记': 'reading', '查找资料': 'reading', '给人推荐书': 'reading',
     '备课学习': 'reading', '上课': 'reading', '画画做题': 'writing', '处理镇务': 'writing',
@@ -92,6 +96,8 @@
     if (/danc(?:e|ing)|ballet/.test(key)) return 'dancing';
     if (/meditat(?:e|ing)|mindful/.test(key)) return 'meditating';
     if (/swim(?:ming)?|row(?:ing)? a boat/.test(key)) return 'swimming';
+    if (/heal(?:ing)?|diagnos(?:e|ing)|clinic|medical|nurs(?:e|ing)|doctor/.test(key)) return 'healing';
+    if (/teach(?:ing)?|lesson|lecture|classroom/.test(key)) return 'reading';
     if (/play(?:ing)? music|perform(?:ing)?|sing(?:ing)?|practice.*instrument/.test(key)) return 'playing';
     if (/gift(?:ing)?|offer(?:ing)?|present(?:ing)?|give(?:ing)?|送礼|赠礼|礼物|送给/.test(key)) return 'gifting';
     if (/fish(?:ing)?|cast(?:ing)? a line/.test(key)) return 'fishing';
@@ -249,6 +255,12 @@
       mark(hand + side * 2, 14, 3, 2, '#d7b475');
     } else if (activity === 'cleaning') {
       mark(hand, 8 - phase, 1, 9, wood); mark(hand + side, 7 - phase, 3, 2, metal);
+    } else if (activity === 'healing') {
+      // A small satchel and alternating pulse make clinic work readable while
+      // keeping the resident's silhouette intact at the native pixel scale.
+      mark(hand, 11 - phase, 3, 4, '#e7d7a4'); mark(hand + side, 10 - phase, 2, 2, '#e87570');
+      mark(hand + side * 2, 8 - (phase % 2), 2, 2, '#fff0c2');
+      mark(6, 5 - (phase === 2 ? 1 : 0), 4, 1, '#e87570');
     } else if (activity === 'animalCare') {
       // Small feed pouch and a few kernels suggest tending livestock without
       // tying the pose to any particular animal sprite or world asset.
@@ -634,7 +646,6 @@
     // A shared pair of tiny sleeve pixels gives the shirt a finished edge;
     // resident-specific trim color keeps the cue consistent with each palette.
     rect(3, 14, 1, 1, p.trim); rect(12, 14, 1, 1, p.trim);
-    ctx.restore();
     // An object resident may carry the server's current activity. Keep the pose
     // additive and read-only: callers passing a palette key still get a clean
     // idle sprite, and the scene remains responsible for choosing the state.
@@ -723,7 +734,7 @@
       collecting: ['#d6b66e', '#795c3d', 'basket'], exploring: ['#91b9cf', '#4f6572', 'compass'],
       socializing: ['#e68b91', '#8b4c60', 'heart'], eating: ['#e8bf62', '#9b6b48', 'food'],
       drinking: ['#78c7db', '#4d8993', 'cup'], writing: ['#e7d7a4', '#735647', 'book'],
-      repairing: ['#c9d0b5', '#76513b', 'hammer'], cleaning: ['#c9d0b5', '#76513b', 'broom'], painting: ['#e87570', '#735647', 'palette'],
+      repairing: ['#c9d0b5', '#76513b', 'hammer'], cleaning: ['#c9d0b5', '#76513b', 'broom'], painting: ['#e87570', '#735647', 'palette'], healing: ['#fff0c2', '#e87570', 'healing'],
       animalCare: ['#d8b75f', '#9b6b48', 'basket'], sewing: ['#e87570', '#b48bc3', 'craft'],
       exercising: ['#e87570', '#f3d66b', 'exercise'],
       dancing: ['#e87570', '#b48bc3', 'dance'], meditating: ['#b7a9d2', '#645b7a', 'meditate'],
@@ -755,6 +766,10 @@
     else if (icon[2] === 'instrument') { ctx.fillStyle = icon[1]; ctx.fillRect(-1, -4, 2, 8); ctx.fillRect(-4, 2, 8, 2); ctx.fillStyle = icon[0]; ctx.fillRect(1, -3, 3, 2); ctx.fillRect(1, 0, 3, 2); }
     else if (icon[2] === 'palette') { ctx.fillRect(-4, -3, 8, 7); ctx.fillStyle = icon[1]; ctx.fillRect(-3, -2, 2, 2); ctx.fillRect(1, -2, 2, 2); ctx.fillRect(-2, 2, 2, 1); ctx.fillStyle = icon[0]; ctx.fillRect(2, 2, 2, 2); }
     else if (icon[2] === 'exercise') { ctx.fillRect(-4, -4, 8, 2); ctx.fillRect(-3, -2, 6, 4); ctx.fillRect(-4, 2, 8, 2); ctx.fillStyle = icon[1]; ctx.fillRect(-1, -3, 2, 6); }
+    else if (icon[2] === 'healing') {
+      ctx.fillRect(-1, -5, 2, 10); ctx.fillRect(-5, -1, 10, 2);
+      ctx.fillStyle = icon[1]; ctx.fillRect(-4, -4, 2, 2); ctx.fillRect(2, 2, 2, 2);
+    }
     else if (icon[2] === 'dance') { ctx.fillRect(-4, -3, 3, 3); ctx.fillRect(1, -3, 3, 3); ctx.fillRect(-2, 0, 4, 3); ctx.fillStyle = icon[1]; ctx.fillRect(-5, -4, 2, 1); ctx.fillRect(3, -4, 2, 1); ctx.fillRect(-4, 4, 2, 1); ctx.fillRect(2, 4, 2, 1); }
     else if (icon[2] === 'meditate') { ctx.fillRect(-1, -4, 2, 3); ctx.fillRect(-3, -1, 6, 2); ctx.fillRect(-5, 2, 10, 2); ctx.fillRect(-4, 4, 8, 1); ctx.fillStyle = icon[1]; ctx.fillRect(-1, -5, 2, 1); }
     else if (icon[2] === 'swim') { ctx.fillRect(-5, -1, 10, 2); ctx.fillRect(-3, -3, 6, 2); ctx.fillRect(-3, 2, 6, 2); ctx.fillStyle = icon[1]; ctx.fillRect(-5, 4, 3, 1); ctx.fillRect(2, 4, 3, 1); }
