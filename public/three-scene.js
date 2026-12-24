@@ -29,6 +29,7 @@ const renderPixelRatio = lowPowerDevice ? 1 : 1.5;
 const shadowMapSize = lowPowerDevice ? 512 : 1024;
 let overlayTargets = [];
 let resizeObserver = null;
+let residentShadowMesh = null;
 let lastCanvasWidth = 0;
 let lastCanvasHeight = 0;
 let pointerDown = null;
@@ -130,6 +131,34 @@ function createFallbackLocation(location) {
   group.userData.clickTarget = { kind: 'location', id: location.id };
   return group;
 }
+function addResidentShadows() {
+  const geometry = new THREE.CircleGeometry(0.42, 12);
+  geometry.rotateX(-Math.PI / 2);
+  const material = new THREE.MeshBasicMaterial({ color: 0x26352d, transparent: true, opacity: 0.24, depthWrite: false, toneMapped: false });
+  residentShadowMesh = new THREE.InstancedMesh(geometry, material, 12);
+  residentShadowMesh.name = 'resident-ground-shadows';
+  residentShadowMesh.position.y = 0.012;
+  residentShadowMesh.frustumCulled = false;
+  world.add(residentShadowMesh);
+}
+function updateResidentShadows() {
+  if (!residentShadowMesh) return;
+  for (let index = 0; index < residentShadowMesh.count; index++) {
+    const def = state?.residents?.[index];
+    const model = def && residents.get(def.id);
+    if (model) {
+      instanceTransform.position.set(model.position.x, 0, model.position.z);
+      instanceTransform.scale.set(1, 1, 1);
+    } else {
+      instanceTransform.position.set(0, -10, 0);
+      instanceTransform.scale.set(0, 0, 0);
+    }
+    instanceTransform.rotation.set(0, 0, 0);
+    instanceTransform.updateMatrix();
+    residentShadowMesh.setMatrixAt(index, instanceTransform.matrix);
+  }
+  residentShadowMesh.instanceMatrix.needsUpdate = true;
+}
 function placeLocationModel(location, model) {
   model.position.copy(scenePoint(location.id)); model.position.y = 0; model.userData.clickTarget = { kind: 'location', id: location.id };
   world.add(model); locations.set(location.id, model); interactiveObjects.add(model);
@@ -171,6 +200,7 @@ async function loadResident(def) {
   model.position.copy(scenePoint(def.location)); model.position.y = 0.08; model.userData.clickTarget = { kind: 'resident', id: def.id };
   const parts = {}; model.traverse((node) => { if (node.name) parts[node.name.toLowerCase()] = node; });
   model.userData.parts = parts; world.add(model); residents.set(def.id, model); interactiveObjects.add(model);
+  updateResidentShadows();
 }
 function addWeather() {
   const geometry = new THREE.BufferGeometry(); const points = [];
@@ -232,6 +262,7 @@ function updateResidents() {
       if (Math.abs(dx) + Math.abs(dz) > 0.02) model.rotation.y = Math.atan2(dx, dz);
     }
   }
+  updateResidentShadows();
 }
 function projectOverlays() {
   if (!camera || !renderer) return;
@@ -311,7 +342,7 @@ async function init() {
     scene = new THREE.Scene(); scene.background = new THREE.Color(0x9fb99b); scene.fog = new THREE.Fog(0x9fb99b, 26, 60); world = new THREE.Group(); scene.add(world); clock = new THREE.Clock();
     camera = new THREE.PerspectiveCamera(38, canvas.clientWidth / Math.max(1, canvas.clientHeight), 0.1, 100); camera.position.set(18, 24, 25); camera.lookAt(0, 0, 0);
     controls = new OrbitControls(camera, canvas); controls.enableDamping = true; controls.minDistance = 12; controls.maxDistance = 48; controls.maxPolarAngle = Math.PI / 2.15; controls.target.set(0, 0, 0); controls.listenToKeyEvents(canvas); controls.addEventListener('change', onControlChange);
-    addGround(); addLights(); addProps(); addWeather(); canvas.addEventListener('pointerdown', onPointerDown); canvas.addEventListener('pointermove', onPointerMove); canvas.addEventListener('pointerup', onPointerUp); canvas.addEventListener('pointercancel', onPointerUp); canvas.addEventListener('click', onCanvasClick); window.addEventListener('resize', resize); if (window.ResizeObserver) { resizeObserver = new ResizeObserver(resize); resizeObserver.observe(canvas.parentElement); } resize(); matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', onMotionPreferenceChange); ready = true;
+    addGround(); addLights(); addProps(); addResidentShadows(); addWeather(); canvas.addEventListener('pointerdown', onPointerDown); canvas.addEventListener('pointermove', onPointerMove); canvas.addEventListener('pointerup', onPointerUp); canvas.addEventListener('pointercancel', onPointerUp); canvas.addEventListener('click', onCanvasClick); window.addEventListener('resize', resize); if (window.ResizeObserver) { resizeObserver = new ResizeObserver(resize); resizeObserver.observe(canvas.parentElement); } resize(); matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', onMotionPreferenceChange); ready = true;
     setSceneStatus(''); canvas.classList.add('scene-ready'); document.querySelector('#town-canvas')?.classList.add('scene-fallback-hidden');
     state = window.__townState || state; if (state) await loadStateAssets(); render();
   } catch (error) { console.error('Three.js 场景初始化失败', error); setSceneStatus('三维场景不可用，已切换为兼容地图。', true); }
