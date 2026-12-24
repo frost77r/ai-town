@@ -24,12 +24,21 @@
   const fallback = residentPalette.mei;
   const dark = '#332c2b';
 
+  function residentKey(value) {
+    return typeof value === 'string' ? value.trim() : value;
+  }
+
   function paletteFor(r) {
     if (r && typeof r === 'object') {
-      const id = r.id || r.residentId || r.name;
-      return residentPalette[id] || residentPalette[byName[id]] || fallback;
+      const ids = [r.id, r.residentId, r.name].map(residentKey).filter(Boolean);
+      for (const id of ids) {
+        if (residentPalette[id]) return residentPalette[id];
+        if (byName[id] && residentPalette[byName[id]]) return residentPalette[byName[id]];
+      }
+      return fallback;
     }
-    return residentPalette[r] || residentPalette[byName[r]] || fallback;
+    const id = residentKey(r);
+    return residentPalette[id] || residentPalette[byName[id]] || fallback;
   }
 
   // The server's activity text is intentionally descriptive (often Chinese), while
@@ -293,7 +302,7 @@
 
   function drawBubble(ctx, text, px, py) {
     if (!ctx) return;
-    const content = String(text == null ? '' : text).replace(/[\r\n\t]+/g, ' ').trim();
+    const content = String(text == null ? '' : text).replace(/[\u0000-\u001f\u007f-\u009f]+/g, ' ').trim();
     if (!content) return;
     ctx.save();
     ctx.font = '10px sans-serif';
@@ -338,7 +347,7 @@
     if (!ctx || !name) return;
     ctx.save(); ctx.font = '9px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     const maxWidth = 88;
-    const chars = Array.from(String(name).replace(/[\r\n\t]+/g, ' ').trim());
+    const chars = Array.from(String(name).replace(/[\u0000-\u001f\u007f-\u009f]+/g, ' ').trim());
     let label = chars.join('');
     if (ctx.measureText(label).width > maxWidth) {
       while (chars.length && ctx.measureText(chars.join('') + '…').width > maxWidth) chars.pop();
