@@ -6,7 +6,7 @@
     mei:  { hair: '#49302b', hairLight: '#755044', skin: '#efbf91', shirt: '#e78b68', trim: '#f5d36f', pants: '#76514a', shoes: '#49352f', style: 'bob', detail: 'apron', face: 'freckles' },
     jun:  { hair: '#302b2b', hairLight: '#55433a', skin: '#dba77f', shirt: '#7898ad', trim: '#a9653e', pants: '#4d5960', shoes: '#34383a', style: 'short', detail: 'vest', face: 'brow' },
     an:   { hair: '#352b43', hairLight: '#685477', skin: '#e8bd9f', shirt: '#aa91b8', trim: '#426754', pants: '#55506e', shoes: '#43394a', style: 'long', detail: 'satchel', face: 'glasses' },
-    bo:   { hair: '#34302a', hairLight: '#625341', skin: '#c98f6d', shirt: '#5a9a87', trim: '#eee7d5', pants: '#475456', shoes: '#383933', style: 'short', detail: 'scarf', face: 'stubble' },
+    bo:   { hair: '#34302a', hairLight: '#625341', skin: '#c98f6d', shirt: '#5a9a87', trim: '#eee7d5', pants: '#475456', shoes: '#383933', style: 'crop', detail: 'scarf', face: 'stubble' },
     qing: { hair: '#59402e', hairLight: '#8a6845', skin: '#efc49c', shirt: '#e8c878', trim: '#758da3', pants: '#65758a', shoes: '#584639', style: 'part', detail: 'collar', face: 'wink' },
     lin:  { hair: '#47392e', hairLight: '#74563c', skin: '#e7b892', shirt: '#92a982', trim: '#466d4d', pants: '#59634d', shoes: '#453b32', style: 'tie', detail: 'brooch', face: 'beautyMark' },
     wei:  { hair: '#38272c', hairLight: '#68414b', skin: '#f0c29c', shirt: '#e87570', trim: '#788b4c', pants: '#5c4b56', shoes: '#45333a', style: 'pony', detail: 'apron', face: 'lashes' },
@@ -344,6 +344,7 @@
     // Give the simpler cuts a silhouette cue too; these details remain visible
     // from the back and profile without depending on face pixels.
     if (p.style === 'short') { rect(3, 3, 2, 2, p.hairLight); rect(11, 3, 2, 2, p.hair); }
+    if (p.style === 'crop') { rect(5, 1, 5, 1, p.hairLight); rect(4, 2, 2, 2, p.hair); rect(10, 2, 2, 2, p.hair); }
     if (p.style === 'part') { rect(9, 1, 3, 2, p.hairLight); rect(11, 3, 2, 2, p.hair); }
     if (p.style === 'tie') { rect(6, 1, 4, 2, p.hairLight); rect(7, 3, 2, 2, p.hair); }
     if (p.style === 'wave') { rect(3, 2, 2, 2, p.hairLight); rect(11, 5, 2, 2, p.hair); }
