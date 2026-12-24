@@ -667,14 +667,15 @@
     const activitySway = activity === 'dancing' ? Math.sin(actionCycle * Math.PI * 2) * 0.65
       : activity === 'exercising' ? Math.sin(actionCycle * Math.PI * 2) * 0.3
         : activity === 'swimming' ? Math.sin(actionCycle * Math.PI * 2) * 0.22 : 0;
+    const seated = ['reading', 'writing', 'resting', 'sleeping', 'meditating'].includes(activity);
     const activityBob = ['dancing', 'exercising', 'swimming', 'playing'].includes(activity)
-      ? (1 - Math.cos(actionCycle * Math.PI * 4)) * -0.22 : 0;
+      ? (1 - Math.cos(actionCycle * Math.PI * 4)) * -0.22
+      : seated ? Math.sin(actionCycle * Math.PI * 2) * 0.18 : 0;
     // Stationary work gets a small continuous reach/return in the arms. It is
     // driven by the same caller-provided activity phase as the tools below, so
     // a 60fps renderer does not need its own timer or frame-step animation.
     const working = ['fishing', 'planting', 'watering', 'chopping', 'mining', 'cooking', 'building', 'crafting', 'harvesting', 'gathering', 'collecting', 'repairing', 'cleaning', 'sewing', 'animalCare'].includes(activity);
     const workReach = working ? actionSwing * 0.7 : 0;
-    const seated = ['reading', 'writing', 'resting', 'sleeping', 'meditating'].includes(activity);
     ctx.save();
     // Preserve the interpolated anchor supplied by PixelScene. Rounding here
     // makes a resident pause for a frame whenever smooth movement crosses a
