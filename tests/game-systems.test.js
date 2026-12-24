@@ -876,3 +876,22 @@ test('work ledger pays one capped wage after four workplace shifts', () => {
   assert.equal(resident.workUnitsToday, 0);
   assert.equal(town.settleWorkWage('mei', definition.workplace), 0, 'additional work cannot claim a second daily wage');
 });
+
+test('invalid market quotes fall back to bounded item prices for sale and purchase', () => {
+  const state = town._getState();
+  const resident = state.residents.mei;
+  resident.location = 'market';
+  resident.inventory = { fish: 1 };
+  resident.coins = 18;
+  state.market.prices = { fish: -20, meal: 'free' };
+  state.market.inventory = { meal: 1 };
+
+  assert.equal(town.sellItem('mei', 'fish', 1), true);
+  assert.equal(resident.coins, 27, 'invalid sale quote falls back to fish base value');
+  resident.coins = 20;
+  assert.equal(town.buyItem('mei', 'meal', 1), false, 'base buy price remains unaffordable');
+  resident.coins = 24;
+  assert.equal(town.buyItem('mei', 'meal', 1), true, 'valid fallback quote remains usable');
+  assert.equal(resident.inventory.meal, 1);
+  assert.equal(resident.coins, 0);
+});

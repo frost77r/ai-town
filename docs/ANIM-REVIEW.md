@@ -198,7 +198,14 @@
 
 **验证：**`PATH=/opt/node22/bin:$PATH node --check public/app.js`、`PATH=/opt/node22/bin:$PATH node --check public/three-scene.js`、`PATH=/opt/node22/bin:$PATH npm test`（78 项通过）、`git diff --check`。未启动服务，未做真实浏览器截图验证。
 
-## 第 31 轮 Canvas 暂停时阻止新路线启动（2026-12-24）
+## 第 32 轮 Three.js 后台恢复时间连续性（2026-12-24）
+
+- 页面切回前台时主动消费 `THREE.Clock` 的后台间隔，避免时钟将隐藏时长计入下一帧；视觉时钟继续只按单帧封顶后的 delta 推进，居民、水波和天气恢复时不突跳。
+- 只影响页面可见性恢复路径；不改变暂停/减少动态效果、相机阻尼、动画速度或渲染调度。
+
+**验证：**`PATH=/opt/node22/bin:$PATH node --check public/three-scene.js`、`PATH=/opt/node22/bin:$PATH node --check public/app.js`、`PATH=/opt/node22/bin:$PATH npm test`、`git diff --check`。未启动服务，未做真实浏览器截图验证。
+
+
 
 - 状态轮询在暂停期间仍会触发地图重绘；如果居民地点字段变化，旧逻辑会建立移动 walker，但帧循环因暂停而冻结，居民标记可能停在路线中间，且之后的恢复行为依赖下次状态重绘。
 - 现在只有未暂停时才创建新路线；暂停状态遇到地点变化时清除旧 walker，并将标记直接同步到当前地点，避免暂停画面保留过期路线位置。正常播放的路线插值、减少动态效果、隐藏页面和 Three.js 接管逻辑不变。

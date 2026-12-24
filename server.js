@@ -97,9 +97,14 @@ function marketPricesForDay(day) {
     return [itemId, Math.max(1, Math.round(item.sell * variation))];
   }));
 }
+function validMarketPrice(value) { return Number.isSafeInteger(value) && value > 0 && value <= 100_000 ? value : null; }
+function marketSellPrice(itemId, market = state?.market) {
+  const quoted = validMarketPrice(market?.prices?.[itemId]);
+  return quoted || ITEMS[itemId]?.sell || 0;
+}
 function marketBuyPrice(itemId, market = state?.market) {
   if (ITEMS[itemId]?.category === 'tool') return 18;
-  const sell = market?.prices?.[itemId] || ITEMS[itemId]?.sell || 0;
+  const sell = marketSellPrice(itemId, market);
   return sell > 0 ? sell * 2 : 0;
 }
 const DEFAULT_STATE = () => ({ version: 1, tick: 0, gameMinutes: 8 * 60, day: 1, paused: false, speed: 1, updatedAt: new Date().toISOString(), weather: '晴', season: 'spring', resources: defaultResources(), farmland: emptyFarmland(), market: { inventory: { ...MARKET_DAILY_STOCK }, prices: marketPricesForDay(1), priceDay: 1, resetDay: 1 }, residents: Object.fromEntries(RESIDENTS.map((r) => [r.id, { location: r.home, action: 'sleep', activity: '休息', thought: '', memory: [], summary: '', relationships: { ...r.relations }, relationshipProgress: {}, relationshipScores: {}, mood: 60, energy: 75, hunger: 25, social: 35, status: '平稳', goal: '', goalActivity: '', goalProgress: 0, activeEvent: null, recentActivities: [], recentSpeech: [], speechHistory: [], lastMoveEventTick: null, relationshipHistory: [], activityEvidence: {}, activityLog: [], schedule: null, inventory: { meal: 1 }, coins: 20, inventoryCapacity: 24, giftsToday: {}, workUnitsToday: 0, workCoinsToday: 0, workDay: 1 }])), events: [], recentDialogue: [], daily: { date: new Date().toISOString().slice(0, 10), tokens: 0, calls: 0, pausedByBudget: false }, reports: [] });
@@ -261,6 +266,10 @@ function normalizeWorldState(saved, defaults) {
     saved.market.prices = marketPricesForDay(saved.day);
     saved.market.priceDay = saved.day;
   }
+  const fallbackPrices = marketPricesForDay(saved.day);
+  for (const itemId of Object.keys(ITEMS)) {
+    saved.market.prices[itemId] = validMarketPrice(saved.market.prices[itemId]) || fallbackPrices[itemId];
+  }
   saved.market.resetDay = Number.isInteger(saved.market.resetDay) ? saved.market.resetDay : 1;
   for (const resident of Object.values(saved.residents)) {
     resident.inventory = normalizeInventory(resident.inventory);
@@ -326,7 +335,7 @@ function harvestPlots(residentId, plotIds) {
 }
 function harvestPlot(residentId, plotId) { return harvestPlots(residentId, [plotId]); }
 function craftItem(residentId, recipeId) { const own = state.residents[residentId]; const recipe = RECIPES[recipeId]; if (!own || !recipe || own.location !== recipe.location || Object.entries(recipe.inputs).some(([id, count]) => (own.inventory[id] || 0) < count) || !canAddItems(own.inventory, recipe.output, own.inventoryCapacity)) return false; for (const [id, count] of Object.entries(recipe.inputs)) own.inventory[id] -= count; addItems(own.inventory, recipe.output, own.inventoryCapacity); return true; }
-function sellItem(residentId, itemId, amount) { const own = state.residents[residentId]; const price = state.market.prices?.[itemId] || ITEMS[itemId]?.sell || 0; if (!own || own.location !== 'market' || !ITEMS[itemId] || ITEMS[itemId].category === 'tool' || !Number.isInteger(amount) || amount < 1 || !price || (own.inventory[itemId] || 0) < amount) return false; own.inventory[itemId] -= amount; own.coins += amount * price; return true; }
+function sellItem(residentId, itemId, amount) { const own = state.residents[residentId]; const price = marketSellPrice(itemId); if (!own || own.location !== 'market' || !ITEMS[itemId] || ITEMS[itemId].category === 'tool' || !Number.isInteger(amount) || amount < 1 || !price || (own.inventory[itemId] || 0) < amount) return false; own.inventory[itemId] -= amount; own.coins += amount * price; return true; }
 function buyItem(residentId, itemId, amount = 1) { const own = state.residents[residentId]; const price = marketBuyPrice(itemId); if (!own || own.location !== 'market' || !Number.isInteger(amount) || amount < 1 || !price || (state.market.inventory[itemId] || 0) < amount || own.coins < price * amount || !canAddItems(own.inventory, { [itemId]: amount }, own.inventoryCapacity)) return false; own.coins -= price * amount; state.market.inventory[itemId] -= amount; addItems(own.inventory, { [itemId]: amount }, own.inventoryCapacity); return true; }
 function giveGift(fromId, toId, itemId) { const from = state.residents[fromId]; const to = state.residents[toId]; if (!from || !to || fromId === toId || from.location !== to.location || !ITEMS[itemId] || !from.inventory[itemId] || from.giftsToday[toId] === state.day || !canAddItems(to.inventory, { [itemId]: 1 }, to.inventoryCapacity)) return false; const delta = giftRelationshipDelta(toId, itemId); from.inventory[itemId]--; addItems(to.inventory, { [itemId]: 1 }, to.inventoryCapacity); from.giftsToday[toId] = state.day; from.relationshipScores[toId] = clamp(relationScore(from, toId) + delta); to.relationshipScores[fromId] = clamp(relationScore(to, fromId) + delta); from.relationships[toId] = relationLabel(from.relationshipScores[toId]); to.relationships[fromId] = relationLabel(to.relationshipScores[fromId]); from.relationshipHistory.push({ day: state.day, tick: state.tick, resident: toId, type: 'gift', item: itemId, delta }); to.relationshipHistory.push({ day: state.day, tick: state.tick, resident: fromId, type: 'gift', item: itemId, delta }); addEvent('gift', `${getResident(fromId).name}送给${getResident(toId).name}${ITEMS[itemId].name}。`, [fromId, toId], from.location, { item: itemId, delta }); return true; }
 function participateInEvent(residentId, activity) {
@@ -511,9 +520,12 @@ function dialogueFor(def, other, own, selected, context) {
   const variant = hash(`speech-variant:${context.seed ?? 0}:${context.day}:${def.id}:${other.id}:${own.speechHistory?.length || own.recentSpeech?.length || 0}`);
   return `${other.name}，${timeHints[variant % timeHints.length]}聊聊${topics[Math.floor(variant / timeHints.length) % topics.length]}吧，${details[Math.floor(variant / (timeHints.length * topics.length)) % details.length]}。`;
 }
-function settleWorkWage(residentId, workplace = null) {
+function settleWorkWage(residentId, workplace) {
   const own = state?.residents?.[residentId];
-  if (!own || (workplace && own.location !== workplace)) return 0;
+  const definition = getResident(residentId);
+  // The caller must identify the resident's real workplace. Do not let a null
+  // or forged workplace turn this bookkeeping helper into a money mint.
+  if (!own || !definition || workplace !== definition.workplace || own.location !== definition.workplace) return 0;
   if (own.workDay !== state.day) {
     own.workDay = state.day;
     own.workUnitsToday = 0;
@@ -746,7 +758,7 @@ function fallbackDecision(def, own, context = {}) {
       const amounts = [...new Set([1, Math.ceil(count / 2), count])];
       for (const amount of amounts) {
         const keepRatio = amount < count ? 1.2 : 0.9;
-        const price = world.market?.prices?.[itemId] || ITEMS[itemId].sell;
+        const price = marketSellPrice(itemId, world.market);
         const proceedsValue = Math.log1p(price * amount) / 4;
         addSystem('work', 'market', `sell:${itemId}:${amount}`, Math.min(2, 0.45 + proceedsValue) * keepRatio);
       }
