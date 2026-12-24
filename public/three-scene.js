@@ -174,9 +174,14 @@ function addProps() {
     shrub.position.set(x, 0.42, z); shrub.scale.set(1.15, 0.8, 0.9); shrub.name = 'town-shrub'; world.add(shrub);
   }
   const wood = makeMaterial(0x805a39); const iron = makeMaterial(0x4a514d);
+  const benchPadMaterial = makeMaterial(0xb9ad8d);
   for (const [x, z, rotation] of [[-12.2, 0.2, 0.1], [-10.4, 1.0, -0.35], [-11.3, -1.25, 0.55]]) {
     const bench = new THREE.Group();
     bench.position.set(x, 0, z); bench.rotation.y = rotation; bench.name = 'park-bench';
+    const pad = new THREE.Mesh(new THREE.BoxGeometry(2.35, 0.045, 1.42), benchPadMaterial);
+    pad.position.set(0, -0.04, 0.02); pad.name = 'park-bench-gravel-pad';
+    pad.receiveShadow = true;
+    bench.add(pad);
     for (let slat = 0; slat < 4; slat++) {
       const seatSlat = new THREE.Mesh(new THREE.BoxGeometry(1.72, 0.075, 0.105), wood);
       seatSlat.position.set(0, 0.68, -0.2 + slat * 0.105); seatSlat.name = 'park-bench-seat-slat'; bench.add(seatSlat);
