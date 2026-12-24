@@ -337,9 +337,17 @@
   function drawName(ctx, name, px, py) {
     if (!ctx || !name) return;
     ctx.save(); ctx.font = '9px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    const label = String(name).slice(0, 12), w = ctx.measureText(label).width + 8;
+    const maxWidth = 88;
+    const chars = Array.from(String(name).replace(/[\\r\\n\\t]+/g, ' ').trim());
+    let label = chars.join('');
+    if (ctx.measureText(label).width > maxWidth) {
+      while (chars.length && ctx.measureText(chars.join('') + '…').width > maxWidth) chars.pop();
+      label = chars.join('') + '…';
+    }
+    if (!label) { ctx.restore(); return; }
+    const w = Math.min(maxWidth + 8, ctx.measureText(label).width + 8);
     ctx.fillStyle = 'rgba(41,49,39,.78)'; ctx.fillRect(px - w / 2, py - 25, w, 12);
-    ctx.fillStyle = '#fff7dc'; ctx.fillText(label, px, py - 19);
+    ctx.fillStyle = '#fff7dc'; ctx.fillText(label, px, py - 19, maxWidth);
     ctx.restore();
   }
 
