@@ -47,7 +47,7 @@ function addGround() {
   for (const [from, to] of edges) {
     const a = scenePoint(from); const b = scenePoint(to); const mid = a.clone().add(b).multiplyScalar(0.5);
     const length = a.distanceTo(b); const road = new THREE.Mesh(new THREE.BoxGeometry(length, 0.06, 1.25), roadMaterial);
-    road.position.set(mid.x, 0, mid.z); road.rotation.y = Math.atan2(b.z - a.z, b.x - a.x); world.add(road);
+    road.position.set(mid.x, 0, mid.z); road.rotation.y = Math.atan2(a.z - b.z, b.x - a.x); road.name = `road-${from}-${to}`; world.add(road);
   }
   const river = new THREE.Mesh(new THREE.PlaneGeometry(3.1, 31), makeMaterial(0x5ba5ad, 0.55));
   river.rotation.x = -Math.PI / 2; river.position.set(17.2, -0.02, 0); river.name = 'river'; world.add(river);
