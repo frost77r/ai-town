@@ -34,7 +34,7 @@
 
 建筑占地在所有道路、门前石铺地和装饰图层完成后再次写回 `h`，因此建筑内部不会因路宽或花草装饰变成可走格；门格也保持 `h`，居民只能站在 `entry.access` 的室外格。门外接驳格由 `entry.access` 和对应 `*-doorstep` 路径共同声明，始终是 `r` 土路。这样地图字符碰撞、建筑元数据和居民到达位置保持同一套边界。
 
-`interactables` 是地图侧的静态能力提示。每项包含 `id/type/name/x/y/location/actions`，另有可站立的 `access:{x,y}` 和由 access 指向目标格推导的 `facing`（`up/down/left/right`），供居民到达后面向设施或资源；居民应停在 access 格操作，不进入资源或设施格。需要面向目标的资源格与 access 保持相邻，符合 `sandbox.rules.interactionRange` 的 1 格默认范围；可直接操作的服务点可以与 access 同格。这些数据不会自行改变服务器状态。12 个地点均至少有一个对应的场景/服务点；建筑门口点位直接落在建筑门格外的接驳土路格上。
+`interactables` 是地图侧的静态能力提示。每项包含 `id/type/name/x/y/location/actions`，另有可站立的 `access:{x,y}` 和由 access 指向目标格推导的 `facing`（`up/down/left/right`），供居民到达后面向设施或资源；居民应停在 access 格操作，不进入资源或设施格。`interactableIndex` 按目标格坐标（`"x,y"`）映射到交互项数组，`interactableAccessIndex` 按站立格坐标映射到交互项数组，`interactableById` 按稳定 ID 映射到单个交互项。坐标索引使用数组以保留同一格上多个能力点的情况；缺少键表示该处无对应交互点。可用这些索引把鼠标/触屏命中与居民抵达后的活动定位从全表扫描变为直接查询。这些数据不会自行改变服务器状态。12 个地点均至少有一个对应的场景/服务点；建筑门口点位直接落在建筑门格外的接驳土路格上。
 
 | ID | 类型 | 资源格 / 操作格 | 动作标签 |
 |---|---|---:|---|

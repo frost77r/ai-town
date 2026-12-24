@@ -263,6 +263,21 @@
       ? (dx < 0 ? 'left' : 'right')
       : (dy < 0 ? 'up' : 'down');
   }
+  // Coordinate indexes let the interaction layer resolve a clicked resource or
+  // an arriving resident without scanning the full affordance list. Values are
+  // arrays because multiple affordances may intentionally share a tile.
+  const interactableIndex = Object.create(null);
+  const interactableAccessIndex = Object.create(null);
+  const interactableById = Object.create(null);
+  const addToIndex = (index, key, item) => {
+    if (!index[key]) index[key] = [];
+    index[key].push(item);
+  };
+  for (const item of interactables) {
+    interactableById[item.id] = item;
+    addToIndex(interactableIndex, `${item.x},${item.y}`, item);
+    addToIndex(interactableAccessIndex, `${item.access.x},${item.access.y}`, item);
+  }
   // A data-only capability manifest keeps the map useful to a future sandbox
   // layer without coupling this file to server state. The server may choose,
   // combine, or ignore these options; they are affordances rather than a script.
@@ -407,5 +422,5 @@
     events: eventTemplates,
   };
 
-  window.PixelMap = { tile: 16, cols, rows, tiles, buildings, anchors, paths, crossings, interactables, terrainRules, tileMetadata, decorations, decorationIndex, spawnZones, locationProfiles, regions, sandbox };
+  window.PixelMap = { tile: 16, cols, rows, tiles, buildings, anchors, paths, crossings, interactables, interactableIndex, interactableAccessIndex, interactableById, terrainRules, tileMetadata, decorations, decorationIndex, spawnZones, locationProfiles, regions, sandbox };
 })();
