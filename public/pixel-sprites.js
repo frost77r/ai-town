@@ -676,17 +676,49 @@
     }
   }
 
+  function moodText(value, depth) {
+    if (value == null || value === '') return '';
+    if (typeof value !== 'object') return String(value);
+    const level = Number(depth) || 0;
+    if (level >= 3) return '';
+    // Behavior adapters sometimes wrap the mood in a status record (for example
+    // { status: { mood: 'happy' } }) or expose it only on a state snapshot. Read
+    // the small, mood-specific vocabulary without walking arbitrary state.
+    for (const field of ['mood', 'emotion', 'feeling', 'sentiment', 'condition', 'status', 'value', 'label', 'text']) {
+      const candidate = value[field];
+      if (candidate == null || candidate === '') continue;
+      const text = typeof candidate === 'object'
+        ? moodText(candidate, level + 1)
+        : String(candidate);
+      if (text) return text;
+    }
+    return '';
+  }
+
   function moodFor(r) {
     if (!r || typeof r !== 'object') return '';
-    const value = r.mood || r.emotion || r.feeling || r.status;
-    const text = String(activityText(value) || '').toLowerCase().trim();
-    if (!text) return '';
-    if (/开心|高兴|快乐|喜悦|兴奋|happy|joy|excited|cheerful/.test(text)) return 'happy';
-    if (/难过|伤心|低落|悲伤|sad|down|blue/.test(text)) return 'sad';
-    if (/疲惫|困倦|累|疲劳|tired|exhausted|sleepy/.test(text)) return 'tired';
-    if (/生病|不适|受伤|疼痛|病|sick|ill|hurt|injured/.test(text)) return 'unwell';
-    if (/生气|愤怒|恼火|angry|mad|annoyed/.test(text)) return 'angry';
-    if (/惊讶|吃惊|震惊|surpris|amazed|astonished/.test(text)) return 'surprised';
+    const values = [r.mood, r.emotion, r.feeling, r.status];
+    for (const value of values) {
+      const text = moodText(value, 0).toLowerCase().trim();
+      if (!text) continue;
+      if (/开心|高兴|快乐|喜悦|兴奋|happy|joy|excited|cheerful/.test(text)) return 'happy';
+      if (/难过|伤心|低落|悲伤|sad|down|blue/.test(text)) return 'sad';
+      if (/疲惫|困倦|累|疲劳|tired|exhausted|sleepy/.test(text)) return 'tired';
+      if (/生病|不适|受伤|疼痛|病|sick|ill|hurt|injured/.test(text)) return 'unwell';
+      if (/生气|愤怒|恼火|angry|mad|annoyed/.test(text)) return 'angry';
+      if (/惊讶|吃惊|震惊|surpris|amazed|astonished/.test(text)) return 'surprised';
+    }
+    // Keep the renderer tolerant when the state adapter nests condition fields
+    // below its generic state/behavior snapshot instead of flattening them.
+    for (const field of ['state', 'behavior', 'currentState', 'statusState']) {
+      const text = moodText(r[field], 0).toLowerCase().trim();
+      if (/开心|高兴|快乐|喜悦|兴奋|happy|joy|excited|cheerful/.test(text)) return 'happy';
+      if (/难过|伤心|低落|悲伤|sad|down|blue/.test(text)) return 'sad';
+      if (/疲惫|困倦|累|疲劳|tired|exhausted|sleepy/.test(text)) return 'tired';
+      if (/生病|不适|受伤|疼痛|病|sick|ill|hurt|injured/.test(text)) return 'unwell';
+      if (/生气|愤怒|恼火|angry|mad|annoyed/.test(text)) return 'angry';
+      if (/惊讶|吃惊|震惊|surpris|amazed|astonished/.test(text)) return 'surprised';
+    }
     return '';
   }
 
