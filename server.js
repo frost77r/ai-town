@@ -48,6 +48,39 @@ const RESIDENTS = [
 ];
 const LOCATION_IDS = new Set(LOCATIONS.map((l) => l.id));
 const RESIDENT_IDS = new Set(RESIDENTS.map((r) => r.id));
+const SKILL_KEYS = ['gathering', 'farming', 'crafting', 'trading', 'social', 'exploration'];
+const JOB_SKILLS = {
+  '面包师': { crafting: 24, trading: 8 }, '木匠': { crafting: 28, gathering: 14 }, '图书管理员': { exploration: 22 },
+  '医生': { social: 20, exploration: 8 }, '教师': { social: 24, exploration: 10 }, '镇长': { social: 22, trading: 10 },
+  '市场摊主': { trading: 28, social: 14 }, '渔夫': { gathering: 26, exploration: 10 }, '学生': { exploration: 14, crafting: 8 },
+  '园丁': { farming: 30, gathering: 12 }, '咖啡师': { crafting: 18, social: 18 },
+};
+function defaultSkills(def) {
+  const skills = Object.fromEntries(SKILL_KEYS.map((key) => [key, 0]));
+  for (const [key, value] of Object.entries(JOB_SKILLS[def.job] || {})) skills[key] = value;
+  return skills;
+}
+function normalizeSkills(value, fallback = {}) {
+  const source = value && typeof value === 'object' && !Array.isArray(value) ? value : fallback;
+  return Object.fromEntries(SKILL_KEYS.map((key) => {
+    const score = Number(source[key]);
+    return [key, Number.isFinite(score) ? Math.max(0, Math.min(100, Math.floor(score))) : 0];
+  }));
+}
+function skillForActivity(action, activity = '') {
+  const category = activityCategory(action, activity);
+  return ({ gather: 'gathering', farming: 'farming', craft: 'crafting', trade: 'trading', social: 'social', explore: 'exploration' })[category] || null;
+}
+function skillMultiplier(own, action, activity) {
+  const skill = skillForActivity(action, activity);
+  return skill ? 1 + (Number(own?.skills?.[skill]) || 0) / 250 : 1;
+}
+function awardSkill(own, skill, amount = 1) {
+  if (!own || !SKILL_KEYS.includes(skill) || !Number.isFinite(amount) || amount <= 0) return;
+  own.skills = normalizeSkills(own.skills, {});
+  own.skills[skill] = Math.min(100, own.skills[skill] + Math.max(1, Math.floor(amount)));
+}
+
 const ITEMS = {
   wood: { name: '木料', category: 'material', giftTag: 'practical', sell: 4, stack: 99 }, stone: { name: '石块', category: 'material', giftTag: 'practical', sell: 3, stack: 99 },
   fiber: { name: '韧草', category: 'material', giftTag: 'nature', sell: 2, stack: 99 }, ore: { name: '矿砂', category: 'material', giftTag: 'practical', sell: 7, stack: 99 },
@@ -114,7 +147,7 @@ function marketBuyPrice(itemId, market = state?.market) {
   const sell = marketSellPrice(itemId, market);
   return sell > 0 ? sell * 2 : 0;
 }
-const DEFAULT_STATE = () => ({ version: 1, tick: 0, gameMinutes: 8 * 60, day: 1, paused: false, speed: 1, updatedAt: new Date().toISOString(), weather: '晴', season: 'spring', resources: defaultResources(), farmland: emptyFarmland(), market: { inventory: { ...MARKET_DAILY_STOCK }, prices: marketPricesForDay(1), priceDay: 1, resetDay: 1 }, exploration: [], residents: Object.fromEntries(RESIDENTS.map((r) => [r.id, { location: r.home, action: 'sleep', activity: '休息', thought: '', memory: [], summary: '', relationships: { ...r.relations }, relationshipProgress: {}, relationshipScores: {}, mood: 60, energy: 75, hunger: 25, social: 35, status: '平稳', goal: '', goalActivity: '', goalProgress: 0, activeEvent: null, recentActivities: [], recentSpeech: [], speechHistory: [], lastMoveEventTick: null, relationshipHistory: [], activityEvidence: {}, activityLog: [], schedule: null, inventory: { meal: 1 }, coins: 20, inventoryCapacity: 24, giftsToday: {}, workUnitsToday: 0, workCoinsToday: 0, workDay: 1 }])), events: [], recentDialogue: [], daily: { date: new Date().toISOString().slice(0, 10), tokens: 0, calls: 0, pausedByBudget: false }, reports: [] });
+const DEFAULT_STATE = () => ({ version: 1, tick: 0, gameMinutes: 8 * 60, day: 1, paused: false, speed: 1, updatedAt: new Date().toISOString(), weather: '晴', season: 'spring', resources: defaultResources(), farmland: emptyFarmland(), market: { inventory: { ...MARKET_DAILY_STOCK }, prices: marketPricesForDay(1), priceDay: 1, resetDay: 1 }, exploration: [], residents: Object.fromEntries(RESIDENTS.map((r) => [r.id, { location: r.home, action: 'sleep', activity: '休息', thought: '', memory: [], summary: '', relationships: { ...r.relations }, relationshipProgress: {}, relationshipScores: {}, mood: 60, energy: 75, hunger: 25, social: 35, status: '平稳', goal: '', goalActivity: '', goalProgress: 0, activeEvent: null, recentActivities: [], recentSpeech: [], speechHistory: [], lastMoveEventTick: null, relationshipHistory: [], activityEvidence: {}, activityLog: [], schedule: null, inventory: { meal: 1 }, coins: 20, inventoryCapacity: 24, giftsToday: {}, workUnitsToday: 0, workCoinsToday: 0, workDay: 1, skills: defaultSkills(r) }])), events: [], recentDialogue: [], daily: { date: new Date().toISOString().slice(0, 10), tokens: 0, calls: 0, pausedByBudget: false }, reports: [] });
 let state;
 let ticking = false;
 let timer;
@@ -144,6 +177,7 @@ function loadState() {
       own.activityLog = Array.isArray(own.activityLog) ? own.activityLog : [];
       own.activityLog = own.activityLog.slice(-24);
       own.schedule = own.schedule && typeof own.schedule === 'object' && !Array.isArray(own.schedule) ? own.schedule : null;
+      own.skills = normalizeSkills(own.skills, base.skills);
       for (const [id, relation] of Object.entries(own.relationships)) {
         if (own.relationshipScores[id] === undefined) own.relationshipScores[id] = typeof relation === 'number' ? relation : (RELATION_SCORES[relation] || 25);
         const progress = Number(own.relationshipProgress[id]); own.relationshipProgress[id] = Number.isFinite(progress) ? Math.max(0, Math.min(100, progress)) : 0;
@@ -285,7 +319,7 @@ function normalizeWorldState(saved, defaults) {
     saved.market.prices[itemId] = validMarketPrice(saved.market.prices[itemId]) || fallbackPrices[itemId];
   }
   saved.market.resetDay = Number.isInteger(saved.market.resetDay) ? saved.market.resetDay : 1;
-  for (const resident of Object.values(saved.residents)) {
+  for (const [residentId, resident] of Object.entries(saved.residents)) {
     resident.inventory = normalizeInventory(resident.inventory);
     resident.coins = Number.isInteger(resident.coins) ? Math.max(0, resident.coins) : 20;
     resident.inventoryCapacity = Number.isInteger(resident.inventoryCapacity) ? Math.max(1, Math.min(200, resident.inventoryCapacity)) : 24;
@@ -293,6 +327,7 @@ function normalizeWorldState(saved, defaults) {
     resident.workUnitsToday = Number.isInteger(resident.workUnitsToday) ? Math.max(0, Math.min(WORK_UNITS_FOR_WAGE, resident.workUnitsToday)) : 0;
     resident.workCoinsToday = Number.isInteger(resident.workCoinsToday) ? Math.max(0, Math.min(DAILY_WORK_WAGE, resident.workCoinsToday)) : 0;
     resident.workDay = Number.isInteger(resident.workDay) ? resident.workDay : saved.day;
+    resident.skills = normalizeSkills(resident.skills, defaultSkills(getResident(resident.id) || {}));
   }
 }
 function collectResource(residentId, nodeId, amount = 1) {
@@ -673,7 +708,7 @@ function fallbackDecision(def, own, context = {}) {
     const activityCooldown = Math.pow(0.55, recent);
     const locationCooldown = Math.pow(0.65, samePlace);
     const repeatPenalty = activityCooldown * locationCooldown * Math.pow(0.12, exactRepeatCount);
-    candidates.push({ action, target_location: location, activity, weight: Math.max(0.05, weight * weatherPenalty * preference * activityPreference * goalBonus * daypartFactor * weekdayFactor * energyFactor * moodFactor * repeatPenalty) });
+    candidates.push({ action, target_location: location, activity, weight: Math.max(0.05, weight * weatherPenalty * preference * activityPreference * goalBonus * daypartFactor * weekdayFactor * energyFactor * moodFactor * repeatPenalty * skillMultiplier(own, action, activity)) });
   };
   if (workingNow) {
     if (own.location === def.workplace) {
@@ -1147,6 +1182,10 @@ async function runTick(fetchImpl = global.fetch) {
       else if (d.action === 'wake') own.location = def.home;
       const systemResult = executeSystemActivity(def.id, d.activity || '');
       const eventResult = participateInEvent(def.id, d.activity || '');
+      if (systemResult) {
+        const skill = skillForActivity(d.action, d.activity);
+        if (skill) awardSkill(own, skill, 1);
+      }
       if (d.action === 'work') settleWorkWage(def.id, def.workplace);
       if (systemResult) {
         own.energy = needClamp((own.energy ?? 75) - systemResult.energyCost, needCeiling(def.id));
@@ -1247,7 +1286,7 @@ async function runTick(fetchImpl = global.fetch) {
   finally { ticking = false; }
 }
 function snapshot() {
-  return { version: state.version, tick: state.tick, gameTime: dateLabel(), day: state.day, season: state.season || seasonForDay(state.day), weather: state.weather, resources: state.resources, farmland: state.farmland, exploration: { spots: EXPLORATION_DEFINITIONS.map(({ id, location, text }) => ({ id, location, text })), history: state.exploration }, market: state.market, paused: state.paused, speed: state.speed, budget: { used: state.daily.tokens, limit: DAILY_TOKEN_BUDGET, calls: state.daily.calls, pausedByBudget: state.daily.pausedByBudget }, residents: RESIDENTS.map((r) => ({ ...r, ...state.residents[r.id], currentLocation: LOCATIONS.find((l) => l.id === state.residents[r.id].location)?.name || '未知' })), locations: LOCATIONS, events: state.events.slice(0, 100), reports: state.reports, error: lastError, tickMs: TICK_MS, models: MODELS };
+  return { version: state.version, tick: state.tick, gameTime: dateLabel(), day: state.day, season: state.season || seasonForDay(state.day), weather: state.weather, resources: state.resources, farmland: state.farmland, exploration: { spots: EXPLORATION_DEFINITIONS.map(({ id, location, text }) => ({ id, location, text })), history: state.exploration }, market: state.market, paused: state.paused, speed: state.speed, budget: { used: state.daily.tokens, limit: DAILY_TOKEN_BUDGET, calls: state.daily.calls, pausedByBudget: state.daily.pausedByBudget }, residents: RESIDENTS.map((r) => ({ ...r, ...state.residents[r.id], skills: normalizeSkills(state.residents[r.id].skills, defaultSkills(r)), currentLocation: LOCATIONS.find((l) => l.id === state.residents[r.id].location)?.name || '未知' })), locations: LOCATIONS, events: state.events.slice(0, 100), reports: state.reports, error: lastError, tickMs: TICK_MS, models: MODELS };
 }
 function sendJson(res, status, value) { const text = JSON.stringify(value); res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Content-Length': Buffer.byteLength(text), 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }); res.end(text); }
 function safeStaticPath(urlPath) { let decoded; try { decoded = decodeURIComponent(urlPath.split('?')[0]); } catch { return null; } const rel = decoded === '/' ? 'index.html' : decoded.replace(/^\/+/, ''); const file = path.resolve(ROOT, 'public', rel); return file.startsWith(path.resolve(ROOT, 'public') + path.sep) ? file : null; }

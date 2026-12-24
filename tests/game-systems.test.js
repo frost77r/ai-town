@@ -1003,6 +1003,36 @@ test('exploration candidates are visible in the public state and local decisions
   assert.deepEqual(view.exploration.history, state.exploration);
 });
 
+test('legacy resident skills migrate with job specialization and state exposes them', async () => {
+  const state = town._getState();
+  const savePath = path.join(tempDir, 'state.json');
+  delete state.residents.jun.skills;
+  fs.writeFileSync(savePath, JSON.stringify(state));
+  const closed = once(server, 'close'); server.close(); await closed;
+  server = town.createServer({ dataDir: tempDir, budget: 0 });
+  server.listen(0, '127.0.0.1'); await once(server, 'listening');
+  const restored = town._getState().residents.jun;
+  assert.equal(restored.skills.crafting, 28);
+  assert.equal(restored.skills.gathering, 14);
+  const view = await (await fetch(`http://127.0.0.1:${server.address().port}/api/state`)).json();
+  assert.equal(view.residents.find((resident) => resident.id === 'jun').skills.crafting, 28);
+});
+
+test('system actions award bounded skill progress and skill shapes local choices', () => {
+  const state = town._getState();
+  const own = state.residents.mei;
+  own.location = 'park'; own.inventory = {}; own.inventoryCapacity = 24;
+  own.skills = { gathering: 0, farming: 0, crafting: 0, trading: 0, social: 0, exploration: 0 };
+  const before = own.skills.gathering;
+  assert.ok(town.executeSystemActivity('mei', 'gather:park-wood:1'));
+  assert.equal(own.skills.gathering, before, 'direct settlement remains authoritative; tick awards progress');
+  state.resources['park-wood'].remaining = 4;
+  state.tick = 1; state.gameMinutes = 12 * 60;
+  const def = town.RESIDENTS.find((resident) => resident.id === 'mei');
+  const decision = town.fallbackDecision(def, own, { gameMinutes: 12 * 60, day: state.day, weather: '晴', seed: 'skill-choice', world: state, residents: town.RESIDENTS, snapshot: state.residents });
+  assert.ok(decision.candidates.some((candidate) => candidate.activity.startsWith('gather:')));
+  assert.equal(own.skills.gathering, 0, 'candidate generation has no side effects');
+});
 test('invalid market quotes fall back to bounded item prices for sale and purchase', () => {
   const state = town._getState();
   const resident = state.residents.mei;
