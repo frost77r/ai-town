@@ -1,8 +1,21 @@
 # Residential area — three varied houses around a shared yard; Z-up.
 house_a = box(4, 4, 3.0, at=(-4, 0, 1.5)) | mat("wall-cream", color=(0.84, 0.71, 0.53))
 roof_a = cone(r0=3.0, r1=0, h=2.0, at=(-4, 0, 3.0)) | mat("roof-red", color=(0.62, 0.24, 0.18))
+window_a = box(1.0, 0.16, 1.0, at=(-4, -2.08, 1.9)) | mat("glass-blue", color=(0.28, 0.55, 0.66))
+door_a = box(0.8, 0.16, 1.8, at=(-4, -2.08, 0.9)) | mat("door-wood", color=(0.42, 0.25, 0.15))
 house_b = box(4.5, 4.5, 3.8, at=(4, 0.5, 1.9)) | mat("wall-blue", color=(0.55, 0.70, 0.73))
 roof_b = cone(r0=3.3, r1=0, h=2.1, at=(4, 0.5, 3.8)) | mat("roof-bluegray", color=(0.25, 0.37, 0.46))
+window_b = box(1.1, 0.16, 1.1, at=(4, -1.78, 2.25)) | mat("glass-blue", color=(0.28, 0.55, 0.66))
+door_b = box(0.85, 0.16, 1.9, at=(4, -1.78, 0.95)) | mat("door-wood", color=(0.35, 0.23, 0.18))
 house_c = box(3.4, 3.4, 2.8, at=(0, 5.0, 1.4)) | mat("wall-sage", color=(0.62, 0.72, 0.55))
 roof_c = cone(r0=2.5, r1=0, h=1.8, at=(0, 5.0, 2.8)) | mat("roof-green", color=(0.31, 0.46, 0.29))
+window_c = box(0.95, 0.16, 0.9, at=(0, 3.28, 1.75)) | mat("glass-blue", color=(0.28, 0.55, 0.66))
+door_c = box(0.72, 0.16, 1.7, at=(0, 3.28, 0.85)) | mat("door-wood", color=(0.39, 0.27, 0.17))
 yard = box(13, 12, 0.2, at=(0, 1, 0.1)) | mat("yard", color=(0.37, 0.55, 0.32))
+# Low fence posts define the shared yard without blocking the homes approach.
+fence_a = box(0.14, 0.14, 0.65, at=(-6.0, -4.4, 0.42)) | mat("fence-wood", color=(0.46, 0.31, 0.18))
+fence_b = box(0.14, 0.14, 0.65, at=(-4.0, -4.4, 0.42)) | mat("fence-wood", color=(0.46, 0.31, 0.18))
+fence_rail = box(4.0, 0.12, 0.12, at=(-5.0, -4.4, 0.62)) | mat("fence-wood", color=(0.46, 0.31, 0.18))
+mailbox = box(0.55, 0.4, 0.42, at=(5.3, -2.5, 0.9)) | mat("mailbox-blue", color=(0.24, 0.38, 0.48))
+mailbox_post = box(0.1, 0.1, 0.8, at=(5.3, -2.5, 0.4)) | mat("fence-wood", color=(0.46, 0.31, 0.18))
+# Keep the shared yard as the resident gathering surface and all houses at ground level.

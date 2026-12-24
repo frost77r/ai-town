@@ -87,5 +87,9 @@ find public/models -name '*.glb' -size 0 -print
 - 本轮码头模型审计：`riverside-pier.sculta` 原先自带一整块方形水面，放入场景后会与弯曲主河道重叠，形成直边水域；移除资产内重复水面，河面由场景河道统一表达。栈桥补充五道横向木板纹理，增强斜俯视下的木质识别度；保留岸线、木栈桥、系船柱和亭子布局，不改地点锚点、道路或居民逻辑。使用固定 `sculta-3d@0.4.7` 重导出 GLB 并生成临时预览，导出 11 个命名部件且均 `WT=ok`；未启动服务、未改 `data/`。
 - 本轮验证：预览 `/tmp/ai-town-riverside-pier-round7.png` 已生成；运行 `npm test`（16/16 通过）、`node --check public/three-scene.js` 和 `git diff --check`。GLB 容器头/长度有效，11 个命名节点与 6 个网格/材质有效，无图片或动画，体积 12,952 bytes（小于 200 KB）。
 
+- 第 8 轮建筑精细化：对面包房、咖啡馆、图书馆、学校、住宅区和公园凉亭补充与用途对应的可读构件：面包房增加成对橱窗、门板/黄铜把手、烟囱盖；咖啡馆增加对称橱窗、窗框、棚架及户外椅；图书馆增加双层台阶、成对窗与书脊柱帽；学校补齐钟面指针、钟楼顶、双翼窗、入口细节与操场边线；住宅区补充三户门窗、低位院栅和邮箱；凉亭补充顶饰、长椅和花坛。所有构件都按原入口轴向放置，住宅院栅位于南侧且不封闭面向道路的东侧入口；没有改变地图位置、道路图或居民活动锚点。
+- 采用固定 `sculta-3d@0.4.7 eval --scene --render --view iso --size 512` 逐个重新导出 6 个模型，并生成 `/tmp/ai-town-model-check-round8/{bakery,cafe,library,school,residential-area,park-pavilion}.png`；六次均显示 `OK`，构件网格 `WT=ok`。预览已逐张抽查；六个 GLB 均非空且小于 200 KB。未启动服务、未修改 `data/`、未改行为逻辑核心。
+- 本轮验证：`npm test` 16/16 通过；`node --check public/three-scene.js`、`git diff --check` 通过。`public/three-scene.js` 和 15 条道路边未变更。
+
 后续 Three.js 阶段应以 GLB 实测加载结果为准，补充 MIME、坐标轴适配和资源缓存策略。
 ```
