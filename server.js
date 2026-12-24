@@ -73,7 +73,7 @@ const RESOURCE_DEFINITIONS = [
 const SEASONS = ['spring', 'summer', 'autumn', 'winter'];
 function seasonForDay(day) { return SEASONS[Math.floor((Math.max(1, day) - 1) / 28) % 4]; }
 function defaultResources(day = 1) { return Object.fromEntries(RESOURCE_DEFINITIONS.map((node) => [node.id, { remaining: node.capacity, nextDay: day }])); }
-function emptyFarmland() { return Array.from({ length: 6 }, (_, index) => ({ id: `plot-${index + 1}`, location: 'park', soil: 'untilled', cropId: null, growth: 0, wateredDay: null, plantedDay: null, ready: false })); }
+function emptyFarmland() { return Array.from({ length: 6 }, (_, index) => ({ id: `plot-${index + 1}`, location: 'park', soil: 'untilled', cropId: null, growth: 0, wateredDay: null, plantedDay: null, growthDay: null, ready: false })); }
 function inventorySlots(inventory) { return Object.entries(inventory || {}).reduce((sum, [id, count]) => sum + Math.ceil(count / (ITEMS[id]?.stack || 99)), 0); }
 function canAddItems(inventory, additions, capacity = 24) {
   if (!additions || Object.entries(additions).some(([id, count]) => !ITEMS[id] || !Number.isInteger(count) || count < 0)) return false;
@@ -254,6 +254,7 @@ function normalizeWorldState(saved, defaults) {
       growth,
       wateredDay: Number.isInteger(plot?.wateredDay) ? plot.wateredDay : null,
       plantedDay: crop && Number.isInteger(plot?.plantedDay) ? plot.plantedDay : null,
+      growthDay: crop && Number.isInteger(plot?.growthDay) && plot.growthDay >= (Number.isInteger(plot?.plantedDay) ? plot.plantedDay : 1) && plot.growthDay <= (Number.isInteger(saved.day) ? saved.day : 1) ? plot.growthDay : null,
       ready,
     };
   });
@@ -305,7 +306,7 @@ function plantPlots(residentId, plotIds, cropId) {
   if (plots.some((plot) => !plot || own.location !== plot.location || plot.soil !== 'tilled' || plot.cropId || plot.ready)) return false;
   if ((own.inventory[crop.seed] || 0) < plots.length) return false;
   own.inventory[crop.seed] -= plots.length;
-  for (const plot of plots) { plot.cropId = cropId; plot.growth = 0; plot.ready = false; plot.plantedDay = state.day; plot.wateredDay = null; }
+  for (const plot of plots) { plot.cropId = cropId; plot.growth = 0; plot.ready = false; plot.plantedDay = state.day; plot.wateredDay = null; plot.growthDay = null; }
   return true;
 }
 function plantPlot(residentId, plotId, cropId) { return plantPlots(residentId, [plotId], cropId); }
@@ -329,7 +330,8 @@ function harvestPlots(residentId, plotIds) {
   if (!canAddItems(own.inventory, additions, own.inventoryCapacity)) return false;
   addItems(own.inventory, additions, own.inventoryCapacity);
   for (const plot of plots) {
-    plot.cropId = null; plot.growth = 0; plot.ready = false; plot.soil = 'tilled'; plot.plantedDay = null; plot.wateredDay = null;
+    plot.cropId = null; plot.growth = 0; plot.ready = false; plot.soil = 'tilled';
+    plot.plantedDay = null; plot.wateredDay = null; plot.growthDay = null;
   }
   return true;
 }
@@ -371,15 +373,21 @@ function advanceWorldDay(day) {
     state.market.priceDay = day;
     state.market.resetDay = day;
   }
-  // Growth settles the day that just ended. The newly selected weather can
-  // water today's crop, but today's rain must not make it grow immediately.
+  // Growth is settled once for every completed watered day. Persist growthDay
+  // so loading an older save or repeating a boundary cannot double-advance.
   for (const plot of state.farmland) {
-    if (!plot.cropId || plot.ready || seasonForDay(day) === 'winter') continue;
-    if (plot.wateredDay === day - 1) {
-      plot.growth++;
-      if (plot.growth >= CROPS[plot.cropId].days) plot.ready = true;
-    }
-    if (state.weather === '雨' && !plot.ready) plot.wateredDay = day;
+    if (!plot.cropId || plot.ready || seasonForDay(day) === 'winter' || plot.wateredDay !== day - 1) continue;
+    if (plot.growthDay === day - 1) continue;
+    const crop = CROPS[plot.cropId];
+    if (!crop) continue;
+    plot.growth = Math.min(crop.days, plot.growth + 1);
+    plot.growthDay = day - 1;
+    if (plot.growth >= crop.days) plot.ready = true;
+  }
+  // Rain determines moisture for the new day; growth is not awarded until
+  // that day has actually elapsed and its boundary is processed.
+  if (state.weather === '雨') {
+    for (const plot of state.farmland) if (plot.cropId && !plot.ready && seasonForDay(day) !== 'winter') plot.wateredDay = day;
   }
 }
 function actionCandidateId(candidate) { return `${candidate.action}|${candidate.target_location}|${candidate.activity}`; }
