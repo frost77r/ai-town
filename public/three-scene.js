@@ -601,10 +601,13 @@ function updateResidents(delta = 1 / 60) {
     }
     const walking = travel > 1e-5;
     if (walking) {
-      const targetYaw = Math.atan2(dx, dz);
+      model.userData.facingYaw = Math.atan2(dx, dz);
+      model.userData.walkDistance = (model.userData.walkDistance || 0) + travel;
+    }
+    if (walking || model.userData.facingYaw !== undefined) {
+      const targetYaw = model.userData.facingYaw ?? model.rotation.y;
       const yawDelta = Math.atan2(Math.sin(targetYaw - model.rotation.y), Math.cos(targetYaw - model.rotation.y));
       model.rotation.y += yawDelta * turnBlend;
-      model.userData.walkDistance = (model.userData.walkDistance || 0) + travel;
     }
     const parts = model.userData.parts || {};
     const working = def.action === 'work';

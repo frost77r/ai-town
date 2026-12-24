@@ -181,3 +181,11 @@
 - 仅改 `public/three-scene.js` 居民显示层，不改变模拟状态、API、地点目标、相机、天气或水面动画。
 
 **验证：**`PATH=/opt/node22/bin:$PATH node --check public/three-scene.js`、`PATH=/opt/node22/bin:$PATH node --check public/app.js`、`PATH=/opt/node22/bin:$PATH npm test`（78 项通过）、`git diff --check`。未启动服务，未做真实浏览器截图验证。
+
+## 第 27 轮 Three.js 居民到达后转向收敛（2026-12-25）
+
+- 居民移动途中持续记录当前路线朝向，并在抵达后继续以帧率无关阻尼收敛到该朝向；避免角色在路径末端因停止移动而中断转身，尤其改善目的地靠近时的急转观感。
+- 转向仍采用最短角度差，平移速度、距离步态相位、到达收脚与活动动作过渡不变；暂停/减少动态效果仍直接同步。
+- 仅修改 `public/three-scene.js` 居民视觉更新，不改变状态/API、相机、天气或水面动画。
+
+**验证：**`PATH=/opt/node22/bin:$PATH node --check public/three-scene.js`、`PATH=/opt/node22/bin:$PATH node --check public/app.js`、`PATH=/opt/node22/bin:$PATH npm test`、`git diff --check`。未启动服务，未做真实浏览器截图验证。
