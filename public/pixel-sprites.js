@@ -124,9 +124,13 @@
     ctx.font = '10px sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    const maxChars = 14;
-    let label = Array.from(content).slice(0, maxChars).join('');
-    if (Array.from(content).length > maxChars) label = Array.from(content).slice(0, maxChars - 1).join('') + '…';
+    const maxWidth = 96;
+    const chars = Array.from(content);
+    let label = content;
+    if (ctx.measureText(label).width > maxWidth) {
+      while (chars.length && ctx.measureText(chars.join('') + '…').width > maxWidth) chars.pop();
+      label = chars.join('') + '…';
+    }
     const width = Math.max(24, Math.min(112, ctx.measureText(label).width + 12));
     const height = 20;
     const x = Math.round(px - width / 2), y = Math.round(py - height - 5);
