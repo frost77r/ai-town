@@ -111,8 +111,12 @@
     }
 
     function easedProgress(progress) {
-      // Keep a constant cruise for most of the route, then settle into the destination.
-      const cruise = 0.88;
+      // Ease into a constant cruise, then settle into the destination.
+      const launch = 0.04, cruise = 0.88;
+      if (progress < launch) {
+        const ramp = progress / launch;
+        return launch * ramp * ramp * (2 - ramp);
+      }
       if (progress <= cruise) return progress;
       const tail = (progress - cruise) / (1 - cruise);
       return cruise + (1 - cruise) * (tail + tail * tail - tail * tail * tail);
