@@ -44,6 +44,7 @@ let currentPhase = '';
 let lightingVisualMinutes = null;
 let lastLightingTime = null;
 let targetLightingMinutes = 720;
+let lastShadowMinutes = null;
 const motionPreference = matchMedia('(prefers-reduced-motion: reduce)');
 let reduceMotion = motionPreference.matches;
 const lowPowerDevice = (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4)
@@ -85,6 +86,7 @@ const weatherParticles = new THREE.Group();
 let weatherParticlesObject = null;
 const weatherParticleCount = lowPowerDevice ? 96 : 180;
 const waterRipples = new THREE.Group();
+let waterRipplesObject = null;
 const waterRippleMaterial = new THREE.MeshBasicMaterial({ color: 0xffffff, vertexColors: true, transparent: true, opacity: 0.48, depthWrite: false, toneMapped: false });
 const waterRippleBright = new THREE.Color(0xb9eee0);
 const waterRippleDim = new THREE.Color(0x5ba5ad);
@@ -170,6 +172,7 @@ function addWaterRipples() {
   const ripples = new THREE.InstancedMesh(geometry, waterRippleMaterial, ripplePositions.length);
   ripples.name = 'river-ripples';
   ripples.frustumCulled = false;
+  waterRipplesObject = ripples;
   ripples.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(ripplePositions.length * 3), 3);
   ripplePositions.forEach(([x, z], index) => {
     instanceTransform.position.set(x, 0.012, z);
@@ -188,7 +191,7 @@ function addWaterRipples() {
 }
 function updateWaterRipples() {
   if (!waterRipples.visible || !clock || state?.paused || reduceMotion) return;
-  const ripples = waterRipples.children[0];
+  const ripples = waterRipplesObject;
   if (!ripples) return;
   const elapsed = visualTime * 0.42;
   for (let index = 0; index < waterRippleSlots.length; index++) {
@@ -208,8 +211,8 @@ function updateWaterRipples() {
 }
 function addLights() {
   lights.hemisphere = new THREE.HemisphereLight(0xd8ebff, 0x526b46, 1.15); world.add(lights.hemisphere);
-  const sun = new THREE.DirectionalLight(0xfff2d0, 2.0); sun.position.set(-12, 18, 10); sun.castShadow = true; sun.shadow.mapSize.set(shadowMapSize, shadowMapSize); sun.shadow.camera.left = -20; sun.shadow.camera.right = 20; sun.shadow.camera.top = 16; sun.shadow.camera.bottom = -16; sun.shadow.camera.near = 1; sun.shadow.camera.far = 50; sun.shadow.camera.updateProjectionMatrix(); sun.shadow.bias = -0.0005; sun.name = 'sun'; world.add(sun);
-  const moon = new THREE.DirectionalLight(0x8aa4d5, 0); moon.position.set(8, 13, -7); moon.name = 'moon'; world.add(moon);
+  const sun = new THREE.DirectionalLight(0xfff2d0, 2.0); sun.position.set(-12, 18, 10); sun.castShadow = true; sun.shadow.mapSize.set(shadowMapSize, shadowMapSize); sun.shadow.camera.left = -20; sun.shadow.camera.right = 20; sun.shadow.camera.top = 16; sun.shadow.camera.bottom = -16; sun.shadow.camera.near = 1; sun.shadow.camera.far = 50; sun.shadow.camera.updateProjectionMatrix(); sun.shadow.bias = -0.0005; sun.name = 'sun'; lights.sun = sun; world.add(sun);
+  const moon = new THREE.DirectionalLight(0x8aa4d5, 0); moon.position.set(8, 13, -7); moon.name = 'moon'; lights.moon = moon; world.add(moon);
 }
 function addProps() {
   const treePositions = [
@@ -572,7 +575,7 @@ function updateLighting(delta = 1 / 60) {
   const p = phaseForMinutes(minutes);
   const phaseChanged = p !== currentPhase;
   currentPhase = p;
-  const sun = world.getObjectByName('sun'); const moon = world.getObjectByName('moon');
+  const sun = lights.sun; const moon = lights.moon;
   const night = p === 'night'; const dusk = p === 'dusk'; const morning = p === 'morning';
   const dawnBlend = morning ? THREE.MathUtils.smoothstep(minutes, 5 * 60, 9 * 60) : 1;
   const dawnDayBlend = morning ? THREE.MathUtils.smoothstep(minutes, 7 * 60, 9 * 60) : 0;
@@ -613,7 +616,14 @@ function updateLighting(delta = 1 / 60) {
       : night ? lightingColors.nightSky : lightingColors.daySky);
   scene.background.copy(scene.fog.color);
   if (phaseChanged) document.querySelector('#map')?.setAttribute('data-scene-phase', p);
-  if (renderer?.shadowMap) renderer.shadowMap.needsUpdate = true;
+  if (renderer?.shadowMap) {
+    const shadowDistance = lastShadowMinutes === null ? Infinity : Math.abs(minutes - lastShadowMinutes);
+    const wrappedDistance = Math.min(shadowDistance, 1440 - shadowDistance);
+    if (wrappedDistance >= 0.5 || phaseChanged) {
+      renderer.shadowMap.needsUpdate = true;
+      lastShadowMinutes = minutes;
+    }
+  }
 }
 function updateResidents(delta = 1 / 60) {
   const now = visualTime;
