@@ -20,6 +20,7 @@
     let width = 1, height = 1, dpr = 1, zoom = 1, camX = 0, camY = 0;
     let aimZoom = 1, aimCamX = 0, aimCamY = 0;
     let drag = null, suppressClickUntil = 0, raf = 0, last = 0, elapsed = 0, state;
+    let panInertia = null;
     const reduceMotionQuery = window.matchMedia?.('(prefers-reduced-motion: reduce)');
     let reduceMotion = !!reduceMotionQuery?.matches;
     let autoFollow = true, followedResident = null;
@@ -481,7 +482,7 @@
       ctx.restore(); canvas.dataset.phase = phase(state.gameTime);
     }
     function cameraMoving() {
-      return Math.abs(aimZoom - zoom) >= .001 || Math.abs(aimCamX - camX) >= .1 || Math.abs(aimCamY - camY) >= .1;
+      return !!panInertia || Math.abs(aimZoom - zoom) >= .001 || Math.abs(aimCamX - camX) >= .1 || Math.abs(aimCamY - camY) >= .1;
     }
     function scheduleFrame() {
       if (!raf && !document.hidden && !reduceMotion && (!state?.paused || cameraMoving())) {
@@ -496,6 +497,16 @@
       const delta = last ? Math.max(0, now - last) : 0; last = now;
       if (!state?.paused && !document.hidden && !reduceMotion) elapsed += delta;
       if (!drag && !reduceMotion) {
+        if (panInertia) {
+          const seconds = Math.min(.05, delta / 1000);
+          camX += panInertia.vx * seconds * 60;
+          camY += panInertia.vy * seconds * 60;
+          aimCamX = camX; aimCamY = camY;
+          const decay = Math.pow(.001, seconds / .8);
+          panInertia.vx *= decay; panInertia.vy *= decay;
+          if (Math.hypot(panInertia.vx, panInertia.vy) < .08) panInertia = null;
+          clampCamera();
+        }
         const blend = 1 - Math.exp(-delta / 85);
         zoom += (aimZoom - zoom) * blend;
         camX += (aimCamX - camX) * blend;
@@ -504,7 +515,7 @@
         if (Math.abs(aimCamX - camX) < .1) camX = aimCamX;
         if (Math.abs(aimCamY - camY) < .1) camY = aimCamY;
         clampCamera();
-      } else if (reduceMotion) { zoom = aimZoom; camX = aimCamX; camY = aimCamY; }
+      } else if (reduceMotion) { panInertia = null; zoom = aimZoom; camX = aimCamX; camY = aimCamY; }
       draw();
       if (!document.hidden && !reduceMotion && (!state?.paused || cameraMoving())) raf = requestAnimationFrame(frame);
     }
@@ -519,13 +530,38 @@
       scheduleFrame();
     };
     function resetCamera() {
-      autoFollow = false; followedResident = null;
+      autoFollow = false; followedResident = null; panInertia = null;
       aimZoom = zoom = 1; aimCamX = camX = 0; aimCamY = camY = 0;
       clampCamera(); draw(); scheduleFrame();
     }
-    const down = event => { if (event.target.closest?.('button')) return; autoFollow = false; drag = { x: event.clientX, y: event.clientY, cx: camX, cy: camY, id: event.pointerId, moved: false }; canvas.setPointerCapture?.(event.pointerId); };
-    const move = event => { if (drag?.id === event.pointerId) { const dx = event.clientX - drag.x, dy = event.clientY - drag.y; if (Math.abs(dx) + Math.abs(dy) > 4) drag.moved = true; camX = drag.cx + dx; camY = drag.cy + dy; aimCamX = camX; aimCamY = camY; clampCamera(); draw(); } };
-    const up = event => { if (drag?.id === event.pointerId) { if (drag.moved) suppressClickUntil = performance.now() + 100; drag = null; } };
+    const down = event => {
+      if (event.target.closest?.('button')) return;
+      autoFollow = false; panInertia = null;
+      drag = { x: event.clientX, y: event.clientY, cx: camX, cy: camY, id: event.pointerId, moved: false, lastX: event.clientX, lastY: event.clientY, lastTime: performance.now(), vx: 0, vy: 0 };
+      canvas.setPointerCapture?.(event.pointerId);
+    };
+    const move = event => {
+      if (drag?.id !== event.pointerId) return;
+      const now = performance.now(), dx = event.clientX - drag.x, dy = event.clientY - drag.y;
+      const stepX = event.clientX - drag.lastX, stepY = event.clientY - drag.lastY, dt = Math.max(1, now - drag.lastTime);
+      if (Math.abs(dx) + Math.abs(dy) > 4) drag.moved = true;
+      // Keep a short, smoothed velocity sample so releasing a drag can carry on
+      // naturally instead of stopping at the exact pointer position.
+      const sample = Math.min(1, dt / 80);
+      drag.vx += (stepX / dt * 16.667 - drag.vx) * sample;
+      drag.vy += (stepY / dt * 16.667 - drag.vy) * sample;
+      drag.lastX = event.clientX; drag.lastY = event.clientY; drag.lastTime = now;
+      camX = drag.cx + dx; camY = drag.cy + dy; aimCamX = camX; aimCamY = camY; clampCamera(); draw();
+    };
+    const up = event => {
+      if (drag?.id !== event.pointerId) return;
+      if (drag.moved) {
+        suppressClickUntil = performance.now() + 100;
+        const speed = Math.hypot(drag.vx, drag.vy);
+        if (!reduceMotion && speed > .12) panInertia = { vx: drag.vx, vy: drag.vy };
+      }
+      drag = null; scheduleFrame();
+    };
     const click = event => {
       if (performance.now() < suppressClickUntil || event.target.closest?.('button')) return;
       const scale = Math.min(width / (cols * tile), height / (rows * tile)) * zoom;
