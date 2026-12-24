@@ -13,7 +13,7 @@ const locationAssets = {
   workshop: 'workshop.glb', river: 'riverside-pier.glb', homes: 'residential-area.glb', 'townhall': 'town-hall.glb',
 };
 const residentColors = { mei: 0xe9a878, jun: 0x6d9db1, an: 0xa38ab4, bo: 0x6da894, qing: 0xe2bf69, lin: 0x91a77d, wei: 0xd87e70, tao: 0x64a8b3, yue: 0xaa86c0, ke: 0x83ae8f, ning: 0xa5c277, mo: 0xc89867 };
-const edges = [['square', 'cafe'], ['cafe', 'library'], ['park', 'market'], ['market', 'bakery'], ['clinic', 'school'], ['school', 'workshop'], ['workshop', 'river'], ['river', 'homes'], ['square', 'market'], ['market', 'school'], ['cafe', 'market'], ['bakery', 'river'], ['market', 'townhall'], ['park', 'clinic']];
+const edges = [['square', 'cafe'], ['cafe', 'library'], ['park', 'market'], ['market', 'bakery'], ['clinic', 'school'], ['school', 'workshop'], ['workshop', 'river'], ['river', 'homes'], ['square', 'market'], ['market', 'school'], ['cafe', 'market'], ['bakery', 'river'], ['market', 'townhall'], ['park', 'clinic'], ['bakery', 'workshop']];
 
 let state = null;
 let scene, camera, renderer, controls, world, clock, raf = 0;
@@ -112,10 +112,10 @@ function addProps() {
       post.position.set(bridgeCenter.x + offset, 0.45, bridgeCenter.z + side * 0.76); post.name = 'bridge-post'; world.add(post);
     }
   }
-  // Low timber landing strips align the bridge with the west-bank riverside path.
+  // Landing boards meet the deck edges exactly; the west landing reaches the river location route.
   const landingMaterial = makeMaterial(0x8a6240);
-  for (const x of [bridgeCenter.x - bridgeWidth / 2 - 0.45, bridgeCenter.x + bridgeWidth / 2 + 0.45]) {
-    const landing = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.08, bridgeDepth), landingMaterial);
+  for (const x of [bridgeCenter.x - bridgeWidth / 2 - 0.55, bridgeCenter.x + bridgeWidth / 2 + 0.55]) {
+    const landing = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.08, bridgeDepth), landingMaterial);
     landing.position.set(x, 0.04, bridgeCenter.z); landing.name = 'bridge-landing'; world.add(landing);
   }
   const bankStone = makeMaterial(0x8f927d);
