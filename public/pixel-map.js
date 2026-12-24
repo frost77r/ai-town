@@ -222,6 +222,7 @@
   const pathStepsById = Object.create(null);
   const pathStepIndex = Object.create(null);
   const pathDistanceById = Object.create(null);
+  const pathSegmentsById = Object.create(null);
   for (const path of paths) {
     const steps = [];
     const appendStep = (x, y) => {
@@ -240,11 +241,46 @@
     appendStep(lastX, lastY);
     pathStepsById[path.id] = steps;
     pathDistanceById[path.id] = Math.max(0, steps.length - 1);
+    const segments = [];
+    for (let index = 0; index < steps.length - 1; index += 1) {
+      const current = steps[index];
+      const next = steps[index + 1];
+      const direction = next.x < current.x ? 'left' : next.x > current.x ? 'right' : next.y < current.y ? 'up' : 'down';
+      const previous = segments.at(-1);
+      if (previous && previous.direction === direction && previous.endIndex === index) {
+        previous.endIndex += 1;
+        previous.to = { x: next.x, y: next.y };
+        previous.distance += 1;
+      } else {
+        segments.push({
+          index: segments.length,
+          from: { x: current.x, y: current.y },
+          to: { x: next.x, y: next.y },
+          direction,
+          startIndex: index,
+          endIndex: index + 1,
+          distance: 1,
+        });
+      }
+    }
+    pathSegmentsById[path.id] = segments;
     for (let index = 0; index < steps.length; index += 1) {
       const step = steps[index];
       const key = `${step.x},${step.y}`;
       if (!pathStepIndex[key]) pathStepIndex[key] = [];
-      pathStepIndex[key].push({ pathId: path.id, index, step });
+      pathStepIndex[key].push({
+        pathId: path.id,
+        index,
+        step,
+        previous: steps[index - 1] || null,
+        next: steps[index + 1] || null,
+        fromDirection: index > 0
+          ? (step.x < steps[index - 1].x ? 'left' : step.x > steps[index - 1].x ? 'right' : step.y < steps[index - 1].y ? 'up' : 'down')
+          : null,
+        toDirection: index + 1 < steps.length
+          ? (steps[index + 1].x < step.x ? 'left' : steps[index + 1].x > step.x ? 'right' : steps[index + 1].y < step.y ? 'up' : 'down')
+          : null,
+      });
     }
   }
 
@@ -768,5 +804,5 @@
     events: eventTemplates,
   };
 
-  window.PixelMap = { tile: 16, cols, rows, tiles, tileVariants, renderHints, mapMeta, tileLegend, locationOrder, buildings, buildingById, buildingTileIndex, buildingDoorIndex, buildingAccessIndex, anchors, locationAnchorIndex, paths, pathById, pathNodeIndex, pathTileIndex, pathTilesById, pathStepsById, pathStepIndex, pathDistanceById, pathGraph, locationPathIndex, locationRouteIndex, crossings, interactables, interactionRules, interactionResourceByType, interactableIndex, interactableAccessIndex, interactableById, interactablesByLocation, interactablesByAction, interactablesByType, interactablesByLocationAndAction, terrainRules, tileMetadata, decorations, decorationIndex, decorationsByType, spawnZones, districts, districtById, districtsByTile, districtsByLandmark, farmPlots, waterway, locationDirectory, locationProfiles, regions, sandbox };
+  window.PixelMap = { tile: 16, cols, rows, tiles, tileVariants, renderHints, mapMeta, tileLegend, locationOrder, buildings, buildingById, buildingTileIndex, buildingDoorIndex, buildingAccessIndex, anchors, locationAnchorIndex, paths, pathById, pathNodeIndex, pathTileIndex, pathTilesById, pathStepsById, pathStepIndex, pathDistanceById, pathSegmentsById, pathGraph, locationPathIndex, locationRouteIndex, crossings, interactables, interactionRules, interactionResourceByType, interactableIndex, interactableAccessIndex, interactableById, interactablesByLocation, interactablesByAction, interactablesByType, interactablesByLocationAndAction, terrainRules, tileMetadata, decorations, decorationIndex, decorationsByType, spawnZones, districts, districtById, districtsByTile, districtsByLandmark, farmPlots, waterway, locationDirectory, locationProfiles, regions, sandbox };
 })();
