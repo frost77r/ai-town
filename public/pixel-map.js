@@ -1,0 +1,95 @@
+'use strict';
+
+// 64 × 48 tile map. Legend: g grass, G meadow, f flowers, t tilled soil,
+// c crop, r packed dirt road, w river, b bridge, F fence, T tree, l lamp,
+// p plaza stone, h building footprint. Coordinates are tile units.
+(() => {
+  const cols = 64;
+  const rows = 48;
+  const tiles = Array.from({ length: rows }, (_, y) => Array.from({ length: cols }, (_, x) => {
+    const n = (x * 17 + y * 31 + x * y * 7) % 29;
+    return n === 0 || n === 7 ? 'G' : n === 3 ? 'f' : 'g';
+  }));
+  const put = (x, y, tile) => { if (x >= 0 && y >= 0 && x < cols && y < rows) tiles[y][x] = tile; };
+  const patch = (x, y, w, h, tile) => {
+    for (let yy = y; yy < y + h; yy += 1) for (let xx = x; xx < x + w; xx += 1) put(xx, yy, tile);
+  };
+  const road = (x1, y1, x2, y2, width = 2) => {
+    const steps = Math.max(Math.abs(x2 - x1), Math.abs(y2 - y1), 1);
+    for (let i = 0; i <= steps; i += 1) {
+      const x = Math.round(x1 + (x2 - x1) * i / steps);
+      const y = Math.round(y1 + (y2 - y1) * i / steps);
+      patch(x - Math.floor(width / 2), y - Math.floor(width / 2), width, width, 'r');
+    }
+  };
+
+  // Soft S-shaped river runs north-south; the two crossings are timber bridges.
+  for (let y = 0; y < rows; y += 1) {
+    const center = 43 + Math.round(Math.sin(y / 5) * 2);
+    for (let dx = -2; dx <= 2; dx += 1) put(center + dx, y, 'w');
+  }
+  patch(39, 11, 9, 3, 'b');
+  patch(39, 34, 9, 3, 'b');
+
+  // Main village lanes, joined into one walkable network and reaching both bridges.
+  road(7, 8, 35, 8, 3); road(7, 8, 7, 39, 3); road(7, 22, 35, 22, 3);
+  road(7, 39, 35, 39, 3); road(20, 8, 20, 39, 3); road(35, 8, 35, 39, 3);
+  road(35, 12, 41, 12, 2); road(35, 35, 41, 35, 2);
+  road(20, 22, 20, 39, 2);
+
+  const buildings = [
+    { id: 'square', name: '广场亭与公告屋', x: 10, y: 10, w: 5, h: 4, roof: '#c96a4b', wall: '#ead49a', door: '#70452e' },
+    { id: 'cafe', name: '暖炉咖啡馆', x: 16, y: 2, w: 8, h: 5, roof: '#674b76', wall: '#e4b887', door: '#633d32' },
+    { id: 'library', name: '梧桐图书馆', x: 27, y: 2, w: 8, h: 5, roof: '#3e7181', wall: '#e8d9ab', door: '#59472e' },
+    { id: 'park', name: '林间公园凉亭', x: 1, y: 13, w: 5, h: 4, roof: '#6d8a52', wall: '#d8c999', door: '#654a32' },
+    { id: 'market', name: '露天市场摊棚', x: 11, y: 25, w: 7, h: 5, roof: '#c8493d', wall: '#f0d28a', door: '#71432d' },
+    { id: 'bakery', name: '麦穗面包房', x: 27, y: 14, w: 8, h: 6, roof: '#d77e3d', wall: '#f0d6a1', door: '#73412d' },
+    { id: 'clinic', name: '白桦诊所', x: 1, y: 30, w: 5, h: 6, roof: '#5e8b83', wall: '#eee5c9', door: '#4b635a' },
+    { id: 'school', name: '橡果小学', x: 11, y: 32, w: 7, h: 5, roof: '#d4a344', wall: '#e8d2a2', door: '#644733' },
+    { id: 'workshop', name: '木匠工坊', x: 27, y: 25, w: 8, h: 6, roof: '#80604a', wall: '#c99c6d', door: '#4e3828' },
+    { id: 'river', name: '河湾渔具小屋', x: 49, y: 19, w: 8, h: 5, roof: '#527f8a', wall: '#d8c496', door: '#54432f' },
+    { id: 'homes', name: '山坡住宅', x: 49, y: 32, w: 10, h: 8, roof: '#a95755', wall: '#e8cda0', door: '#694733' },
+    { id: 'townhall', name: '镇政府', x: 16, y: 41, w: 10, h: 6, roof: '#65718c', wall: '#e4d6b6', door: '#4c3c36' },
+  ];
+  for (const building of buildings) patch(building.x, building.y, building.w, building.h, 'h');
+
+  // Doorstep paths; every building opens directly onto the packed-dirt lane.
+  road(12, 14, 12, 22, 2); road(20, 7, 20, 8, 2); road(31, 7, 31, 8, 2);
+  road(5, 15, 7, 15, 2); road(14, 30, 14, 32, 2); road(31, 20, 31, 22, 2);
+  road(5, 33, 7, 33, 2); road(14, 37, 14, 39, 2); road(31, 31, 31, 39, 2);
+  road(41, 21, 49, 21, 2); road(41, 35, 49, 35, 2); road(20, 39, 20, 41, 2);
+
+  // Keep timber deck tiles visible where the packed-dirt lanes cross the river.
+  patch(39, 11, 9, 3, 'b');
+  patch(39, 34, 9, 3, 'b');
+
+  // Community garden: four tilled beds, crop rows, and a fenced perimeter.
+  patch(2, 20, 3, 6, 't');
+  for (const y of [21, 23, 25]) for (let x = 2; x <= 4; x += 1) put(x, y, 'c');
+  for (let x = 1; x <= 5; x += 1) { put(x, 19, 'F'); put(x, 26, 'F'); }
+  for (let y = 20; y < 26; y += 1) { put(1, y, 'F'); put(5, y, 'F'); }
+
+  // Perimeter fences and small orchard clusters, kept off the road network.
+  for (let x = 49; x <= 59; x += 1) { put(x, 30, 'F'); put(x, 41, 'F'); }
+  for (let y = 30; y <= 41; y += 1) { put(48, y, 'F'); put(60, y, 'F'); }
+  for (const [x, y] of [[8, 3], [11, 3], [38, 4], [3, 9], [24, 12], [37, 18], [8, 28], [23, 33], [37, 42], [57, 10], [59, 15], [58, 27], [5, 43]]) put(x, y, 'T');
+  for (const [x, y] of [[8, 12], [24, 8], [24, 22], [8, 39], [36, 18], [36, 30], [46, 12], [46, 35], [26, 39]]) put(x, y, 'l');
+  for (const [x, y] of [[9, 16], [24, 16], [25, 22], [8, 25], [24, 30], [19, 37], [36, 38], [47, 27], [47, 41]]) put(x, y, 'f');
+
+  const anchors = {
+    square: { x: 12, y: 16 }, cafe: { x: 20, y: 8 }, library: { x: 31, y: 8 }, park: { x: 7, y: 15 },
+    market: { x: 14, y: 31 }, bakery: { x: 31, y: 22 }, clinic: { x: 7, y: 33 }, school: { x: 14, y: 39 },
+    workshop: { x: 31, y: 32 }, river: { x: 46, y: 21 }, homes: { x: 46, y: 35 }, townhall: { x: 20, y: 40 },
+  };
+  const paths = [
+    { id: 'west-spine', nodes: [[7, 8], [7, 22], [7, 39]] },
+    { id: 'center-spine', nodes: [[20, 8], [20, 22], [20, 39]] },
+    { id: 'east-spine', nodes: [[35, 8], [35, 22], [35, 39]] },
+    { id: 'north-lane', nodes: [[7, 8], [20, 8], [35, 8]] },
+    { id: 'middle-lane', nodes: [[7, 22], [20, 22], [35, 22]] },
+    { id: 'south-lane', nodes: [[7, 39], [20, 39], [35, 39]] },
+    { id: 'river-crossings', nodes: [[35, 12], [43, 12], [43, 35], [35, 35]] },
+    { id: 'garden-link', nodes: [[7, 22], [7, 25], [14, 25], [14, 32]] },
+  ];
+  window.PixelMap = { tile: 16, cols, rows, tiles, buildings, anchors, paths };
+})();
