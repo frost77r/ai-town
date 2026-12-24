@@ -52,6 +52,7 @@ let residentShadowMesh = null;
 let residentShadowsDirty = false;
 let lastCanvasWidth = 0;
 let lastCanvasHeight = 0;
+let lastRendererPixelRatio = 0;
 let pointerDown = null;
 let pointerMoved = false;
 const projectedPosition = new THREE.Vector3();
@@ -254,6 +255,36 @@ function useModel(gltf, target, scale = 1) {
   model.scale.setScalar(scale); model.traverse((node) => { if (node.isMesh) { node.castShadow = target.kind === 'location'; node.receiveShadow = true; node.userData.clickTarget = target; } });
   return model;
 }
+function disposeObjectTree(root) {
+  const geometries = new Set();
+  const materials = new Set();
+  const textures = new Set();
+  root.traverse((node) => {
+    if (!node.isMesh) return;
+    if (node.geometry) geometries.add(node.geometry);
+    const nodeMaterials = Array.isArray(node.material) ? node.material : [node.material];
+    for (const material of nodeMaterials) {
+      if (!material || material === fallbackWindowMaterial || material === streetlampMaterial) continue;
+      materials.add(material);
+      for (const value of Object.values(material)) if (value?.isTexture) textures.add(value);
+    }
+  });
+  for (const texture of textures) texture.dispose();
+  for (const material of materials) material.dispose();
+  for (const geometry of geometries) geometry.dispose();
+}
+function removeStaleAssets() {
+  const locationIds = new Set((state?.locations || []).map(({ id }) => id));
+  for (const [id, model] of locations) {
+    if (locationIds.has(id)) continue;
+    world.remove(model); interactiveObjects.delete(model); locations.delete(id); disposeObjectTree(model);
+  }
+  const residentIds = new Set((state?.residents || []).map(({ id }) => id));
+  for (const [id, model] of residents) {
+    if (residentIds.has(id)) continue;
+    world.remove(model); interactiveObjects.delete(model); residents.delete(id); disposeObjectTree(model);
+  }
+}
 function createFallbackLocation(location) {
   const group = new THREE.Group();
   const palette = { square: 0x8bb9b5, cafe: 0xc77c62, library: 0x66836a, park: 0x71936a, market: 0xd6ae59, bakery: 0xb97955, clinic: 0xc87867, school: 0xd6ad62, workshop: 0x9a7657, river: 0x75aaa9, homes: 0x778b6c, townhall: 0x7d8a72 };
@@ -352,10 +383,14 @@ function placeLocationModel(location, model) {
 async function loadLocation(location) {
   try {
     const gltf = await loader.loadAsync(`/models/${locationAssets[location.id]}`);
+    if (!state?.locations?.some(({ id }) => id === location.id)) {
+      disposeObjectTree(gltf.scene);
+      return;
+    }
     placeLocationModel(location, useModel(gltf, { kind: 'location', id: location.id }, 1.25));
   } catch (error) {
     console.warn(`地点模型加载失败，使用兼容模型：${location.id}`, error);
-    placeLocationModel(location, createFallbackLocation(location));
+    if (state?.locations?.some(({ id }) => id === location.id)) placeLocationModel(location, createFallbackLocation(location));
   }
 }
 function createFallbackResident(id) {
@@ -380,8 +415,12 @@ function createFallbackResident(id) {
 }
 async function loadResident(def) {
   let model;
-  try { const gltf = await loader.loadAsync(`/models/resident-${def.id}.glb`); model = useModel(gltf, { kind: 'resident', id: def.id }, 0.85); }
+  try { model = useModel(await loader.loadAsync(`/models/resident-${def.id}.glb`), { kind: 'resident', id: def.id }, 0.85); }
   catch { model = createFallbackResident(def.id); }
+  if (!state?.residents?.some(({ id }) => id === def.id)) {
+    disposeObjectTree(model);
+    return;
+  }
   model.position.copy(scenePoint(def.location)); model.position.y = 0.08; model.userData.clickTarget = { kind: 'resident', id: def.id };
   const parts = {}; model.traverse((node) => { if (node.name) parts[node.name.toLowerCase()] = node; });
   model.userData.parts = parts; world.add(model); residents.set(def.id, model); interactiveObjects.add(model); updateResidentShadows();
@@ -391,6 +430,10 @@ function addWeather() {
   for (let i = 0; i < weatherParticleCount; i++) points.push((Math.random() - 0.5) * 38, Math.random() * 12, (Math.random() - 0.5) * 26);
   weatherBasePositions.set(points);
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(points, 3));
+  const positions = geometry.attributes.position;
+  positions.setUsage(THREE.DynamicDrawUsage);
+  geometry.computeBoundingSphere();
+  geometry.boundingSphere.radius += 0.4; // Include the small snow drift so edge particles remain visible.
   const material = new THREE.PointsMaterial({ color: 0xe8f2ff, size: 0.11, transparent: true, opacity: 0.8, depthWrite: false });
   weatherParticles.add(new THREE.Points(geometry, material)); weatherParticles.visible = false; world.add(weatherParticles);
 }
@@ -579,7 +622,9 @@ function onPointerMove(event) {
   if (Math.hypot(event.clientX - pointerDown.x, event.clientY - pointerDown.y) > 6) pointerMoved = true;
 }
 function onPointerUp(event) {
-  if (pointerDown?.pointerId === event.pointerId && pointerMoved) event.preventDefault();
+  if (pointerDown?.pointerId !== event.pointerId) return;
+  if (event.type === 'pointercancel') pointerMoved = false;
+  else if (pointerMoved) event.preventDefault();
   pointerDown = null;
 }
 function onCanvasClick(event) {
@@ -600,6 +645,7 @@ async function init() {
 }
 async function loadStateAssets() {
   if (!state || !ready) return;
+  removeStaleAssets();
   updateLoadingStatus();
   const locationsToLoad = (state.locations || []).filter((location) =>
     locationAssets[location.id] && !locations.has(location.id) && !loadingLocations.has(location.id) && !failedLocations.has(location.id));
@@ -634,9 +680,15 @@ function resize() {
   const canvas = renderer.domElement;
   const width = canvas.clientWidth;
   const height = canvas.clientHeight;
-  if (width <= 0 || height <= 0 || (width === lastCanvasWidth && height === lastCanvasHeight)) return;
+  if (width <= 0 || height <= 0) return;
+  const pixelRatio = Math.min(window.devicePixelRatio || 1, renderPixelRatio);
+  const sizeChanged = width !== lastCanvasWidth || height !== lastCanvasHeight;
+  const pixelRatioChanged = pixelRatio !== lastRendererPixelRatio;
+  if (!sizeChanged && !pixelRatioChanged) return;
   lastCanvasWidth = width;
   lastCanvasHeight = height;
+  lastRendererPixelRatio = pixelRatio;
+  renderer.setPixelRatio(pixelRatio);
   camera.aspect = width / height;
   const baseAspect = 1.48;
   const baseHalfFov = THREE.MathUtils.degToRad(38 / 2);
