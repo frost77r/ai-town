@@ -690,7 +690,7 @@ function render() {
   const delta = clock.getDelta();
   if (!state?.paused && !reduceMotion) visualTime += Math.min(delta, 0.05);
   updateLighting(); updateWeather(); updateWaterRipples(); updateResidents(delta);
-  const controlsDelta = Math.min(delta, 0.05);
+  const controlsDelta = Math.max(1 / 240, Math.min(delta, 0.05));
   if (controls) controls.dampingFactor = 1 - (1 - cameraDampingAt60Hz) ** (controlsDelta * 60);
   const controlsChanged = controls?.update(delta) || false;
   projectOverlays(); renderer.render(scene, camera);

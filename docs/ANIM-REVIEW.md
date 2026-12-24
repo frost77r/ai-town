@@ -157,3 +157,11 @@
 - 仅调整 `public/three-scene.js` 的相机视觉更新，不改变模拟状态、API、居民动画和天气/水面效果。
 
 **验证：**`PATH=/opt/node22/bin:$PATH node --check public/three-scene.js`、`PATH=/opt/node22/bin:$PATH npm test`（78 项通过）、`git diff --check`。未启动服务，未做真实浏览器截图验证。
+
+## 第 24 轮 Three.js 高刷新率相机阻尼下限（2026-12-25）
+
+- 为相机阻尼换算使用的渲染步长加入 1/240 秒下限，避免极高刷新率或浏览器报告近零帧间隔时阻尼系数趋近零，造成拖拽惯性无法有效衰减、暂停态渲染循环长时间不收敛。
+- 仍保留 50ms 上限与 60Hz 下原有阻尼手感；不改变自动旋转参数、缩放/拖拽边界或其它动画时钟。
+- 仅修改 `public/three-scene.js` 相机视觉更新。
+
+**验证：**`PATH=/opt/node22/bin:$PATH node --check public/three-scene.js`、`PATH=/opt/node22/bin:$PATH node --check public/app.js`、`PATH=/opt/node22/bin:$PATH npm test`、`git diff --check`。未启动服务，未做真实浏览器截图验证。
