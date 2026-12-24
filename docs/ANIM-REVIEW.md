@@ -190,13 +190,16 @@
 
 **验证：**`PATH=/opt/node22/bin:$PATH node --check public/three-scene.js`、`PATH=/opt/node22/bin:$PATH node --check public/app.js`、`PATH=/opt/node22/bin:$PATH npm test`、`git diff --check`。未启动服务，未做真实浏览器截图验证。
 
-## 第 28 轮 Three.js 与 Canvas 帧步进收敛（2026-12-25）
-
-- 将 Three.js 渲染帧的 `delta` 统一限制在 0–50ms，并用同一有效步长推进视觉时钟、居民动画、天气/水面动画和相机控制，避免时钟异常或极短帧造成不同动画层手感分叉。
-- Canvas 兼容地图的居民步态从二值“走/不走”改为距离动画首尾的平滑权重，抵达时逐渐收脚、出发时逐渐起步；移动位置、按钮投影和减少动态效果语义保持不变。
-- 仅修改 `public/app.js`、`public/three-scene.js` 的动画计时与步态表现，不改变 API、模拟状态、资源路径或交互语义。
-
 **验证：**`PATH=/opt/node22/bin:$PATH node --check public/three-scene.js`、`PATH=/opt/node22/bin:$PATH node --check public/app.js`、`PATH=/opt/node22/bin:$PATH npm test`、`git diff --check`。未启动服务，未做真实浏览器截图验证。
+
+## 第 29 轮 Canvas 距离驱动步态相位（2026-12-25）
+
+- Canvas 居民腿部摆动相位改为由本次路线已行走距离驱动，而非墙钟时间推进；恒速移动时步频与速度一致，路径拐点及帧率变化不会造成原地滑步或步频跳变。
+- 保留既有出发/抵达步态渐入渐出、恒速路径插值、暂停/减少动态效果行为和按钮位置同步；无新增循环或状态/API 变化。
+- 仅修改 `public/app.js` 的 Canvas 居民绘制表现。
+
+**验证：**`PATH=/opt/node22/bin:$PATH node --check public/app.js`、`PATH=/opt/node22/bin:$PATH node --check public/three-scene.js`、`PATH=/opt/node22/bin:$PATH npm test`（78 项通过）、`git diff --check`。未启动服务，未做真实浏览器截图验证。
+
 
 ## 第 29 轮 Canvas 昼夜过渡连续性（2026-12-25）
 
