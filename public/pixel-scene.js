@@ -96,8 +96,15 @@
       const length = points.slice(1).reduce((sum, point, index) => sum + Math.hypot(point.x - points[index].x, point.y - points[index].y), 0);
       walks.set(resident.id, { points, start: elapsed, duration: Math.max(1, length / 0.09), length });
     }
+    function easedProgress(progress) {
+      // Keep a constant cruise for most of the route, then settle into the destination.
+      const cruise = 0.88;
+      if (progress <= cruise) return progress;
+      const tail = (progress - cruise) / (1 - cruise);
+      return cruise + (1 - cruise) * (tail + tail * tail - tail * tail * tail);
+    }
     function pointAt(walk, t) {
-      let remaining = walk.length * t;
+      let remaining = walk.length * easedProgress(t);
       for (let i = 1; i < walk.points.length; i += 1) {
         const a = walk.points[i - 1], b = walk.points[i], length = Math.hypot(b.x - a.x, b.y - a.y);
         if (remaining <= length || i === walk.points.length - 1) {
@@ -149,6 +156,18 @@
         ctx.drawImage(tileset, atlas[0] * 17, atlas[1] * 17, 16, 16, x * tile, y * tile, tile, tile);
       } else {
         ctx.fillStyle = colors[code] || colors.G; ctx.fillRect(x * tile, y * tile, tile, tile);
+      }
+      // Deterministic tufts and stones add texture without per-frame randomness.
+      if (code === 'G' && (x * 17 + y * 29) % 23 === 0) {
+        ctx.fillStyle = '#a4bf70'; ctx.fillRect(x * tile + 4, y * tile + 5, 2, 1); ctx.fillRect(x * tile + 6, y * tile + 7, 1, 2);
+      }
+      if (code === 'F') {
+        ctx.fillStyle = '#78994d'; ctx.fillRect(x * tile, y * tile + 2, tile, 2);
+        ctx.fillStyle = '#d7c487'; ctx.fillRect(x * tile + 4, y * tile + 6, 2, 8); ctx.fillRect(x * tile + 11, y * tile + 6, 2, 8);
+      }
+      if (code === 'f') {
+        ctx.fillStyle = '#9a744d'; ctx.fillRect(x * tile, y * tile + 5, tile, 2); ctx.fillRect(x * tile, y * tile + 11, tile, 2);
+        for (let post = 2; post < tile; post += 6) ctx.fillRect(x * tile + post, y * tile + 2, 2, 12);
       }
     }
     function drawWater(now) {
