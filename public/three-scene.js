@@ -30,6 +30,10 @@ function scenePoint(id) {
   const [x, y] = locationLayout[id] || [5, 5];
   return new THREE.Vector3((x - 5) * 3.1, 0, (y - 5) * 2.25);
 }
+// Resident state locations use the same canonical town layout as buildings and roads.
+function mapPoint(id) {
+  return scenePoint(id);
+}
 function phase(time) {
   const match = String(time || '').match(/(\d{2}):(\d{2})/);
   const h = Number(match?.[1] || 12);
@@ -58,7 +62,7 @@ function addProps() {
     const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.23, 1.3, 6), makeMaterial(0x765239)); trunk.position.set(x, 0.65, z);
     const crown = new THREE.Mesh(new THREE.IcosahedronGeometry(1.15, 0), makeMaterial(0x4e814e)); crown.position.set(x, 1.85, z); world.add(trunk, crown);
   }
-  const bridge = new THREE.Mesh(new THREE.BoxGeometry(3.3, 0.2, 1.5), makeMaterial(0x9a6c43)); bridge.position.set(15.5, 0.12, 2.2); bridge.name = 'bridge'; world.add(bridge);
+  const bridge = new THREE.Mesh(new THREE.BoxGeometry(3.3, 0.2, 1.5), makeMaterial(0x9a6c43)); bridge.position.set(17.2, 0.12, 2.2); bridge.name = 'bridge'; world.add(bridge);
 }
 function setSceneStatus(text, error = false) {
   const status = document.querySelector('#scene-status'); if (!status) return;
