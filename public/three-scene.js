@@ -424,7 +424,7 @@ async function loadResident(def) {
     disposeObjectTree(model);
     return;
   }
-  model.position.copy(scenePoint(def.location)); model.position.y = 0.08; model.userData.clickTarget = { kind: 'resident', id: def.id };
+  model.position.copy(scenePoint(def.location)); model.position.y = 0.08; model.userData.baseY = model.position.y; model.userData.idlePhase = [...def.id].reduce((sum, char) => sum + char.charCodeAt(0), 0) * 0.73 % (Math.PI * 2); model.userData.clickTarget = { kind: 'resident', id: def.id };
   const parts = {}; model.traverse((node) => { if (node.name) parts[node.name.toLowerCase()] = node; });
   model.userData.parts = parts; world.add(model); residents.set(def.id, model); interactiveObjects.add(model); updateResidentShadows();
 }
@@ -530,32 +530,51 @@ function updateLighting() {
 }
 function updateResidents(delta = 1 / 60) {
   const now = clock.getElapsedTime();
-  const step = state?.paused || reduceMotion ? Infinity : Math.min(delta, 0.05) * 2.6;
-  const turnBlend = state?.paused || reduceMotion ? 1 : 1 - Math.exp(-Math.min(delta, 0.05) * 12);
+  const paused = state?.paused === true;
+  const directPosition = reduceMotion;
+  const step = directPosition ? Infinity : paused ? 0 : Math.min(delta, 0.05) * 2.6;
+  const turnBlend = directPosition || paused ? 1 : 1 - Math.exp(-Math.min(delta, 0.05) * 12);
   for (const def of state?.residents || []) {
     const model = residents.get(def.id); if (!model) continue;
     const target = setMapPoint(residentTarget, def.location);
     const dx = target.x - model.position.x, dz = target.z - model.position.z;
     const distance = Math.hypot(dx, dz);
     const travel = Math.min(distance, step);
-    if (distance > 1e-5) {
+    if (distance > 1e-5 && travel > 0) {
       model.position.x += dx / distance * travel;
       model.position.z += dz / distance * travel;
     }
-    const walking = def.action === 'move' && distance > 0.035;
+    const walking = travel > 1e-5;
     if (walking) {
       const targetYaw = Math.atan2(dx, dz);
       const yawDelta = Math.atan2(Math.sin(targetYaw - model.rotation.y), Math.cos(targetYaw - model.rotation.y));
       model.rotation.y += yawDelta * turnBlend;
       model.userData.walkDistance = (model.userData.walkDistance || 0) + travel;
     }
-    const parts = model.userData.parts || {}; const working = def.action === 'work';
-    const swing = state.paused || reduceMotion ? 0 : walking
-      ? Math.sin(model.userData.walkDistance * 9) * 0.35
-      : Math.sin(now * 2.5) * 0.08;
-    if (parts.left_leg) parts.left_leg.rotation.x = walking ? swing : 0; if (parts.right_leg) parts.right_leg.rotation.x = walking ? -swing : 0;
+    const parts = model.userData.parts || {};
+    const working = def.action === 'work';
+    const talking = def.action === 'talk';
+    const resting = def.action === 'rest';
+    const gaitTarget = walking ? 1 : 0;
+    const gaitBlend = directPosition || paused ? 0
+      : (model.userData.gaitBlend || 0) + (gaitTarget - (model.userData.gaitBlend || 0)) * (1 - Math.exp(-Math.min(delta, 0.05) * 14));
+    model.userData.gaitBlend = gaitBlend;
+    const walkSwing = Math.sin((model.userData.walkDistance || 0) * 9) * 0.35 * gaitBlend;
+    const idlePhase = model.userData.idlePhase || 0;
+    const idleWave = directPosition || paused ? 0 : Math.sin(now * 2.5 + idlePhase);
+    const swing = walkSwing + idleWave * 0.08 * (1 - gaitBlend);
+    const baseY = model.userData.baseY ?? 0.08;
+    model.position.y = baseY
+      + Math.abs(Math.sin((model.userData.walkDistance || 0) * 9)) * 0.035 * gaitBlend
+      + idleWave * 0.012 * (1 - gaitBlend);
+    const walkingLegs = walking || gaitBlend > 1e-3;
+    if (parts.left_leg) parts.left_leg.rotation.x = walkingLegs ? walkSwing : 0;
+    if (parts.right_leg) parts.right_leg.rotation.x = walkingLegs ? -walkSwing : 0;
     if (parts.left_arm) parts.left_arm.rotation.z = working ? -0.35 + swing : swing * 0.6;
     if (parts.right_arm) parts.right_arm.rotation.z = working ? 0.35 - swing : -swing * 0.6;
+    if (parts.head) {
+      parts.head.rotation.x = talking ? Math.sin(now * 2.8 + idlePhase) * 0.06 : resting ? -0.04 : 0;
+    }
   }
   updateResidentShadows();
   flushResidentShadows();
