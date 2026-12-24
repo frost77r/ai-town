@@ -215,6 +215,28 @@
       }
     }
   }
+  // Build a compact path-to-path graph from shared walkable tiles. Each edge
+  // retains all junction coordinates so a navigator can route between named
+  // paths without rescanning the expanded coordinate index.
+  const pathGraph = Object.create(null);
+  const pathJunctions = Object.create(null);
+  for (const path of paths) pathJunctions[path.id] = Object.create(null);
+  for (const [key, entries] of Object.entries(pathTileIndex)) {
+    for (let i = 0; i < entries.length; i += 1) {
+      for (let j = i + 1; j < entries.length; j += 1) {
+        const a = entries[i].pathId;
+        const b = entries[j].pathId;
+        if (!pathJunctions[a][b]) pathJunctions[a][b] = [];
+        if (!pathJunctions[b][a]) pathJunctions[b][a] = [];
+        const [x, y] = key.split(',').map(Number);
+        pathJunctions[a][b].push([x, y]);
+        pathJunctions[b][a].push([x, y]);
+      }
+    }
+  }
+  for (const path of paths) {
+    pathGraph[path.id] = Object.entries(pathJunctions[path.id]).map(([pathId, junctions]) => ({ pathId, junctions }));
+  }
   const crossings = [
     { id: 'north-wood-bridge', name: '北木桥', bounds: { x: 39, y: 11, w: 9, h: 3 }, west: { x: 38, y: 12 }, east: { x: 48, y: 12 }, path: 'river-crossing-north' },
     { id: 'village-wood-bridge', name: '村中木桥', bounds: { x: 39, y: 20, w: 9, h: 3 }, west: { x: 38, y: 21 }, east: { x: 48, y: 21 }, path: 'river-crossing-middle' },
@@ -511,5 +533,5 @@
     events: eventTemplates,
   };
 
-  window.PixelMap = { tile: 16, cols, rows, tiles, buildings, buildingById, buildingTileIndex, buildingDoorIndex, buildingAccessIndex, anchors, paths, pathById, pathNodeIndex, pathTileIndex, pathTilesById, crossings, interactables, interactableIndex, interactableAccessIndex, interactableById, interactablesByLocation, interactablesByAction, interactablesByType, interactablesByLocationAndAction, terrainRules, tileMetadata, decorations, decorationIndex, decorationsByType, spawnZones, locationProfiles, regions, sandbox };
+  window.PixelMap = { tile: 16, cols, rows, tiles, buildings, buildingById, buildingTileIndex, buildingDoorIndex, buildingAccessIndex, anchors, paths, pathById, pathNodeIndex, pathTileIndex, pathTilesById, pathGraph, crossings, interactables, interactableIndex, interactableAccessIndex, interactableById, interactablesByLocation, interactablesByAction, interactablesByType, interactablesByLocationAndAction, terrainRules, tileMetadata, decorations, decorationIndex, decorationsByType, spawnZones, locationProfiles, regions, sandbox };
 })();
