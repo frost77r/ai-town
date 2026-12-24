@@ -49,7 +49,7 @@
   // trees, crops, or the market footprint.
   road(35, 8, 37, 5, 2);
   road(40, 12, 40, 16, 2); road(47, 12, 57, 12, 2); road(57, 10, 57, 15, 2);
-  road(48, 28, 50, 28, 2); road(48, 28, 49, 35, 2);
+  road(48, 28, 50, 28, 2); road(48, 28, 49, 35, 2); road(49, 28, 57, 27, 2);
   road(57, 15, 58, 15, 2);
   road(7, 25, 5, 23, 2); put(5, 23, 'r');
 
@@ -121,6 +121,7 @@
     { id: 'west-bank-fishing', nodes: [[35, 12], [40, 12], [40, 16]] },
     { id: 'east-orchard', nodes: [[47, 12], [57, 12], [57, 15]] },
     { id: 'east-bank-fishing', nodes: [[48, 28], [50, 28], [49, 35]] },
+    { id: 'east-bank-tree-c', nodes: [[49, 28], [53, 28], [57, 27]] },
     { id: 'orchard-tree-b-access', nodes: [[57, 15], [58, 15]] },
     { id: 'square-doorstep', nodes: [[12, 14], [12, 22]] },
     { id: 'cafe-doorstep', nodes: [[20, 7], [20, 8]] },
@@ -145,7 +146,7 @@
     { id: 'market-counter', type: 'stall', name: '集市摊位', x: 14, y: 30, access: { x: 14, y: 31 }, location: 'market', actions: ['trade', 'sell', 'buy'] },
     { id: 'orchard-tree-a', type: 'tree', name: '果园树木', x: 56, y: 10, access: { x: 57, y: 10 }, location: 'homes', actions: ['gather', 'chop'] },
     { id: 'orchard-tree-b', type: 'tree', name: '河东树木', x: 59, y: 15, access: { x: 58, y: 15 }, location: 'river', actions: ['gather', 'chop'] },
-    { id: 'orchard-tree-c', type: 'tree', name: '河湾林木', x: 58, y: 27, access: { x: 49, y: 28 }, location: 'river', actions: ['gather', 'chop'] },
+    { id: 'orchard-tree-c', type: 'tree', name: '河湾林木', x: 58, y: 27, access: { x: 57, y: 27 }, location: 'river', actions: ['gather', 'chop'] },
     { id: 'quarry-stone', type: 'mine', name: '旧采石点', x: 38, y: 4, access: { x: 37, y: 4 }, location: 'library', actions: ['mine', 'inspect'] },
     { id: 'workshop-bench', type: 'crafting', name: '木工台', x: 31, y: 30, access: { x: 31, y: 31 }, location: 'workshop', actions: ['craft', 'repair', 'build'] },
     { id: 'bakery-counter', type: 'shop', name: '面包柜台', x: 31, y: 21, access: { x: 31, y: 22 }, location: 'bakery', actions: ['buy', 'trade'] },
