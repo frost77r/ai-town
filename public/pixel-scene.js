@@ -324,12 +324,16 @@
       ctx.restore(); canvas.dataset.phase = phase(state.gameTime);
     }
     function scheduleFrame() {
-      if (!raf && !document.hidden && !reduceMotion && !state?.paused) raf = requestAnimationFrame(frame);
+      if (!raf && !document.hidden && !reduceMotion && !state?.paused) {
+        // Start a fresh clock whenever an idle/paused scene resumes.
+        last = performance.now();
+        raf = requestAnimationFrame(frame);
+      }
     }
     function frame(now) {
       raf = 0;
       const current = getState?.(); if (current) state = current;
-      const delta = Math.min(50, now - (last || now)); last = now;
+      const delta = last ? Math.max(0, now - last) : 0; last = now;
       if (!state?.paused && !document.hidden && !reduceMotion) elapsed += delta;
       if (!drag && !reduceMotion) {
         const blend = 1 - Math.exp(-delta / 85);
