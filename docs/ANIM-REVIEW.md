@@ -189,3 +189,60 @@
 - 仅修改 `public/three-scene.js` 居民视觉更新，不改变状态/API、相机、天气或水面动画。
 
 **验证：**`PATH=/opt/node22/bin:$PATH node --check public/three-scene.js`、`PATH=/opt/node22/bin:$PATH node --check public/app.js`、`PATH=/opt/node22/bin:$PATH npm test`、`git diff --check`。未启动服务，未做真实浏览器截图验证。
+
+**验证：**`PATH=/opt/node22/bin:$PATH node --check public/three-scene.js`、`PATH=/opt/node22/bin:$PATH node --check public/app.js`、`PATH=/opt/node22/bin:$PATH npm test`、`git diff --check`。未启动服务，未做真实浏览器截图验证。
+
+## 第 29 轮 Canvas 距离驱动步态相位（2026-12-25）
+
+- Canvas 居民腿部摆动相位改为由本次路线已行走距离驱动，而非墙钟时间推进；恒速移动时步频与速度一致，路径拐点及帧率变化不会造成原地滑步或步频跳变。
+- 保留既有出发/抵达步态渐入渐出、恒速路径插值、暂停/减少动态效果行为和按钮位置同步；无新增循环或状态/API 变化。
+- 仅修改 `public/app.js` 的 Canvas 居民绘制表现。
+
+**验证：**`PATH=/opt/node22/bin:$PATH node --check public/app.js`、`PATH=/opt/node22/bin:$PATH node --check public/three-scene.js`、`PATH=/opt/node22/bin:$PATH npm test`（78 项通过）、`git diff --check`。未启动服务，未做真实浏览器截图验证。
+
+
+## 第 29 轮 Canvas 昼夜过渡连续性（2026-12-25）
+
+- 将兼容 Canvas 地图的昼夜遮罩从离散夜间开关改为按游戏分钟的平滑 dawn/dusk 权重，清晨与黄昏不再在阶段边界突然变暗或变亮。
+- 草地、纹理点、河水与河岸色调共享同一昼夜混合值；夜间建筑灯光与整体遮罩也按权重渐入/渐出，保持原有静止暂停、减少动态效果和单一 rAF 语义。
+- 仅修改 `public/app.js` 的 Canvas 视觉绘制，不改变 API、模拟状态、居民移动、Three.js 场景或交互行为。
+
+**验证：**`PATH=/opt/node22/bin:$PATH node --check public/app.js`、`PATH=/opt/node22/bin:$PATH node --check public/three-scene.js`、`PATH=/opt/node22/bin:$PATH npm test`、`git diff --check`。未启动服务，未做真实浏览器截图验证。
+
+## 第 30 轮 Three.js 清晨天空连续过渡（2026-12-25）
+
+- 清晨雾色/天空背景此前只使用夜间到晨间的 `dawnBlend`，到 09:00 结束清晨分支后直接切换到日间天空色；现复用已有的 `dawnDayBlend`，在 07:00–09:00 将晨色继续平滑混合到日间颜色。
+- 其他光照、居民、天气和相机的昼夜逻辑不变；没有增加逐帧颜色运算、对象或循环。
+
+**验证：**`PATH=/opt/node22/bin:$PATH node --check public/three-scene.js`、`PATH=/opt/node22/bin:$PATH node --check public/app.js`、`PATH=/opt/node22/bin:$PATH npm test`（78 项通过）、`git diff --check`。未启动服务，未做真实浏览器截图验证。
+
+## 第 31 轮 Three.js 睡眠姿态连续过渡（2026-12-25）
+
+- 为 `sleep` 活动补充独立的平滑混合权重，身体轻微下沉、头部放松低垂、手臂收拢；进入/离开睡眠时逐帧过渡，不再只依赖地图标签表达睡眠状态。
+- 睡眠权重同步压低步态、身体起伏和待机摆动，避免睡眠姿态与行走/呼吸动作叠加；继续复用既有 `visualTime` 和活动过渡步长。
+- 暂停/减少动态效果语义不变；仅修改 `public/three-scene.js` 居民表现，不改变 API、模拟状态或交互。
+
+**验证：**`PATH=/opt/node22/bin:$PATH node --check public/three-scene.js`、`PATH=/opt/node22/bin:$PATH node --check public/app.js`、`PATH=/opt/node22/bin:$PATH npm test`、`git diff --check`。未启动服务，未做真实浏览器截图验证。
+
+## 第 32 轮 Canvas 居民活动姿态连续性（2026-12-25）
+
+- 兼容 Canvas 地图新增居民活动混合权重，`work`、`talk`、`rest`、`sleep` 的像素姿态、呼吸、道具和睡眠标识随统一视觉时钟平滑渐入/渐出，避免状态轮询时人物瞬切。
+- 活动混合沿现有单一 rAF 和 0–50ms 帧步进更新；暂停/减少动态效果时在状态渲染中直接同步目标姿态，避免静止模式留下旧动作；移动步态仍由路线进度控制，睡眠会自然压低步态。
+- Three.js 居民同时保留睡眠混合权重到模型用户数据；仅修改 `public/app.js`、`public/three-scene.js` 的视觉层。
+
+## 第 33 轮 Canvas 居民路线恒速
+
+- Canvas 地图路线移动时长由“路线段数 × 固定时长”改为整条路线的像素距离估算，降低路线段长短不一造成的速度变化；保留 1.2 秒最短展示时长，因此极短路线不承诺严格恒速。
+- 保留路线线性插值与既有步态过渡逻辑；仅修改 `public/app.js`，不触碰 Three.js、模拟状态或 API。
+
+**验证：**`PATH=/opt/node22/bin:$PATH node --check public/app.js`、`PATH=/opt/node22/bin:$PATH node --check public/three-scene.js`、`PATH=/opt/node22/bin:$PATH npm test`（78 项通过）、`git diff --check`。未启动服务，未做真实浏览器/设备截图验证。
+
+
+**验证：**`PATH=/opt/node22/bin:$PATH node --check public/app.js`、`PATH=/opt/node22/bin:$PATH node --check public/three-scene.js`、`PATH=/opt/node22/bin:$PATH npm test`（78 项通过）、`git diff --check`。未启动服务，未做真实浏览器/设备截图验证。
+
+## 第 37 轮 Canvas 隐藏页恢复位置同步
+
+- 页面重新可见时，拉取到最新状态后先重置居民显示位置基线，再渲染画布，避免隐藏期间地点变化被当作新的路线动画播放。
+- 保持原有隐藏页状态刷新、居民路线清理、单一 rAF 调度与普通前台移动动画；不改变 API、模拟或交互。
+
+**验证：**`PATH=/opt/node22/bin:$PATH node --check public/app.js`、`PATH=/opt/node22/bin:$PATH node --check public/three-scene.js`、`PATH=/opt/node22/bin:$PATH npm test`（78 项通过）、`git diff --check`。未启动服务，未做真实浏览器/设备截图验证。
