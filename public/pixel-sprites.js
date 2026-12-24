@@ -282,8 +282,16 @@
     ctx.translate(swing * 0.35, drift);
     if (activity === 'fishing') {
       mark(hand, 10, 1, 7, wood); mark(hand + side, 9, 1, 1, wood);
-      mark(hand + side * 2, 10, 1, 1, ink); mark(hand + side * 2, 11, 1, 4, '#78c7db');
-      mark(hand + side, 15 + phase, 2, 1, '#e9d29a');
+      // Keep the float gently bobbing and drifting across the water between
+      // logical beats; the line remains a crisp rod silhouette while its end
+      // follows the same caller-driven continuous activity phase.
+      const floatBob = Math.sin(cycle * Math.PI / 2) * 0.7;
+      const floatDrift = Math.sin(cycle * Math.PI) * 0.55;
+      mark(hand + side * 2 + floatDrift, 10 + floatBob, 1, 1, ink);
+      mark(hand + side * 2 + floatDrift, 11 + floatBob, 1, 4, '#78c7db');
+      mark(hand + side + floatDrift, 15 + phase, 2, 1, '#e9d29a');
+      // Alternating glints imply small ripples without a timer or new state.
+      mark(hand + side * (3 + Math.sin(cycle * Math.PI / 2) * 0.5), 15.5, 1, 1, '#bfe8ee');
     } else if (activity === 'exercising') {
       // A gentle alternating arm raise and knee lift reads clearly at sprite scale.
       mark(4, 11 + (phase === 1 ? -2 : 0), 2, 4, p.shirt);
@@ -433,7 +441,7 @@
     return '';
   }
 
-  function drawCarriedItem(ctx, resident, dir, rect) {
+  function drawCarriedItem(ctx, resident, dir, rect, frame) {
     if (!resident || typeof resident !== 'object') return;
     const value = resident.carriedItem || resident.heldItem || resident.currentItem || resident.item;
     if (!value) return;
@@ -478,6 +486,16 @@
     else if (/蜂蜜|奶酪|cheese|honey/.test(item)) { kind = 'food'; variant = 'jar'; }
     else if (/食物|菜肴|food|meal/.test(item)) kind = 'food';
     else return;
+
+    // Carried props belong to the same interpolated pose as the resident. A
+    // small gait-synced bob keeps a basket, tool, or fish from looking pinned to
+    // the torso while the caller moves the resident between logical pixels.
+    const motion = Number(frame);
+    const itemBob = Number.isFinite(motion)
+      ? Math.sin(loopPhase(motion) * Math.PI / 2) * 0.35
+      : 0;
+    ctx.save();
+    ctx.translate(0, itemBob);
 
     // A tiny held prop is independent of the activity pose; state owners can
     // expose an inventory item without adding another behavior rule here.
@@ -565,6 +583,7 @@
     } else {
       rect(x + 1, y, 3, 4, '#78c7db'); rect(x + 2, y - 1, 1, 1, '#c9d0b5'); rect(x + 2, y + 1, 1, 2, '#d8e8ee');
     }
+    ctx.restore();
   }
 
   function drawActionEffects(ctx, activity, dir, frame, rect) {
@@ -676,6 +695,14 @@
     // a 60fps renderer does not need its own timer or frame-step animation.
     const working = ['fishing', 'planting', 'watering', 'chopping', 'mining', 'cooking', 'building', 'crafting', 'harvesting', 'gathering', 'collecting', 'repairing', 'cleaning', 'sewing', 'animalCare'].includes(activity);
     const workReach = working ? actionSwing * 0.7 : 0;
+    // Let the contact shadow breathe with the stride instead of leaving a
+    // perfectly static oval under a moving body. The small range keeps feet
+    // grounded while making the gait read continuously between logical frames.
+    const stride = seated ? 0 : Math.min(1, Math.abs(gait));
+    const shadowWidth = 8 + stride * 0.45;
+    const shadowDepth = 2 - stride * 0.12;
+    const highlightWidth = 6 + stride * 0.25;
+    const highlightDepth = 1 - stride * 0.04;
     ctx.save();
     // Preserve the interpolated anchor supplied by PixelScene. Rounding here
     // makes a resident pause for a frame whenever smooth movement crosses a
@@ -689,9 +716,9 @@
     // Soft, two-tone oval contact shadow.
     ctx.fillStyle = 'rgba(37,48,34,.24)';
     if (typeof ctx.ellipse === 'function') {
-      ctx.beginPath(); ctx.ellipse(0, 8, 8, 2, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(0, 8, shadowWidth, shadowDepth, 0, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = 'rgba(37,48,34,.18)';
-      ctx.beginPath(); ctx.ellipse(0, 7, 6, 1, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(0, 7, highlightWidth, highlightDepth, 0, 0, Math.PI * 2); ctx.fill();
     } else {
       ctx.fillRect(-8, 7, 16, 2);
       ctx.fillStyle = 'rgba(37,48,34,.18)'; ctx.fillRect(-6, 6, 12, 1);
@@ -864,7 +891,7 @@
     // An optional, read-only mood cue can be supplied by the behavior state.
     drawMoodCue(moodFor(r), rect);
     drawActionPose(ctx, activityFor(r), d, activityPhaseFor(r, phase), p, rect);
-    drawCarriedItem(ctx, r, d, rect);
+    drawCarriedItem(ctx, r, d, rect, phase);
     drawActionEffects(ctx, activityFor(r), d, activityPhaseFor(r, phase), rect);
     ctx.restore();
   }
