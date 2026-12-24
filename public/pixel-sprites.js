@@ -51,6 +51,9 @@
     clean: 'cleaning', eat: 'eating', drink: 'drinking', walk: 'exploring', talk: 'socializing',
     trade: 'socializing', write: 'writing', repair: 'repairing',
     work: 'crafting', rest: 'resting', sleep: 'sleeping', wake: 'resting', move: 'exploring',
+    feed: 'animalCare', tend: 'animalCare', sew: 'sewing', stitch: 'sewing',
+    '喂鸡': 'animalCare', '喂动物': 'animalCare', '照看动物': 'animalCare', '照料动物': 'animalCare', '放牧': 'animalCare', '挤奶': 'animalCare', '收集鸡蛋': 'animalCare',
+    '缝纫': 'sewing', '缝衣服': 'sewing', '织布': 'sewing', '编织': 'sewing', '修补衣物': 'sewing',
     '捕鱼': 'fishing', '钓鱼': 'fishing', '观察水流': 'fishing', '修补渔网': 'fishing',
     '砍树': 'chopping', '伐木': 'chopping', '砍柴': 'chopping', '挖矿': 'mining', '采矿': 'mining',
     '种菜': 'planting', '种地': 'planting', '照料花草': 'planting', '种植': 'planting', '播种': 'planting', '浇水': 'watering',
@@ -93,6 +96,8 @@
     if (/聊天|交谈|消息|客人|聊天|社交/.test(key)) return 'socializing';
     if (/散步|探索|鸟儿|搬货/.test(key)) return 'exploring';
     if (/睡|休息|午休|晒太阳/.test(key)) return key.includes('睡') ? 'sleeping' : 'resting';
+    if (/动物|喂养|放牧|挤奶|鸡蛋|照看牲畜/.test(key)) return 'animalCare';
+    if (/缝纫|缝衣|织布|编织|修补衣物/.test(key)) return 'sewing';
     return key;
   }
 
@@ -159,6 +164,14 @@
       mark(hand + side * 2, 14, 3, 2, '#d7b475');
     } else if (activity === 'cleaning') {
       mark(hand, 8 - phase, 1, 9, wood); mark(hand + side, 7 - phase, 3, 2, metal);
+    } else if (activity === 'animalCare') {
+      // Small feed pouch and a few kernels suggest tending livestock without
+      // tying the pose to any particular animal sprite or world asset.
+      mark(hand, 12, 4, 4, '#9b6b48'); mark(hand + 1, 11, 2, 2, '#d8b75f');
+      mark(hand + side * 3, 15 + phase, 1, 1, '#e8bf62');
+    } else if (activity === 'sewing') {
+      mark(5, 13, 6, 3, '#b48bc3'); mark(hand + side, 10 - phase, 1, 5, metal);
+      mark(hand + side * 2, 10 - phase, 2, 1, '#e87570');
     } else if (activity === 'exploring') {
       mark(hand, 12, 4, 4, '#8ca76d'); mark(hand + side, 10, 2, 2, '#d7b475');
     } else if (activity === 'resting' || activity === 'sleeping') {
@@ -387,6 +400,7 @@
       socializing: ['#e68b91', '#8b4c60', 'heart'], eating: ['#e8bf62', '#9b6b48', 'food'],
       drinking: ['#78c7db', '#4d8993', 'cup'], writing: ['#e7d7a4', '#735647', 'book'],
       repairing: ['#c9d0b5', '#76513b', 'hammer'], cleaning: ['#c9d0b5', '#76513b', 'broom'],
+      animalCare: ['#d8b75f', '#9b6b48', 'basket'], sewing: ['#e87570', '#b48bc3', 'craft'],
       resting: ['#b7a9d2', '#645b7a', 'zzz'], sleeping: ['#b7a9d2', '#645b7a', 'zzz']
     };
     const icon = icons[key];
