@@ -392,6 +392,21 @@ test('社交需求会把对话安排到快照中确有居民的地点', () => {
   }
 });
 
+test('关系更亲近的同伴地点更容易成为社交目标', () => {
+  const resident = town.RESIDENTS.find((item) => item.id === 'mei');
+  const familiar = town.RESIDENTS.find((item) => item.id === 'jun');
+  const closeFriend = town.RESIDENTS.find((item) => item.id === 'an');
+  const own = { location: 'homes', mood: 60, social: 100, energy: 70, hunger: 20, relationships: { [familiar.id]: '初识', [closeFriend.id]: '好友' }, relationshipScores: { [familiar.id]: 5, [closeFriend.id]: 85 }, recentActivities: [] };
+  const residents = [resident, familiar, closeFriend];
+  const snapshot = { [resident.id]: { location: 'homes' }, [familiar.id]: { location: 'library' }, [closeFriend.id]: { location: 'square' } };
+  const choices = Array.from({ length: 600 }, (_, seed) => town.fallbackDecision(resident, own, {
+    gameMinutes: 13 * 60, day: 4, weather: '晴', seed, residents, snapshot,
+  })).filter((decision) => decision.action === 'talk');
+  const friendVisits = choices.filter((decision) => decision.target_location === 'square').length;
+  const familiarVisits = choices.filter((decision) => decision.target_location === 'library').length;
+  assert.ok(friendVisits > familiarVisits, `close-friend location should be preferred (${friendVisits} vs ${familiarVisits})`);
+});
+
 test('睡眠子活动按半小时 tick 变化而不固定重复整小时', () => {
   const resident = town.RESIDENTS.find((item) => item.id === 'mei');
   const activities = Array.from({ length: 8 }, (_, tick) => town.fallbackDecision(resident, {

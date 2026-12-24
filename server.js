@@ -272,7 +272,10 @@ function fallbackDecision(def, own, context = {}) {
   if (socialNeed > 45) {
     const companionLocations = [...new Set(residents.filter((resident) => resident.id !== def.id && snapshot[resident.id]?.location).map((resident) => snapshot[resident.id].location))];
     for (const location of companionLocations) {
-      add('talk', location, '找人聊天', (socialNeed / 13) * profile.social * (hasCompanion(location) ? 1.8 : 0.35));
+      const companionsAtLocation = residents.filter((resident) => resident.id !== def.id && snapshot[resident.id]?.location === location);
+      const strongestBond = Math.max(...companionsAtLocation.map((resident) => relationScore(own, resident.id)));
+      const relationshipFactor = 0.75 + (strongestBond / 100) * 0.75;
+      add('talk', location, '找人聊天', (socialNeed / 13) * profile.social * relationshipFactor * (hasCompanion(location) ? 1.8 : 0.35));
     }
   }
   for (const place of LOCATIONS) {
