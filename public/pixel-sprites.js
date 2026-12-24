@@ -353,12 +353,29 @@
     }
   }
 
+  function carriedItemText(value, depth) {
+    if (value == null || depth >= 4) return '';
+    if (typeof value !== 'object') return String(value);
+    // Item adapters may wrap a payload (for example { item: { id: 'fish' } }).
+    // Keep this renderer tolerant of those shapes without traversing inventories.
+    for (const field of ['id', 'name', 'type', 'label', 'item', 'heldItem', 'currentItem']) {
+      const candidate = value[field];
+      if (candidate == null || candidate === '') continue;
+      const text = typeof candidate === 'object'
+        ? carriedItemText(candidate, depth + 1)
+        : String(candidate);
+      if (text) return text;
+    }
+    return '';
+  }
+
   function drawCarriedItem(ctx, resident, dir, rect) {
     if (!resident || typeof resident !== 'object') return;
     const value = resident.carriedItem || resident.heldItem || resident.currentItem || resident.item;
     if (!value) return;
-    const label = typeof value === 'object' ? (value.id || value.name || value.type || '') : value;
-    const item = String(label).toLowerCase();
+    const label = carriedItemText(value, 0);
+    if (!label) return;
+    const item = label.toLowerCase().trim();
     let kind = '';
     let variant = '';
     if (/鱼|fish/.test(item)) kind = 'fish';
