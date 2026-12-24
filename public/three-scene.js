@@ -49,16 +49,16 @@ function addGround() {
     const length = a.distanceTo(b); const road = new THREE.Mesh(new THREE.BoxGeometry(length, 0.06, 1.25), roadMaterial);
     road.position.set(mid.x, 0, mid.z); road.rotation.y = Math.atan2(a.z - b.z, b.x - a.x); road.name = `road-${from}-${to}`; world.add(road);
   }
-  // The river follows the pixel map's gentle west-bank bends instead of reading as a straight canal.
-  // Its east edge stays near the town boundary; the crossing remains centered on the narrowest reach.
+  // Trace the pixel map's west-bank bends and carry the channel to the eastern town edge.
+  // The crossing stays at the river location's Z coordinate, where the channel is narrowest.
   const riverGeometry = new THREE.BufferGeometry();
   const riverRows = [
-    [-15.5, 16.1], [-11.5, 15.8], [-7.5, 16.0], [-3.5, 15.6],
-    [0.5, 16.0], [2.2, 15.8], [5.0, 16.2], [9.0, 15.7], [13.0, 16.1], [15.5, 16.3],
+    [-15.5, 17.2], [-8.7, 15.2], [-3.0, 17.2], [2.3, 15.1],
+    [7.4, 17.2], [13.9, 16.2], [15.5, 16.2],
   ];
   const riverVertices = [];
   const riverIndices = [];
-  for (const [z, westX] of riverRows) riverVertices.push(westX, 0, z, 19.3, 0, z);
+  for (const [z, westX] of riverRows) riverVertices.push(westX, 0, z, 21.2, 0, z);
   for (let row = 0; row < riverRows.length - 1; row++) {
     const west = row * 2;
     riverIndices.push(west, west + 2, west + 1, west + 1, west + 2, west + 3);
@@ -109,8 +109,8 @@ function addProps() {
     head.position.set(x, 3.38, z); head.name = 'streetlamp-head'; world.add(pole, head);
   }
   // The river runs north-south; deck boards and rails span east-west across its banks.
-  const bridgeCenter = new THREE.Vector3(17.2, 0, 2.2);
-  const bridgeWidth = 3.5; const bridgeDepth = 1.7;
+  const bridgeCenter = new THREE.Vector3(18.15, 0, 2.3);
+  const bridgeWidth = 5.8; const bridgeDepth = 1.7;
   const deck = new THREE.Mesh(new THREE.BoxGeometry(bridgeWidth, 0.2, bridgeDepth), makeMaterial(0x9a6c43));
   deck.position.set(bridgeCenter.x, 0.12, bridgeCenter.z); deck.name = 'bridge-deck'; world.add(deck);
   // Narrow transverse boards make the crossing read as timber rather than a single slab.
