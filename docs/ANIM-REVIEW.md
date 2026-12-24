@@ -227,4 +227,9 @@
 - 活动混合沿现有单一 rAF 和 0–50ms 帧步进更新；暂停/减少动态效果时在状态渲染中直接同步目标姿态，避免静止模式留下旧动作；移动步态仍由路线进度控制，睡眠会自然压低步态。
 - Three.js 居民同时保留睡眠混合权重到模型用户数据；仅修改 `public/app.js`、`public/three-scene.js` 的视觉层。
 
-**验证：**`node --check public/app.js`、`node --check public/three-scene.js`、`npm test`（78 项通过）、`git diff --check`。未启动服务，未做真实浏览器/设备截图验证。
+## 第 33 轮 Canvas 居民路线恒速
+
+- Canvas 地图路线移动时长由“路线段数 × 固定时长”改为整条路线的像素距离估算，降低路线段长短不一造成的速度变化；保留 1.2 秒最短展示时长，因此极短路线不承诺严格恒速。
+- 保留路线线性插值与既有步态过渡逻辑；仅修改 `public/app.js`，不触碰 Three.js、模拟状态或 API。
+
+**验证：**`PATH=/opt/node22/bin:$PATH node --check public/app.js`、`PATH=/opt/node22/bin:$PATH node --check public/three-scene.js`、`PATH=/opt/node22/bin:$PATH npm test`（78 项通过）、`git diff --check`。未启动服务，未做真实浏览器/设备截图验证。
