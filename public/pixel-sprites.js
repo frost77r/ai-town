@@ -643,7 +643,7 @@
     const cycle = loopPhase(frame);
     const wave = (Math.sin(cycle * Math.PI / 2) + 1) / 2;
     const pulse = Math.sin(cycle * Math.PI / 2);
-    const side = dir === 'left' ? -1 : 1;
+    const side = actionSideFor(dir);
     const mark = (x, y, color, size, alpha) => {
       ctx.save();
       ctx.globalAlpha = alpha == null ? 1 : alpha;
