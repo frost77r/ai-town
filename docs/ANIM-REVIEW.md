@@ -238,9 +238,9 @@
 **验证：**`PATH=/opt/node22/bin:$PATH node --check public/app.js`、`PATH=/opt/node22/bin:$PATH node --check public/three-scene.js`、`PATH=/opt/node22/bin:$PATH npm test`（78 项通过）、`git diff --check`。未启动服务，未做真实浏览器/设备截图验证。
 
 
-## 第 35 轮 Canvas 尺寸同步避免无效缓冲区重置
+## 第 36 轮 Canvas 零尺寸布局保护
 
-- Canvas `width` / `height` 仅在目标像素尺寸实际变化时写入；此前 ResizeObserver 或状态重绘即使尺寸相同也会重置画布缓冲区、清空上下文状态并触发重复初始化。
-- 保持原有整数 DPR、像素风关闭平滑、逻辑画布比例和每次状态更新重绘语义；仅优化 `public/app.js` 的画布尺寸同步，不改变居民、天气或 API。
+- Canvas 尺寸同步在地图容器宽或高为 0 时跳过，避免隐藏/尚未完成布局的状态把画布缓冲区缩成 1×1，并暂时丢失原有可见画面与坐标比例。
+- 容器恢复有效尺寸时仍由既有 ResizeObserver/窗口 resize 路径完成尺寸同步与重绘；不新增观察器或动画循环，不改 DPR、人物路线和状态/API。
 
 **验证：**`PATH=/opt/node22/bin:$PATH node --check public/app.js`、`PATH=/opt/node22/bin:$PATH node --check public/three-scene.js`、`PATH=/opt/node22/bin:$PATH npm test`（78 项通过）、`git diff --check`。未启动服务，未做真实浏览器/设备截图验证。
