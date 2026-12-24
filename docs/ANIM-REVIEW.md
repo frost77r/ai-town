@@ -246,3 +246,11 @@
 - 仅修改 `public/app.js` 与本动画记录，不改变服务端、API、地点图或 Three.js。
 
 **验证：**`PATH=/opt/node22/bin:$PATH node --check public/app.js`、`PATH=/opt/node22/bin:$PATH node --check public/three-scene.js`、`PATH=/opt/node22/bin:$PATH npm test`（78 项通过）、`git diff --check`。未启动服务，未做真实浏览器/设备截图验证。
+
+## 第 39 轮 Canvas 路线目标变更续接
+
+- 居民仍在前往旧目标途中、轮询得到新目的地时，保留当前插值位置作为新路线起点，再接入旧路线最近航点与新目的地的路网路径；避免目标变化让人物瞬间回到上一个服务端地点。
+- 新路线重新按实际剩余距离计算时长，恒速与距离驱动步态继续一致；目的地未变的轮询仍复用原路线，暂停/减少动态效果/隐藏页仍按既有逻辑清理路线。
+- 仅修改 `public/app.js` 和本动画记录，不改变服务端、API、Three.js、状态模拟或交互。
+
+**验证：**`PATH=/opt/node22/bin:$PATH node --check public/app.js`、`PATH=/opt/node22/bin:$PATH node --check public/three-scene.js`、`PATH=/opt/node22/bin:$PATH npm test`、`git diff --check`。未启动服务，未做真实浏览器/设备截图验证。
