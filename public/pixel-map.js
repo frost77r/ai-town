@@ -200,12 +200,14 @@
     { id: 'pumpkin-seed', name: '南瓜种子', category: 'seed', seasons: ['autumn'], value: 9, stack: 99 },
     { id: 'wood', name: '木材', category: 'material', value: 2, stack: 99 },
     { id: 'stone', name: '石料', category: 'material', value: 3, stack: 99 },
+    { id: 'ore', name: '铜色矿石', category: 'material', value: 8, stack: 99 },
     { id: 'fish', name: '河鱼', category: 'food', value: 24, stack: 20 },
     { id: 'turnip', name: '芜菁', category: 'crop', value: 28, stack: 20 },
     { id: 'bean', name: '豆角', category: 'crop', value: 34, stack: 20 },
     { id: 'pumpkin', name: '南瓜', category: 'crop', value: 52, stack: 20 },
     { id: 'fence', name: '木栅栏', category: 'building', value: 8, stack: 99 },
     { id: 'scarecrow', name: '稻草人', category: 'building', value: 20, stack: 10 },
+    { id: 'small-shed', name: '小木棚', category: 'building', value: 120, stack: 1 },
     { id: 'berry-pie', name: '野莓派', category: 'food', value: 48, stack: 10 },
   ];
   const recipes = [
@@ -213,6 +215,7 @@
     { id: 'garden-scarecrow', name: '稻草人', station: 'workshop-bench', inputs: { wood: 5, 'wild-herb': 3 }, output: { item: 'scarecrow', count: 1 } },
     { id: 'seed-bag', name: '混合种子袋', station: 'workshop-bench', inputs: { 'wild-herb': 2, stone: 1 }, output: { item: 'turnip-seed', count: 2 } },
     { id: 'berry-pie', name: '野莓派', station: 'bakery-counter', inputs: { 'wild-berry': 2, wood: 1 }, output: { item: 'berry-pie', count: 1 } },
+    { id: 'small-shed', name: '小木棚', station: 'workshop-bench', inputs: { wood: 20, stone: 8 }, output: { item: 'small-shed', count: 1 }, placement: 'buildingRules.placement' },
   ];
   const seasons = [
     { id: 'spring', name: '春', days: 28, weather: ['晴', '小雨'], forage: ['wild-herb', 'spring-flower'], cropSeeds: ['turnip-seed'] },
@@ -225,6 +228,55 @@
     { id: 'bean', seed: 'bean-seed', seasons: ['summer'], stages: 4, days: 6, yield: 'bean', bedTypes: ['crop-plot'] },
     { id: 'pumpkin', seed: 'pumpkin-seed', seasons: ['autumn'], stages: 4, days: 8, yield: 'pumpkin', bedTypes: ['crop-plot'] },
   ];
+  const tools = [
+    { id: 'axe', name: '短柄斧', category: 'tool', tier: 1, actions: ['chop'], durability: 40 },
+    { id: 'pickaxe', name: '旧矿镐', category: 'tool', tier: 1, actions: ['mine'], durability: 40 },
+    { id: 'hoe', name: '木柄锄', category: 'tool', tier: 1, actions: ['till'], durability: 60 },
+    { id: 'watering-can', name: '浇水壶', category: 'tool', tier: 1, actions: ['water'], capacity: 8 },
+    { id: 'rod', name: '竹钓竿', category: 'tool', tier: 1, actions: ['fish'], durability: 30 },
+  ];
+  const economy = {
+    currency: 'coin',
+    startingWallet: 40,
+    transactionFee: 0,
+    vendors: [
+      { location: 'market', services: ['buy', 'sell', 'trade'], hours: [8, 18] },
+      { location: 'bakery', services: ['buy', 'trade'], hours: [6, 20] },
+      { location: 'workshop', services: ['repair', 'craft'], hours: [7, 21] },
+    ],
+    pricePolicy: 'item.value is the base sell price; vendors may vary it by season, weather, and event',
+  };
+  const relationshipRules = {
+    levels: [
+      { id: 'stranger', min: 0, label: '初识' },
+      { id: 'acquaintance', min: 20, label: '熟悉' },
+      { id: 'friend', min: 45, label: '朋友' },
+      { id: 'close', min: 75, label: '亲近' },
+    ],
+    dailyTalkLimit: 2,
+    dailyGiftLimit: 1,
+    actions: { talk: 2, gift: 5, sharedEvent: 4, help: 6, conflict: -5 },
+    giftPreferenceKey: 'resident preference data may override item category affinity',
+  };
+  const buildingRules = {
+    placement: { allowedTiles: ['g', 'G', 't'], forbiddenTiles: ['w', 'h', 'T', 'm', 'F'], clearance: 1, requires: 'building-permit' },
+    structures: [
+      { id: 'wooden-fence', recipe: 'wooden-fence', footprint: [1, 1], passable: false },
+      { id: 'garden-scarecrow', recipe: 'garden-scarecrow', footprint: [1, 1], passable: false },
+      { id: 'small-shed', recipe: 'small-shed', footprint: [3, 2], passable: false },
+    ],
+    rule: 'player and residents may propose construction; server validates resources, clearance, and save state',
+  };
+  const exploration = {
+    movement: { grid: true, diagonal: false, waterTraversal: 'bridge-only', collisionTiles: ['w', 'h', 'F', 'T', 'm'] },
+    discovery: [
+      { id: 'quarry-stone', reward: ['stone', 'ore'], repeatable: true, respawnDays: 2 },
+      { id: 'orchard-tree-a', reward: ['wood', 'wild-berry'], repeatable: true, respawnDays: 2 },
+      { id: 'river-fishing-west', reward: ['fish'], repeatable: true, weatherAware: true },
+      { id: 'park-flowerbed', reward: ['spring-flower', 'wild-herb'], repeatable: true, respawnDays: 2 },
+    ],
+    unexploredAreas: ['north-meadow', 'river-valley', 'east-orchard'],
+  };
   const eventTemplates = [
     { id: 'market-morning', name: '集市早市', location: 'market', season: 'any', window: [8, 12], activities: ['trade', 'talk', 'sell'], reward: 'coin' },
     { id: 'river-cleanup', name: '河岸清理日', location: 'river', season: 'any', window: [9, 16], activities: ['gather', 'fish', 'talk'], reward: 'relationship' },
@@ -249,6 +301,11 @@
     recipes,
     seasons,
     crops: cropRules,
+    tools,
+    economy,
+    relationshipRules,
+    buildingRules,
+    exploration,
     events: eventTemplates,
   };
 
