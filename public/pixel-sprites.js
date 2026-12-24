@@ -171,7 +171,9 @@
 
   function activityFor(r) {
     if (!r || typeof r !== 'object') return '';
-    return normalizeActivity(r.activity || r.subActivity || r.currentActivity || r.action || '');
+    return normalizeActivity(
+      r.activity || r.subActivity || r.currentActivity || r.action || r.activityState || r.currentAction || r.task || ''
+    );
   }
 
   function activityPhaseFor(r, gaitPhase) {
@@ -185,7 +187,10 @@
     // Activity adapters sometimes keep the phase alongside the structured
     // record rather than flattening it onto the resident. Read that optional
     // metadata without making the renderer depend on a particular state shape.
-    const nestedFrame = nestedActivityFrame(r.activity || r.subActivity || r.currentActivity || r.action, 0);
+    const nestedFrame = nestedActivityFrame(
+      r.activity || r.subActivity || r.currentActivity || r.action || r.activityState || r.currentAction || r.task,
+      0
+    );
     if (nestedFrame != null) return ((Math.trunc(nestedFrame) % 4) + 4) % 4;
     return gaitPhase;
   }
