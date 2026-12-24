@@ -47,7 +47,7 @@
   const activityAliases = {
     plant: 'planting', farm: 'planting', farming: 'planting', garden: 'planting', gardening: 'planting', water: 'watering', fish: 'fishing', chop: 'chopping', woodcutting: 'chopping', forage: 'gathering', foraging: 'gathering',
     cook: 'cooking', read: 'reading', mine: 'mining', build: 'building',
-    craft: 'crafting', harvest: 'harvesting', gather: 'gathering', collect: 'collecting',
+    craft: 'crafting', harvest: 'harvesting', gather: 'gathering', collect: 'collecting', paint: 'painting', draw: 'painting', sketch: 'painting',
     clean: 'cleaning', eat: 'eating', drink: 'drinking', walk: 'exploring', talk: 'socializing',
     trade: 'socializing', gift: 'gifting', give: 'gifting', write: 'writing', repair: 'repairing',
     work: 'crafting', rest: 'resting', sleep: 'sleeping', wake: 'resting', move: 'exploring',
@@ -57,7 +57,7 @@
     'playing music': 'playing', 'play music': 'playing', 'practice music': 'playing',
     '弹琴': 'playing', '演奏': 'playing', '吹笛': 'playing', '吹奏': 'playing', '拉琴': 'playing', '唱歌': 'playing', '练习乐器': 'playing',
     '喂鸡': 'animalCare', '喂动物': 'animalCare', '照看动物': 'animalCare', '照料动物': 'animalCare', '放牧': 'animalCare', '挤奶': 'animalCare', '收集鸡蛋': 'animalCare',
-    '缝纫': 'sewing', '缝衣服': 'sewing', '织布': 'sewing', '编织': 'sewing', '修补衣物': 'sewing',
+    '缝纫': 'sewing', '缝衣服': 'sewing', '织布': 'sewing', '编织': 'sewing', '修补衣物': 'sewing', '画画': 'painting', '绘画': 'painting', '素描': 'painting', '画图': 'painting',
     '捕鱼': 'fishing', '钓鱼': 'fishing', '观察水流': 'fishing', '修补渔网': 'fishing',
     '砍树': 'chopping', '伐木': 'chopping', '砍柴': 'chopping', '挖矿': 'mining', '采矿': 'mining',
     '种菜': 'planting', '种地': 'planting', '照料花草': 'planting', '种植': 'planting', '播种': 'planting', '浇水': 'watering',
@@ -105,6 +105,7 @@
     if (/eat(?:ing)?|dine/.test(key)) return 'eating';
     if (/drink(?:ing)?|sip(?:ping)?/.test(key)) return 'drinking';
     if (/writ(?:e|ing)|journal(?:ing)?/.test(key)) return 'writing';
+    if (/paint(?:ing)?|draw(?:ing)?|sketch(?:ing)?|illustrat(?:e|ing)/.test(key)) return 'painting';
     if (/explor(?:e|ing)|walk(?:ing)?|wander(?:ing)?/.test(key)) return 'exploring';
     if (/sleep(?:ing)?|nap(?:ping)?/.test(key)) return 'sleeping';
     if (/rest(?:ing)?|relax(?:ing)?/.test(key)) return 'resting';
@@ -205,6 +206,10 @@
     } else if (activity === 'writing') {
       mark(hand, 12, 5, 4, '#e7d7a4'); mark(hand + side, 10 - phase, 1, 4, wood);
       mark(hand + side * 2, 13, 2, 1, '#6d86a1');
+    } else if (activity === 'painting') {
+      mark(4, 12, 6, 5, '#e7d7a4'); mark(5, 13, 4, 1, '#735647');
+      mark(hand, 9 - phase, 1, 7, wood); mark(hand + side, 8 - phase, 2, 2, '#e87570');
+      mark(hand + side * 2, 8 - phase, 1, 1, '#78a85e');
     } else if (activity === 'repairing') {
       mark(hand, 10 - phase, 1, 7, wood); mark(hand - side, 9 - phase, 4, 2, metal);
       mark(hand + side * 2, 14, 3, 2, '#d7b475');
@@ -628,7 +633,7 @@
     const x = Math.round(px - width / 2), y = Math.round(py - height - 5);
     ctx.fillStyle = '#fffdf4'; ctx.strokeStyle = '#564b3d'; ctx.lineWidth = 1;
     ctx.beginPath();
-    if (ctx.roundRect) ctx.roundRect(x, y, width, height, 5);
+    if (typeof ctx.roundRect === 'function') ctx.roundRect(x, y, width, height, 5);
     else {
       // Keep the bubble rounded on older Canvas implementations too.
       const radius = Math.min(5, width / 2, height / 2);
@@ -677,7 +682,7 @@
       collecting: ['#d6b66e', '#795c3d', 'basket'], exploring: ['#91b9cf', '#4f6572', 'compass'],
       socializing: ['#e68b91', '#8b4c60', 'heart'], eating: ['#e8bf62', '#9b6b48', 'food'],
       drinking: ['#78c7db', '#4d8993', 'cup'], writing: ['#e7d7a4', '#735647', 'book'],
-      repairing: ['#c9d0b5', '#76513b', 'hammer'], cleaning: ['#c9d0b5', '#76513b', 'broom'],
+      repairing: ['#c9d0b5', '#76513b', 'hammer'], cleaning: ['#c9d0b5', '#76513b', 'broom'], painting: ['#e87570', '#735647', 'palette'],
       animalCare: ['#d8b75f', '#9b6b48', 'basket'], sewing: ['#e87570', '#b48bc3', 'craft'],
       gifting: ['#e8bf62', '#e87570', 'gift'], playing: ['#d7b475', '#76513b', 'instrument'], resting: ['#b7a9d2', '#645b7a', 'zzz'], sleeping: ['#b7a9d2', '#645b7a', 'zzz']
     };
@@ -704,6 +709,7 @@
     else if (icon[2] === 'cup') { ctx.fillRect(-4, -3, 6, 7); ctx.fillRect(2, -1, 2, 3); ctx.fillStyle = icon[1]; ctx.fillRect(-3, -4, 4, 1); }
     else if (icon[2] === 'broom') { ctx.fillStyle = icon[1]; ctx.fillRect(-1, -4, 2, 7); ctx.fillStyle = icon[0]; ctx.fillRect(-4, 2, 8, 2); ctx.fillRect(-3, 4, 6, 1); }
     else if (icon[2] === 'instrument') { ctx.fillStyle = icon[1]; ctx.fillRect(-1, -4, 2, 8); ctx.fillRect(-4, 2, 8, 2); ctx.fillStyle = icon[0]; ctx.fillRect(1, -3, 3, 2); ctx.fillRect(1, 0, 3, 2); }
+    else if (icon[2] === 'palette') { ctx.fillRect(-4, -3, 8, 7); ctx.fillStyle = icon[1]; ctx.fillRect(-3, -2, 2, 2); ctx.fillRect(1, -2, 2, 2); ctx.fillRect(-2, 2, 2, 1); ctx.fillStyle = icon[0]; ctx.fillRect(2, 2, 2, 2); }
     else if (icon[2] === 'zzz') { ctx.fillRect(-4, -3, 6, 1); ctx.fillRect(0, -2, 2, 1); ctx.fillRect(-3, -1, 5, 1); ctx.fillRect(0, 1, 5, 1); ctx.fillRect(-1, 2, 2, 1); ctx.fillRect(-2, 3, 6, 1); }
     else { ctx.fillRect(-4, -3, 3, 7); ctx.fillStyle = icon[1]; ctx.fillRect(-1, -3, 5, 7); ctx.fillRect(-1, -2, 1, 5); }
     ctx.restore();
