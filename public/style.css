@@ -8,8 +8,7 @@
 @media(max-width:760px){.map-reset{top:8px;left:8px;min-height:32px;padding:5px 8px}}
 @media(max-width:390px){.map-reset{gap:3px;min-height:30px;padding:4px 6px;font-size:10px}.map-reset svg{width:14px;height:14px}}
 /* Three.js scene stays behind the semantic HTML hit targets and has a Canvas fallback. */
-#town-scene{z-index:1;touch-action:none;cursor:grab;background:#9fb99b;image-rendering:auto}
-#town-scene:active{cursor:grabbing}
+#town-scene{z-index:1;touch-action:none;cursor:grab;background:#9fb99b;image-rendering:auto}#town-scene.scene-ready{background:transparent}#town-scene:active{cursor:grabbing}
 #town-canvas{z-index:0}
 #town-canvas.scene-fallback-hidden{display:none}
 .scene-status{position:absolute;left:50%;top:50%;z-index:8;transform:translate(-50%,-50%);max-width:min(320px,calc(100% - 30px));padding:11px 14px;border:1px solid #d8c99b;border-radius:10px;background:#fff8dfed;color:#4d503d;box-shadow:0 5px 20px #26392c35;text-align:center;font-size:12px;line-height:1.5;pointer-events:none}
