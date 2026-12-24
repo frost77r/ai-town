@@ -35,7 +35,7 @@ test('legacy save receives season, resource, farm, market and resident economy d
   assert.equal(view.season, 'summer');
   assert.equal(view.farmland.length, 6);
   assert.ok(view.resources['park-wood']);
-  assert.ok(view.market.inventory.turnip_seed > 0);
+  assert.equal(view.market.inventory.turnip_seed > 0, true);
   assert.equal(view.residents[0].coins, 20);
 });
 
@@ -844,11 +844,35 @@ test('activity evidence records phase, category and reason after a settled tick'
   assert.ok(resident.schedule.reason);
   assert.equal(resident.activityLog[0].day, state.day);
 });
-
 test('api exposes public schedule and behavior evidence without private candidate weights', async () => {
   const response = await fetch(`${baseUrl}/api/state`);
   const view = await response.json();
   assert.ok(view.residents[0].schedule === null || typeof view.residents[0].schedule === 'object');
   assert.ok(view.residents[0].activityEvidence);
   assert.equal(Object.hasOwn(view.residents[0], 'candidateWeights'), false);
+});
+
+test('legacy resident economy migration adds capped daily work ledger fields', () => {
+  const resident = town._getState().residents.mei;
+  assert.equal(resident.workUnitsToday, 0);
+  assert.equal(resident.workCoinsToday, 0);
+  assert.equal(resident.workDay, town._getState().day);
+});
+
+test('work ledger pays one capped wage after four workplace shifts', () => {
+  const state = town._getState();
+  const resident = state.residents.mei;
+  const definition = town.RESIDENTS.find((entry) => entry.id === 'mei');
+  resident.location = definition.workplace;
+  resident.coins = 20;
+  resident.workUnitsToday = 0;
+  resident.workCoinsToday = 0;
+  resident.workDay = state.day;
+  for (let i = 0; i < 4; i += 1) {
+    assert.equal(town.settleWorkWage('mei', definition.workplace), i === 3 ? 4 : 0);
+  }
+  assert.equal(resident.coins, 24);
+  assert.equal(resident.workCoinsToday, 4);
+  assert.equal(resident.workUnitsToday, 0);
+  assert.equal(town.settleWorkWage('mei', definition.workplace), 0, 'additional work cannot claim a second daily wage');
 });
