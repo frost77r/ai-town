@@ -1,6 +1,6 @@
 # 2D 像素居民精灵
 
-`public/pixel-sprites.js` 提供纯 Canvas 的居民、活动图标、对话泡泡与可选名字牌，不加载外部素材或第三方库。脚本暴露 `window.PixelSprites`；无 `window` 的测试环境也能通过 `globalThis.PixelSprites` 访问。
+`public/pixel-sprites.js` 提供纯 Canvas 的居民、活动姿态、活动图标、对话泡泡与可选名字牌，不加载外部素材或第三方库。脚本暴露 `window.PixelSprites`；无 `window` 的测试环境也能通过 `globalThis.PixelSprites` 访问。
 
 ## 接口
 
@@ -14,9 +14,10 @@ PixelSprites.residentPalette;
 
 - `ctx` 是 Canvas 2D context；角色 `px/py` 是脚底中心坐标，`scale` 是逻辑像素放大倍数（默认 1）。
 - `resident` 可传 `mei`、`jun`、`an`、`bo`、`qing`、`lin`、`wei`、`tao`、`yue`、`ke`、`ning`、`mo`，对应中文姓名，或含 `id` / `residentId` / `name` 的对象。未知值回退为林梅。
-- `dir` 为 `down` / `up` / `left` / `right`；`frame=0` 为站立，帧号按 4 帧循环（站立、左/右跨步、起伏过渡、反向跨步）。调用方可按移动速度推进帧号，停止时重置为 0。四向均绘制约 16×20 逻辑像素的大头小身角色，视角俯视略带正面。每人拥有独立的肤色、发色/发型、衣色和装饰细节。
+- `dir` 为 `down` / `up` / `left` / `right`；`frame=0` 为站立，帧号按 4 帧循环（站立、跨步、起伏过渡、反向跨步）。调用方可按移动速度推进帧号，停止时重置为 0。四向均绘制约 16×20 逻辑像素的大头小身角色，视角俯视略带正面。每人拥有独立的肤色、发色/发型、衣色和装饰细节。
+- 若 `resident` 是对象，`activity` / `subActivity` / `currentActivity` / `action` 会只读地映射为活动姿态：例如 `捕鱼`、`捕鱼`/`观察水流` 显示鱼竿，`照料花草` 显示园艺动作，`制作木器` 显示工具，`安静阅读` 显示展开的书，`烤面包`/`做饭` 显示锅，`散步` 显示探索包。姿态叠加在人物上，不改变状态、不寻路、不替服务端决策。
 - 脚下有两层椭圆接触阴影（不支持 `ellipse` 时用像素矩形兜底）。`drawResident` 使用 `save/restore` 隔离 Canvas 状态；调用方控制角色移动、朝向、待机与动画帧。
-- `drawActivity` 接收活动 key：`fishing`、`farming`、`planting`、`watering`、`chopping`、`cooking`、`reading`、`mining`、`building`、`crafting`、`harvesting`、`gathering`、`collecting`、`exploring`、`socializing`、`resting`、`sleeping`，绘制简洁像素道具/活动徽章。未知活动不绘制。徽章是状态提示，不替代场景层的姿态或物品逻辑。
+- `drawActivity` 接收英文活动 key，也接受服务端常见的中文活动文本；绘制简洁像素道具/活动徽章。徽章是状态提示，人物姿态和物品可视化由 `drawResident` 的活动姿态负责。
 - `drawBubble` 会把换行/制表空白折成空格，按 Canvas 实际字体宽度截断到约 96px，超长以 `…` 结尾；空文本不绘制。泡泡为圆角浅白底、深色边框和小尾巴；优先使用 `roundRect`，旧版 Canvas 不支持时用二次曲线绘制圆角兜底，因此中英文混排也不会因字符宽度不同而挤出气泡。
 - `drawName` 可选，以小型深色标签显示姓名。
 
@@ -37,16 +38,17 @@ PixelSprites.residentPalette;
 | `ning` 白宁 | 柔卷棕发、园艺帽 | 淡叶绿上衣、深绿帽饰 |
 | `mo` 顾墨 | 深棕微卷发 | 奶咖上衣、深咖围裙 |
 
-> 精灵层只表现调用方传入的居民、方向、帧和活动 key，不改变行为状态或服务端 API，也不写死居民剧本。钓鱼、种地、砍柴、做饭、阅读等具体姿势和可拾取物仍由场景层依据居民状态决定。
+> 精灵层只表现调用方传入的居民、方向、帧和活动 key，不改变行为状态或服务端 API，也不写死居民剧本。
 
 ## 最小示例
 
 ```js
 const sprites = window.PixelSprites;
-sprites.drawResident(ctx, { id: 'mei' }, 80, 96, 'down', walkFrame, 2);
-sprites.drawActivity(ctx, 'fishing', 80, 96, 2); // 有活动时可选叠加
+const resident = { id: 'tao', activity: '捕鱼' };
+sprites.drawResident(ctx, resident, 80, 96, 'right', walkFrame, 2);
+sprites.drawActivity(ctx, resident.activity, 80, 96, 2); // 可选叠加
 sprites.drawBubble(ctx, '今天河边有鱼！', 80, 52);
-if (showNames) sprites.drawName(ctx, '林梅', 80, 96);
+if (showNames) sprites.drawName(ctx, '赵涛', 80, 96);
 ```
 
 页面可在 Canvas 样式中设 `image-rendering: pixelated`。精灵绘制不清空画布；清屏、相机变换、DPR 和缩放由调用方管理。
@@ -55,5 +57,5 @@ if (showNames) sprites.drawName(ctx, '林梅', 80, 96);
 
 - 12 个居民有专属调色板、发型轮廓和衣着标记；无网络请求、外部图像或新增 npm 依赖。
 - 四方向都可绘制，站立帧稳定、走路帧包含交替摆腿摆臂与过渡起伏，阴影随角色绘制，绘制状态不泄漏。
-- 活动徽章只在已知活动 key 下绘制；泡泡覆盖短文本、超长截断、空文本和换行；名字牌可选。
+- 活动对象可用中文状态驱动钓鱼、园艺、工具、做饭、阅读等姿态；活动徽章只在已知活动 key 下绘制；泡泡覆盖短文本、超长截断、空文本和换行；名字牌可选。
 - 场景层负责根据真实居民状态选择活动/帧，精灵模块不寻路、不推断作息、不写服务端状态。
