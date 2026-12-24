@@ -198,6 +198,14 @@
 
 **验证：**`PATH=/opt/node22/bin:$PATH node --check public/app.js`、`PATH=/opt/node22/bin:$PATH node --check public/three-scene.js`、`PATH=/opt/node22/bin:$PATH npm test`（78 项通过）、`git diff --check`。未启动服务，未做真实浏览器截图验证。
 
+## 第 31 轮 Canvas 暂停时阻止新路线启动（2026-12-24）
+
+- 状态轮询在暂停期间仍会触发地图重绘；如果居民地点字段变化，旧逻辑会建立移动 walker，但帧循环因暂停而冻结，居民标记可能停在路线中间，且之后的恢复行为依赖下次状态重绘。
+- 现在只有未暂停时才创建新路线；暂停状态遇到地点变化时清除旧 walker，并将标记直接同步到当前地点，避免暂停画面保留过期路线位置。正常播放的路线插值、减少动态效果、隐藏页面和 Three.js 接管逻辑不变。
+- 仅改 `public/app.js` 地图居民动画状态处理，不改变服务端/API 或模拟状态。
+
+**验证：**`PATH=/opt/node22/bin:$PATH node --check public/app.js`、`PATH=/opt/node22/bin:$PATH npm test`、`git diff --check`。未启动服务，未做真实浏览器截图验证。
+
 
 ## 第 29 轮 Canvas 昼夜过渡连续性（2026-12-25）
 
