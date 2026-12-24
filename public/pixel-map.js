@@ -878,5 +878,43 @@
     events: eventTemplates,
   };
 
-  window.PixelMap = { tile: 16, cols, rows, tiles, tileVariants, renderHints, mapMeta, tileLegend, locationOrder, buildings, buildingById, buildingTileIndex, buildingDoorIndex, buildingAccessIndex, anchors, locationAnchorIndex, paths, pathById, pathNodeIndex, pathTileIndex, pathTilesById, pathStepsById, pathStepIndex, pathDistanceById, pathSegmentsById, pathGraph, locationPathIndex, locationRouteIndex, crossings, interactables, landmarks, landmarkById, landmarksByTile, interactionRules, interactionResourceByType, resourceRules, interactableIndex, interactableAccessIndex, interactableById, interactablesByLocation, interactablesByAction, interactablesByType, interactablesByLocationAndAction, terrainRules, tileMetadata, decorations, decorationIndex, decorationsByType, spawnZones, districts, districtById, districtsByTile, districtsByLandmark, farmPlots, waterway, locationDirectory, locationProfiles, regions, sandbox };
+  // Small, side-effect-free query helpers keep Canvas, input handling, and a
+  // future player simulation on the same map vocabulary. They return null/empty
+  // values for out-of-bounds or unknown IDs instead of making every consumer
+  // duplicate boundary and index checks.
+  const mapQueries = {
+    tileAt(x, y) {
+      return Number.isInteger(x) && Number.isInteger(y) && x >= 0 && y >= 0 && x < cols && y < rows
+        ? tiles[y][x]
+        : null;
+    },
+    isWalkable(x, y, allowInteraction = false) {
+      const tile = mapQueries.tileAt(x, y);
+      return tile !== null && (terrainRules.walkable.includes(tile) || (allowInteraction && terrainRules.interactionOnly.includes(tile)));
+    },
+    location(id) { return locationDirectory[id] || null; },
+    route(from, to) { return locationRouteIndex[from]?.[to] ?? null; },
+    pathSteps(id) { return pathStepsById[id] || []; },
+    interactablesAt(x, y, mode = 'target') {
+      const index = mode === 'access' ? interactableAccessIndex : interactableIndex;
+      return index[`${x},${y}`] || [];
+    },
+    decorationsAt(type) { return decorationsByType[type] || []; },
+  };
+  const mapContract = {
+    version: 1,
+    dimensions: { tile: 16, cols, rows },
+    locationIds: locationOrder.slice(),
+    terrainSymbols: Object.keys(tileMetadata),
+    guarantees: {
+      pathsAreOrthogonal: true,
+      waterCrossing: 'bridge-only',
+      buildingDoorsRemainSolid: true,
+      interactionAccessIsWalkable: true,
+      residentAnchorsAreOutdoor: true,
+    },
+    indexes: ['locationDirectory', 'pathTileIndex', 'pathStepIndex', 'interactableById', 'landmarkById'],
+  };
+
+  window.PixelMap = { tile: 16, cols, rows, tiles, tileVariants, renderHints, mapMeta, mapContract, mapQueries, tileLegend, locationOrder, buildings, buildingById, buildingTileIndex, buildingDoorIndex, buildingAccessIndex, anchors, locationAnchorIndex, paths, pathById, pathNodeIndex, pathTileIndex, pathTilesById, pathStepsById, pathStepIndex, pathDistanceById, pathSegmentsById, pathGraph, locationPathIndex, locationRouteIndex, crossings, interactables, landmarks, landmarkById, landmarksByTile, interactionRules, interactionResourceByType, resourceRules, interactableIndex, interactableAccessIndex, interactableById, interactablesByLocation, interactablesByAction, interactablesByType, interactablesByLocationAndAction, terrainRules, tileMetadata, decorations, decorationIndex, decorationsByType, spawnZones, districts, districtById, districtsByTile, districtsByLandmark, farmPlots, waterway, locationDirectory, locationProfiles, regions, sandbox };
 })();

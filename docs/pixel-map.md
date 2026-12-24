@@ -82,8 +82,14 @@
 
 `resourceRules` 与每个交互点的 `resourceRule` 是再生提示：树木、矿点和采集点默认隔日恢复，钓点受天气/季节影响，菜畦带 `growthCycle: crop`；它们不表示当前库存，也不会让居民执行固定剧本。
 
+## 查询与契约自描述
+
+`mapContract` 是可供其他前端模块读取的轻量契约摘要：包含尺寸、12 个地点 ID、地形符号、桥-only 过河、建筑门格保持实体等保证，以及常用索引名称。它不复制地图状态，适合场景初始化时做兼容检查。
+
+`mapQueries` 提供不改变数据的安全查询：`tileAt(x,y)` 越界返回 `null`；`isWalkable(x,y,allowInteraction)` 按 `terrainRules` 判断可走格（可选将耕地/作物作为交互格）；`location(id)`、`route(from,to)`、`pathSteps(id)` 返回地点目录、建议路线或逐格路径；`interactablesAt(x,y,'access'|'target')` 反查操作站立格或资源格；`decorationsAt(type)` 按 `tree`、`fence`、`flower`、`lamp`、`mineral` 取装饰。查询结果沿用原对象引用，未知 ID 返回 `null` 或空数组，Canvas/输入层无需重复边界判断。
+
 ## 验证
 
-本轮静态自检确认：tiles 为 48×64；`tileVariants` 同样为 48×64 且变体值按图例范围确定；`mapMeta.dimensions` 与图格一致；`buildings`、`anchors`、`locationProfiles`、`locationDirectory`、`locationOrder` 均覆盖 server.js 的 12 个地点 ID；25 个交互点的地点引用有效，access 可走且目标与 access 的曼哈顿距离不超过 1；每个交互点都有 `resource`、`resourceRule` 与和 `actions` 一一对应的 `capabilities`，每个能力包含时长、能量、工具和产出提示；33 条显式路径逐段展开均落在可走地形且没有对角段，`pathTileIndex` 覆盖全部 380 个路径格并为同一路径去重；`pathStepIndex` 对 `pathStepsById` 的每个逐格记录都有唯一对应的路径 ID 与连续序号，反查记录与逐格数组引用一致，共享路格保留全部路径匹配；`pathGraph` 由共享路径格自动生成，各邻接记录都包含有效路径 ID 和至少一个 junction；每个交互点的 `access` 都落在其 `path` 推荐路径上；3 座桥都有两岸可走接驳格和关联路径。新增的 `locationRouteIndex` 以路径图 BFS 为每一对 12 个地点计算可达建议路由（144 个键；同地点返回 `null`），路由中的路径 ID 和 junction 均可在 `pathGraph` 查验；该目录只用于引导寻路，不替代逐格碰撞校验。以 `square` anchor 为起点按四方向遍历可达 2279 格，12 个 anchor 与 25 个交互点的 access 均在同一可走连通分量。12 个门格保持建筑占地 `h`，门外 access 与门格正交相邻且为 `r`。`tileMetadata` 为 14 种图例字符提供地形、碰撞和图集族语义。地图与路径属于静态导航提示；实际移动时仍需以碰撞地形为准，不可把建筑、河水或农田交互格当普通通道。项目测试命令为 `npm test`。
+本轮静态自检确认：`tiles` 为 48×64；`tileVariants` 同样为 48×64 且变体值按图例范围确定；`mapMeta.dimensions` 与图格一致；`buildings`、`anchors`、`locationProfiles`、`locationDirectory`、`locationOrder` 均覆盖 `server.js` 的 12 个地点 ID；25 个交互点的地点引用有效，access 可走且目标与 access 的曼哈顿距离不超过 1；每个交互点都有 `resource`、`resourceRule` 与和 `actions` 一一对应的 `capabilities`；33 条显式路径逐段展开均落在可走地形且没有对角段；3 座桥都有两岸接驳格；12 个门格保持建筑占地 `h`，门外 access 与门格正交相邻且为 `r`；`mapContract` 暴露 64×48、12 个地点和桥-only 过河保证；`mapQueries` 的越界、路线、站立格反查已执行 smoke check。项目测试命令为 `npm test`。
 
 本轮仅修改 `public/pixel-map.js` 与 `docs/pixel-map.md`；未改变 `server.js` API、素材文件或存档格式。
