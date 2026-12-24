@@ -142,6 +142,27 @@ test('market candidates cover missing farming tools and in-season seeds without 
   assert.ok(!decision.candidates.some((candidate) => candidate.activity === 'buy:bean_seed'));
 });
 
+test('market candidates include partial sale choices and settle only the selected amount', () => {
+  const state = town._getState();
+  const own = state.residents.mei;
+  const def = town.RESIDENTS.find((resident) => resident.id === 'mei');
+  own.location = 'market';
+  own.inventory = { berry: 5 };
+  own.coins = 0;
+  const decision = town.fallbackDecision(def, own, {
+    gameMinutes: 12 * 60, day: state.day, weather: '晴', seed: 'partial-sale',
+    world: state, residents: town.RESIDENTS, snapshot: state.residents,
+  });
+  assert.ok(decision.candidates.some((candidate) => candidate.activity === 'sell:berry:1'));
+  assert.ok(decision.candidates.some((candidate) => candidate.activity === 'sell:berry:3'));
+  assert.ok(decision.candidates.some((candidate) => candidate.activity === 'sell:berry:5'));
+  assert.ok(town.executeSystemActivity('mei', 'sell:berry:3'));
+  assert.equal(own.inventory.berry, 2);
+  assert.equal(own.coins, 15);
+  assert.equal(town.executeSystemActivity('mei', 'sell:berry:3'), null, 'stale amount cannot oversell');
+  assert.equal(own.inventory.berry, 2);
+  assert.equal(own.coins, 15);
+});
 test('local chooser exposes travel opportunities and reciprocal gift candidates from state', () => {
   const state = town._getState();
   const def = town.RESIDENTS.find((resident) => resident.id === 'mei');

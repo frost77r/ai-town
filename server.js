@@ -324,7 +324,7 @@ function executeSystemActivity(residentId, activity) {
   else if (kind === 'water') ok = waterPlot(residentId, first);
   else if (kind === 'till') ok = tillPlot(residentId, first);
   else if (kind === 'plant') { item = CROPS[second]?.seed; ok = plantPlot(residentId, first, second); }
-  else if (kind === 'sell') { const amount = own.inventory?.[first] || 0; ok = amount > 0 && sellItem(residentId, first, amount); item = first; }
+  else if (kind === 'sell') { const amount = second ? Number(second) : (own.inventory?.[first] || 0); ok = Number.isInteger(amount) && amount > 0 && sellItem(residentId, first, amount); item = first; }
   else if (kind === 'buy') { ok = buyItem(residentId, first, 1); item = first; }
   else if (kind === 'gift') { item = second; ok = giveGift(residentId, first, second); }
   if (!ok) return null;
@@ -444,7 +444,14 @@ function fallbackDecision(def, own, context = {}) {
     }
   }
   if (own.location === 'market') {
-    for (const [itemId, count] of Object.entries(inventory)) if (count > 0 && ITEMS[itemId]?.category !== 'tool') addSystem('work', 'market', `sell:${itemId}`, Math.min(1.6, 0.45 + ITEMS[itemId].sell / 20));
+    for (const [itemId, count] of Object.entries(inventory)) {
+      if (count < 1 || ITEMS[itemId]?.category === 'tool') continue;
+      const amounts = [...new Set([1, Math.ceil(count / 2), count])];
+      for (const amount of amounts) {
+        const keepRatio = amount < count ? 1.2 : 0.9;
+        addSystem('work', 'market', `sell:${itemId}:${amount}`, Math.min(1.6, 0.45 + ITEMS[itemId].sell / 20) * keepRatio);
+      }
+    }
     const season = seasonForDay(day);
     const desiredItems = [
       ...(!inventory.hoe ? ['hoe'] : []),
