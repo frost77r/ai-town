@@ -39,6 +39,41 @@ test('legacy save receives season, resource, farm, market and resident economy d
   assert.equal(view.residents[0].coins, 20);
 });
 
+test('save migration clamps crop growth and repairs inconsistent plot state', async () => {
+  const state = town._getState();
+  state.farmland = [
+    { id: 'ripe-plot', location: 'park', soil: 'untilled', cropId: 'turnip', growth: 999, ready: false, plantedDay: 2 },
+    { id: 'empty-plot', location: 'not-a-place', soil: 'corrupt', cropId: 'unknown-crop', growth: 8, ready: true, wateredDay: 3 },
+  ];
+  fs.writeFileSync(path.join(tempDir, 'state.json'), JSON.stringify(state));
+  const closed = once(server, 'close'); server.close(); await closed;
+  server = town.createServer({ dataDir: tempDir, budget: 0 });
+  server.listen(0, '127.0.0.1'); await once(server, 'listening');
+  const [ripe, empty] = town._getState().farmland;
+  assert.equal(ripe.growth, town.CROPS.turnip.days);
+  assert.equal(ripe.ready, true);
+  assert.equal(ripe.soil, 'tilled');
+  assert.equal(empty.cropId, null);
+  assert.equal(empty.growth, 0);
+  assert.equal(empty.ready, false);
+  assert.equal(empty.soil, 'untilled');
+  assert.equal(empty.location, 'park');
+});
+
+test('market save migration preserves explicitly depleted zero stock', async () => {
+  const state = town._getState();
+  state.market.inventory = { berry: 0, meal: 0, turnip_seed: 4 };
+  state.market.resetDay = state.day;
+  fs.writeFileSync(path.join(tempDir, 'state.json'), JSON.stringify(state));
+  const closed = once(server, 'close'); server.close(); await closed;
+  server = town.createServer({ dataDir: tempDir, budget: 0 });
+  server.listen(0, '127.0.0.1'); await once(server, 'listening');
+  const migrated = town._getState().market.inventory;
+  assert.equal(migrated.berry, 0);
+  assert.equal(migrated.meal, 0);
+  assert.equal(migrated.turnip_seed, 4);
+});
+
 test('resource collection is location-, tool-, capacity- and stock-checked atomically', () => {
   const state = town._getState(); const own = state.residents.mei;
   own.location = 'park'; own.inventory = {}; own.inventoryCapacity = 1;
@@ -69,6 +104,19 @@ test('farm actions enforce tools and seasons; watered crops mature and harvest',
   assert.equal(town.plantPlot('ning', plot.id, 'turnip'), true);
 });
 
+test('rain waters current crops without granting an extra growth stage at midnight', () => {
+  const state = town._getState();
+  const plot = state.farmland[0];
+  plot.soil = 'tilled'; plot.cropId = 'turnip'; plot.growth = 0; plot.ready = false; plot.wateredDay = null;
+  state.day = 2;
+  state.weather = '雨';
+  town.advanceWorldDay(2);
+  assert.equal(plot.growth, 0, 'new-day rain should not grow a crop before its day is worked');
+  assert.equal(plot.wateredDay, 2, 'new-day rain should count as watering');
+  state.weather = '晴';
+  town.advanceWorldDay(3);
+  assert.equal(plot.growth, 1, 'the rain-watered crop grows at the following day boundary');
+});
 test('crafting and market transactions are atomic and reject invalid purchases', () => {
   const own = town._getState().residents.jun; own.location = 'workshop'; own.inventory = { wood: 3, fiber: 2 }; own.inventoryCapacity = 24;
   assert.equal(town.craftItem('jun', 'wooden_rod'), true);
@@ -106,13 +154,98 @@ test('system execution rejects stale or forged actions without partial effects',
   assert.equal(state.resources['river-fish'].remaining, 4);
 });
 
+test('gift appreciation depends on the recipient preference while preserving the daily cap', () => {
+  const state = town._getState();
+  const giver = state.residents.mei;
+  const recipient = state.residents.jun;
+  giver.location = recipient.location = 'square';
+  giver.inventory = { wood: 1, fiber: 1 };
+  giver.giftsToday = {};
+  const beforePreferred = giver.relationshipScores.jun ?? 75;
+  assert.equal(town.giveGift('mei', 'jun', 'wood'), true);
+  assert.equal(giver.relationshipScores.jun, beforePreferred + 8, 'Jun appreciates a practical gift');
+  state.day += 1;
+  const beforeOrdinary = giver.relationshipScores.jun;
+  assert.equal(town.giveGift('mei', 'jun', 'fiber'), true);
+  assert.equal(giver.relationshipScores.jun, beforeOrdinary + 3, 'a non-preferred nature gift is ordinary');
+});
+
+test('disliked gifts reduce appreciation while ordinary gifts remain positive', () => {
+  assert.equal(town.giftRelationshipDelta('jun', 'fish'), -2, 'Jun dislikes fresh gifts');
+  assert.equal(town.giftRelationshipDelta('jun', 'fiber'), 3, 'ordinary gifts still build rapport');
+  assert.equal(town.giftRelationshipDelta('jun', 'wood'), 8, 'preferred gifts remain strongest');
+});
+
+test('hungry residents do not offer their last food as a gift', () => {
+  const state = town._getState();
+  const giver = state.residents.mei;
+  const recipient = state.residents.jun;
+  giver.location = recipient.location = 'square';
+  giver.inventory = { berry: 2 };
+  giver.hunger = 75;
+  giver.lastTalkTick = -10;
+  giver.giftsToday = {};
+  const def = town.RESIDENTS.find((resident) => resident.id === 'mei');
+  const decision = town.fallbackDecision(def, giver, {
+    gameMinutes: 12 * 60, day: state.day, tick: 100, weather: '晴', seed: 'preserve-last-meal',
+    snapshot: state.residents, residents: town.RESIDENTS, world: state,
+  });
+  assert.ok(decision.candidates.some((candidate) => candidate.activity === 'gift:jun:berry'), 'surplus food remains giftable');
+  assert.deepEqual(giver.inventory, { berry: 2 }, 'candidate filtering does not spend inventory');
+  giver.inventory.berry = 1;
+  const protectedDecision = town.fallbackDecision(def, giver, {
+    gameMinutes: 12 * 60, day: state.day, tick: 100, weather: '晴', seed: 'preserve-last-meal',
+    snapshot: state.residents, residents: town.RESIDENTS, world: state,
+  });
+  assert.ok(!protectedDecision.candidates.some((candidate) => candidate.activity === 'gift:jun:berry'));
+  assert.deepEqual(giver.inventory, { berry: 1 }, 'protected food stays in inventory');
+});
+
 test('gifts update reciprocal relationship once per resident pair per day', () => {
   const state = town._getState(); const a = state.residents.mei; const b = state.residents.jun;
   a.location = b.location = 'square'; a.inventory = { berry: 1 };
   const before = a.relationshipScores.jun ?? 75;
   assert.equal(town.giveGift('mei', 'jun', 'berry'), true);
-  assert.equal((a.relationshipScores.jun ?? 0) - before, 8);
+  assert.equal((a.relationshipScores.jun ?? 0) - before, 3);
   assert.equal(town.giveGift('mei', 'jun', 'berry'), false);
+});
+
+test('gifts transfer items atomically and reject recipients with no inventory space', () => {
+  const state = town._getState();
+  const giver = state.residents.mei;
+  const recipient = state.residents.jun;
+  giver.location = recipient.location = 'square';
+  giver.inventory = { berry: 1 };
+  recipient.inventory = {};
+  recipient.inventoryCapacity = 1;
+  assert.equal(town.giveGift('mei', 'jun', 'berry'), true);
+  assert.equal(giver.inventory.berry, 0);
+  assert.equal(recipient.inventory.berry, 1);
+  assert.equal(giver.giftsToday.jun, state.day);
+  giver.inventory.berry = 1;
+  recipient.inventory = { wood: 99 };
+  assert.equal(town.giveGift('mei', 'jun', 'berry'), false);
+  assert.equal(giver.inventory.berry, 1, 'failed gift keeps giver item');
+  assert.equal(recipient.inventory.berry, undefined, 'failed gift does not create recipient item');
+  assert.equal(giver.giftsToday.jun, state.day, 'failed gift does not consume the daily gift opportunity');
+});
+
+test('gift candidates omit recipients whose inventory is full', () => {
+  const state = town._getState();
+  const giver = state.residents.mei;
+  const recipient = state.residents.jun;
+  const def = town.RESIDENTS.find((resident) => resident.id === 'mei');
+  giver.location = recipient.location = 'square';
+  giver.inventory = { berry: 1 };
+  giver.giftsToday = {};
+  recipient.inventory = { wood: 99 };
+  recipient.inventoryCapacity = 1;
+  const decision = town.fallbackDecision(def, giver, {
+    gameMinutes: 12 * 60, day: state.day, weather: '晴', seed: 'gift-recipient-full',
+    world: state, residents: town.RESIDENTS, snapshot: state.residents,
+  });
+  assert.ok(!decision.candidates.some((candidate) => candidate.activity === 'gift:jun:berry'));
+  assert.deepEqual(giver.inventory, { berry: 1 }, 'candidate generation must not change inventory');
 });
 
 test('market candidates cover missing farming tools and in-season seeds without forcing a purchase', () => {
@@ -382,6 +515,57 @@ test('farm travel candidates exclude plots that cannot be acted on or harvested'
   assert.ok(!decision.candidates.some((candidate) => candidate.target_location === 'park' && candidate.activity === '前往农田照料作物'));
 });
 
+test('resource candidates offer feasible batch sizes and settle only the chosen amount', () => {
+  const state = town._getState();
+  const own = state.residents.mei;
+  const def = town.RESIDENTS.find((resident) => resident.id === 'mei');
+  own.location = 'park'; own.inventory = {}; own.inventoryCapacity = 24;
+  state.resources['park-wood'] = { remaining: 4, nextDay: state.day };
+  const decision = town.fallbackDecision(def, own, {
+    gameMinutes: 12 * 60, day: state.day, weather: '晴', seed: 'batch-gather',
+    world: state, residents: town.RESIDENTS, snapshot: state.residents,
+  });
+  assert.ok(decision.candidates.some((candidate) => candidate.activity === 'gather:park-wood:1'));
+  assert.ok(decision.candidates.some((candidate) => candidate.activity === 'gather:park-wood:2'));
+  assert.ok(decision.candidates.some((candidate) => candidate.activity === 'gather:park-wood:4'));
+  assert.equal(town.executeSystemActivity('mei', 'gather:park-wood:2').item, 'wood');
+  assert.equal(own.inventory.wood, 2);
+  assert.equal(state.resources['park-wood'].remaining, 2);
+  assert.equal(town.executeSystemActivity('mei', 'gather:park-wood:4'), null, 'stale batch cannot overdraw a node');
+  assert.equal(own.inventory.wood, 2);
+  assert.equal(state.resources['park-wood'].remaining, 2);
+});
+
+test('batch collection candidates respect stack capacity', () => {
+  const state = town._getState();
+  const own = state.residents.mei;
+  const def = town.RESIDENTS.find((resident) => resident.id === 'mei');
+  own.location = 'park'; own.inventory = { wood: 98 }; own.inventoryCapacity = 1;
+  state.resources['park-wood'] = { remaining: 4, nextDay: state.day };
+  const decision = town.fallbackDecision(def, own, {
+    gameMinutes: 12 * 60, day: state.day, weather: '晴', seed: 'batch-gather-capacity',
+    world: state, residents: town.RESIDENTS, snapshot: state.residents,
+  });
+  assert.ok(decision.candidates.some((candidate) => candidate.activity === 'gather:park-wood:1'));
+  assert.ok(!decision.candidates.some((candidate) => candidate.activity === 'gather:park-wood:2'));
+  assert.ok(!decision.candidates.some((candidate) => candidate.activity === 'gather:park-wood:4'));
+  assert.deepEqual(own.inventory, { wood: 98 });
+});
+
+test('partial resource collection schedules and completes regeneration', () => {
+  const state = town._getState();
+  const own = state.residents.mei;
+  own.location = 'park'; own.inventory = {}; own.inventoryCapacity = 24;
+  state.resources['park-wood'] = { remaining: 4, nextDay: state.day };
+  assert.equal(town.collectResource('mei', 'park-wood', 1), true);
+  assert.equal(state.resources['park-wood'].remaining, 3);
+  assert.equal(state.resources['park-wood'].nextDay, state.day + 2);
+  town.advanceWorldDay(state.day + 1);
+  assert.equal(state.resources['park-wood'].remaining, 3, 'resource does not regenerate early');
+  town.advanceWorldDay(state.day + 2);
+  assert.equal(state.resources['park-wood'].remaining, 4, 'partial depletion regenerates to capacity');
+});
+
 test('occupied farmland cannot be planted again through a stale action', () => {
   const state = town._getState(); const own = state.residents.ning; const plot = state.farmland[0];
   own.location = plot.location; own.inventory = { turnip_seed: 2 };
@@ -410,7 +594,7 @@ test('gift system action executes through the same atomic relationship rules', (
   const result = town.executeSystemActivity('mei', 'gift:jun:berry');
   assert.ok(result);
   assert.equal(from.inventory.berry, 0);
-  assert.equal(from.relationshipScores.jun, Math.min(100, before + 8));
+  assert.equal(from.relationshipScores.jun, Math.min(100, before + 3));
   assert.equal(town.executeSystemActivity('mei', 'gift:jun:berry'), null);
 });
 test('town event participation grants a defined reward once and rejects a full backpack atomically', () => {
@@ -449,6 +633,22 @@ test('event participation requires the active event, matching location and allow
   assert.equal(own.inventory.meal, 1);
 });
 
+test('event candidates omit already claimed or uncarryable rewards', () => {
+  const state = town._getState();
+  const own = state.residents.ning;
+  const def = town.RESIDENTS.find((resident) => resident.id === 'ning');
+  own.location = 'homes';
+  own.inventory = { wood: 99 };
+  own.inventoryCapacity = 1;
+  own.activeEvent = { id: 'park-seedlings', day: state.day, location: 'park' };
+  const full = town.fallbackDecision(def, own, { gameMinutes: 12 * 60, day: state.day, weather: '晴', seed: 'event-full-pack', world: state, residents: town.RESIDENTS, snapshot: state.residents });
+  const eventActivities = new Set(['照料花草', '观察鸟儿']);
+  assert.ok(!full.candidates.some((candidate) => eventActivities.has(candidate.activity) && candidate.target_location === 'park'));
+  own.inventory = {};
+  own.activeEvent.participated = true;
+  const claimed = town.fallbackDecision(def, own, { gameMinutes: 12 * 60, day: state.day, weather: '晴', seed: 'event-claimed', world: state, residents: town.RESIDENTS, snapshot: state.residents });
+  assert.ok(!claimed.candidates.some((candidate) => candidate.activity === '照料花草' && candidate.target_location === 'park'));
+});
 test('state API exposes event rewards without leaking private decision data', async () => {
   const response = await fetch(`${baseUrl}/api/state`);
   const view = await response.json();
