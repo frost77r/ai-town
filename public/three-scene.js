@@ -215,8 +215,9 @@ function addProps() {
     const landing = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.08, bridgeDepth), landingMaterial);
     landing.position.set(x, 0.04, bridgeCenter.z); landing.name = 'bridge-landing'; world.add(landing);
   }
+  // Keep every stone on the west bank; former x≈19 placements sat inside the channel.
   const bankStone = makeMaterial(0x8f927d);
-  for (const [x, z, scale] of [[15.45, -4.0, 1], [15.4, 6.1, 0.8], [19.0, -6.8, 0.9], [19.05, 8.0, 1.1]]) {
+  for (const [x, z, scale] of [[15.45, -4.0, 1], [15.4, 6.1, 0.8], [14.85, -6.8, 0.9], [15.0, 8.0, 1.1]]) {
     const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(0.54 * scale, 0), bankStone);
     rock.position.set(x, 0.18, z); rock.scale.set(1.5, 0.62, 0.8); rock.name = 'riverbank-stone'; world.add(rock);
   }
