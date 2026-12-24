@@ -225,13 +225,24 @@
     function updateBubbles() {
       // The state API returns events newest-first. Replay unseen events oldest-first
       // so the newest line for a resident wins when several arrived between polls.
+      const active = new Set((state?.residents || []).map(resident => resident.id));
       for (const event of [...(state?.events || [])].reverse()) {
         if (!['speech', 'conversation'].includes(event.type) || lastEvents.has(eventKey(event))) continue;
-        for (const id of event.people || []) {
-          bubbles.set(id, { text: String(event.text || '').replace(/^.*?[：:「“]/, '').replace(/[」”]$/, '').slice(0, 32), until: elapsed + 6000 });
+        for (const id of (Array.isArray(event.people) ? event.people : [])) {
+          if (!active.has(id)) continue;
+          bubbles.set(id, { text: String(event.text || '').replace(/^.*?[：:「“]/, '').replace(/[」”]$/, '').slice(0, 32), born: elapsed, until: elapsed + 6000 });
         }
       }
       lastEvents = new Set((state?.events || []).map(eventKey));
+    }
+    function syncResidentState() {
+      const active = new Set((state?.residents || []).map(resident => resident.id));
+      // A state refresh can remove a resident while an atlas load or route is in
+      // flight. Drop those transient entries so a later resident cannot inherit
+      // a stale walk, bubble, facing, or atlas slot.
+      for (const collection of [previous, walks, facing, turns, bubbles, spriteSeeds]) {
+        for (const id of collection.keys()) if (!active.has(id)) collection.delete(id);
+      }
     }
     function resize() {
       const rect = canvas.getBoundingClientRect();
@@ -561,7 +572,7 @@
       ctx.fillStyle = '#f0c298'; ctx.fillRect(point.x - 3, point.y - 7, 6, 5); ctx.fillStyle = '#443a32'; ctx.fillRect(point.x - 4, point.y - 8, 8, 3);
     }
     function draw() {
-      state = getState?.() || state; if (!state) return; updateBubbles(); assignResidentSprites();
+      state = getState?.() || state; if (!state) return; syncResidentState(); updateBubbles(); assignResidentSprites();
       followTarget();
       const base = Math.min(width / (cols * tile), height / (rows * tile)), scale = base * zoom;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.imageSmoothingEnabled = false;
@@ -632,7 +643,18 @@
         ctx.fillStyle = '#ffe8a6';
         for (let i = 0; i < 16; i += 1) { const x = (i * 47 + 13) % (cols * tile), y = (i * 29 + 9) % Math.max(1, rows * tile - 42); ctx.fillRect(x, y, i % 3 ? 1 : 2, i % 3 ? 1 : 2); }
       }
-      for (const { resident, point } of actors) { const bubble = bubbles.get(resident.id); if (bubble && bubble.until > elapsed) (sprites.drawBubble || ((c, text, x, y) => { c.fillStyle = '#fff5cd'; c.fillRect(x - 38, y - 30, 76, 17); c.fillStyle = '#423a2d'; c.font = '10px sans-serif'; c.textAlign = 'center'; c.fillText(text, x, y - 19, 70); }))(ctx, bubble.text, point.x, point.y - 8); }
+      for (const { resident, point } of actors) {
+        const bubble = bubbles.get(resident.id);
+        if (!bubble || bubble.until <= elapsed) continue;
+        // Fade in/out over a short window so a newly polled conversation does
+        // not pop at full opacity and an expired bubble does not vanish mid-frame.
+        const fadeIn = reduceMotion ? 1 : clamp((elapsed - bubble.born) / 180, 0, 1);
+        const fadeOut = reduceMotion ? 1 : clamp((bubble.until - elapsed) / 420, 0, 1);
+        ctx.save();
+        ctx.globalAlpha = Math.min(fadeIn, fadeOut);
+        (sprites.drawBubble || ((c, text, x, y) => { c.fillStyle = '#fff5cd'; c.fillRect(x - 38, y - 30, 76, 17); c.fillStyle = '#423a2d'; c.font = '10px sans-serif'; c.textAlign = 'center'; c.fillText(text, x, y - 19, 70); }))(ctx, bubble.text, point.x, point.y - 8);
+        ctx.restore();
+      }
       ctx.restore(); canvas.dataset.phase = phase(state.gameTime);
     }
     function cameraMoving() {
