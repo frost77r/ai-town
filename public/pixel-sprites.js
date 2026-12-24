@@ -61,6 +61,8 @@
     '砍树': 'chopping', '伐木': 'chopping', '砍柴': 'chopping', '挖矿': 'mining', '采矿': 'mining',
     '种菜': 'planting', '种地': 'planting', '照料花草': 'planting', '种植': 'planting', '播种': 'planting', '浇水': 'watering',
     '收菜': 'harvesting', '收获': 'harvesting', '采摘': 'harvesting', '采果': 'harvesting', '采集': 'gathering', '挑选食材': 'gathering',
+    '除草': 'planting', '施肥': 'planting', '翻土': 'planting', '耕作': 'planting', '松土': 'planting',
+    '熔炼': 'crafting', '锻造': 'crafting', '打铁': 'crafting', '加工矿石': 'crafting',
     '做菜': 'cooking', '做饭': 'cooking', '看书': 'reading', '读书': 'reading',
     '摆摊经营': 'socializing', '交换消息': 'socializing', '招待客人': 'socializing',
     '健康巡访': 'socializing', '接待居民': 'socializing', '聊天': 'socializing', '找人聊天': 'socializing',
@@ -110,7 +112,7 @@
     // making the sprite layer a second behavior system.
     if (/演奏|弹琴|吹笛|吹奏|拉琴|唱歌|练习乐器/.test(key)) return 'playing';
     if (/钓鱼|捕鱼|渔网|河边/.test(key)) return 'fishing';
-    if (/种植|播种|花草|浇水|农田|耕地/.test(key)) return key.includes('浇水') ? 'watering' : 'planting';
+    if (/种植|播种|花草|浇水|农田|耕地|除草|施肥|翻土|耕作|松土/.test(key)) return key.includes('浇水') ? 'watering' : 'planting';
     if (/收获|采摘/.test(key)) return 'harvesting';
     if (/采集|采摘|食材/.test(key)) return 'gathering';
     if (/砍柴|伐木/.test(key)) return 'chopping';
@@ -121,7 +123,7 @@
     if (/阅读|读书|公告|备课|学习/.test(key)) return 'reading';
     if (/写|记录|规划|镇务/.test(key)) return 'writing';
     if (/修理|维修/.test(key)) return 'repairing';
-    if (/制作|打造|工坊|工具/.test(key)) return 'crafting';
+    if (/制作|打造|工坊|工具|熔炼|锻造|打铁|加工矿石/.test(key)) return 'crafting';
     if (/聊天|交谈|消息|客人|聊天|社交/.test(key)) return 'socializing';
     if (/散步|探索|鸟儿|搬货/.test(key)) return 'exploring';
     if (/睡|休息|午休|晒太阳/.test(key)) return key.includes('睡') ? 'sleeping' : 'resting';
