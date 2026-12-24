@@ -12,8 +12,28 @@ const locationAssets = {
   market: 'market.glb', bakery: 'bakery.glb', clinic: 'clinic.glb', school: 'school.glb',
   workshop: 'workshop.glb', river: 'riverside-pier.glb', homes: 'residential-area.glb', 'townhall': 'town-hall.glb',
 };
-const residentColors = { mei: 0xe9a878, jun: 0x6d9db1, an: 0xa38ab4, bo: 0x6da894, qing: 0xe2bf69, lin: 0x91a77d, wei: 0xd87e70, tao: 0x64a8b3, yue: 0xaa86c0, ke: 0x83ae8f, ning: 0xa5c277, mo: 0xc89867 };
+// Building source files use metre-like units; fit each footprint to the pixel map's
+// 3.1 x 2.25 map grid instead of applying one scale that makes civic landmarks overlap.
+const locationScales = {
+  square: 0.31, cafe: 0.32, library: 0.3, park: 0.31, market: 0.31, bakery: 0.32,
+  clinic: 0.31, school: 0.28, workshop: 0.31, river: 0.29, homes: 0.3, townhall: 0.27,
+};
 const edges = [['square', 'cafe'], ['cafe', 'library'], ['park', 'market'], ['market', 'bakery'], ['clinic', 'school'], ['school', 'workshop'], ['workshop', 'river'], ['river', 'homes'], ['square', 'market'], ['market', 'school'], ['cafe', 'market'], ['bakery', 'river'], ['market', 'townhall'], ['park', 'clinic'], ['bakery', 'workshop']];
+// Activity anchors follow the connected road network, placing residents toward public paths.
+const activityAnchors = Object.fromEntries(Object.keys(locationLayout).map((id) => {
+  const origin = scenePoint(id);
+  const neighbors = edges.flatMap(([from, to]) => from === id ? [to] : to === id ? [from] : []);
+  const direction = neighbors.reduce((sum, neighbor) => sum.add(scenePoint(neighbor).sub(origin)), new THREE.Vector3());
+  if (direction.lengthSq() === 0) return [id, [0, 0]];
+  direction.normalize().multiplyScalar(0.9);
+  return [id, [direction.x, direction.z]];
+}));
+const residentSlots = {
+  mei: [-0.65, 0.2], jun: [0.65, 0.2], an: [-0.65, -0.25], bo: [0.65, -0.25],
+  qing: [-0.95, 0.55], lin: [0.95, 0.55], wei: [-0.95, -0.6], tao: [0.95, -0.6],
+  yue: [-1.3, 0], ke: [1.3, 0], ning: [0, 0.8], mo: [0, -0.85],
+};
+const residentColors = { mei: 0xe9a878, jun: 0x6d9db1, an: 0xa38ab4, bo: 0x6da894, qing: 0xe2bf69, lin: 0x91a77d, wei: 0xd87e70, tao: 0x64a8b3, yue: 0xaa86c0, ke: 0x83ae8f, ning: 0xa5c277, mo: 0xc89867 };
 
 let state = null;
 let scene, camera, renderer, controls, world, clock, raf = 0;
@@ -31,8 +51,11 @@ function scenePoint(id) {
   return new THREE.Vector3((x - 5) * 3.1, 0, (y - 5) * 2.25);
 }
 // Resident state locations use the same canonical town layout as buildings and roads.
-function mapPoint(id) {
-  return scenePoint(id);
+function mapPoint(id, residentId) {
+  const point = scenePoint(id);
+  const [anchorX, anchorZ] = activityAnchors[id] || [0, 0];
+  const [slotX, slotZ] = residentSlots[residentId] || [0, 0];
+  return point.add(new THREE.Vector3(anchorX + slotX * 0.35, 0, anchorZ + slotZ * 0.35));
 }
 function phase(time) {
   const match = String(time || '').match(/(\d{2}):(\d{2})/);
@@ -46,7 +69,7 @@ function addGround() {
   const roadMaterial = makeMaterial(0xcdbb91);
   for (const [from, to] of edges) {
     const a = scenePoint(from); const b = scenePoint(to); const mid = a.clone().add(b).multiplyScalar(0.5);
-    const length = a.distanceTo(b); const road = new THREE.Mesh(new THREE.BoxGeometry(length, 0.06, 1.25), roadMaterial);
+    const length = a.distanceTo(b); const road = new THREE.Mesh(new THREE.BoxGeometry(length, 0.06, 1.05), roadMaterial);
     road.position.set(mid.x, 0, mid.z); road.rotation.y = Math.atan2(a.z - b.z, b.x - a.x); road.name = `road-${from}-${to}`; world.add(road);
   }
   // Trace the pixel map's west-bank bends and carry the channel to the eastern town edge.
@@ -152,7 +175,7 @@ function useModel(gltf, target, scale = 1) {
 }
 async function loadLocation(location) {
   const gltf = await loader.loadAsync(`/models/${locationAssets[location.id]}`);
-  const model = useModel(gltf, { kind: 'location', id: location.id }, 1.25);
+  const model = useModel(gltf, { kind: 'location', id: location.id }, locationScales[location.id] || 0.7);
   model.position.copy(scenePoint(location.id)); model.position.y = 0; model.userData.clickTarget = { kind: 'location', id: location.id };
   world.add(model); locations.set(location.id, model);
 }
@@ -194,7 +217,7 @@ function updateLighting() {
 function updateResidents() {
   for (const def of state?.residents || []) {
     const model = residents.get(def.id); if (!model) continue;
-    const target = mapPoint(def.location); target.y = 0.08;
+    const target = mapPoint(def.location, def.id); target.y = 0.08;
     model.position.lerp(target, state.paused ? 1 : 0.16);
     const parts = model.userData.parts || {}; const walking = def.action === 'move'; const working = def.action === 'work';
     const t = clock.getElapsedTime(); const swing = state.paused || matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : Math.sin(t * (walking ? 8 : 2.5)) * (walking ? 0.35 : 0.08);
