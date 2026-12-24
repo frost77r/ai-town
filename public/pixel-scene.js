@@ -118,14 +118,15 @@
       return cruise + (1 - cruise) * (tail + tail * tail - tail * tail * tail);
     }
     function pointAt(walk, t) {
-      let remaining = walk.length * easedProgress(t);
+      const targetDistance = walk.length * easedProgress(t);
+      let remaining = targetDistance;
       for (let i = 1; i < walk.points.length; i += 1) {
         const a = walk.points[i - 1], b = walk.points[i], length = Math.hypot(b.x - a.x, b.y - a.y);
         if (remaining <= length || i === walk.points.length - 1) {
           const ratio = length ? remaining / length : 1;
           const dir = Math.abs(b.x - a.x) > Math.abs(b.y - a.y)
             ? (b.x >= a.x ? 'right' : 'left') : (b.y >= a.y ? 'down' : 'up');
-          return { x: a.x + (b.x - a.x) * ratio, y: a.y + (b.y - a.y) * ratio, dir, distance: walk.length * t };
+          return { x: a.x + (b.x - a.x) * ratio, y: a.y + (b.y - a.y) * ratio, dir, distance: targetDistance };
         }
         remaining -= length;
       }
