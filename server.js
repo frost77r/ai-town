@@ -365,6 +365,8 @@ async function runTick(fetchImpl = global.fetch) {
         }
         own.action = 'sleep';
         own.activity = sleepActivity(def, state.day, state.tick);
+        own.energy = clamp((own.energy ?? 75) + 12);
+        own.hunger = clamp((own.hunger ?? 25) + 1);
         own.status = updateStatus(own, 'sleep');
         own.thought = '夜深了，回家休息。';
       }

@@ -200,11 +200,15 @@ test('tick 推进半小时，进入夜间时居民回家睡觉', async () => {
   state.gameMinutes = 21 * 60 + 30;
   const resident = town.RESIDENTS[0];
   state.residents[resident.id].location = 'square';
+  state.residents[resident.id].energy = 20;
+  const hungerBeforeSleep = state.residents[resident.id].hunger;
   await postTick();
   const updated = await (await fetch(`${baseUrl}/api/state`)).json();
   assert.equal(updated.gameTime, '第1天 22:00');
   assert.equal(updated.residents.find((r) => r.id === resident.id).action, 'sleep');
   assert.equal(updated.residents.find((r) => r.id === resident.id).location, resident.home);
+  assert.equal(updated.residents.find((r) => r.id === resident.id).energy, 32);
+  assert.equal(updated.residents.find((r) => r.id === resident.id).hunger, hungerBeforeSleep + 1);
 });
 
 test('清晨唤醒居民并恢复白天决策', async () => {
@@ -313,7 +317,7 @@ test('本地对话受关系、情境与近期台词影响且可确定复现', ()
   assert.notEqual(next.say, first.say);
 });
 
-test('七日模拟的相邻地点与活动重复率低于基线且工作子活动多样', async () => {
+test('七日模拟的相邻地点与活动重复率低于基线且工作子活动多样', async (t) => {
   const state = town._getState();
   state.gameMinutes = 8 * 60;
   const traces = Object.fromEntries(town.RESIDENTS.map((resident) => [resident.id, []]));
@@ -329,6 +333,7 @@ test('七日模拟的相邻地点与活动重复率低于基线且工作子活�
     return repeated / (trace.length - 1);
   });
   const meanRepeatRate = rates.reduce((sum, rate) => sum + rate, 0) / rates.length;
+  t.diagnostic(`七日相邻重复率：总体 ${(meanRepeatRate * 100).toFixed(2)}%；各居民 ${rates.map((rate, index) => `${town.RESIDENTS[index].id} ${(rate * 100).toFixed(1)}%`).join('，')}`);
   assert.ok(meanRepeatRate < 0.30, `mean adjacent repetition ${(meanRepeatRate * 100).toFixed(1)}% should stay below 30%`);
   for (const resident of town.RESIDENTS.filter((item) => item.job !== '学生')) {
     const workActivities = new Set(traces[resident.id].filter((entry) => entry.startsWith(`${resident.workplace}:`)).map((entry) => entry.slice(resident.workplace.length + 1)));
