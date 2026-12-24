@@ -38,6 +38,7 @@ const instanceTransform = new THREE.Object3D();
 const residents = new Map();
 const locations = new Map();
 const interactiveObjects = new Set();
+const fallbackWindowMaterial = new THREE.MeshStandardMaterial({ color: 0xf1d58e, emissive: 0xf1b85e, emissiveIntensity: 0.08, roughness: 0.65 });
 const loadingLocations = new Set();
 const loadingResidents = new Set();
 const failedLocations = new Set();
@@ -119,7 +120,10 @@ function createFallbackLocation(location) {
   roof.rotation.y = Math.PI / 4; roof.position.y = 1.75; group.add(roof);
   const door = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.72, 0.08), makeMaterial(0x5a4535));
   door.position.set(0, 0.42, 1.2); group.add(door);
-  for (const x of [-0.95, 0.95]) { const window = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.38, 0.08), makeMaterial(0xf1d58e, 0.65)); window.position.set(x, 0.9, 1.2); group.add(window); }
+  for (const x of [-0.95, 0.95]) {
+    const window = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.38, 0.08), fallbackWindowMaterial);
+    window.position.set(x, 0.9, 1.2); group.add(window);
+  }
   group.traverse((node) => {
     if (node.isMesh) { node.castShadow = true; node.receiveShadow = true; }
   });
@@ -206,6 +210,7 @@ function updateLighting() {
   lights.hemisphere.intensity = night ? 0.48 : dusk ? 0.82 : morning ? 1.02 : 1.15;
   lights.hemisphere.color.set(night ? 0x8799c2 : dusk ? 0xffc9aa : 0xd8ebff);
   lights.hemisphere.groundColor.set(night ? 0x29394a : dusk ? 0x735b52 : 0x526b46);
+  fallbackWindowMaterial.emissiveIntensity = night ? 1.25 : dusk ? 0.45 : morning ? 0.12 : 0.04;
   const sky = night ? 0x1b2940 : dusk ? 0xb99587 : morning ? 0xb5cbb8 : 0x9fb99b;
   scene.fog.color.set(sky); scene.background.set(sky);
   if (renderer?.shadowMap) renderer.shadowMap.needsUpdate = true;
