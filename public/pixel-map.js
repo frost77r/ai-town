@@ -91,5 +91,21 @@
     { id: 'river-crossings', nodes: [[35, 12], [43, 12], [43, 35], [35, 35]] },
     { id: 'garden-link', nodes: [[7, 22], [7, 25], [14, 25], [14, 32]] },
   ];
-  window.PixelMap = { tile: 16, cols, rows, tiles, buildings, anchors, paths };
+  // Optional sandbox interaction affordances. These are static suggestions for
+  // a future interaction layer; they do not mutate resident or server state.
+  const interactables = [
+    { id: 'town-noticeboard', type: 'noticeboard', name: '镇公告栏', x: 12, y: 15, location: 'square', actions: ['read', 'post'] },
+    { id: 'community-garden', type: 'farm', name: '社区菜园', x: 3, y: 23, location: 'park', actions: ['till', 'plant', 'water', 'harvest'] },
+    { id: 'river-fishing-west', type: 'fishing', name: '西岸钓点', x: 40, y: 16, location: 'river', actions: ['fish'] },
+    { id: 'river-fishing-east', type: 'fishing', name: '东岸钓点', x: 48, y: 28, location: 'river', actions: ['fish'] },
+    { id: 'market-counter', type: 'stall', name: '集市摊位', x: 14, y: 30, location: 'market', actions: ['trade', 'sell', 'buy'] },
+    { id: 'orchard-tree-a', type: 'tree', name: '果园树木', x: 57, y: 10, location: 'homes', actions: ['gather', 'chop'] },
+    { id: 'orchard-tree-b', type: 'tree', name: '河东树木', x: 59, y: 15, location: 'river', actions: ['gather', 'chop'] },
+    { id: 'quarry-stone', type: 'mine', name: '旧采石点', x: 38, y: 4, location: 'library', actions: ['mine', 'inspect'] },
+    { id: 'workshop-bench', type: 'crafting', name: '木工台', x: 31, y: 30, location: 'workshop', actions: ['craft', 'repair', 'build'] },
+    { id: 'bakery-counter', type: 'shop', name: '面包柜台', x: 31, y: 21, location: 'bakery', actions: ['buy', 'trade'] },
+    { id: 'park-flowerbed', type: 'gathering', name: '公园花圃', x: 9, y: 16, location: 'park', actions: ['gather', 'plant', 'water'] },
+    { id: 'townhall-board', type: 'civic', name: '镇务窗口', x: 20, y: 41, location: 'townhall', actions: ['report', 'request', 'inspect'] },
+  ];
+  window.PixelMap = { tile: 16, cols, rows, tiles, buildings, anchors, paths, interactables };
 })();
