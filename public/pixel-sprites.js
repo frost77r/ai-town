@@ -253,6 +253,11 @@
     else if (/苹果|apple/.test(item)) { kind = 'produce'; variant = 'apple'; }
     else if (/胡萝卜|carrot/.test(item)) { kind = 'produce'; variant = 'carrot'; }
     else if (/小麦|麦穗|wheat/.test(item)) { kind = 'produce'; variant = 'wheat'; }
+    else if (/番茄|西红柿|tomato/.test(item)) { kind = 'produce'; variant = 'tomato'; }
+    else if (/土豆|马铃薯|potato/.test(item)) { kind = 'produce'; variant = 'potato'; }
+    else if (/玉米|corn/.test(item)) { kind = 'produce'; variant = 'corn'; }
+    else if (/萝卜|turnip/.test(item)) { kind = 'produce'; variant = 'turnip'; }
+    else if (/茶叶|茶包|tea/.test(item)) { kind = 'produce'; variant = 'tea'; }
     else if (/木板|plank|板材/.test(item)) { kind = 'wood'; variant = 'plank'; }
     else if (/木|柴|wood|log/.test(item)) kind = 'wood';
     else if (/书|信|book|note/.test(item)) kind = 'book';
@@ -303,6 +308,16 @@
         rect(x + 1, y + 1, 3, 2, '#e58b52'); rect(x + 2, y + 3, 2, 1, '#d87543'); rect(x + 2, y, 1, 1, '#78a85e');
       } else if (variant === 'wheat') {
         rect(x + 2, y, 1, 4, '#b38b4b'); rect(x + 1, y, 1, 2, '#e5c66c'); rect(x + 3, y + 1, 1, 2, '#e5c66c');
+      } else if (variant === 'tomato') {
+        rect(x + 1, y + 1, 4, 3, '#d76555'); rect(x + 2, y, 2, 1, '#78a85e'); rect(x, y + 2, 1, 1, '#d76555');
+      } else if (variant === 'potato') {
+        rect(x + 1, y + 1, 4, 3, '#c89658'); rect(x + 2, y + 2, 1, 1, '#8d6545'); rect(x + 4, y + 1, 1, 1, '#ead39a');
+      } else if (variant === 'corn') {
+        rect(x + 1, y, 3, 5, '#e3c34f'); rect(x, y + 2, 2, 2, '#6d9b55'); rect(x + 4, y + 1, 2, 3, '#78a85e');
+      } else if (variant === 'turnip') {
+        rect(x + 1, y + 1, 4, 3, '#eee2d1'); rect(x + 2, y + 4, 2, 1, '#ad7f9d'); rect(x + 2, y, 2, 1, '#78a85e');
+      } else if (variant === 'tea') {
+        rect(x + 1, y + 1, 4, 4, '#a9c77a'); rect(x + 2, y, 2, 2, '#d6e0a2'); rect(x + 2, y + 2, 1, 2, '#6e9855');
       } else {
         rect(x + 1, y, 3, 3, '#e8bf62'); rect(x + 2, y - 1, 2, 1, '#78a85e');
       }
