@@ -242,9 +242,6 @@ function refreshOverlayTargets() {
     return object ? [{ element, object, height: isResident ? 1.8 : 0 }] : [];
   });
 }
-function mapPoint(location) {
-  return scenePoint(location);
-}
 function resolveClick(event) {
   if (!renderer || !camera) return;
   const rect = renderer.domElement.getBoundingClientRect(); pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1; pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1; raycaster.setFromCamera(pointer, camera);
