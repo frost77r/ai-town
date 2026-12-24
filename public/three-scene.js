@@ -107,7 +107,7 @@ function addGround() {
   edges.forEach(([from, to], index) => {
     const a = scenePoint(from); const b = scenePoint(to); const mid = a.clone().add(b).multiplyScalar(0.5);
     instanceTransform.position.set(mid.x, 0, mid.z);
-    instanceTransform.rotation.set(0, Math.atan2(b.z - a.z, b.x - a.x), 0);
+    instanceTransform.rotation.set(0, Math.atan2(a.z - b.z, b.x - a.x), 0);
     instanceTransform.scale.set(a.distanceTo(b), 1, 1);
     instanceTransform.updateMatrix(); roads.setMatrixAt(index, instanceTransform.matrix);
   });
