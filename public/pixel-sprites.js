@@ -39,29 +39,50 @@
     plant: 'planting', water: 'watering', fish: 'fishing', chop: 'chopping',
     cook: 'cooking', read: 'reading', mine: 'mining', build: 'building',
     craft: 'crafting', harvest: 'harvesting', gather: 'gathering', collect: 'collecting',
-    clean: 'cleaning', eat: 'cooking', walk: 'exploring', talk: 'socializing',
+    clean: 'cleaning', eat: 'eating', drink: 'drinking', walk: 'exploring', talk: 'socializing',
+    trade: 'socializing', write: 'writing', repair: 'repairing',
     work: 'crafting', rest: 'resting', sleep: 'sleeping', wake: 'resting', move: 'exploring',
     '捕鱼': 'fishing', '观察水流': 'fishing', '修补渔网': 'fishing',
     '照料花草': 'planting', '种植': 'planting', '播种': 'planting', '浇水': 'watering',
     '收获': 'harvesting', '采摘': 'harvesting', '采集': 'gathering', '挑选食材': 'gathering',
     '摆摊经营': 'socializing', '交换消息': 'socializing', '招待客人': 'socializing',
-    '健康巡访': 'socializing', '接待居民': 'socializing', '聊天': 'socializing',
-    '帮忙搬货': 'building', '制作木器': 'crafting', '修理物件': 'crafting',
+    '健康巡访': 'socializing', '接待居民': 'socializing', '聊天': 'socializing', '找人聊天': 'socializing',
+    '帮忙搬货': 'building', '制作木器': 'crafting', '修理物件': 'repairing',
     '打磨作品': 'crafting', '整理工具': 'crafting', '整理药品': 'crafting',
     '烤面包': 'cooking', '做饭': 'cooking', '准备明日食材': 'cooking', '尝试新品': 'cooking',
-    '吃点东西': 'cooking', '清洁烤炉': 'cleaning', '收拾屋子': 'cleaning',
+    '吃点东西': 'eating', '喝水': 'drinking', '喝咖啡': 'drinking', '清洁烤炉': 'cleaning', '收拾屋子': 'cleaning',
     '安静阅读': 'reading', '读书放松': 'reading', '读报': 'reading', '阅读来信': 'reading',
     '阅读医学笔记': 'reading', '查找资料': 'reading', '给人推荐书': 'reading',
-    '备课学习': 'reading', '上课': 'reading', '画画做题': 'reading', '处理镇务': 'reading',
-    '规划活动': 'reading', '看公告': 'reading', '整理书架': 'reading',
+    '备课学习': 'reading', '上课': 'reading', '画画做题': 'writing', '处理镇务': 'writing',
+    '规划活动': 'writing', '看公告': 'reading', '整理书架': 'cleaning',
     '散步': 'exploring', '观察鸟儿': 'exploring', '河边散心': 'exploring',
-    '晒太阳': 'resting', '长椅休息': 'resting', '午休': 'resting', '喝咖啡': 'resting',
+    '晒太阳': 'resting', '长椅休息': 'resting', '午休': 'resting',
     '休息': 'resting', '睡觉': 'sleeping', '熟睡': 'sleeping'
   };
 
   function normalizeActivity(value) {
     const key = String(value == null ? '' : value).toLowerCase().trim();
-    return activityAliases[key] || key;
+    if (activityAliases[key]) return activityAliases[key];
+    // Server activities are intentionally descriptive. Keep this small fuzzy edge
+    // here so a newly worded, legal activity still gets a readable prop without
+    // making the sprite layer a second behavior system.
+    if (/钓鱼|捕鱼|渔网|河边/.test(key)) return 'fishing';
+    if (/种植|播种|花草|浇水|农田|耕地/.test(key)) return key.includes('浇水') ? 'watering' : 'planting';
+    if (/收获|采摘/.test(key)) return 'harvesting';
+    if (/采集|采摘|食材/.test(key)) return 'gathering';
+    if (/砍柴|伐木/.test(key)) return 'chopping';
+    if (/采矿|挖矿/.test(key)) return 'mining';
+    if (/做饭|烹饪|烤面包|厨房/.test(key)) return 'cooking';
+    if (/吃|用餐/.test(key)) return 'eating';
+    if (/喝|咖啡|茶/.test(key)) return 'drinking';
+    if (/阅读|读书|公告|备课|学习/.test(key)) return 'reading';
+    if (/写|记录|规划|镇务/.test(key)) return 'writing';
+    if (/修理|维修/.test(key)) return 'repairing';
+    if (/制作|打造|工坊|工具/.test(key)) return 'crafting';
+    if (/聊天|交谈|消息|客人|聊天|社交/.test(key)) return 'socializing';
+    if (/散步|探索|鸟儿|搬货/.test(key)) return 'exploring';
+    if (/睡|休息|午休|晒太阳/.test(key)) return key.includes('睡') ? 'sleeping' : 'resting';
+    return key;
   }
 
   function activityFor(r) {
@@ -114,6 +135,17 @@
       mark(hand + side * 3, 11 + phase, 2, 2, '#e8bf62');
     } else if (activity === 'socializing') {
       mark(hand, 8 - phase, 2, 5, p.skin); mark(hand + side, 7 - phase, 2, 1, p.skin);
+    } else if (activity === 'eating') {
+      mark(hand, 12, 4, 3, '#e7d7a4'); mark(hand + side, 10 - phase, 1, 2, wood);
+      mark(hand + side * 2, 9 - phase, 2, 2, '#e8bf62');
+    } else if (activity === 'drinking') {
+      mark(hand, 11 - phase, 3, 4, '#8fc5d0'); mark(hand + side, 10 - phase, 2, 1, metal);
+    } else if (activity === 'writing') {
+      mark(hand, 12, 5, 4, '#e7d7a4'); mark(hand + side, 10 - phase, 1, 4, wood);
+      mark(hand + side * 2, 13, 2, 1, '#6d86a1');
+    } else if (activity === 'repairing') {
+      mark(hand, 10 - phase, 1, 7, wood); mark(hand - side, 9 - phase, 4, 2, metal);
+      mark(hand + side * 2, 14, 3, 2, '#d7b475');
     } else if (activity === 'cleaning') {
       mark(hand, 8 - phase, 1, 9, wood); mark(hand + side, 7 - phase, 3, 2, metal);
     } else if (activity === 'exploring') {
@@ -274,8 +306,10 @@
       harvesting: ['#e8bf62', '#7da85c', 'crop'], planting: ['#8fc46e', '#80563b', 'sprout'],
       crafting: ['#d5aa72', '#75583d', 'craft'], gathering: ['#99bf69', '#557747', 'basket'],
       collecting: ['#d6b66e', '#795c3d', 'basket'], exploring: ['#91b9cf', '#4f6572', 'compass'],
-      socializing: ['#e68b91', '#8b4c60', 'heart'], resting: ['#b7a9d2', '#645b7a', 'zzz'],
-      sleeping: ['#b7a9d2', '#645b7a', 'zzz']
+      socializing: ['#e68b91', '#8b4c60', 'heart'], eating: ['#e8bf62', '#9b6b48', 'food'],
+      drinking: ['#78c7db', '#4d8993', 'cup'], writing: ['#e7d7a4', '#735647', 'book'],
+      repairing: ['#c9d0b5', '#76513b', 'hammer'], cleaning: ['#c9d0b5', '#76513b', 'broom'],
+      resting: ['#b7a9d2', '#645b7a', 'zzz'], sleeping: ['#b7a9d2', '#645b7a', 'zzz']
     };
     const icon = icons[key];
     if (!icon) return;
@@ -295,6 +329,9 @@
     else if (icon[2] === 'basket') { ctx.fillRect(-4, -1, 8, 5); ctx.fillRect(-3, -3, 6, 2); ctx.fillStyle = icon[1]; ctx.fillRect(-4, 0, 1, 3); ctx.fillRect(-1, 0, 1, 3); ctx.fillRect(2, 0, 1, 3); }
     else if (icon[2] === 'compass') { ctx.fillRect(-4, -4, 8, 8); ctx.fillStyle = icon[1]; ctx.fillRect(-1, -3, 2, 6); ctx.fillRect(-3, -1, 6, 2); }
     else if (icon[2] === 'heart') { ctx.fillRect(-4, -3, 3, 2); ctx.fillRect(1, -3, 3, 2); ctx.fillRect(-5, -1, 10, 3); ctx.fillRect(-3, 2, 6, 2); ctx.fillRect(-1, 4, 2, 1); }
+    else if (icon[2] === 'food') { ctx.fillRect(-4, -2, 7, 5); ctx.fillStyle = icon[1]; ctx.fillRect(-3, -4, 5, 2); ctx.fillRect(-2, 3, 1, 1); ctx.fillRect(2, 3, 1, 1); }
+    else if (icon[2] === 'cup') { ctx.fillRect(-4, -3, 6, 7); ctx.fillRect(2, -1, 2, 3); ctx.fillStyle = icon[1]; ctx.fillRect(-3, -4, 4, 1); }
+    else if (icon[2] === 'broom') { ctx.fillStyle = icon[1]; ctx.fillRect(-1, -4, 2, 7); ctx.fillStyle = icon[0]; ctx.fillRect(-4, 2, 8, 2); ctx.fillRect(-3, 4, 6, 1); }
     else if (icon[2] === 'zzz') { ctx.fillRect(-4, -3, 6, 1); ctx.fillRect(0, -2, 2, 1); ctx.fillRect(-3, -1, 5, 1); ctx.fillRect(0, 1, 5, 1); ctx.fillRect(-1, 2, 2, 1); ctx.fillRect(-2, 3, 6, 1); }
     else { ctx.fillRect(-4, -3, 3, 7); ctx.fillStyle = icon[1]; ctx.fillRect(-1, -3, 5, 7); ctx.fillRect(-1, -2, 1, 5); }
     ctx.restore();
