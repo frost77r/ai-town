@@ -5,7 +5,7 @@
 **前端渲染迭代记录（2026-12-24，第 2 轮）：**回看相机复位与昼夜灯光改动，基线 `npm test` 全部 56 项通过。审计未提交改动时发现 Three.js 初始化后从未标记 Canvas 场景已就绪或隐藏旧 Canvas，也没有向应用派发约定的 `town-scene-ready` 事件；因此即使渲染成功，旧地图动画循环可能持续绘制且兼容地图继续覆盖/混杂。现于 WebGL renderer、场景基础对象及尺寸配置成功后、异步模型载入前设置 `scene-ready`、隐藏 2D Canvas 并派发就绪事件；保留模型异步载入期间的 3D 地面和进度反馈，且初始化失败仍走兼容地图路径。最终 `npm test` 全部 56 项通过，`node --check public/three-scene.js`、`node --check public/app.js` 与 `git diff --check` 通过；未启动服务。
 
 
-**前端渲染迭代记录（2026-12-24，第 4 轮 loop）：**回看近期天气粒子、像素比、资源生命周期与场景静态道具优化，基线 `npm test` 全部 56 项通过。本轮复核道路实例变换时发现，路段长轴沿局部 +X，而绕世界 Y 轴旋转会将 +X 映射为 `(cos θ, 0, -sin θ)`；原角度使用 `atan2(Δz, Δx)`，在斜向路段上会让道路朝向与端点连线错开。现改用 `atan2(-Δz, Δx)`，使实例道路长轴精确对齐两地点；不改变路网拓扑、宽度或地点位置。最终验证：`npm test` 全部 56 项通过，`node --check public/three-scene.js`、`node --check public/app.js` 与 `git diff --check` 通过；未启动服务，未做浏览器实机/GPU 测试。
+**前端渲染迭代记录（2026-12-24，第 2 轮 loop）：**回看第 1 轮最近的道路对齐、天气粒子及高 DPI resize 提交，基线 `npm test` 全部 56 项通过。本轮检查容器尺寸未变化、仅设备像素比变化时的 resize 路径，发现会重复调用 `renderer.setSize` 并重写画布尺寸；现仅在 CSS 宽高改变时调用 `setSize`，DPR 改变时更新 pixel ratio 并由 renderer 同步 drawing buffer，仍更新相机投影且保留 ResizeObserver/DPR 变更响应。另将减少动态效果的 MediaQueryList 缓存复用，避免初始化与事件监听使用不同查询对象。未改模拟逻辑、未启动服务；验证结果见本轮提交前检查。
 
 
 优先解决居民日程和对话重复，再升级为可辨认的 3D 小镇。模拟默认使用本地规则；本计划不要求启用模型服务。
