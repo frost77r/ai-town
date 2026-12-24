@@ -200,11 +200,15 @@ test('tick 推进半小时，进入夜间时居民回家睡觉', async () => {
   state.gameMinutes = 21 * 60 + 30;
   const resident = town.RESIDENTS[0];
   state.residents[resident.id].location = 'square';
+  state.residents[resident.id].energy = 20;
+  const hungerBeforeSleep = state.residents[resident.id].hunger;
   await postTick();
   const updated = await (await fetch(`${baseUrl}/api/state`)).json();
   assert.equal(updated.gameTime, '第1天 22:00');
   assert.equal(updated.residents.find((r) => r.id === resident.id).action, 'sleep');
   assert.equal(updated.residents.find((r) => r.id === resident.id).location, resident.home);
+  assert.equal(updated.residents.find((r) => r.id === resident.id).energy, 32);
+  assert.equal(updated.residents.find((r) => r.id === resident.id).hunger, hungerBeforeSleep + 1);
 });
 
 test('清晨唤醒居民并恢复白天决策', async () => {
@@ -253,18 +257,214 @@ test('旧存档迁移新增天气、状态与近期记忆字段', async () => {
 test('本地决策连续多日变化并产生天气、事件与状态', async () => {
   const state = town._getState();
   state.gameMinutes = 8 * 60;
-  const initial = state.residents[town.RESIDENTS[0].id];
-  initial.action = 'wake';
-  initial.location = 'homes';
-  for (let i = 0; i < 32; i++) await town.runTick();
-  assert.ok(town.snapshot().events.some((event) => event.type === 'town'));
-  for (let i = 32; i < 7 * 48; i++) await town.runTick();
+  const traces = Object.fromEntries(town.RESIDENTS.map((resident) => [resident.id, []]));
+  let observedTownEvent = false;
+  let observedStructuredEvent = false;
+  for (let i = 0; i < 7 * 48; i++) {
+    await town.runTick();
+    const townEvents = town._getState().events.filter((event) => event.type === 'town');
+    observedTownEvent ||= townEvents.length > 0;
+    observedStructuredEvent ||= townEvents.some((event) => event.eventId && event.location);
+    for (const resident of town.RESIDENTS) {
+      const own = state.residents[resident.id];
+      traces[resident.id].push(`${own.location}:${own.activity}`);
+    }
+  }
   const snapshot = town.snapshot();
-  assert.ok(['晴', '雨', '雪', '雾'].includes(snapshot.weather));
+  assert.ok(observedTownEvent);
+  assert.ok(observedStructuredEvent);
   assert.ok(snapshot.residents.every((resident) => resident.recentActivities.length > 0));
-  assert.ok(snapshot.residents.every((resident) => resident.energy >= 0 && resident.energy <= 100));
-  assert.ok(snapshot.residents.some((resident) => new Set(resident.recentActivities.map((entry) => entry.activity)).size > 1));
+  for (const resident of town.RESIDENTS) {
+    const days = Array.from({ length: 7 }, (_, day) => traces[resident.id].slice(day * 48, (day + 1) * 48).join('|'));
+    assert.ok(new Set(days).size > 1, `${resident.id} should have differing day schedules`);
+    assert.ok(new Set(traces[resident.id]).size >= 40, `${resident.id} should perform varied activities`);
+  }
 });
+
+test('状态字段由需求驱动，个人目标随日期确定', () => {
+  const resident = town.RESIDENTS.find((item) => item.id === 'mei');
+  const own = town._getState().residents[resident.id];
+  own.energy = 10; own.hunger = 80; own.social = 20; own.mood = 60;
+  const decision = town.fallbackDecision(resident, own, { gameMinutes: 12 * 60, day: 4, weather: '晴', seed: 44, snapshot: { [resident.id]: own } });
+  assert.ok(decision.goalActivity);
+  assert.ok(['疲惫', '饥饿', '想找人聊聊', '低落', '专注', '愉快', '熟睡', '平稳'].includes(own.status));
+});
+
+test('低能量与低落状态会改变本地规则的工作和恢复选择权重', () => {
+  const resident = town.RESIDENTS.find((item) => item.id === 'mei');
+  const base = { location: 'bakery', mood: 60, energy: 70, hunger: 20, social: 20, recentActivities: [] };
+  const context = { gameMinutes: 11 * 60, day: 4, weather: '晴', residents: [resident], snapshot: { [resident.id]: { location: 'bakery' } } };
+  const rested = { ...base, energy: 12 };
+  const well = { ...base };
+  const counts = (own) => Array.from({ length: 280 }, (_, seed) => town.fallbackDecision(resident, own, { ...context, seed })).reduce((result, decision) => {
+    result[decision.action] = (result[decision.action] || 0) + 1;
+    return result;
+  }, {});
+  const restedCounts = counts(rested);
+  const wellCounts = counts(well);
+  assert.ok((restedCounts.rest || 0) > (wellCounts.rest || 0), 'low energy should increase restorative decisions');
+  assert.ok((restedCounts.work || 0) < (wellCounts.work || 0), 'low energy should reduce work decisions');
+
+  const lowMood = { ...base, mood: 10 };
+  const lowMoodCounts = counts(lowMood);
+  assert.ok((lowMoodCounts.rest || 0) > (wellCounts.rest || 0), 'low mood should increase restorative decisions');
+});
+
+test('日内时段改变居民去市场、咖啡馆与休闲地点的选择分布', () => {
+  const resident = town.RESIDENTS.find((item) => item.id === 'jun');
+  const own = { location: 'workshop', mood: 60, energy: 70, hunger: 20, social: 20, recentActivities: [] };
+  const countDaypartVisits = (gameMinutes) => Array.from({ length: 420 }, (_, seed) => town.fallbackDecision(resident, own, {
+    gameMinutes, day: 4, weather: '晴', seed, residents: [resident], snapshot: { [resident.id]: own },
+  })).filter((decision) => ['market', 'cafe', 'bakery'].includes(decision.target_location)).length;
+  const midday = countDaypartVisits(11 * 60);
+  const afternoon = countDaypartVisits(15 * 60);
+  assert.ok(midday > afternoon, `midday errands should exceed afternoon visits (${midday} vs ${afternoon})`);
+});
+
+test('个人作息窗口让不同职业在不同时间进入工作状态', () => {
+  const tao = town.RESIDENTS.find((item) => item.id === 'tao');
+  const mei = town.RESIDENTS.find((item) => item.id === 'mei');
+  const own = (resident) => ({ location: resident.home, mood: 60, energy: 70, hunger: 20, social: 20, recentActivities: [] });
+  const context = (resident, gameMinutes, seed) => ({
+    gameMinutes, day: 4, weather: '晴', seed, residents: [resident], snapshot: { [resident.id]: { location: resident.home } },
+  });
+  const earlyWork = (resident) => Array.from({ length: 500 }, (_, seed) => town.fallbackDecision(resident, own(resident), context(resident, 7 * 60 + 30, seed))).filter((decision) => decision.action === 'work').length;
+  const lateWork = (resident) => Array.from({ length: 500 }, (_, seed) => town.fallbackDecision(resident, own(resident), context(resident, 16 * 60, seed))).filter((decision) => decision.action === 'work').length;
+  assert.ok(earlyWork(tao) > earlyWork(mei) * 4, 'the early-starting fisher should work more at 07:30');
+  assert.ok(lateWork(mei) > lateWork(tao) * 4, 'the later-ending baker should work more at 16:00');
+});
+
+test('星期节律改变居民的常去地点分布但不固定行动', () => {
+  const resident = town.RESIDENTS.find((item) => item.id === 'jun');
+  const own = { location: 'workshop', mood: 60, energy: 70, hunger: 20, social: 20, recentActivities: [] };
+  const sample = (day) => Array.from({ length: 600 }, (_, seed) => town.fallbackDecision(resident, own, {
+    gameMinutes: 18 * 60, day, weather: '晴', seed, residents: [resident], snapshot: { [resident.id]: own },
+  }));
+  const monday = sample(1);
+  const friday = sample(5);
+  const focusRate = (decisions, locations) => decisions.filter((decision) => locations.includes(decision.target_location)).length / decisions.length;
+  assert.ok(focusRate(monday, ['townhall', 'library']) > focusRate(friday, ['townhall', 'library']), 'Monday should favor civic and learning places');
+  assert.ok(focusRate(friday, ['square', 'cafe']) > focusRate(monday, ['square', 'cafe']), 'Friday should favor social places');
+  assert.ok(new Set(monday.map((decision) => `${decision.action}:${decision.target_location}:${decision.activity}`)).size > 1, 'weekday rhythm should remain flexible');
+});
+
+test('本地对话受关系、情境与近期台词影响且可确定复现', () => {
+  const resident = town.RESIDENTS.find((item) => item.id === 'mei');
+  const peer = town.RESIDENTS.find((item) => item.id === 'jun');
+  const own = { location: 'square', mood: 60, social: 100, relationships: { jun: '好友' }, relationshipScores: { jun: 81 }, recentActivities: [], recentSpeech: [], speechHistory: [] };
+  const context = { gameMinutes: 12 * 60, day: 3, weather: '晴', seed: 123, residents: [resident, peer], snapshot: { mei: { location: 'square' }, jun: { location: 'square' } } };
+  const selected = Array.from({ length: 100 }, (_, seed) => ({ seed, decision: town.fallbackDecision(resident, own, { ...context, seed }) })).find(({ decision }) => decision.action === 'talk');
+  assert.ok(selected, 'high social need should eventually produce a conversation');
+  const first = selected.decision;
+  const repeated = town.fallbackDecision(resident, own, { ...context, seed: selected.seed });
+  assert.deepEqual(first, repeated);
+  assert.ok(first.say);
+  own.speechHistory = [first.say];
+  const next = town.fallbackDecision(resident, own, { ...context, seed: selected.seed });
+  assert.ok(next.say);
+  assert.notEqual(next.say, first.say);
+});
+
+test('近期精确地点与活动重复会产生递增冷却，而非只避开上一 tick', () => {
+  const resident = town.RESIDENTS.find((item) => item.id === 'jun');
+  const repeatedChoice = { location: 'workshop', activity: '制作木器' };
+  const sample = (recentActivities) => Array.from({ length: 800 }, (_, seed) => town.fallbackDecision(resident, {
+    location: 'workshop', mood: 60, energy: 70, hunger: 20, social: 20, recentActivities,
+  }, { gameMinutes: 12 * 60, day: 4, weather: '晴', seed, residents: [resident], snapshot: { [resident.id]: { location: 'workshop' } } }));
+  const cleanRate = sample([]).filter((decision) => decision.target_location === repeatedChoice.location && decision.activity === repeatedChoice.activity).length;
+  const cooledRate = sample(Array.from({ length: 4 }, (_, index) => ({ ...repeatedChoice, day: 4, tick: index })))
+    .filter((decision) => decision.target_location === repeatedChoice.location && decision.activity === repeatedChoice.activity).length;
+  assert.ok(cleanRate > cooledRate * 3, `a repeatedly used exact choice should cool down (${cleanRate} vs ${cooledRate})`);
+});
+
+test('七日模拟审计相邻地点与活动重复率并验证工作子活动多样', async (t) => {
+  const state = town._getState();
+  state.gameMinutes = 8 * 60;
+  const traces = Object.fromEntries(town.RESIDENTS.map((resident) => [resident.id, []]));
+  for (let i = 0; i < 7 * 48; i++) {
+    await town.runTick();
+    for (const resident of town.RESIDENTS) {
+      const own = state.residents[resident.id];
+      traces[resident.id].push(`${own.location}:${own.activity}`);
+    }
+  }
+  const rates = Object.values(traces).map((trace) => {
+    const repeated = trace.slice(1).filter((value, index) => value === trace[index]).length;
+    return repeated / (trace.length - 1);
+  });
+  const meanRepeatRate = rates.reduce((sum, rate) => sum + rate, 0) / rates.length;
+  t.diagnostic(`七日相邻重复率：总体 ${(meanRepeatRate * 100).toFixed(2)}%；各居民 ${rates.map((rate, index) => `${town.RESIDENTS[index].id} ${(rate * 100).toFixed(1)}%`).join('，')}`);
+  assert.ok(meanRepeatRate < 0.30, `mean adjacent repetition ${(meanRepeatRate * 100).toFixed(1)}% should stay below 30%`);
+  for (const resident of town.RESIDENTS.filter((item) => item.job !== '学生')) {
+    const workActivities = new Set(traces[resident.id].filter((entry) => entry.startsWith(`${resident.workplace}:`)).map((entry) => entry.slice(resident.workplace.length + 1)));
+    assert.ok(workActivities.size >= 4, `${resident.id} should show several workplace sub-activities`);
+  }
+});
+
+test('社交需求会把对话安排到快照中确有居民的地点', () => {
+  const resident = town.RESIDENTS.find((item) => item.id === 'mei');
+  const peer = town.RESIDENTS.find((item) => item.id === 'jun');
+  const own = { location: 'homes', mood: 60, social: 100, energy: 70, hunger: 20, recentActivities: [] };
+  const context = {
+    gameMinutes: 13 * 60,
+    day: 3,
+    weather: '晴',
+    residents: [resident, peer],
+    snapshot: { [resident.id]: { location: 'homes' }, [peer.id]: { location: 'library' } },
+  };
+  const decisions = Array.from({ length: 100 }, (_, seed) => town.fallbackDecision(resident, own, { ...context, seed }));
+  const conversations = decisions.filter((decision) => decision.action === 'talk');
+  assert.ok(conversations.length > 0, 'high social need should produce conversation choices');
+  for (const decision of conversations) {
+    assert.equal(decision.target_location, 'library');
+    assert.equal(decision.target_resident, peer.id);
+  }
+});
+
+test('关系更亲近的同伴地点更容易成为社交目标', () => {
+  const resident = town.RESIDENTS.find((item) => item.id === 'mei');
+  const familiar = town.RESIDENTS.find((item) => item.id === 'jun');
+  const closeFriend = town.RESIDENTS.find((item) => item.id === 'an');
+  const own = { location: 'homes', mood: 60, social: 100, energy: 70, hunger: 20, relationships: { [familiar.id]: '初识', [closeFriend.id]: '好友' }, relationshipScores: { [familiar.id]: 5, [closeFriend.id]: 85 }, recentActivities: [] };
+  const residents = [resident, familiar, closeFriend];
+  const snapshot = { [resident.id]: { location: 'homes' }, [familiar.id]: { location: 'library' }, [closeFriend.id]: { location: 'square' } };
+  const choices = Array.from({ length: 600 }, (_, seed) => town.fallbackDecision(resident, own, {
+    gameMinutes: 13 * 60, day: 4, weather: '晴', seed, residents, snapshot,
+  })).filter((decision) => decision.action === 'talk');
+  const friendVisits = choices.filter((decision) => decision.target_location === 'square').length;
+  const familiarVisits = choices.filter((decision) => decision.target_location === 'library').length;
+  assert.ok(friendVisits > familiarVisits, `close-friend location should be preferred (${friendVisits} vs ${familiarVisits})`);
+});
+
+test('睡眠子活动按半小时 tick 变化而不固定重复整小时', () => {
+  const resident = town.RESIDENTS.find((item) => item.id === 'mei');
+  const activities = Array.from({ length: 8 }, (_, tick) => town.fallbackDecision(resident, {
+    location: resident.home, recentActivities: [],
+  }, { gameMinutes: 23 * 60 + 30, day: 4, seed: tick }).activity);
+  for (let index = 1; index < activities.length; index += 1) {
+    assert.notEqual(activities[index], activities[index - 1], `sleep activity repeated at tick ${index}`);
+  }
+  assert.ok(new Set(activities).size >= 3, 'sleep should cycle through several restful states');
+});
+
+test('工作子活动、多样睡眠与星期事件都会进入可重复的行为轨迹', () => {
+  const resident = town.RESIDENTS.find((item) => item.id === 'mei');
+  const own = { location: 'homes', mood: 60, energy: 70, hunger: 20, social: 35, recentActivities: [], activeEvent: { id: 'market-day', day: 4, location: 'square' } };
+  const snapshot = Object.fromEntries(town.RESIDENTS.map((item) => [item.id, { location: 'homes' }]));
+  const eventChoices = new Set(Array.from({ length: 100 }, (_, seed) => town.fallbackDecision(resident, own, { gameMinutes: 12 * 60, day: 4, weather: '晴', seed, snapshot, residents: town.RESIDENTS })).filter((decision) => decision.target_location === 'square').map((decision) => decision.activity));
+  assert.ok(eventChoices.size > 0, 'active town event should sometimes attract a resident');
+
+  const weatherChoices = new Set(Array.from({ length: 100 }, (_, seed) => {
+    const sunny = town.fallbackDecision(resident, own, { gameMinutes: 12 * 60, day: 4, weather: '晴', seed });
+    const rainy = town.fallbackDecision(resident, own, { gameMinutes: 12 * 60, day: 4, weather: '雨', seed });
+    return `${sunny.target_location}:${sunny.activity}|${rainy.target_location}:${rainy.activity}`;
+  }));
+  assert.ok(weatherChoices.size > 1, 'weather should influence weighted activity choices');
+
+  const sleeping = new Set(Array.from({ length: 7 }, (_, day) => town.fallbackDecision(resident, own, { gameMinutes: 23 * 60, day, seed: day }).activity));
+  assert.ok(sleeping.size > 1, 'night activity should not be one fixed label');
+});
+
 test('跨午夜生成前一日小镇日报并写入日志', async () => {
   const state = town._getState();
   state.gameMinutes = 23 * 60 + 30;
@@ -277,4 +477,102 @@ test('跨午夜生成前一日小镇日报并写入日志', async () => {
   assert.match(snapshot.reports[0].text, /昨天共发生 1 件/);
   const log = fs.readFileSync(path.join(tempDir, 'logs', `${new Date().toISOString().slice(0, 10)}.md`), 'utf8');
   assert.match(log, /小镇日报/);
+});
+
+test('同一句台词不会在小镇近期对话中重复', async () => {
+  await closeServer();
+  server = town.createServer({ dataDir: tempDir, budget: 100, useModelDecisions: false });
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  baseUrl = `http://127.0.0.1:${server.address().port}`;
+  const state = town._getState();
+  state.gameMinutes = 12 * 60;
+  state.recentDialogue = [{ text: '陈峻，今天的晴让你想到什么？' }];
+  const mei = town.RESIDENTS.find((resident) => resident.id === 'mei');
+  const jun = town.RESIDENTS.find((resident) => resident.id === 'jun');
+  const own = state.residents[mei.id];
+  own.location = 'square'; own.social = 100; own.relationshipScores = { jun: 81 }; own.relationships = { jun: '好友' };
+  const context = { gameMinutes: 12 * 60, day: 3, weather: '晴', seed: 123, residents: [mei, jun], snapshot: { mei: { location: 'square' }, jun: { location: 'square' } }, recentDialogue: state.recentDialogue };
+  const decision = town.fallbackDecision(mei, own, context);
+  assert.notEqual(decision.say, state.recentDialogue[0].text);
+});
+
+test('对话互动会推进双方关系等级并写入双方记忆', async () => {
+  await closeServer();
+  server = town.createServer({ dataDir: tempDir, budget: 100000, useModelDecisions: true, fetch: async () => responseFor({ action: 'talk', target_location: 'square', target_resident: 'jun', say: '最近过得怎么样？' }) });
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  baseUrl = `http://127.0.0.1:${server.address().port}`;
+  const state = town._getState();
+  state.gameMinutes = 12 * 60;
+  const mei = town.RESIDENTS.find((resident) => resident.id === 'mei');
+  const jun = town.RESIDENTS.find((resident) => resident.id === 'jun');
+  state.residents[mei.id].location = 'square';
+  state.residents[jun.id].location = 'square';
+  state.residents[mei.id].relationshipScores ||= {};
+  state.residents[mei.id].relationshipScores[jun.id] = 69;
+  state.residents[mei.id].relationships[jun.id] = '熟人';
+  await town.runTick(async () => responseFor({ action: 'talk', target_location: 'square', target_resident: 'jun', say: '最近过得怎么样？' }));
+  const updated = town._getState();
+  assert.equal(updated.residents[mei.id].relationshipScores[jun.id], 71);
+  assert.equal(updated.residents[mei.id].relationships[jun.id], '好友');
+  assert.ok(updated.residents[mei.id].relationshipHistory.some((entry) => entry.resident === jun.id));
+  assert.ok(updated.residents[jun.id].memory.some((entry) => entry.type === 'relationship' && entry.source === mei.id));
+});
+
+test('活动事件在居民已到场时仍产生具体子活动', () => {
+  const resident = town.RESIDENTS.find((item) => item.id === 'mei');
+  const own = { location: 'bakery', mood: 60, energy: 70, hunger: 20, social: 35, recentActivities: [], activeEvent: { id: 'bakery-sharing', day: 4, location: 'bakery' } };
+  const snapshot = { [resident.id]: own };
+  const decisions = Array.from({ length: 120 }, (_, seed) => town.fallbackDecision(resident, own, {
+    gameMinutes: 12 * 60, day: 4, weather: '晴', seed, snapshot, residents: [resident],
+  }));
+  assert.ok(decisions.some((decision) => decision.target_location === 'bakery' && decision.activity === '招待客人'), 'an on-site event should remain actionable');
+});
+
+test('本地对话在百句窗口内保持低重复率', () => {
+  const resident = town.RESIDENTS.find((item) => item.id === 'mei');
+  const peer = town.RESIDENTS.find((item) => item.id === 'jun');
+  const own = { location: 'square', mood: 60, social: 100, relationships: { jun: '好友' }, relationshipScores: { jun: 81 }, recentActivities: [], recentSpeech: [], speechHistory: [] };
+  const lines = [];
+  for (let seed = 0; seed < 1000 && lines.length < 100; seed += 1) {
+    const decision = town.fallbackDecision(resident, own, { gameMinutes: 12 * 60, day: 3, weather: seed % 2 ? '雨' : '晴', seed, residents: [resident, peer], snapshot: { mei: { location: 'square' }, jun: { location: 'square' } }, recentDialogue: [] });
+    if (!decision.say) continue;
+    lines.push(decision.say);
+    own.speechHistory.push(decision.say);
+  }
+  const repeats = lines.length - new Set(lines).size;
+  assert.equal(lines.length, 100);
+  assert.ok(repeats / lines.length < 0.1, `dialogue repetition ${(repeats / lines.length * 100).toFixed(1)}% should stay below 10%`);
+});
+
+test('连续重复的外部决策由本地规则打破，且正常决策仍被接受', async () => {
+  await closeServer();
+  server = town.createServer({ dataDir: tempDir, budget: 100000, useModelDecisions: true, fetch: async () => responseFor({ action: 'work', target_location: 'workshop', activity: '反复打磨同一件木器', say: '', thought: '继续工作' }) });
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  baseUrl = `http://127.0.0.1:${server.address().port}`;
+
+  const state = town._getState();
+  state.gameMinutes = 11 * 60;
+  const jun = town.RESIDENTS.find((resident) => resident.id === 'jun');
+  const own = state.residents[jun.id];
+  own.location = 'workshop';
+  own.recentActivities = [{ day: state.day, tick: state.tick, location: 'workshop', activity: '反复打磨同一件木器' }];
+  await town.runTick(async () => responseFor({ action: 'work', target_location: 'workshop', activity: '反复打磨同一件木器', say: '', thought: '继续工作' }));
+  assert.notEqual(own.activity, '反复打磨同一件木器', 'an exact activity/location repeat should fall back to a varied local choice');
+  assert.equal(own.location, 'workshop');
+});
+test('对话关系更新只影响快照中同地点的真实对象', async () => {
+  const state = town._getState();
+  const mei = town.RESIDENTS.find((resident) => resident.id === 'mei');
+  const jun = town.RESIDENTS.find((resident) => resident.id === 'jun');
+  state.gameMinutes = 12 * 60;
+  state.residents[mei.id].location = 'square';
+  state.residents[jun.id].location = 'library';
+  state.residents[mei.id].relationshipScores ||= {};
+  state.residents[mei.id].relationshipScores[jun.id] = 40;
+  state.residents[mei.id].relationships[jun.id] = '熟人';
+  await town.runTick(async () => responseFor({ action: 'talk', target_location: 'square', target_resident: 'jun', say: '不该跨地点更新关系' }));
+  assert.equal(state.residents[mei.id].relationshipScores[jun.id], 40);
 });

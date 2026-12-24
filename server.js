@@ -46,7 +46,7 @@ const RESIDENTS = [
 ];
 const LOCATION_IDS = new Set(LOCATIONS.map((l) => l.id));
 const RESIDENT_IDS = new Set(RESIDENTS.map((r) => r.id));
-const DEFAULT_STATE = () => ({ version: 1, tick: 0, gameMinutes: 8 * 60, day: 1, paused: false, speed: 1, updatedAt: new Date().toISOString(), weather: '晴', residents: Object.fromEntries(RESIDENTS.map((r) => [r.id, { location: r.home, action: 'sleep', activity: '休息', thought: '', memory: [], summary: '', relationships: { ...r.relations }, relationshipProgress: {}, mood: 60, energy: 75, hunger: 25, social: 35, recentActivities: [], recentSpeech: [], lastMoveEventTick: null }])), events: [], daily: { date: new Date().toISOString().slice(0, 10), tokens: 0, calls: 0, pausedByBudget: false }, reports: [] });
+const DEFAULT_STATE = () => ({ version: 1, tick: 0, gameMinutes: 8 * 60, day: 1, paused: false, speed: 1, updatedAt: new Date().toISOString(), weather: '晴', residents: Object.fromEntries(RESIDENTS.map((r) => [r.id, { location: r.home, action: 'sleep', activity: '休息', thought: '', memory: [], summary: '', relationships: { ...r.relations }, relationshipProgress: {}, relationshipScores: {}, mood: 60, energy: 75, hunger: 25, social: 35, status: '平稳', goal: '', goalActivity: '', goalProgress: 0, activeEvent: null, recentActivities: [], recentSpeech: [], speechHistory: [], lastMoveEventTick: null, relationshipHistory: [] }])), events: [], recentDialogue: [], daily: { date: new Date().toISOString().slice(0, 10), tokens: 0, calls: 0, pausedByBudget: false }, reports: [] });
 let state;
 let ticking = false;
 let timer;
@@ -60,24 +60,28 @@ function loadState() {
     const saved = JSON.parse(fs.readFileSync(STATE_FILE, 'utf8'));
     if (saved.version !== 1 || !saved.residents || !saved.daily) throw new Error('存档版本或结构不兼容');
     const defaults = DEFAULT_STATE();
-    for (const r of RESIDENTS) {
+  for (const r of RESIDENTS) {
       const base = defaults.residents[r.id];
       saved.residents[r.id] = { ...base, ...(saved.residents[r.id] || {}) };
       const own = saved.residents[r.id];
       own.relationships = { ...base.relationships, ...(own.relationships || {}) };
-      own.relationshipProgress = { ...(own.relationshipProgress || {}) };
-      for (const id of Object.keys(own.relationships)) {
-        const progress = Number(own.relationshipProgress[id]);
-        own.relationshipProgress[id] = Number.isFinite(progress) ? Math.max(0, Math.min(100, progress)) : 0;
-      }
+      own.relationshipProgress = { ...base.relationshipProgress, ...(own.relationshipProgress || {}) };
       own.memory = Array.isArray(own.memory) ? own.memory : [];
       own.recentActivities = Array.isArray(own.recentActivities) ? own.recentActivities : [];
       own.recentSpeech = Array.isArray(own.recentSpeech) ? own.recentSpeech : [];
+      own.speechHistory = Array.isArray(own.speechHistory) ? own.speechHistory : [];
+      own.relationshipHistory = Array.isArray(own.relationshipHistory) ? own.relationshipHistory : [];
+      own.relationshipScores = own.relationshipScores && typeof own.relationshipScores === 'object' ? own.relationshipScores : {};
+      for (const [id, relation] of Object.entries(own.relationships)) {
+        if (own.relationshipScores[id] === undefined) own.relationshipScores[id] = typeof relation === 'number' ? relation : (RELATION_SCORES[relation] || 25);
+        const progress = Number(own.relationshipProgress[id]); own.relationshipProgress[id] = Number.isFinite(progress) ? Math.max(0, Math.min(100, progress)) : 0;
+      }
       for (const key of ['mood', 'energy', 'hunger', 'social']) own[key] = Number.isFinite(own[key]) ? Math.max(0, Math.min(100, own[key])) : base[key];
       if (!LOCATION_IDS.has(own.location)) own.location = r.home;
     }
     saved.weather = ['晴', '雨', '雪', '雾'].includes(saved.weather) ? saved.weather : '晴';
     saved.events ||= []; saved.reports ||= [];
+    saved.recentDialogue = Array.isArray(saved.recentDialogue) ? saved.recentDialogue : [];
     return saved;
   } catch (err) {
     if (err.code !== 'ENOENT') { console.error(`读取存档失败，使用新存档：${err.message}`); }
@@ -101,8 +105,6 @@ function addEvent(type, text, people = [], location = null, extra = {}) {
   fs.appendFileSync(logPath, `- [${dateLabel()}] ${type}: ${ev.text}\n`, { mode: 0o600 });
   return ev;
 }
-
-
 function getResident(id) { return RESIDENTS.find((r) => r.id === id); }
 function awake(mins = state.gameMinutes) { return mins >= 6 * 60 && mins < 22 * 60; }
 const ACTIVITIES = {
@@ -113,15 +115,29 @@ const ACTIVITIES = {
   workshop: ['制作木器', '修理物件', '打磨作品', '整理工具'], river: ['捕鱼', '观察水流', '修补渔网', '河边散心'],
   homes: ['收拾屋子', '做饭', '午休', '读书放松'], townhall: ['处理镇务', '阅读来信', '规划活动', '接待居民'],
 };
-const RESIDENT_PROFILES = {
-  mei: { interests: ['cafe', 'market'], leisure: '尝试新品' }, jun: { interests: ['workshop', 'river'], leisure: '修理物件' },
-  an: { interests: ['library', 'cafe'], leisure: '查找资料' }, bo: { interests: ['clinic', 'park'], leisure: '健康巡访' },
-  qing: { interests: ['school', 'square'], leisure: '给孩子讲故事' }, lin: { interests: ['townhall', 'square'], leisure: '听取居民想法' },
-  wei: { interests: ['market', 'bakery'], leisure: '交换消息' }, tao: { interests: ['river', 'market'], leisure: '观察水流' },
-  yue: { interests: ['school', 'park'], leisure: '画画做题' }, ke: { interests: ['workshop', 'library'], leisure: '修理物件' },
-  ning: { interests: ['park', 'river'], leisure: '照料花草' }, mo: { interests: ['cafe', 'square'], leisure: '读报' },
-};
 const WEATHER = ['晴', '雨', '雪', '雾'];
+const RESIDENT_PROFILES = {
+  mei: { interests: ['cafe', 'market'], leisure: '尝试新品', favoriteLocations: ['bakery', 'market', 'cafe'], favoriteActivities: ['烤面包', '招待客人', '挑选食材'], social: 1.1, workStart: 8.5, workEnd: 16.5 },
+  jun: { interests: ['workshop', 'river'], leisure: '修理物件', favoriteLocations: ['workshop', 'river', 'square'], favoriteActivities: ['制作木器', '修理物件', '打磨作品'], social: 0.7, workStart: 9, workEnd: 17 },
+  an: { interests: ['library', 'cafe'], leisure: '查找资料', favoriteLocations: ['library', 'cafe', 'park'], favoriteActivities: ['安静阅读', '查找资料', '给人推荐书'], social: 0.75, workStart: 9, workEnd: 17 },
+  bo: { interests: ['clinic', 'park'], leisure: '健康巡访', favoriteLocations: ['clinic', 'park', 'cafe'], favoriteActivities: ['接诊', '健康巡访', '阅读医学笔记'], social: 0.9, workStart: 8, workEnd: 16 },
+  qing: { interests: ['school', 'square'], leisure: '给孩子讲故事', favoriteLocations: ['school', 'library', 'park'], favoriteActivities: ['备课学习', '上课', '画画做题'], social: 1.15, workStart: 8.5, workEnd: 16.5 },
+  lin: { interests: ['townhall', 'square'], leisure: '听取居民想法', favoriteLocations: ['townhall', 'square', 'market'], favoriteActivities: ['处理镇务', '接待居民', '规划活动'], social: 1.2, workStart: 9, workEnd: 17.5 },
+  wei: { interests: ['market', 'bakery'], leisure: '交换消息', favoriteLocations: ['market', 'bakery', 'square'], favoriteActivities: ['摆摊经营', '交换消息', '挑选食材'], social: 1.25, workStart: 8.5, workEnd: 16.5 },
+  tao: { interests: ['river', 'market'], leisure: '观察水流', favoriteLocations: ['river', 'market', 'park'], favoriteActivities: ['捕鱼', '修补渔网', '观察水流'], social: 0.85, workStart: 6.5, workEnd: 14.5 },
+  yue: { interests: ['school', 'park'], leisure: '画画做题', favoriteLocations: ['school', 'library', 'square'], favoriteActivities: ['画画做题', '安静阅读', '散步'], social: 1.05, workStart: 9, workEnd: 15 },
+  ke: { interests: ['workshop', 'library'], leisure: '修理物件', favoriteLocations: ['workshop', 'school', 'market'], favoriteActivities: ['修理物件', '整理工具', '查找资料'], social: 0.95, workStart: 9, workEnd: 16 },
+  ning: { interests: ['park', 'river'], leisure: '照料花草', favoriteLocations: ['park', 'river', 'market'], favoriteActivities: ['照料花草', '观察鸟儿', '散步'], social: 0.8, workStart: 7.5, workEnd: 15.5 },
+  mo: { interests: ['cafe', 'square'], leisure: '读报', favoriteLocations: ['cafe', 'square', 'market'], favoriteActivities: ['喝咖啡', '聊天', '尝试新品'], social: 1.2, workStart: 10, workEnd: 18 },
+};
+const RELATION_SCORES = { 好友: 75, 老友: 85, 同事: 55, 邻居: 40, 同行: 50, 熟客: 35, 学徒: 45, 读者: 35, 熟人: 25 };
+const EVENT_DEFINITIONS = [
+  { id: 'market-day', text: '广场举办了邻里集市', location: 'square', impact: 'social', activities: ['交换消息', '挑选食材'] },
+  { id: 'book-swap', text: '镇图书馆推出了旧书交换日', location: 'library', impact: 'curiosity', activities: ['安静阅读', '给人推荐书', '查找资料'] },
+  { id: 'river-cleanup', text: '居民们一起整理了河岸步道', location: 'river', impact: 'community', activities: ['观察水流', '河边散心', '散步'] },
+  { id: 'bakery-sharing', text: '面包房送来一批分享点心', location: 'bakery', impact: 'comfort', activities: ['招待客人', '吃点东西'] },
+  { id: 'park-seedlings', text: '公园收到一批新树苗，园丁邀请大家来帮忙', location: 'park', impact: 'community', activities: ['照料花草', '观察鸟儿'] },
+];
 function clamp(value) { return Math.max(0, Math.min(100, value)); }
 function hash(text) { let h = 2166136261; for (const char of text) { h ^= char.codePointAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
 function weatherForDay(day) { return WEATHER[hash(`weather:${day}`) % WEATHER.length]; }
@@ -131,63 +147,202 @@ function weightedPick(items, seed) {
   for (const item of items) { cursor -= item.weight; if (cursor <= 0) return item; }
   return items.at(-1);
 }
+function updateStatus(own, action) {
+  if (own.energy < 25) return '疲惫';
+  if (own.hunger > 70) return '饥饿';
+  if (own.social > 70) return '想找人聊聊';
+  if (own.mood < 35) return '低落';
+  if (action === 'work') return '专注';
+  if (action === 'talk') return '愉快';
+  if (action === 'sleep') return '熟睡';
+  return '平稳';
+}
+function sleepActivity(def, day, tick) {
+  const activities = ['深睡', '做梦', '翻身休息', '浅睡'];
+  return activities[(hash(`sleep:${def.id}:${day}`) + tick) % activities.length];
+}
+function eventForDay(day) {
+  if (day % 3 !== 0 && day !== 2) return null;
+  return EVENT_DEFINITIONS[hash(`town-event-definition:${day}`) % EVENT_DEFINITIONS.length];
+}
+function relationScore(own, id) {
+  const value = own.relationshipScores?.[id] ?? own.relationships?.[id];
+  return typeof value === 'number' ? value : (RELATION_SCORES[value] || 25);
+}
+function relationLabel(score) {
+  if (score >= 85) return '老友';
+  if (score >= 70) return '好友';
+  if (score >= 50) return '同事';
+  if (score >= 35) return '熟人';
+  return '初识';
+}
+function chooseGoal(def, day, weather) {
+  const profile = RESIDENT_PROFILES[def.id] || { favoriteActivities: [] };
+  const goals = [
+    { text: '完成一项工作进度', activity: def.job === '学生' ? '上课学习' : `从事${def.job}工作` },
+    { text: '照顾自己的状态', activity: '吃点东西' },
+    { text: '和镇民交换近况', activity: '找人聊天' },
+    ...profile.favoriteActivities.map((activity) => ({ text: `找时间${activity}`, activity })),
+  ];
+  return goals[hash(`goal:${day}:${weather}:${def.id}`) % goals.length];
+}
+function dialogueFor(def, other, own, selected, context) {
+  const relation = relationScore(own, other.id);
+  const situation = selected.activity || '这会儿';
+  const profile = RESIDENT_PROFILES[def.id] || { favoriteActivities: [] };
+  const lines = [
+    `${other.name}，${situation}还顺利吗？`, `${other.name}，今天的${context.weather}让你想到什么？`,
+    `${other.name}，我刚发现${situation}也能有新办法。`, `${other.name}，晚些时候一起去${selected.target_location}附近走走？`,
+    `${other.name}，你上次提到的事后来怎么样了？`, `${other.name}，这里今天比平时安静。`,
+    `${other.name}，你的状态看起来不错，辛苦了。`, `${other.name}，要不要交换一下近况？`,
+    `${other.name}，我最近在${profile.favoriteActivities[0] || '留意小镇'}，你有什么新发现？`,
+    relation >= 70 ? `${other.name}，见到老朋友总是让人安心。` : `${other.name}，和熟人碰面真巧。`,
+    `${other.name}，如果今天只能记住一件事，你会选什么？`,
+    `${other.name}，我把刚才的见闻带来了，想听听你的看法。`,
+    `${other.name}，等忙完这阵，我们去${context.weather === '晴' ? '外面' : '屋檐下'}再聊一会儿。`,
+    `${other.name}，你最近有没有发现一个值得分享的小细节？`,
+    `${other.name}，我觉得${situation}和昨天不太一样，你也这么想吗？`,
+    `${other.name}，今天先不急着做决定，听听你怎么说。`,
+    `${other.name}，谢谢你总愿意把近况说给我听。`,
+  ];
+  const recent = new Set([
+    ...(own.speechHistory || own.recentSpeech || []).slice(-120),
+    ...(context.recentDialogue || []).slice(-120).map((entry) => entry.text),
+  ]);
+  const start = hash(`speech:${context.seed ?? 0}:${context.day}:${def.id}:${other.id}:${situation}`) % lines.length;
+  for (let offset = 0; offset < lines.length; offset += 1) {
+    const line = lines[(start + offset) % lines.length];
+    if (!recent.has(line)) return line;
+  }
+  const fallbackStart = hash(`speech-fallback:${context.seed ?? 0}:${context.day}:${def.id}:${other.id}`) % 12;
+  const fresh = [
+    `${other.name}，今天的${context.weather}让${situation}多了一点变化。`,
+    `${other.name}，我想把这段${situation}记下来，你愿意一起看看吗？`,
+    `${other.name}，刚才路上有件小事让我想起了你。`,
+    `${other.name}，你觉得今天最值得花时间的事是什么？`,
+    `${other.name}，我们换个话题吧，最近有什么让你开心的事？`,
+    `${other.name}，这次见面让我想到上回我们聊到的那件事。`,
+    `${other.name}，我在${selected.target_location}听到一个有意思的消息。`,
+    `${other.name}，你的经验对我很有用，能再说一点吗？`,
+    `${other.name}，今天先分享一个好消息：我又学会了一点新东西。`,
+    `${other.name}，如果现在出发，你最想去小镇的哪里？`,
+    `${other.name}，我注意到你最近很投入，进展还顺利吗？`,
+    `${other.name}，谢谢你听我说，也告诉我你的想法吧。`,
+  ];
+  for (let offset = 0; offset < fresh.length; offset += 1) {
+    const line = fresh[(fallbackStart + offset) % fresh.length];
+    if (!recent.has(line)) return line;
+  }
+  const timeHints = ['清晨', '上午', '午后', '傍晚', '夜色降临前', '刚吃过饭', '忙碌间隙', '散步回来', '开门以后', '工作告一段落', '天气转晴时', '雨声停下后', '午餐之前', '夕阳出现时', '回家路上', '新的一天开始时'];
+  const topics = ['今天的安排', '最近的小发现', '镇上的变化', '手头的进展', '一个新念头', '路上的见闻', '接下来的计划', '值得珍惜的时刻', '最近读到的内容', '一件小小的烦恼', '明天想尝试的事', '大家都在关心的话题', '刚刚学会的技巧', '这周最开心的瞬间', '一个需要帮忙的决定', '让人安心的消息'];
+  const variant = hash(`speech-variant:${context.seed ?? 0}:${context.day}:${def.id}:${other.id}`);
+  return `${other.name}，${timeHints[variant % timeHints.length]}聊聊${topics[Math.floor(variant / timeHints.length) % topics.length]}吧。`;
+}
 function fallbackDecision(def, own, context = {}) {
   const mins = (context.gameMinutes ?? state.gameMinutes) % 1440;
   const day = context.day ?? state.day;
   const weather = context.weather ?? state.weather ?? '晴';
   if (!awake(mins)) return { action: 'sleep', target_location: def.home, say: '', thought: '夜深了，回家休息。', activity: '睡觉' };
   const weekend = day % 7 === 6 || day % 7 === 0;
+  const weekday = day % 7;
+  const profile = RESIDENT_PROFILES[def.id] || { favoriteLocations: [], favoriteActivities: [], social: 1, workStart: 9, workEnd: 17 };
   const socialNeed = own.social ?? 35;
   const energy = own.energy ?? 75;
   const hunger = own.hunger ?? 25;
-  const mood = own.mood ?? 60;
-  const profile = RESIDENT_PROFILES[def.id] || { interests: [def.workplace], leisure: null };
+  const hour = mins / 60;
+  const workStart = profile.workStart ?? 9;
+  const workEnd = profile.workEnd ?? 17;
+  const workingNow = !weekend && hour >= workStart && hour < workEnd;
+  const beforeWork = !weekend && hour < workStart;
+  const afterWork = weekend || hour >= workEnd;
+  const recentActivities = own.recentActivities || [];
+  const previous = recentActivities.at(-1);
+  const activeEvent = own.activeEvent?.day === day ? own.activeEvent : null;
+  const goal = own.goal ? { text: own.goal, activity: own.goalActivity } : chooseGoal(def, day, weather);
+  const residents = context.residents || RESIDENTS;
+  const snapshot = context.snapshot || state.residents;
   const candidates = [];
   const add = (action, location, activity, weight) => {
-    const recent = (own.recentActivities || []).slice(-4);
-    const repeatedActivity = recent.filter((entry) => entry.activity === activity).length;
-    const repeatedLocation = recent.filter((entry) => entry.location === location).length;
+    if (!location || !activity || weight <= 0) return;
+    const recent = recentActivities.slice(-6).filter((entry) => entry.activity === activity).length;
+    const samePlace = recentActivities.slice(-3).filter((entry) => entry.location === location).length;
+    const exactRepeatCount = recentActivities.slice(-6).filter((entry) => entry.location === location && entry.activity === activity).length;
     const weatherPenalty = ['雨', '雪', '雾'].includes(weather) && ['park', 'river', 'square'].includes(location) ? 0.45 : 1;
-    const repeatPenalty = Math.max(0.28, 1 - repeatedActivity * 0.3 - repeatedLocation * 0.06);
-    const interestBonus = profile.interests.includes(location) ? 1.7 : 1;
-    candidates.push({ action, target_location: location, activity, weight: Math.max(0.1, weight * weatherPenalty * repeatPenalty * interestBonus) });
+    const preference = profile.favoriteLocations.includes(location) ? 1.55 : 1;
+    const activityPreference = profile.favoriteActivities.includes(activity) ? 1.45 : 1;
+    const goalBonus = goal.activity === activity ? 1.85 : 1;
+    // Residents keep flexible routines, but the town has a light daily pulse:
+    // errands and cafés are likelier around midday; quiet/outdoor visits later.
+    const hourOfDay = Math.floor(mins / 60);
+    const daypartLocations = hourOfDay < 10 ? ['market', 'cafe'] : hourOfDay < 14 ? ['market', 'cafe', 'bakery'] : hourOfDay < 17 ? ['library', 'park', 'river'] : ['square', 'cafe', 'park'];
+    const daypartFactor = daypartLocations.includes(location) ? 1.45 : 1;
+    // A soft weekly rhythm gives weekdays distinct errands without forcing residents
+    // onto a fixed route; personal preferences, needs, events, and cooldowns still apply.
+    const weekdayFocus = {
+      1: ['townhall', 'library'],
+      2: ['clinic', 'park'],
+      3: ['market', 'bakery'],
+      4: ['library', 'workshop'],
+      5: ['square', 'cafe'],
+    }[weekday] || [];
+    const weekdayFactor = weekdayFocus.includes(location) ? 1.6 : 1;
+    // Needs should change the actual choice distribution, not only the displayed status.
+    // Exhausted residents avoid extra work; low mood nudges toward restorative activities.
+    const energyFactor = action === 'work' && energy < 35 ? 0.3 : action === 'rest' && energy < 35 ? 2.2 : 1;
+    const moodFactor = own.mood < 35 && action === 'rest' ? 2.1 : own.mood > 75 && action === 'talk' ? 1.35 : 1;
+    const activityCooldown = Math.pow(0.62, recent);
+    const locationCooldown = Math.pow(0.72, samePlace);
+    const repeatPenalty = activityCooldown * locationCooldown * Math.pow(0.12, exactRepeatCount);
+    candidates.push({ action, target_location: location, activity, weight: Math.max(0.05, weight * weatherPenalty * preference * activityPreference * goalBonus * daypartFactor * weekdayFactor * energyFactor * moodFactor * repeatPenalty) });
   };
-  if (mins < 9 * 60) add('move', def.workplace, '开始工作', weekend ? 0.35 : 5);
-  if (mins >= 9 * 60 && mins < 17 * 60 && !weekend) {
-    if (own.location === def.workplace) add('work', def.workplace, def.job === '学生' ? '上课学习' : `从事${def.job}工作`, 5);
-    else add('move', def.workplace, '前往工作地点', 2.2);
+  if (beforeWork) add('move', def.workplace, '开始工作', 5);
+  if (workingNow) {
+    add('work', def.workplace, def.job === '学生' ? '上课学习' : `从事${def.job}工作`, 3.1);
+    // Occupations have several concrete sub-activities; rotate through them instead
+    // of collapsing every work-hour tick into the same generic job label.
+    for (const activity of ACTIVITIES[def.workplace] || []) {
+      add('work', def.workplace, activity, 1.65);
+    }
   }
-  if (mins >= 17 * 60 || weekend) add('rest', own.location, '休闲放松', 2);
-  add(own.location === def.home ? 'rest' : 'move', def.home, '回家休息', energy < 30 ? 7 : 1.4);
-  if (hunger > 50) add('rest', own.location, '吃点东西', hunger / 14);
-  const companionsHere = (context.residents || RESIDENTS).filter((r) => r.id !== def.id && (context.snapshot || state.residents)[r.id]?.location === own.location);
-  if (socialNeed > 45 && companionsHere.length && (own.lastTalkTick === undefined || (context.tick ?? state.tick) - own.lastTalkTick >= 2)) add('talk', own.location, '找人聊天', socialNeed / 20);
+  if (afterWork) add('rest', own.location, '休闲放松', 2 * (weekend ? 1.35 : 1));
+  if (!weekend && weekday === 3) add('move', 'market', '采购日常用品', 1.15);
+  if (!weekend && weekday === 5) add('talk', 'square', '约人聊聊', 1.2 * profile.social);
+  if (activeEvent) {
+    const eventDefinition = EVENT_DEFINITIONS.find((event) => event.id === activeEvent.id);
+    const eventActivity = eventDefinition?.activities?.[hash(`event-activity:${def.id}:${day}`) % eventDefinition.activities.length];
+    if (eventActivity) add(own.location === activeEvent.location ? 'rest' : 'move', activeEvent.location, eventActivity, own.location === activeEvent.location ? 3.2 : 2.4);
+  }
+  add('rest', def.home, '回家休息', energy < 30 ? 7 : 1.4);
+  if (hunger > 50) add('rest', def.job === '面包师' ? 'bakery' : 'market', '吃点东西', hunger / 14);
+  if (socialNeed > 45) {
+    const companionLocations = [...new Set(residents.filter((resident) => resident.id !== def.id && snapshot[resident.id]?.location).map((resident) => snapshot[resident.id].location))];
+    for (const location of companionLocations) {
+      const companionsAtLocation = residents.filter((resident) => resident.id !== def.id && snapshot[resident.id]?.location === location);
+      const strongestBond = Math.max(...companionsAtLocation.map((resident) => relationScore(own, resident.id)));
+      const relationshipFactor = 0.75 + (strongestBond / 100) * 0.75;
+      add('talk', location, '找人聊天', (socialNeed / 13) * profile.social * relationshipFactor * 1.8);
+    }
+  }
   for (const place of LOCATIONS) {
     const workplace = place.id === def.workplace;
     if (place.id !== own.location && !workplace && place.id !== def.home) {
-      const preference = profile.interests.includes(place.id) ? 1.8 : 0.45;
+      const favorite = profile.favoriteLocations.includes(place.id);
       const outdoor = ['park', 'river', 'square'].includes(place.id);
-      add('move', place.id, `${place.name}${outdoor && weather !== '晴' ? '躲雨避雪' : '走走看看'}`, (weekend ? 1.25 : 0.55) * preference);
+      add('move', place.id, `${place.name}${outdoor && weather !== '晴' ? '躲雨避雪' : '走走看看'}`, (weekend ? 1.25 : 0.55) * (favorite ? 2 : 0.45));
       continue;
     }
-    if (place.id !== own.location) continue;
-    const activityWeight = workplace && !weekend && mins >= 9 * 60 && mins < 17 * 60 ? 1.8 : 0.6;
-    for (const activity of ACTIVITIES[place.id] || []) add(workplace && !weekend && mins >= 9 * 60 && mins < 17 * 60 ? 'work' : 'rest', place.id, activity, activityWeight);
-    if (profile.interests.includes(place.id) && profile.leisure && (!workplace || weekend || mins < 9 * 60 || mins >= 17 * 60)) add('rest', place.id, profile.leisure, 1.2);
+    const activityWeight = workplace && workingNow ? 1.8 : 0.6;
+    for (const activity of ACTIVITIES[place.id] || []) add(workplace && workingNow ? 'work' : 'rest', place.id, activity, activityWeight);
   }
-  const moodFactor = mood < 30 ? 1.3 : mood > 80 ? 0.8 : 1;
-  for (const candidate of candidates) {
-    if (candidate.action === 'talk') candidate.weight *= moodFactor;
-  }
-  const selected = weightedPick(candidates, `${context.seed ?? state.tick}:${day}:${def.id}:${own.location}:${mood}`);
-  const companions = (context.residents || RESIDENTS).filter((r) => r.id !== def.id && (context.snapshot || state.residents)[r.id]?.location === selected.target_location);
-  const other = companions.length ? companions.sort((a, b) => hash(`${context.seed ?? state.tick}:${def.id}:${a.id}:${day}`) - hash(`${context.seed ?? state.tick}:${def.id}:${b.id}:${day}`))[0] : null;
-  const greetings = ['最近镇上挺热闹的', '这天气让人想起小时候', '你今天过得怎么样', '刚才遇到一件有趣的小事', '改天一起去走走吧', '我发现了一处新风景', '忙完之后想歇一会儿', '今天学到了一点新东西', '路上碰到熟人了', '我正想找人聊聊', '你觉得这里最近有变化吗', '有空的话一起喝杯茶', '我今天心情还不错', '刚才看到一只小猫', '最近有没有读到好书', '我想试试新的做法', '这条路今天很安静', '你看起来有点忙', '我记得你上次说过这件事', '下周镇上应该更热闹', '今天的阳光刚刚好', '我刚从街那头过来', '附近好像多了些新面孔', '做完手头的事就轻松了', '刚才有人提起你了', '我喜欢这样的慢节奏', '有空来我工作的地方看看', '今天遇到不少熟人', '这阵子大家都挺努力', '我正想听听你的意见', '晚些时候天气会变吗', '每一天都有点新发现'];
-  const topics = ['广场的公告好像更新了', '河边风有点大', '咖啡馆今天闻起来很香', '市场上来了新鲜食材', '图书馆有本书挺有意思', '公园里的花开得不错', '街坊们都在忙自己的事', '今天的安排比想象中顺利', '天气转凉记得多穿一点', '下次可以一起去看看', '最近大家精神都不错', '这会儿正适合慢慢聊', '早上路过时看见了新摊位', '附近的孩子玩得很开心', '镇上的小路该修整一下了', '我发现了一个安静的角落', '新做的点心大家都喜欢', '今天工作时碰到个难题', '最近几天雨水不算多', '晚上可以早点回家休息', '这附近的树长高了不少', '有人把长椅擦得很干净', '今天学到的东西挺实用', '我想起小时候的一件事', '大家互相帮忙真不错', '最近的事情终于有了进展', '河面上今天有几只水鸟', '我准备换个方法试试', '街角的灯已经修好了', '下次集市一定会更热闹', '这本书让我想到很多事', '今天做的活比预想中顺手'];
-  const phraseSeed = `${context.seed ?? state.tick}:${day}:${def.id}:${other?.id || 'none'}:${own.recentSpeech?.length || 0}`;
-  const say = selected.action === 'talk' && other ? `${other.name}，${greetings[hash(`g:${phraseSeed}`) % greetings.length]}；${topics[hash(`t:${phraseSeed}`) % topics.length]}。` : '';
+  if (workingNow && def.workplace && own.location !== def.workplace) add('move', def.workplace, '前往工作地点', 2.2);
+  let available = candidates.filter((candidate) => !previous || candidate.target_location !== previous.location || candidate.activity !== previous.activity);
+  if (!available.length) available = candidates;
+  const selected = weightedPick(available, `${context.seed ?? state.tick}:${day}:${def.id}:${own.location}:${own.mood ?? 60}:${weather}`);
+  const companions = residents.filter((r) => r.id !== def.id && snapshot[r.id]?.location === selected.target_location);
+  const other = companions.length ? companions.sort((a, b) => hash(`${def.id}:${a.id}:${day}:${context.seed ?? state.tick}`) - hash(`${def.id}:${b.id}:${day}:${context.seed ?? state.tick}`))[0] : null;
+  const say = selected.action === 'talk' && other ? dialogueFor(def, other, own, selected, { ...context, day, weather }) : '';
   const thought = selected.activity === '吃点东西' ? '肚子有点饿，先找点吃的。' : selected.activity === '找人聊天' ? '想和熟人聊聊近况。' : `${selected.activity}，${weather}天也有自己的节奏。`;
-  return { action: selected.action, target_location: selected.target_location, say, thought, target_resident: other?.id || null, activity: selected.activity };
+  return { action: selected.action, target_location: selected.target_location, say, thought, target_resident: other?.id || null, activity: selected.activity, goal: goal.text, goalActivity: goal.activity };
 }
 
 async function requestDecision(def, own, fetchImpl = global.fetch) {
@@ -250,15 +405,23 @@ async function runTick(fetchImpl = global.fetch) {
       const oldWeather = state.weather;
       state.weather = weatherForDay(state.day);
       if (oldWeather !== state.weather) addEvent('weather', `天气转为${state.weather}，居民开始调整今天的安排。`, [], null, { weather: state.weather });
-      if (hash(`town-event:${state.day}`) % 3 === 0 || state.day - previousDay > 1 || state.day === 2) {
-        const townEvents = ['广场举办了邻里集市', '镇图书馆推出了旧书交换日', '居民们一起整理了河岸步道', '面包房送来一批分享点心'];
-        const text = townEvents[hash(`town-event-text:${state.day}`) % townEvents.length];
-        addEvent('town', text, [], 'square', { impact: 'social' });
-        for (const resident of Object.values(state.residents)) resident.mood = clamp((resident.mood ?? 60) + 5);
+      const townEvent = eventForDay(state.day);
+      if (townEvent) {
+        addEvent('town', townEvent.text, [], townEvent.location, { impact: townEvent.impact, eventId: townEvent.id, activities: townEvent.activities });
+        for (const resident of Object.values(state.residents)) {
+          resident.mood = clamp((resident.mood ?? 60) + 5);
+          resident.activeEvent = { id: townEvent.id, day: state.day, location: townEvent.location };
+        }
+      }
+      for (const def of RESIDENTS) {
+        const own = state.residents[def.id];
+        const goal = chooseGoal(def, state.day, state.weather);
+        own.goal = goal.text; own.goalActivity = goal.activity; own.goalProgress = 0;
+        own.activeEvent = townEvent ? { id: townEvent.id, day: state.day, location: townEvent.location } : null;
       }
     }
     const decisionSnapshot = structuredClone(state.residents);
-    const decisionContext = { gameMinutes: state.gameMinutes, day: state.day, weather: state.weather, snapshot: decisionSnapshot, residents: RESIDENTS, seed: state.tick };
+    const decisionContext = { gameMinutes: state.gameMinutes, day: state.day, weather: state.weather, snapshot: decisionSnapshot, residents: RESIDENTS, seed: state.tick, recentDialogue: state.recentDialogue };
     if (!awake()) {
       for (const def of RESIDENTS) {
         const own = state.residents[def.id];
@@ -267,13 +430,12 @@ async function runTick(fetchImpl = global.fetch) {
           own.location = def.home;
           addEvent('move', `${def.name}回到${LOCATIONS.find((l) => l.id === def.home)?.name}休息。`, [def.id], def.home);
         }
-        own.action = 'sleep'; own.activity = '睡觉'; own.thought = '夜深了，回家休息。';
-        if (own.recentActivities?.at(-1)?.tick !== state.tick || own.recentActivities?.at(-1)?.activity !== own.activity) {
-          own.recentActivities ||= [];
-          own.recentActivities.push({ day: state.day, tick: state.tick, location: def.home, activity: own.activity });
-          own.recentActivities = own.recentActivities.slice(-8);
-        }
-        if (before !== def.home || decisionSnapshot[def.id].action !== 'sleep') addMemory(def.id, { type: 'thought', text: own.thought, source: 'routine' });
+        own.action = 'sleep';
+        own.activity = '睡觉';
+        own.energy = clamp((own.energy ?? 75) + 12);
+        own.hunger = clamp((own.hunger ?? 25) + 1);
+        own.status = updateStatus(own, 'sleep');
+        own.thought = '夜深了，回家休息。';
       }
     } else {
       for (const def of RESIDENTS) {
@@ -304,55 +466,82 @@ async function runTick(fetchImpl = global.fetch) {
     const budgetNoted = state.daily.pausedByBudget;
     for (const result of results) {
       if (result.skipped) continue;
-      const { def, own } = result; const d = result.decision;
+      const { def, own } = result; let d = result.decision;
+      // Model answers bypass the local chooser; apply the same exact-repeat guard
+      // to every decision source so a deterministic model cannot pin a resident.
+      const previousActivity = own.recentActivities?.at(-1);
+      const proposedLocation = LOCATION_IDS.has(d.target_location) ? d.target_location : own.location;
+      if (previousActivity && previousActivity.location === proposedLocation && previousActivity.activity === d.activity) {
+        d = fallbackDecision(def, decisionSnapshot[def.id], { ...decisionContext, seed: `${state.tick}:repeat-guard` });
+      }
       state.daily.calls += result.modelUsed && !result.budget ? 1 : 0;
       state.daily.tokens += result.usage || 0;
       if (result.budget && !budgetNoted) { state.daily.pausedByBudget = true; addEvent('budget', `今日模型预算已达 ${DAILY_TOKEN_BUDGET.toLocaleString()} tokens；居民切换为本地规则继续生活。`); }
       if (result.modelError && !result.modelError.includes('未设置')) lastError = result.modelError;
       const target = LOCATION_IDS.has(d.target_location) ? d.target_location : own.location;
       const before = own.location;
-      if (d.action === 'move') own.location = target;
+      if (d.action === 'move' || d.action === 'talk') own.location = target;
       else if (d.action === 'sleep') own.location = def.home;
       else if (d.action === 'wake') own.location = def.home;
       own.action = d.action; own.activity = d.activity || d.action; own.thought = d.thought;
-      own.energy = clamp((own.energy ?? 75) + (d.action === 'sleep' ? 12 : d.action === 'rest' ? 7 : d.action === 'work' ? -6 : -3) + ((55 - (own.energy ?? 75)) * 0.025));
-      own.hunger = clamp((own.hunger ?? 25) + (d.activity === '吃点东西' ? -24 : d.action === 'work' ? 3 : 1.5) + (((own.hunger ?? 25) < 45 ? 45 : 0) - (own.hunger ?? 25)) * 0.025);
-      own.social = clamp((own.social ?? 35) + (d.action === 'talk' ? -18 : ['sleep', 'rest'].includes(d.action) ? 1 : 2) + (((own.social ?? 35) < 42 ? 42 : 0) - (own.social ?? 35)) * 0.035);
-      const moodDelta = (d.action === 'talk' ? 2 : d.action === 'work' ? -2 : d.action === 'rest' ? 1 : 0) + (d.action === 'rest' && state.weather === '晴' ? 1 : 0) - (state.weather === '雨' && d.action === 'move' ? 1 : 0);
-      own.mood = clamp((own.mood ?? 60) + (55 - (own.mood ?? 60)) * 0.06 + moodDelta);
+      own.goal = d.goal || own.goal; own.goalActivity = d.goalActivity || own.goalActivity;
+      if (own.goalActivity && own.activity === own.goalActivity) own.goalProgress = clamp((own.goalProgress ?? 0) + 1);
+      own.energy = clamp((own.energy ?? 75) + (['sleep', 'rest'].includes(d.action) ? 9 : -4));
+      own.hunger = clamp((own.hunger ?? 25) + (d.activity === '吃点东西' ? -28 : 4));
+      own.social = clamp((own.social ?? 35) + (d.action === 'talk' ? -25 : 3));
+      own.mood = clamp((own.mood ?? 60) + (d.action === 'talk' ? 4 : d.action === 'work' ? -1 : 1) + (state.weather === '晴' ? 1 : 0));
+      own.status = updateStatus(own, d.action);
       own.recentActivities ||= [];
       own.recentActivities.push({ day: state.day, tick: state.tick, location: own.location, activity: own.activity });
       own.recentActivities = own.recentActivities.slice(-8);
-      if (before !== own.location && (own.lastMoveEventTick == null || state.tick - own.lastMoveEventTick >= 24)) {
-        addEvent('move', `${def.name}从${LOCATIONS.find((l) => l.id === before)?.name}前往${LOCATIONS.find((l) => l.id === own.location)?.name}。`, [def.id], own.location);
-        own.lastMoveEventLocation = own.location;
-        own.lastMoveEventTick = state.tick;
-      }
-      if (d.action === 'talk' && d.target_resident && state.residents[d.target_resident] && d.target_resident !== def.id && decisionSnapshot[d.target_resident]?.location === own.location) {
-        const other = state.residents[d.target_resident];
-        own.lastTalkTick = state.tick;
-        const progress = Math.min(100, (own.relationshipProgress[d.target_resident] || 0) + 1);
-        own.relationshipProgress[d.target_resident] = progress;
-        other.relationshipProgress ||= {};
-        other.relationshipProgress[def.id] = Math.min(100, (other.relationshipProgress[def.id] || 0) + 1);
-        own.relationships[d.target_resident] ||= '熟人';
-        other.relationships[def.id] ||= '熟人';
-        const listenerDef = RESIDENTS.find((r) => r.id === d.target_resident);
-        const line = d.say || `${listenerDef.name}，${def.name}在${LOCATIONS.find((l) => l.id === own.location)?.name}和你聊了几句。`;
-        addMemory(def.id, { type: 'speech', text: line, source: def.id });
-        addMemory(d.target_resident, { type: 'conversation', text: `${def.name}说：「${line}」`, source: def.id });
-        addEvent('conversation', `${def.name}对${listenerDef.name}说：「${line}」`, [def.id, d.target_resident], own.location, { relationshipProgress: progress });
-      } else if (d.say) {
+      if (before !== own.location) addEvent('move', `${def.name}从${LOCATIONS.find((l) => l.id === before)?.name}前往${LOCATIONS.find((l) => l.id === own.location)?.name}。`, [def.id], own.location);
+      if (d.say) {
         own.recentSpeech ||= [];
         if (!own.recentSpeech.slice(-8).includes(d.say)) {
           own.recentSpeech.push(d.say); own.recentSpeech = own.recentSpeech.slice(-8);
+          own.speechHistory ||= [];
+          own.speechHistory.push(d.say); own.speechHistory = own.speechHistory.slice(-120);
+          state.recentDialogue ||= [];
+          state.recentDialogue.push({ day: state.day, tick: state.tick, location: own.location, speaker: def.id, target: d.target_resident || null, text: d.say });
+          state.recentDialogue = state.recentDialogue.slice(-60);
           addMemory(def.id, { type: 'speech', text: d.say, source: def.id });
           addEvent('speech', `${def.name}：「${d.say}」`, [def.id], own.location);
         }
       }
+      if (d.action === 'talk' && d.target_resident && state.residents[d.target_resident] && decisionSnapshot[d.target_resident]?.location === own.location) {
+        const other = state.residents[d.target_resident];
+        const relation = other.relationships[def.id];
+        const current = relationScore(other, def.id);
+        other.relationshipScores ||= {};
+        other.relationshipScores[def.id] = clamp(current + 2);
+        other.relationships[def.id] = relationLabel(other.relationshipScores[def.id]);
+        own.relationshipScores ||= {};
+        own.relationshipScores[d.target_resident] = clamp(relationScore(own, d.target_resident) + 2);
+        own.relationships[d.target_resident] = relationLabel(own.relationshipScores[d.target_resident]);
+        const interaction = { day: state.day, tick: state.tick, resident: d.target_resident, type: 'conversation', delta: 2 };
+        own.relationshipHistory ||= [];
+        own.relationshipHistory.push(interaction);
+        own.relationshipHistory = own.relationshipHistory.slice(-40);
+        other.relationshipHistory ||= [];
+        other.relationshipHistory.push({ day: state.day, tick: state.tick, resident: def.id, type: 'conversation', delta: 2 });
+        other.relationshipHistory = other.relationshipHistory.slice(-40);
+        addMemory(def.id, { type: 'relationship', text: `和${getResident(d.target_resident)?.name || '镇民'}聊过近况，关系更熟悉了。`, source: d.target_resident });
+        addMemory(d.target_resident, { type: 'relationship', text: `和${def.name}聊过近况，关系更熟悉了。`, source: def.id });
+      }
       addMemory(def.id, { type: 'thought', text: d.thought || `${def.name}继续生活。`, source: 'self' });
     }
-    // 同地点会话已在决策提交时按指定对象记录，避免错配听者和重复事件。
+    // 同地点自然相遇；对话由实际在场居民的台词构成，互相写入短期记忆。
+    for (const place of LOCATIONS) {
+      const present = RESIDENTS.filter((r) => state.residents[r.id].location === place.id && awake()).sort((a, b) => a.id.localeCompare(b.id));
+      if (present.length < 2) continue;
+      const speakers = present.filter((r) => results.find((x) => x.def.id === r.id)?.decision?.say);
+      if (!speakers.length) continue;
+      const speaker = speakers[0]; const listener = present.find((r) => r.id !== speaker.id);
+      if (!listener) continue;
+      const line = state.residents[speaker.id].memory.at(-1)?.text || '';
+      addMemory(listener.id, { type: 'conversation', text: `${speaker.name}说：「${line}」`, source: speaker.id });
+      if (line) addEvent('conversation', `${speaker.name}对${listener.name}说：「${line}」`, [speaker.id, listener.id], place.id);
+    }
     if (state.day > previousDay) {
       const report = generateDailyReport(previousDay);
       state.reports.unshift({ day: previousDay, text: report, at: new Date().toISOString() }); state.reports = state.reports.slice(0, 30);
