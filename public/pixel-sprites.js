@@ -171,9 +171,29 @@
 
   function activityFor(r) {
     if (!r || typeof r !== 'object') return '';
-    return normalizeActivity(
-      r.activity || r.subActivity || r.currentActivity || r.action || r.activityState || r.currentAction || r.task || ''
-    );
+    const fields = ['activity', 'subActivity', 'currentActivity', 'action', 'activityState', 'currentAction', 'task'];
+    const unwrap = (value, depth) => {
+      if (value == null || value === '' || depth > 3) return '';
+      if (typeof value !== 'object') return value;
+      const text = activityText(value, depth);
+      if (text) return text;
+      // Some state adapters put the activity record below a generic state node.
+      for (const field of ['state', 'behavior', 'currentState', 'statusState']) {
+        const nested = value[field];
+        const result = unwrap(nested, depth + 1);
+        if (result) return result;
+      }
+      return '';
+    };
+    for (const field of fields) {
+      const value = unwrap(r[field], 0);
+      if (value) return normalizeActivity(value);
+    }
+    for (const field of ['state', 'behavior', 'currentState', 'statusState']) {
+      const value = unwrap(r[field], 0);
+      if (value) return normalizeActivity(value);
+    }
+    return '';
   }
 
   function activityPhaseFor(r, gaitPhase) {
@@ -192,6 +212,12 @@
       0
     );
     if (nestedFrame != null) return ((Math.trunc(nestedFrame) % 4) + 4) % 4;
+    // Keep phase metadata aligned when the adapter stores both the activity and
+    // its frame inside a generic state node (the same fallback as activityFor).
+    for (const field of ['state', 'behavior', 'currentState', 'statusState']) {
+      const stateFrame = nestedActivityFrame(r[field], 0);
+      if (stateFrame != null) return ((Math.trunc(stateFrame) % 4) + 4) % 4;
+    }
     return gaitPhase;
   }
 
@@ -204,7 +230,15 @@
       if (Number.isFinite(frame)) return frame;
     }
     const nested = value.activity || value.subActivity || value.currentActivity || value.action;
-    return nestedActivityFrame(nested, depth + 1);
+    const direct = nestedActivityFrame(nested, depth + 1);
+    if (direct != null) return direct;
+    // Mirror activityFor's tolerant state-node lookup so a wrapped activity's
+    // phase stays synchronized with its pose as well as its activity key.
+    for (const field of ['state', 'behavior', 'currentState', 'statusState']) {
+      const stateFrame = nestedActivityFrame(value[field], depth + 1);
+      if (stateFrame != null) return stateFrame;
+    }
+    return null;
   }
 
   function drawActionPose(ctx, activity, dir, frame, p, rect) {
