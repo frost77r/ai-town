@@ -254,3 +254,11 @@
 - 仅修改 `public/app.js` 和本动画记录，不改变服务端、API、Three.js、状态模拟或交互。
 
 **验证：**`PATH=/opt/node22/bin:$PATH node --check public/app.js`、`PATH=/opt/node22/bin:$PATH node --check public/three-scene.js`、`PATH=/opt/node22/bin:$PATH npm test`、`git diff --check`。未启动服务，未做真实浏览器/设备截图验证。
+
+## 第 40 轮 Canvas 环境微动效与覆盖层缓存
+
+- 为 Canvas 树冠加入 1 像素幅度的慢速错相摆动，跟随既有视觉时钟绘制；减少动态效果时视觉时钟冻结，树木保持静态，不新增粒子或动画循环。
+- 缓存居民 DOM 覆盖按钮引用，绘制帧不再为每位居民重复执行选择器查询；状态轮询重建覆盖层时同步刷新缓存，人物位置与点击语义不变。
+- 仅修改 `public/app.js` 与本动画记录，不改变服务端、API、地点图、Three.js 或模拟状态。
+
+**验证：**`PATH=/opt/node22/bin:$PATH node --check public/app.js`、`PATH=/opt/node22/bin:$PATH node --check public/three-scene.js`、`PATH=/opt/node22/bin:$PATH npm test`（78 项通过）、`git diff --check`。未启动服务，未做真实浏览器/设备截图验证。
