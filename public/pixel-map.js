@@ -164,5 +164,92 @@
     { id: 'orchard-herbs', type: 'gathering', name: '河东香草丛', x: 54, y: 28, access: { x: 53, y: 28 }, location: 'river', actions: ['gather', 'plant', 'water'] },
     { id: 'market-crates', type: 'storage', name: '集市周转箱', x: 18, y: 31, access: { x: 18, y: 32 }, location: 'market', actions: ['inspect', 'store', 'trade'] },
   ];
-  window.PixelMap = { tile: 16, cols, rows, tiles, buildings, anchors, paths, interactables };
+  // A data-only capability manifest keeps the map useful to a future sandbox
+  // layer without coupling this file to server state. The server may choose,
+  // combine, or ignore these options; they are affordances rather than a script.
+  const locationProfiles = {
+    square: { mood: 'social', activities: ['talk', 'read', 'rest', 'event'], hours: [6, 23], interactables: ['town-noticeboard'] },
+    cafe: { mood: 'cozy', activities: ['drink', 'talk', 'read', 'trade'], hours: [7, 22], interactables: [] },
+    library: { mood: 'quiet', activities: ['read', 'research', 'observe'], hours: [8, 20], interactables: ['quarry-stone'] },
+    park: { mood: 'green', activities: ['forage', 'garden', 'rest', 'talk'], hours: [6, 21], interactables: ['community-garden', 'garden-bed-north', 'garden-bed-middle', 'garden-bed-south', 'park-flowerbed', 'park-bench'] },
+    market: { mood: 'busy', activities: ['trade', 'sell', 'buy', 'talk'], hours: [8, 18], interactables: ['market-counter', 'market-crates'] },
+    bakery: { mood: 'warm', activities: ['bake', 'buy', 'trade', 'talk'], hours: [6, 20], interactables: ['bakery-counter'] },
+    clinic: { mood: 'safe', activities: ['heal', 'talk', 'rest'], hours: [8, 18], interactables: [] },
+    school: { mood: 'bright', activities: ['learn', 'teach', 'talk', 'event'], hours: [8, 16], interactables: [] },
+    workshop: { mood: 'creative', activities: ['craft', 'repair', 'build', 'trade'], hours: [7, 21], interactables: ['workshop-bench'] },
+    river: { mood: 'flowing', activities: ['fish', 'forage', 'observe', 'rest'], hours: [5, 22], interactables: ['river-fishing-west', 'river-fishing-east', 'orchard-tree-b', 'orchard-tree-c', 'river-lookout', 'orchard-herbs'] },
+    homes: { mood: 'home', activities: ['sleep', 'cook', 'craft', 'talk', 'rest'], hours: [0, 24], interactables: ['orchard-tree-a'] },
+    townhall: { mood: 'civic', activities: ['report', 'request', 'event', 'talk'], hours: [8, 18], interactables: ['townhall-board'] },
+  };
+  const regions = [
+    { id: 'north-meadow', name: '北风草甸', bounds: { x: 0, y: 0, w: 35, h: 10 }, terrain: 'meadow', forage: ['wild-herb', 'spring-flower'], ambience: 'open' },
+    { id: 'village-green', name: '中央村绿地', bounds: { x: 7, y: 8, w: 29, h: 32 }, terrain: 'grass-road', forage: ['wild-herb'], ambience: 'social' },
+    { id: 'community-garden', name: '社区农田', bounds: { x: 1, y: 19, w: 5, h: 8 }, terrain: 'tilled', forage: [], ambience: 'cultivated' },
+    { id: 'river-valley', name: '蜿蜒河谷', bounds: { x: 37, y: 0, w: 12, h: 48 }, terrain: 'riverbank', forage: ['reed', 'river-herb'], ambience: 'flowing' },
+    { id: 'east-orchard', name: '河东果园', bounds: { x: 48, y: 8, w: 15, h: 34 }, terrain: 'orchard', forage: ['wild-berry', 'river-herb'], ambience: 'rustling' },
+  ];
+  const items = [
+    { id: 'wild-herb', name: '野香草', category: 'forage', seasons: ['spring', 'summer', 'autumn'], value: 12, stack: 20 },
+    { id: 'spring-flower', name: '春日小花', category: 'forage', seasons: ['spring'], value: 18, stack: 20 },
+    { id: 'reed', name: '河芦', category: 'forage', seasons: ['spring', 'summer'], value: 9, stack: 30 },
+    { id: 'river-herb', name: '河岸薄荷', category: 'forage', seasons: ['summer', 'autumn'], value: 16, stack: 20 },
+    { id: 'wild-berry', name: '野莓', category: 'forage', seasons: ['summer', 'autumn'], value: 22, stack: 20 },
+    { id: 'turnip-seed', name: '芜菁种子', category: 'seed', seasons: ['spring'], value: 5, stack: 99 },
+    { id: 'bean-seed', name: '豆角种子', category: 'seed', seasons: ['summer'], value: 7, stack: 99 },
+    { id: 'pumpkin-seed', name: '南瓜种子', category: 'seed', seasons: ['autumn'], value: 9, stack: 99 },
+    { id: 'wood', name: '木材', category: 'material', value: 2, stack: 99 },
+    { id: 'stone', name: '石料', category: 'material', value: 3, stack: 99 },
+    { id: 'fish', name: '河鱼', category: 'food', value: 24, stack: 20 },
+    { id: 'turnip', name: '芜菁', category: 'crop', value: 28, stack: 20 },
+    { id: 'bean', name: '豆角', category: 'crop', value: 34, stack: 20 },
+    { id: 'pumpkin', name: '南瓜', category: 'crop', value: 52, stack: 20 },
+    { id: 'fence', name: '木栅栏', category: 'building', value: 8, stack: 99 },
+    { id: 'scarecrow', name: '稻草人', category: 'building', value: 20, stack: 10 },
+    { id: 'berry-pie', name: '野莓派', category: 'food', value: 48, stack: 10 },
+  ];
+  const recipes = [
+    { id: 'wooden-fence', name: '木栅栏', station: 'workshop-bench', inputs: { wood: 4 }, output: { item: 'fence', count: 2 } },
+    { id: 'garden-scarecrow', name: '稻草人', station: 'workshop-bench', inputs: { wood: 5, 'wild-herb': 3 }, output: { item: 'scarecrow', count: 1 } },
+    { id: 'seed-bag', name: '混合种子袋', station: 'workshop-bench', inputs: { 'wild-herb': 2, stone: 1 }, output: { item: 'turnip-seed', count: 2 } },
+    { id: 'berry-pie', name: '野莓派', station: 'bakery-counter', inputs: { 'wild-berry': 2, wood: 1 }, output: { item: 'berry-pie', count: 1 } },
+  ];
+  const seasons = [
+    { id: 'spring', name: '春', days: 28, weather: ['晴', '小雨'], forage: ['wild-herb', 'spring-flower'], cropSeeds: ['turnip-seed'] },
+    { id: 'summer', name: '夏', days: 28, weather: ['晴', '雷雨'], forage: ['wild-herb', 'reed', 'wild-berry'], cropSeeds: ['bean-seed'] },
+    { id: 'autumn', name: '秋', days: 28, weather: ['晴', '大风'], forage: ['wild-herb', 'river-herb', 'wild-berry'], cropSeeds: ['pumpkin-seed'] },
+    { id: 'winter', name: '冬', days: 28, weather: ['雪', '雾'], forage: ['reed'], cropSeeds: [] },
+  ];
+  const cropRules = [
+    { id: 'turnip', seed: 'turnip-seed', seasons: ['spring'], stages: 3, days: 4, yield: 'turnip', bedTypes: ['crop-plot'] },
+    { id: 'bean', seed: 'bean-seed', seasons: ['summer'], stages: 4, days: 6, yield: 'bean', bedTypes: ['crop-plot'] },
+    { id: 'pumpkin', seed: 'pumpkin-seed', seasons: ['autumn'], stages: 4, days: 8, yield: 'pumpkin', bedTypes: ['crop-plot'] },
+  ];
+  const eventTemplates = [
+    { id: 'market-morning', name: '集市早市', location: 'market', season: 'any', window: [8, 12], activities: ['trade', 'talk', 'sell'], reward: 'coin' },
+    { id: 'river-cleanup', name: '河岸清理日', location: 'river', season: 'any', window: [9, 16], activities: ['gather', 'fish', 'talk'], reward: 'relationship' },
+    { id: 'seedling-day', name: '树苗交换日', location: 'park', season: 'spring', window: [10, 17], activities: ['plant', 'water', 'talk'], reward: 'seed' },
+    { id: 'lantern-evening', name: '河畔灯会', location: 'square', season: 'summer', window: [18, 22], activities: ['talk', 'observe', 'event'], reward: 'relationship' },
+    { id: 'harvest-fair', name: '收获小庆典', location: 'townhall', season: 'autumn', window: [10, 18], activities: ['trade', 'event', 'talk'], reward: 'coin' },
+  ];
+  const sandbox = {
+    version: 1,
+    rules: {
+      dayMinutes: 24 * 60,
+      seasonDays: 28,
+      interactionRange: 1,
+      regrowDays: 2,
+      energyCosts: { walk: 0, forage: 3, fish: 5, chop: 8, mine: 10, till: 4, plant: 2, water: 1, craft: 6 },
+      toolRequirements: { chop: 'axe', mine: 'pickaxe', till: 'hoe', water: 'watering-can', fish: 'rod' },
+      weatherModifiers: { '小雨': { water: 0, forage: 1 }, '雷雨': { fish: 1, outdoor: -2 }, '大风': { forage: 1 }, '雪': { outdoor: -4 }, '雾': { outdoor: -1 } },
+    },
+    locationProfiles,
+    regions,
+    items,
+    recipes,
+    seasons,
+    crops: cropRules,
+    events: eventTemplates,
+  };
+
+  window.PixelMap = { tile: 16, cols, rows, tiles, buildings, anchors, paths, interactables, locationProfiles, regions, sandbox };
 })();
