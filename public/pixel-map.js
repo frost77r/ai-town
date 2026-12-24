@@ -36,11 +36,13 @@
   road(7, 39, 35, 39, 3); road(20, 8, 20, 39, 3); road(35, 8, 35, 39, 3);
   road(35, 12, 41, 12, 2); road(35, 21, 41, 21, 2); road(35, 35, 41, 35, 2);
   road(35, 22, 35, 39, 3);
-  // Small access spurs make the quarry and east-bank orchard reachable from
-  // the connected road/bridge network without routing residents through trees.
-  road(35, 8, 38, 5, 2);
+  // Small access spurs make the quarry, garden, and east-bank orchard reachable
+  // from the connected road/bridge network without routing residents through
+  // trees, crops, or the market footprint.
+  road(35, 8, 37, 5, 2);
   road(40, 12, 40, 16, 2); road(47, 12, 57, 12, 2); road(57, 10, 57, 15, 2);
   road(48, 28, 49, 35, 2);
+  road(7, 25, 5, 23, 2); put(5, 23, 'r');
 
   const buildings = [
     { id: 'square', name: '广场亭与公告屋', x: 10, y: 10, w: 5, h: 4, roof: '#c96a4b', wall: '#ead49a', door: '#70452e' },
@@ -79,8 +81,8 @@
   for (const y of [21, 23, 25]) for (let x = 2; x <= 4; x += 1) put(x, y, 'c');
   for (let x = 1; x <= 5; x += 1) { put(x, 19, 'F'); put(x, 26, 'F'); }
   for (let y = 20; y < 26; y += 1) { put(1, y, 'F'); put(5, y, 'F'); }
-
-  // Place the quarry as a visible, walk-up mineral outcrop beside its spur.
+  // Gate on the south garden corner keeps the crop beds fenced but reachable.
+  put(5, 23, 'r');
   for (const [x, y] of [[38, 4], [39, 4], [38, 5], [39, 5]]) put(x, y, 'm');
 
   // Perimeter fences and small orchard clusters, kept off the road network.
@@ -88,7 +90,7 @@
   for (let y = 30; y <= 41; y += 1) { put(48, y, 'F'); put(60, y, 'F'); }
   // Leave the west fence gate open at the homes anchor.
   put(48, 35, 'r');
-  for (const [x, y] of [[8, 3], [11, 3], [38, 4], [3, 9], [24, 12], [37, 18], [8, 28], [23, 33], [37, 42], [56, 10], [59, 15], [58, 27], [5, 43]]) put(x, y, 'T');
+  for (const [x, y] of [[8, 3], [11, 3], [3, 9], [24, 12], [37, 18], [8, 28], [23, 33], [37, 42], [56, 10], [59, 15], [58, 27], [5, 43]]) put(x, y, 'T');
   for (const [x, y] of [[8, 12], [24, 8], [24, 22], [8, 39], [36, 18], [36, 30], [46, 12], [46, 35], [26, 39]]) put(x, y, 'l');
   for (const [x, y] of [[9, 16], [24, 16], [25, 22], [8, 25], [24, 30], [19, 37], [36, 38], [47, 27], [47, 41]]) put(x, y, 'f');
 
@@ -105,8 +107,8 @@
     { id: 'middle-lane', nodes: [[7, 22], [20, 22], [35, 22]] },
     { id: 'south-lane', nodes: [[7, 39], [20, 39], [35, 39]] },
     { id: 'river-crossings', nodes: [[35, 12], [43, 12], [43, 21], [35, 21], [43, 35], [35, 35]] },
-    { id: 'garden-link', nodes: [[7, 22], [7, 25], [14, 25], [14, 32]] },
-    { id: 'quarry-link', nodes: [[35, 8], [38, 5]] },
+    { id: 'garden-link', nodes: [[7, 22], [7, 25], [5, 23]] },
+    { id: 'quarry-link', nodes: [[35, 8], [37, 5]] },
     { id: 'west-bank-fishing', nodes: [[35, 12], [40, 12], [40, 16]] },
     { id: 'east-orchard', nodes: [[47, 12], [57, 12], [57, 15]] },
     { id: 'east-bank-fishing', nodes: [[48, 28], [49, 35]] },
