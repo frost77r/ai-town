@@ -122,6 +122,11 @@
   for (const [x, y] of [[8, 12], [24, 8], [24, 22], [8, 39], [36, 18], [36, 30], [37, 12], [37, 35], [26, 39]]) put(x, y, 'l');
   for (const [x, y] of [[9, 16], [24, 16], [25, 22], [8, 25], [24, 30], [19, 37], [36, 38], [47, 27], [50, 42], [40, 17], [50, 28], [4, 13], [10, 4], [26, 10], [32, 11], [55, 6], [60, 8], [53, 30], [61, 37], [3, 37]]) put(x, y, 'f');
 
+  // Wide doorstep brush strokes can overlap the outer row of a footprint. Restore
+  // every building cell after all terrain decoration so collision and rendering
+  // agree that buildings are solid, while each exterior access tile stays open.
+  for (const building of buildings) patch(building.x, building.y, building.w, building.h, 'h');
+
   const anchors = {
     square: { x: 12, y: 14 }, cafe: { x: 20, y: 8 }, library: { x: 31, y: 8 }, park: { x: 6, y: 15 },
     market: { x: 14, y: 30 }, bakery: { x: 31, y: 20 }, clinic: { x: 6, y: 33 }, school: { x: 14, y: 39 },
@@ -153,7 +158,7 @@
     { id: 'cafe-doorstep', nodes: [[20, 7], [20, 8]] },
     { id: 'library-doorstep', nodes: [[31, 7], [31, 8]] },
     { id: 'park-doorstep', nodes: [[6, 15], [7, 15]] },
-    { id: 'market-doorstep', nodes: [[14, 30], [14, 32]] },
+    { id: 'market-doorstep', nodes: [[14, 30], [14, 31]] },
     { id: 'bakery-doorstep', nodes: [[31, 20], [31, 22]] },
     { id: 'clinic-doorstep', nodes: [[6, 33], [7, 33]] },
     { id: 'school-doorstep', nodes: [[14, 37], [14, 39]] },
