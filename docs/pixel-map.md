@@ -32,7 +32,7 @@
 
 `terrainRules` 是前端地图层的移动/碰撞词汇：`walkable` 为允许居民经过的字符，`blocked` 为阻挡字符，`bridge` 标明允许跨水的格子，`interactionOnly` 用于避免把作物格当一般通道。`spawnZones` 给测试、场景初始化或后续玩家生成提供带 bounds 与允许地形的候选区域；这些是静态地图元数据，不会覆盖服务端居民决策。
 
-`interactables` 是地图侧的静态能力提示。每项包含 `id/type/name/x/y/location/actions`，另有可站立的 `access:{x,y}`。居民应到 access 格操作，不进入资源或设施格；这些数据不会自行改变服务器状态。
+`interactables` 是地图侧的静态能力提示。每项包含 `id/type/name/x/y/location/actions`，另有可站立的 `access:{x,y}`。居民应到 access 格操作，不进入资源或设施格；这些数据不会自行改变服务器状态。12 个地点均至少有一个对应的场景/服务点；建筑门口点位直接落在建筑门格外的接驳土路格上。
 
 | ID | 类型 | 资源格 / 操作格 | 动作标签 |
 |---|---|---:|---|
@@ -53,6 +53,11 @@
 | `river-lookout` | 河湾观景石 | (41, 17) / (40, 17) | `observe`, `rest`, `talk` |
 | `orchard-herbs` | 河东香草丛 | (54, 28) / (53, 28) | `gather`, `plant`, `water` |
 | `market-crates` | 集市周转箱 | (18, 31) / (18, 32) | `inspect`, `store`, `trade` |
+| `cafe-patio` | 咖啡馆外摆桌 | (21, 8) / (21, 8) | `drink`, `talk`, `rest` |
+| `library-bookdrop` | 图书归还口 | (31, 8) / (31, 8) | `return`, `borrow`, `read` |
+| `clinic-entry` | 诊所接待处 | (6, 33) / (6, 33) | `check-in`, `talk`, `rest` |
+| `school-yard` | 学校院门 | (14, 39) / (14, 39) | `learn`, `teach`, `talk` |
+| `home-porch` | 住宅门廊 | (48, 35) / (48, 35) | `rest`, `cook`, `talk` |
 
 ## 自由沙盒数据
 

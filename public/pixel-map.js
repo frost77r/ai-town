@@ -195,6 +195,11 @@
     { id: 'river-lookout', type: 'scenic', name: '河湾观景石', x: 41, y: 17, access: { x: 40, y: 17 }, location: 'river', actions: ['observe', 'rest', 'talk'] },
     { id: 'orchard-herbs', type: 'gathering', name: '河东香草丛', x: 54, y: 28, access: { x: 53, y: 28 }, location: 'river', actions: ['gather', 'plant', 'water'] },
     { id: 'market-crates', type: 'storage', name: '集市周转箱', x: 18, y: 31, access: { x: 18, y: 32 }, location: 'market', actions: ['inspect', 'store', 'trade'] },
+    { id: 'cafe-patio', type: 'social', name: '咖啡馆外摆桌', x: 21, y: 8, access: { x: 21, y: 8 }, location: 'cafe', actions: ['drink', 'talk', 'rest'] },
+    { id: 'library-bookdrop', type: 'library', name: '图书归还口', x: 31, y: 8, access: { x: 31, y: 8 }, location: 'library', actions: ['return', 'borrow', 'read'] },
+    { id: 'clinic-entry', type: 'service', name: '诊所接待处', x: 6, y: 33, access: { x: 6, y: 33 }, location: 'clinic', actions: ['check-in', 'talk', 'rest'] },
+    { id: 'school-yard', type: 'social', name: '学校院门', x: 14, y: 39, access: { x: 14, y: 39 }, location: 'school', actions: ['learn', 'teach', 'talk'] },
+    { id: 'home-porch', type: 'home', name: '住宅门廊', x: 48, y: 35, access: { x: 48, y: 35 }, location: 'homes', actions: ['rest', 'cook', 'talk'] },
   ];
   // A data-only capability manifest keeps the map useful to a future sandbox
   // layer without coupling this file to server state. The server may choose,
