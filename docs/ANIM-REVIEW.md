@@ -290,7 +290,14 @@
 - 阈值外继续使用既有平滑减速与时间插值；移动步态仍由实际位移驱动，暂停/减少动态效果仍直接同步，不改变路线、服务端位置或 API。
 - 仅修改 `public/three-scene.js` 的居民到达表现。
 
-**验证：**`PATH=/opt/node22/bin:$PATH node --check public/three-scene.js`、`PATH=/opt/node22/bin:$PATH node --check public/app.js`、`PATH=/opt/node22/bin:$PATH npm test`（78 项通过）、`git diff --check`。未启动服务，未做真实浏览器/设备截图验证。
+
+## 第 51 轮 Canvas 树木避让坐标缓存（2026-12-24）
+
+- 将动态绘制中每帧重复展开地点表并查找树木避让点，改为在地图状态刷新时预计算地点坐标；树木仍避让相同地点范围，地点布局/数量改变后会随下次地图刷新同步更新。
+- 不改变树木摆动、云影、水面、居民路线或 DOM 覆盖层行为；仅修改 Canvas 绘制热路径与本记录。
+
+**验证：**`PATH=/opt/node22/bin:$PATH node --check public/app.js`、`PATH=/opt/node22/bin:$PATH node --check public/three-scene.js`、`PATH=/opt/node22/bin:$PATH npm test`（78 项通过）、`git diff --check`。未启动服务，未做真实浏览器/设备截图验证。
+
 
 ## 第 49 轮 Canvas 覆盖层位置写入去重（2026-12-24）
 
@@ -306,3 +313,10 @@
 - 正常播放继续沿用共享 `animationTime`，水面、云影、树冠与居民动作的常规连续动画及暂停语义不变；仅修改 Canvas 视觉绘制，无新增时钟或循环。
 
 **验证：**`PATH=/opt/node22/bin:$PATH node --check public/app.js`、`PATH=/opt/node22/bin:$PATH node --check public/three-scene.js`、`PATH=/opt/node22/bin:$PATH npm test`、`git diff --check`。未启动服务，未做真实浏览器/设备截图验证。
+
+## 第 51 轮 Canvas 树木避让坐标缓存（2026-12-24）
+
+- 将动态绘制中每帧重复展开地点表并查找树木避让点，改为在地图状态刷新时预计算地点坐标；树木仍避让相同地点范围，地点布局/数量改变后会随下次地图刷新同步更新。
+- 不改变树木摆动、云影、水面、居民路线或 DOM 覆盖层行为；仅修改 Canvas 绘制热路径与本记录。
+
+**验证：**`PATH=/opt/node22/bin:$PATH node --check public/app.js`、`PATH=/opt/node22/bin:$PATH node --check public/three-scene.js`、`PATH=/opt/node22/bin:$PATH npm test`（78 项通过）、`git diff --check`。未启动服务，未做真实浏览器/设备截图验证。
