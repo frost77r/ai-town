@@ -263,7 +263,7 @@ function fallbackDecision(def, own, context = {}) {
     if (!location || !activity || weight <= 0) return;
     const recent = recentActivities.slice(-6).filter((entry) => entry.activity === activity).length;
     const samePlace = recentActivities.slice(-3).filter((entry) => entry.location === location).length;
-    const exactRepeat = previous?.location === location && previous?.activity === activity;
+    const exactRepeatCount = recentActivities.slice(-6).filter((entry) => entry.location === location && entry.activity === activity).length;
     const weatherPenalty = ['雨', '雪', '雾'].includes(weather) && ['park', 'river', 'square'].includes(location) ? 0.45 : 1;
     const preference = profile.favoriteLocations.includes(location) ? 1.55 : 1;
     const activityPreference = profile.favoriteActivities.includes(activity) ? 1.45 : 1;
@@ -289,7 +289,7 @@ function fallbackDecision(def, own, context = {}) {
     const moodFactor = own.mood < 35 && action === 'rest' ? 2.1 : own.mood > 75 && action === 'talk' ? 1.35 : 1;
     const activityCooldown = Math.pow(0.62, recent);
     const locationCooldown = Math.pow(0.72, samePlace);
-    const repeatPenalty = exactRepeat ? 0.02 : activityCooldown * locationCooldown;
+    const repeatPenalty = activityCooldown * locationCooldown * Math.pow(0.12, exactRepeatCount);
     candidates.push({ action, target_location: location, activity, weight: Math.max(0.05, weight * weatherPenalty * preference * activityPreference * goalBonus * daypartFactor * weekdayFactor * energyFactor * moodFactor * repeatPenalty) });
   };
   if (beforeWork) add('move', def.workplace, '开始工作', 5);

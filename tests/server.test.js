@@ -364,7 +364,19 @@ test('本地对话受关系、情境与近期台词影响且可确定复现', ()
   assert.notEqual(next.say, first.say);
 });
 
-test('七日模拟的相邻地点与活动重复率低于基线且工作子活动多样', async (t) => {
+test('近期精确地点与活动重复会产生递增冷却，而非只避开上一 tick', () => {
+  const resident = town.RESIDENTS.find((item) => item.id === 'jun');
+  const repeatedChoice = { location: 'workshop', activity: '制作木器' };
+  const sample = (recentActivities) => Array.from({ length: 800 }, (_, seed) => town.fallbackDecision(resident, {
+    location: 'workshop', mood: 60, energy: 70, hunger: 20, social: 20, recentActivities,
+  }, { gameMinutes: 12 * 60, day: 4, weather: '晴', seed, residents: [resident], snapshot: { [resident.id]: { location: 'workshop' } } }));
+  const cleanRate = sample([]).filter((decision) => decision.target_location === repeatedChoice.location && decision.activity === repeatedChoice.activity).length;
+  const cooledRate = sample(Array.from({ length: 4 }, (_, index) => ({ ...repeatedChoice, day: 4, tick: index })))
+    .filter((decision) => decision.target_location === repeatedChoice.location && decision.activity === repeatedChoice.activity).length;
+  assert.ok(cleanRate > cooledRate * 3, `a repeatedly used exact choice should cool down (${cleanRate} vs ${cooledRate})`);
+});
+
+test('七日模拟审计相邻地点与活动重复率并验证工作子活动多样', async (t) => {
   const state = town._getState();
   state.gameMinutes = 8 * 60;
   const traces = Object.fromEntries(town.RESIDENTS.map((resident) => [resident.id, []]));
