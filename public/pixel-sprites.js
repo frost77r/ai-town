@@ -687,6 +687,14 @@
     // a 60fps renderer does not need its own timer or frame-step animation.
     const working = ['fishing', 'planting', 'watering', 'chopping', 'mining', 'cooking', 'building', 'crafting', 'harvesting', 'gathering', 'collecting', 'repairing', 'cleaning', 'sewing', 'animalCare'].includes(activity);
     const workReach = working ? actionSwing * 0.7 : 0;
+    // Let the contact shadow breathe with the stride instead of leaving a
+    // perfectly static oval under a moving body. The small range keeps feet
+    // grounded while making the gait read continuously between logical frames.
+    const stride = seated ? 0 : Math.min(1, Math.abs(gait));
+    const shadowWidth = 8 + stride * 0.45;
+    const shadowDepth = 2 - stride * 0.12;
+    const highlightWidth = 6 + stride * 0.25;
+    const highlightDepth = 1 - stride * 0.04;
     ctx.save();
     // Preserve the interpolated anchor supplied by PixelScene. Rounding here
     // makes a resident pause for a frame whenever smooth movement crosses a
@@ -700,9 +708,9 @@
     // Soft, two-tone oval contact shadow.
     ctx.fillStyle = 'rgba(37,48,34,.24)';
     if (typeof ctx.ellipse === 'function') {
-      ctx.beginPath(); ctx.ellipse(0, 8, 8, 2, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(0, 8, shadowWidth, shadowDepth, 0, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = 'rgba(37,48,34,.18)';
-      ctx.beginPath(); ctx.ellipse(0, 7, 6, 1, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(0, 7, highlightWidth, highlightDepth, 0, 0, Math.PI * 2); ctx.fill();
     } else {
       ctx.fillRect(-8, 7, 16, 2);
       ctx.fillStyle = 'rgba(37,48,34,.18)'; ctx.fillRect(-6, 6, 12, 1);
