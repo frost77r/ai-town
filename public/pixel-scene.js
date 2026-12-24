@@ -265,12 +265,10 @@
     }
 
     function easedProgress(progress) {
-      // Ease into a constant cruise, then settle into the destination.
-      const launch = 0.04, cruise = 0.88;
-      if (progress < launch) {
-        const ramp = progress / launch;
-        return launch * ramp * ramp * (2 - ramp);
-      }
+      // Keep a constant cruise speed for most of the route, then brake smoothly
+      // into the destination. The landing curve has a unit slope at cruise entry
+      // and reaches zero velocity at arrival, without a startup speed wobble.
+      const cruise = 0.88;
       if (progress <= cruise) return progress;
       const tail = (progress - cruise) / (1 - cruise);
       return cruise + (1 - cruise) * (tail + tail * tail - tail * tail * tail);
