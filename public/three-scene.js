@@ -48,6 +48,7 @@ const shadowMapSize = lowPowerDevice ? 512 : 1024;
 let overlayTargets = [];
 let resizeObserver = null;
 let residentShadowMesh = null;
+let residentShadowsDirty = false;
 let lastCanvasWidth = 0;
 let lastCanvasHeight = 0;
 let pointerDown = null;
@@ -278,7 +279,7 @@ function updateResidentShadowSlot(id, model, scale = 1) {
   instanceTransform.rotation.set(0, 0, 0);
   instanceTransform.updateMatrix();
   residentShadowMesh.setMatrixAt(slot, instanceTransform.matrix);
-  residentShadowMesh.instanceMatrix.needsUpdate = true;
+  residentShadowsDirty = true;
 }
 function hideResidentShadowSlot(slot) {
   if (!residentShadowMesh || slot === undefined) return;
@@ -290,7 +291,7 @@ function hideResidentShadowSlot(slot) {
   instanceTransform.rotation.set(0, 0, 0);
   instanceTransform.updateMatrix();
   residentShadowMesh.setMatrixAt(slot, instanceTransform.matrix);
-  residentShadowMesh.instanceMatrix.needsUpdate = true;
+  residentShadowsDirty = true;
 }
 function addResidentShadows() {
   const geometry = new THREE.CircleGeometry(0.42, 12);
@@ -314,6 +315,11 @@ function updateResidentShadows() {
     const scale = def.action === 'move' ? 1.08 : def.action === 'sleep' ? 0.72 : 0.94;
     updateResidentShadowSlot(def.id, model, scale);
   }
+}
+function flushResidentShadows() {
+  if (!residentShadowMesh || !residentShadowsDirty) return;
+  residentShadowMesh.instanceMatrix.needsUpdate = true;
+  residentShadowsDirty = false;
 }
 function hideUnusedResidentShadows() {
   if (!residentShadowMesh) return;
@@ -469,6 +475,7 @@ function updateResidents(delta = 1 / 60) {
     }
   }
   updateResidentShadows();
+  flushResidentShadows();
 }
 function projectOverlays() {
   if (!camera || !renderer) return;
@@ -580,7 +587,7 @@ async function loadStateAssets() {
   hideUnusedResidentShadows();
   refreshOverlayTargets();
   updateLoadingStatus();
-  if (state.paused) { projectOverlays(); renderer.render(scene, camera); }
+  if (state.paused) { flushResidentShadows(); projectOverlays(); renderer.render(scene, camera); }
 }
 function onMotionPreferenceChange(event) {
   reduceMotion = event.matches;
