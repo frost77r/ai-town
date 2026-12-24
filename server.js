@@ -163,6 +163,17 @@ function sleepActivity(def, day, tick) {
   const activities = ['深睡', '做梦', '翻身休息', '浅睡'];
   return activities[(hash(`sleep:${def.id}:${day}`) + tick) % activities.length];
 }
+function visitActivity(def, location, weather, seed) {
+  const profile = RESIDENT_PROFILES[def.id] || { favoriteActivities: [] };
+  const options = [...(ACTIVITIES[location] || [])];
+  const outdoor = ['park', 'river', 'square'].includes(location);
+  const weatherActivity = outdoor && weather === '雨' ? '沿屋檐避雨' : outdoor && weather === '雪' ? '看雪景' : null;
+  if (weatherActivity) options.push(weatherActivity);
+  const preferred = options.filter((activity) => profile.favoriteActivities.includes(activity));
+  const pool = preferred.length ? preferred : options;
+  if (!pool.length) return `${location}短暂停留`;
+  return pool[hash(`visit:${def.id}:${location}:${weather}:${seed}`) % pool.length];
+}
 function eventForDay(day) {
   if (day % 3 !== 0 && day !== 2) return null;
   return EVENT_DEFINITIONS[hash(`town-event-definition:${day}`) % EVENT_DEFINITIONS.length];
