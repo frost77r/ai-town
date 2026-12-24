@@ -115,6 +115,33 @@ test('gifts update reciprocal relationship once per resident pair per day', () =
   assert.equal(town.giveGift('mei', 'jun', 'berry'), false);
 });
 
+test('market candidates cover missing farming tools and in-season seeds without forcing a purchase', () => {
+  const state = town._getState();
+  const def = town.RESIDENTS.find((resident) => resident.id === 'ning');
+  const own = state.residents.ning;
+  own.location = 'market';
+  own.inventory = { meal: 1 };
+  own.coins = 50;
+  state.day = 1;
+  state.market.inventory = { hoe: 2, watering_can: 2, turnip_seed: 12, bean_seed: 12 };
+  let decision = town.fallbackDecision(def, own, {
+    gameMinutes: 10 * 60, day: state.day, weather: '晴', seed: 'market-tools',
+    world: state, residents: town.RESIDENTS, snapshot: state.residents,
+  });
+  assert.ok(decision.candidates.some((candidate) => candidate.activity === 'buy:hoe'));
+  assert.ok(decision.candidates.some((candidate) => candidate.activity === 'buy:watering_can'));
+  assert.ok(decision.candidates.some((candidate) => candidate.activity === 'buy:turnip_seed'));
+  assert.ok(decision.candidates.some((candidate) => candidate.activity === 'buy:bean_seed'));
+  assert.equal(own.inventory.hoe, undefined, 'candidate generation must not buy items');
+  state.day = 57;
+  decision = town.fallbackDecision(def, own, {
+    gameMinutes: 10 * 60, day: state.day, weather: '晴', seed: 'market-autumn',
+    world: state, residents: town.RESIDENTS, snapshot: state.residents,
+  });
+  assert.ok(decision.candidates.some((candidate) => candidate.activity === 'buy:turnip_seed'));
+  assert.ok(!decision.candidates.some((candidate) => candidate.activity === 'buy:bean_seed'));
+});
+
 test('local chooser exposes travel opportunities and reciprocal gift candidates from state', () => {
   const state = town._getState();
   const def = town.RESIDENTS.find((resident) => resident.id === 'mei');

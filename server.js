@@ -445,18 +445,44 @@ function fallbackDecision(def, own, context = {}) {
   }
   if (own.location === 'market') {
     for (const [itemId, count] of Object.entries(inventory)) if (count > 0 && ITEMS[itemId]?.category !== 'tool') addSystem('work', 'market', `sell:${itemId}`, Math.min(1.6, 0.45 + ITEMS[itemId].sell / 20));
-    if (own.coins >= 6 && (world.market?.inventory?.turnip_seed || 0) > 0) addSystem('work', 'market', 'buy:turnip_seed', 0.45);
+    const season = seasonForDay(day);
+    const desiredItems = [
+      ...(!inventory.hoe ? ['hoe'] : []),
+      ...(!inventory.watering_can && (inventory.hoe || inventory.turnip_seed || inventory.bean_seed || (world.market?.inventory?.turnip_seed || 0) > 0 || (world.market?.inventory?.bean_seed || 0) > 0) ? ['watering_can'] : []),
+      ...(!inventory.wooden_rod ? ['wooden_rod'] : []),
+      ...(season === 'spring' || season === 'autumn' ? ['turnip_seed'] : []),
+      ...(season === 'spring' || season === 'summer' ? ['bean_seed'] : []),
+    ];
+    for (const itemId of new Set(desiredItems)) {
+      const price = ITEMS[itemId]?.category === 'tool' ? 18 : (ITEMS[itemId]?.sell || 0) * 2;
+      if (price > 0 && own.coins >= price && (world.market?.inventory?.[itemId] || 0) > (inventory[itemId] || 0)) {
+        addSystem('work', 'market', `buy:${itemId}`, ITEMS[itemId]?.category === 'tool' ? 0.7 : 0.35);
+      }
+    }
   }
   // System destinations are opportunities, not schedules: residents may travel toward
   // available resources, useful farm work, crafting, or trade when their state supports it.
   const resourceOpportunity = RESOURCE_DEFINITIONS.filter((node) => (world.resources?.[node.id]?.remaining ?? node.capacity) > 0 && (node.item !== 'fish' || inventory.wooden_rod)).length;
   if (own.location !== 'park' && resourceOpportunity) add('move', 'park', '前往公园采集', (0.25 + Math.min(resourceOpportunity, 4) * 0.2) * (profile.interests.includes('park') ? 1.8 : 1));
   if (own.location !== 'river' && inventory.wooden_rod && (world.resources?.['river-fish']?.remaining ?? 0) > 0) add('move', 'river', '前往河边钓鱼', profile.interests.includes('river') ? 0.85 : 0.35);
-  const farmOpportunity = (world.farmland || []).some((plot) => plot.ready || (plot.cropId && !plot.ready && plot.wateredDay !== day) || (plot.soil === 'tilled' && !plot.cropId && Object.values(CROPS).some((crop) => inventory[crop.seed] && crop.seasons.includes(seasonForDay(day)))));
+  const farmOpportunity = (world.farmland || []).some((plot) => plot.ready
+    || (plot.cropId && !plot.ready && plot.wateredDay !== day)
+    || (plot.soil === 'tilled' && !plot.cropId && Object.values(CROPS).some((crop) => inventory[crop.seed] && crop.seasons.includes(seasonForDay(day))))
+    || (plot.soil === 'untilled' && inventory.hoe && Object.values(CROPS).some((crop) => inventory[crop.seed] && crop.seasons.includes(seasonForDay(day)))));
   if (own.location !== 'park' && farmOpportunity) add('move', 'park', '前往农田照料作物', (profile.interests.includes('park') ? 1.1 : 0.5) * (energy > 20 ? 1 : 0.35));
   const craftOpportunity = Object.values(RECIPES).some((recipe) => Object.entries(recipe.inputs).every(([id, amount]) => (inventory[id] || 0) >= amount));
   if (own.location !== 'workshop' && craftOpportunity) add('move', 'workshop', '前往工坊制作物品', profile.interests.includes('workshop') ? 0.9 : 0.3);
-  if (own.location !== 'market' && (Object.entries(inventory).some(([id, amount]) => amount > 0 && ITEMS[id]?.category !== 'tool') || own.coins >= 6)) add('move', 'market', '前往市场交易', own.coins < 6 ? 0.8 : 0.45);
+  const canReachMarket = own.location === 'market' || LOCATION_IDS.has('market');
+  if (own.location !== 'market' && canReachMarket && (
+    Object.entries(inventory).some(([id, amount]) => amount > 0 && ITEMS[id]?.category !== 'tool')
+    || own.coins >= 6
+  )) {
+    add('move', 'market', '前往市场交易', own.coins < 6 ? 0.8 : 0.45);
+  }
+  if (own.location !== 'market' && own.coins >= 18) {
+    const canBuyNeededTool = ['hoe', 'watering_can', 'wooden_rod'].some((id) => !inventory[id] && (world.market?.inventory?.[id] || 0) > 0);
+    if (canBuyNeededTool) add('move', 'market', '前往市场采购工具', 0.5);
+  }
   const nearbyResidents = residents.filter((resident) => resident.id !== def.id && snapshot[resident.id]?.location === own.location);
   for (const resident of nearbyResidents) {
     if ((context.tick ?? state.tick) - (own.lastTalkTick ?? -10) >= 2) {
