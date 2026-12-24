@@ -167,6 +167,10 @@
     { id: 'homes-doorstep', nodes: [[41, 35], [48, 35]] },
     { id: 'townhall-doorstep', nodes: [[20, 39], [20, 40]] },
   ];
+  const buildingById = Object.create(null);
+  for (const building of buildings) buildingById[building.id] = building;
+  const pathById = Object.create(null);
+  for (const path of paths) pathById[path.id] = path;
   const crossings = [
     { id: 'north-wood-bridge', name: '北木桥', bounds: { x: 39, y: 11, w: 9, h: 3 }, west: { x: 38, y: 12 }, east: { x: 48, y: 12 }, path: 'river-crossing-north' },
     { id: 'village-wood-bridge', name: '村中木桥', bounds: { x: 39, y: 20, w: 9, h: 3 }, west: { x: 38, y: 21 }, east: { x: 48, y: 21 }, path: 'river-crossing-middle' },
@@ -426,5 +430,5 @@
     events: eventTemplates,
   };
 
-  window.PixelMap = { tile: 16, cols, rows, tiles, buildings, anchors, paths, crossings, interactables, interactableIndex, interactableAccessIndex, interactableById, interactablesByLocation, interactablesByAction, terrainRules, tileMetadata, decorations, decorationIndex, spawnZones, locationProfiles, regions, sandbox };
+  window.PixelMap = { tile: 16, cols, rows, tiles, buildings, buildingById, anchors, paths, pathById, crossings, interactables, interactableIndex, interactableAccessIndex, interactableById, interactablesByLocation, interactablesByAction, terrainRules, tileMetadata, decorations, decorationIndex, spawnZones, locationProfiles, regions, sandbox };
 })();
