@@ -24,7 +24,7 @@
     let reduceMotion = !!reduceMotionQuery?.matches;
     let autoFollow = true, followedResident = null;
     const previous = new Map(), walks = new Map(), facing = new Map(), turns = new Map(), bubbles = new Map();
-    let lastEvents = new Set(), tileset = null, atlasReady = false;
+    let lastEvents = new Set(), tileset = null, atlasReady = false, characters = null, charactersReady = false;
     const eventKey = event => event?.id ?? [event?.type, event?.day, event?.time, event?.text, ...(event?.people || [])].join('|');
     const activityText = value => {
       if (!value || typeof value !== 'object') return value;
@@ -53,7 +53,11 @@
       tileset.onload = () => { atlasReady = true; draw(); };
       tileset.onerror = () => { tileset = null; };
       tileset.src = '/assets/kenney/tiles.png';
-    } catch (_) { tileset = null; }
+      characters = new Image();
+      characters.onload = () => { charactersReady = true; draw(); };
+      characters.onerror = () => { characters = null; };
+      characters.src = '/assets/kenney/characters.png';
+    } catch (_) { tileset = null; characters = null; }
 
     const pos = id => {
       const point = anchors[id];
@@ -262,7 +266,30 @@
       const color = `rgb(${a[1].map((channel, i) => Math.round(channel + (b[1][i] - channel) * t)).join(',')})`;
       return { color, alpha: a[2] + (b[2] - a[2]) * t, stars: value < 5 || value >= 20 };
     }
+    function followTarget() {
+      if (!autoFollow || !followedResident || drag || zoom <= 1.02) return;
+      const resident = (state?.residents || []).find(item => item.id === followedResident);
+      if (!resident) return;
+      const walk = walks.get(resident.id);
+      const point = walk ? pointAt(walk, clamp((elapsed - walk.start) / walk.duration, 0, 1)) : pos(resident.location);
+      const base = Math.min(width / (cols * tile), height / (rows * tile));
+      const scale = base * aimZoom;
+      aimCamX = (cols * tile / 2 - point.x) * scale;
+      aimCamY = (rows * tile / 2 - point.y) * scale;
+      clampCamera();
+    }
     function drawResidentSprite(resident, point, direction, frame) {
+      if (charactersReady && characters) {
+        // Kenney's 16px character sheet has four-step cardinal walk rows.  Use
+        // adjacent columns as a coherent walk cycle, with a deterministic row
+        // per resident so the atlas supplies the pixel silhouette while the
+        // existing fallback remains available if the asset is unavailable.
+        const rowByDirection = { down: 0, left: 1, right: 2, up: 3 };
+        const row = rowByDirection[direction] ?? 0;
+        const column = 6 + (Math.abs(String(resident.id || '').split('').reduce((sum, char) => sum + char.charCodeAt(0), 0)) % 3) * 4 + (frame % 4);
+        ctx.drawImage(characters, column * 17, row * 17, 16, 16, Math.round(point.x - 8), Math.round(point.y - 12), 16, 16);
+        return;
+      }
       if (sprites.drawResident) return sprites.drawResident(ctx, resident, point.x, point.y, direction, frame, 1);
       const shirt = palette[resident.id] || '#879';
       ctx.fillStyle = '#324638'; ctx.fillRect(point.x - 5, point.y + 6, 10, 3);
@@ -273,6 +300,7 @@
     }
     function draw() {
       state = getState?.() || state; if (!state) return; updateBubbles();
+      followTarget();
       const base = Math.min(width / (cols * tile), height / (rows * tile)), scale = base * zoom;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.imageSmoothingEnabled = false;
       ctx.fillStyle = colors.G; ctx.fillRect(0, 0, width, height);
@@ -387,14 +415,14 @@
       last = performance.now();
       scheduleFrame();
     };
-    const down = event => { if (event.target.closest?.('button')) return; drag = { x: event.clientX, y: event.clientY, cx: camX, cy: camY, id: event.pointerId, moved: false }; canvas.setPointerCapture?.(event.pointerId); };
+    const down = event => { if (event.target.closest?.('button')) return; autoFollow = false; drag = { x: event.clientX, y: event.clientY, cx: camX, cy: camY, id: event.pointerId, moved: false }; canvas.setPointerCapture?.(event.pointerId); };
     const move = event => { if (drag?.id === event.pointerId) { const dx = event.clientX - drag.x, dy = event.clientY - drag.y; if (Math.abs(dx) + Math.abs(dy) > 4) drag.moved = true; camX = drag.cx + dx; camY = drag.cy + dy; aimCamX = camX; aimCamY = camY; clampCamera(); draw(); } };
     const up = event => { if (drag?.id === event.pointerId) { if (drag.moved) suppressClickUntil = performance.now() + 100; drag = null; } };
     const click = event => {
       if (performance.now() < suppressClickUntil || event.target.closest?.('button')) return;
       const scale = Math.min(width / (cols * tile), height / (rows * tile)) * zoom;
       const worldX = (event.offsetX - width / 2 - camX) / scale + cols * tile / 2, worldY = (event.offsetY - height / 2 - camY) / scale + rows * tile / 2;
-      for (const resident of state?.residents || []) { let point = pos(resident.location); const walk = walks.get(resident.id); if (walk) point = pointAt(walk, clamp((elapsed - walk.start) / walk.duration, 0, 1)); if (Math.abs(worldX - point.x) < tile * .75 && Math.abs(worldY - point.y) < tile) { canvas.dispatchEvent(new CustomEvent('pixel-resident', { detail: resident.id, bubbles: true })); return; } }
+      for (const resident of state?.residents || []) { let point = pos(resident.location); const walk = walks.get(resident.id); if (walk) point = pointAt(walk, clamp((elapsed - walk.start) / walk.duration, 0, 1)); if (Math.abs(worldX - point.x) < tile * .75 && Math.abs(worldY - point.y) < tile) { followedResident = resident.id; autoFollow = true; canvas.dispatchEvent(new CustomEvent('pixel-resident', { detail: resident.id, bubbles: true })); return; } }
       for (const buildingData of map.buildings || []) if (worldX >= buildingData.x * tile - 4 && worldX <= (buildingData.x + buildingData.w) * tile + 4 && worldY >= buildingData.y * tile && worldY <= (buildingData.y + buildingData.h + 1) * tile) { canvas.dispatchEvent(new CustomEvent('pixel-location', { detail: buildingData.id, bubbles: true })); break; }
     };
     const wheel = event => {
