@@ -271,6 +271,13 @@
     const side = actionSideFor(dir);
     const phase = phaseIndex(frame);
     const cycle = loopPhase(frame);
+    // Keep a discrete beat for crisp sparkle cadence, but use the continuous
+    // cycle for prop positions so carried tools and work poses do not snap at
+    // every quarter-turn of the activity loop.
+    // A full-cycle lift starts and ends at the same resting height. Reusing this
+    // eased envelope for hand-held actions prevents the old integer phase from
+    // jumping by several logical pixels at the 3 -> 0 wraparound.
+    const actionLift = (1 - Math.cos(cycle * Math.PI / 2)) * 1.5;
     // Keep the small tool/prop motions continuous when activityFrame is fed from
     // the same interpolated clock as the resident's gait. Sparkles and other
     // pixel accents still use the nearest logical frame below.
@@ -359,64 +366,66 @@
       mark(hand, 8 - toolLift, 1, 8, wood); mark(hand - side, 7 - toolLift, 5, 2, metal);
       mark(hand + side * 3, 9 - toolLift, 2, 1, metal);
     } else if (activity === 'building' || activity === 'crafting') {
-      mark(hand, 10 - phase, 1, 7, wood); mark(hand - side, 9 - phase, 4, 2, prop);
+      mark(hand, 10 - actionLift, 1, 7, wood); mark(hand - side, 9 - actionLift, 4, 2, prop);
       mark(hand + side * 2, 12, 2, 2, '#d7b475');
     } else if (activity === 'harvesting' || activity === 'gathering' || activity === 'collecting') {
       mark(hand, 12, 4, 4, '#9b6b48'); mark(hand + side, 10, 2, 2, green);
-      mark(hand + side * 3, 11 + phase, 2, 2, '#e8bf62');
+      mark(hand + side * 3, 11 + actionLift, 2, 2, '#e8bf62');
     } else if (activity === 'socializing') {
-      mark(hand, 8 - phase, 2, 5, p.skin); mark(hand + side, 7 - phase, 2, 1, p.skin);
+      mark(hand, 8 - actionLift, 2, 5, p.skin); mark(hand + side, 7 - actionLift, 2, 1, p.skin);
     } else if (activity === 'gifting') {
       // A held parcel/flower makes goodwill and trade readable without changing
       // the resident's inventory or social state.
-      mark(hand, 11 - phase, 4, 4, '#e8bf62');
-      mark(hand + side, 10 - phase, 2, 1, '#e87570');
-      mark(hand + side * 2, 12 - phase, 1, 1, '#78a85e');
+      mark(hand, 11 - actionLift, 4, 4, '#e8bf62');
+      mark(hand + side, 10 - actionLift, 2, 1, '#e87570');
+      mark(hand + side * 2, 12 - actionLift, 1, 1, '#78a85e');
     } else if (activity === 'eating') {
-      mark(hand, 12, 4, 3, '#e7d7a4'); mark(hand + side, 10 - phase, 1, 2, wood);
-      mark(hand + side * 2, 9 - phase, 2, 2, '#e8bf62');
+      mark(hand, 12, 4, 3, '#e7d7a4'); mark(hand + side, 10 - actionLift, 1, 2, wood);
+      mark(hand + side * 2, 9 - actionLift, 2, 2, '#e8bf62');
     } else if (activity === 'drinking') {
-      mark(hand, 11 - phase, 3, 4, '#8fc5d0'); mark(hand + side, 10 - phase, 2, 1, metal);
+      mark(hand, 11 - actionLift, 3, 4, '#8fc5d0'); mark(hand + side, 10 - actionLift, 2, 1, metal);
     } else if (activity === 'writing') {
-      mark(hand, 12, 5, 4, '#e7d7a4'); mark(hand + side, 10 - phase, 1, 4, wood);
+      mark(hand, 12, 5, 4, '#e7d7a4'); mark(hand + side, 10 - actionLift, 1, 4, wood);
       mark(hand + side * 2, 13, 2, 1, '#6d86a1');
     } else if (activity === 'painting') {
       mark(4, 12, 6, 5, '#e7d7a4'); mark(5, 13, 4, 1, '#735647');
-      mark(hand, 9 - phase, 1, 7, wood); mark(hand + side, 8 - phase, 2, 2, '#e87570');
-      mark(hand + side * 2, 8 - phase, 1, 1, '#78a85e');
+      mark(hand, 9 - actionLift, 1, 7, wood); mark(hand + side, 8 - actionLift, 2, 2, '#e87570');
+      mark(hand + side * 2, 8 - actionLift, 1, 1, '#78a85e');
     } else if (activity === 'repairing') {
-      mark(hand, 10 - phase, 1, 7, wood); mark(hand - side, 9 - phase, 4, 2, metal);
+      mark(hand, 10 - actionLift, 1, 7, wood); mark(hand - side, 9 - actionLift, 4, 2, metal);
       mark(hand + side * 2, 14, 3, 2, '#d7b475');
     } else if (activity === 'cleaning') {
-      mark(hand, 8 - phase, 1, 9, wood); mark(hand + side, 7 - phase, 3, 2, metal);
+      mark(hand, 8 - actionLift, 1, 9, wood); mark(hand + side, 7 - actionLift, 3, 2, metal);
     } else if (activity === 'healing') {
       // A small satchel and alternating pulse make clinic work readable while
       // keeping the resident's silhouette intact at the native pixel scale.
-      mark(hand, 11 - phase, 3, 4, '#e7d7a4'); mark(hand + side, 10 - phase, 2, 2, '#e87570');
-      mark(hand + side * 2, 8 - (phase % 2), 2, 2, '#fff0c2');
-      mark(6, 5 - (phase === 2 ? 1 : 0), 4, 1, '#e87570');
+      mark(hand, 11 - actionLift, 3, 4, '#e7d7a4'); mark(hand + side, 10 - actionLift, 2, 2, '#e87570');
+      mark(hand + side * 2, 8 - pulse, 2, 2, '#fff0c2');
+      mark(6, 5 - actionLift / 3, 4, 1, '#e87570');
     } else if (activity === 'animalCare') {
       // Small feed pouch and a few kernels suggest tending livestock without
       // tying the pose to any particular animal sprite or world asset.
       mark(hand, 12, 4, 4, '#9b6b48'); mark(hand + 1, 11, 2, 2, '#d8b75f');
-      mark(hand + side * 3, 15 + phase, 1, 1, '#e8bf62');
+      mark(hand + side * 3, 15 + actionLift, 1, 1, '#e8bf62');
     } else if (activity === 'sewing') {
-      mark(5, 13, 6, 3, '#b48bc3'); mark(hand + side, 10 - phase, 1, 5, metal);
-      mark(hand + side * 2, 10 - phase, 2, 1, '#e87570');
+      mark(5, 13, 6, 3, '#b48bc3'); mark(hand + side, 10 - actionLift, 1, 5, metal);
+      mark(hand + side * 2, 10 - actionLift, 2, 1, '#e87570');
     } else if (activity === 'playing') {
       // A compact instrument silhouette keeps music readable without introducing
       // a dependency on an image asset: the hands alternate around the body.
-      mark(5 - phase % 2, 11, 2, 5, wood); mark(8 + side * 2, 10 - phase % 2, 2, 5, prop);
+      const playingShift = pulse * 1.5;
+      mark(5 - playingShift, 11, 2, 5, wood); mark(8 + side * 2, 10 - playingShift, 2, 5, prop);
       mark(4, 15, 8, 1, wood); mark(6, 14, 1, 2, metal);
     } else if (activity === 'exploring') {
       mark(hand, 12, 4, 4, '#8ca76d'); mark(hand + side, 10, 2, 2, '#d7b475');
     } else if (activity === 'resting' || activity === 'sleeping') {
-      mark(5, 14, 6, 2, '#b7a9d2'); mark(6 + phase, 13, 2, 1, '#e3d5ee');
-      if (activity === 'sleeping' && phase !== 0) {
+      mark(5, 14, 6, 2, '#b7a9d2'); mark(6 + pulse, 13, 2, 1, '#e3d5ee');
+      if (activity === 'sleeping' && cycle > 0.05) {
         // A gently cycling Z cue separates actual sleep from an awake rest pose.
-        mark(12, 4 - (phase === 2 ? 1 : 0), 3, 1, '#d7cbe8');
-        mark(14, 5 - (phase === 2 ? 1 : 0), 1, 1, '#d7cbe8');
-        mark(12, 6 - (phase === 2 ? 1 : 0), 3, 1, '#d7cbe8');
+        const sleepRise = actionLift / 1.5;
+        mark(12 + pulse, 4 - sleepRise, 3, 1, '#d7cbe8');
+        mark(14 + pulse, 5 - sleepRise, 1, 1, '#d7cbe8');
+        mark(12 + pulse, 6 - sleepRise, 3, 1, '#d7cbe8');
       }
     }
 
@@ -871,15 +880,17 @@
     ctx.scale(s, s);
     ctx.imageSmoothingEnabled = false;
 
-    // Soft, two-tone oval contact shadow.
+    // Soft, two-tone oval contact shadow. The public anchor is the foot center,
+    // so keep the oval directly under the shoes rather than leaving a visible
+    // gap between the resident and the ground.
     ctx.fillStyle = 'rgba(37,48,34,.24)';
     if (typeof ctx.ellipse === 'function') {
-      ctx.beginPath(); ctx.ellipse(0, 8, shadowWidth, shadowDepth, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(0, 1, shadowWidth, shadowDepth, 0, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = 'rgba(37,48,34,.18)';
-      ctx.beginPath(); ctx.ellipse(0, 7, highlightWidth, highlightDepth, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(0, .35, highlightWidth, highlightDepth, 0, 0, Math.PI * 2); ctx.fill();
     } else {
-      ctx.fillRect(-8, 7, 16, 2);
-      ctx.fillStyle = 'rgba(37,48,34,.18)'; ctx.fillRect(-6, 6, 12, 1);
+      ctx.fillRect(-8, 0, 16, 2);
+      ctx.fillStyle = 'rgba(37,48,34,.18)'; ctx.fillRect(-6, 0, 12, 1);
     }
 
     // Local character canvas: 16x20 logical pixels, anchored at the feet.
