@@ -181,6 +181,51 @@ test('market candidates include partial sale choices and settle only the selecte
   assert.equal(own.inventory.berry, 2);
   assert.equal(own.coins, 15);
 });
+test('market sale candidates use the current quote rather than base item value', () => {
+  const state = town._getState();
+  const def = town.RESIDENTS.find((resident) => resident.id === 'mei');
+  const own = state.residents.mei;
+  own.location = 'market'; own.inventory = { fish: 2 }; own.coins = 0;
+  const saleSelections = (quote) => {
+    let count = 0;
+    for (let i = 0; i < 300; i += 1) {
+      const decision = town.fallbackDecision(def, own, {
+        gameMinutes: 12 * 60, day: state.day, weather: '晴', seed: `sale-quote-${i}`,
+        world: { ...state, market: { ...state.market, prices: { fish: quote } } }, residents: town.RESIDENTS, snapshot: state.residents,
+      });
+      if (decision.activity === 'sell:fish:1') count += 1;
+    }
+    return count;
+  };
+  assert.ok(saleSelections(30) > saleSelections(1), 'a high quote should make sale choices more likely');
+  assert.deepEqual(own.inventory, { fish: 2 }, 'candidate generation must not change inventory');
+  assert.equal(own.coins, 0);
+});
+
+test('sale choice weights scale with total proceeds without letting bulk size dominate', () => {
+  const state = town._getState();
+  const def = town.RESIDENTS.find((resident) => resident.id === 'mei');
+  const own = state.residents.mei;
+  own.location = 'market'; own.inventory = { fish: 8 }; own.coins = 0;
+  const averageSaleAmount = (quote) => {
+    let total = 0;
+    for (let i = 0; i < 500; i += 1) {
+      const decision = town.fallbackDecision(def, own, {
+        gameMinutes: 12 * 60, day: state.day, weather: '晴', seed: `sale-amount-${quote}-${i}`,
+        world: { ...state, market: { ...state.market, prices: { fish: quote } } }, residents: town.RESIDENTS, snapshot: state.residents,
+      });
+      const match = /^sell:fish:(\d+)$/.exec(decision.activity);
+      if (match) total += Number(match[1]);
+    }
+    return total / 500;
+  };
+  const lowQuoteAmount = averageSaleAmount(1);
+  const highQuoteAmount = averageSaleAmount(30);
+  assert.ok(highQuoteAmount > lowQuoteAmount, 'higher total proceeds should increase the chosen sale amount');
+  assert.ok(highQuoteAmount < 8, 'bulk sales should not be an overwhelming default');
+  assert.deepEqual(own.inventory, { fish: 8 }, 'candidate generation must not change inventory');
+});
+
 test('market prices stay stable in the first week, vary deterministically later, and refresh with daily stock', async () => {
   const state = town._getState();
   const own = state.residents.mei;

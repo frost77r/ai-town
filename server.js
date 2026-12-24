@@ -511,7 +511,9 @@ function fallbackDecision(def, own, context = {}) {
       const amounts = [...new Set([1, Math.ceil(count / 2), count])];
       for (const amount of amounts) {
         const keepRatio = amount < count ? 1.2 : 0.9;
-        addSystem('work', 'market', `sell:${itemId}:${amount}`, Math.min(1.6, 0.45 + ITEMS[itemId].sell / 20) * keepRatio);
+        const price = world.market?.prices?.[itemId] || ITEMS[itemId].sell;
+        const proceedsValue = Math.log1p(price * amount) / 4;
+        addSystem('work', 'market', `sell:${itemId}:${amount}`, Math.min(2, 0.45 + proceedsValue) * keepRatio);
       }
     }
     const season = seasonForDay(day);
