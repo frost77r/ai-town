@@ -185,6 +185,27 @@ test('market candidates include affordable food when hungry and daily restock re
   assert.equal(state.market.inventory.berry, 8);
 });
 
+test('residents can autonomously travel to workshop resource nodes', () => {
+  const state = town._getState();
+  const def = town.RESIDENTS.find((resident) => resident.id === 'mei');
+  const own = state.residents.mei;
+  own.location = 'homes'; own.inventory = {}; own.energy = 80;
+  state.resources['workshop-stone'].remaining = 2;
+  state.resources['workshop-ore'].remaining = 0;
+  const snapshot = Object.fromEntries(town.RESIDENTS.map((resident) => [resident.id, { ...state.residents[resident.id] }]));
+  const decision = town.fallbackDecision(def, own, {
+    gameMinutes: 12 * 60, day: state.day, weather: '晴', seed: 'workshop-resource-trip',
+    world: state, residents: town.RESIDENTS, snapshot,
+  });
+  assert.ok(decision.candidates.some((candidate) => candidate.target_location === 'workshop' && candidate.activity === '前往工坊搜集材料'));
+  state.resources['workshop-stone'].remaining = 0;
+  const depleted = town.fallbackDecision(def, own, {
+    gameMinutes: 12 * 60, day: state.day, weather: '晴', seed: 'workshop-depleted',
+    world: state, residents: town.RESIDENTS, snapshot,
+  });
+  assert.ok(!depleted.candidates.some((candidate) => candidate.target_location === 'workshop' && candidate.activity === '前往工坊搜集材料'));
+});
+
 test('local chooser exposes travel opportunities and reciprocal gift candidates from state', () => {
   const state = town._getState();
   const def = town.RESIDENTS.find((resident) => resident.id === 'mei');
