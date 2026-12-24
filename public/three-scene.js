@@ -508,7 +508,7 @@ function updateWeather() {
   const snow = weather === '雪';
   if (!weatherParticles.visible || state.paused || reduceMotion) return;
   const positions = particles.geometry.attributes.position;
-  const elapsed = clock.getElapsedTime();
+  const elapsed = visualTime;
   for (let i = 0; i < positions.count; i++) {
     const offset = i * 3;
     const drift = snow ? Math.sin(elapsed * 0.7 + i) * 0.3 : 0;

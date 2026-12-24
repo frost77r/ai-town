@@ -141,3 +141,11 @@
 - 仅改 `public/three-scene.js` 角色表现，不改变状态/API、模拟活动判定、相机或天气效果。
 
 **验证：**`PATH=/opt/node22/bin:$PATH node --check public/three-scene.js`、`PATH=/opt/node22/bin:$PATH npm test`、`git diff --check`。未启动服务，未做真实浏览器截图验证。
+
+## 第 22 轮 Three.js 天气粒子时钟统一（2026-12-25）
+
+- 将雨雪粒子的下落、雪花漂移和横向摆动从独立墙钟改为复用 `visualTime`，与居民、河面微波使用同一帧步进时钟。
+- 页面隐藏、暂停或恢复减少动态效果时，天气不会因后台墙钟累积而突然跳跃；正常播放的速度与原有雨雪节奏保持一致。
+- 仅调整 `public/three-scene.js` 的天气视觉计时，不改变天气状态、粒子数量、渲染循环或 API。
+
+**验证：**`PATH=/opt/node22/bin:$PATH node --check public/three-scene.js`、`PATH=/opt/node22/bin:$PATH node --check public/app.js`、`PATH=/opt/node22/bin:$PATH npm test`（78 项通过）、`git diff --check`。未启动服务，未做真实浏览器截图验证。
