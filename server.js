@@ -366,7 +366,7 @@ function executeSystemActivity(residentId, activity) {
   else if (kind === 'till') ok = tillPlot(residentId, first);
   else if (kind === 'plant') { item = CROPS[second]?.seed; ok = plantPlot(residentId, first, second); }
   else if (kind === 'sell') { const amount = second ? Number(second) : (own.inventory?.[first] || 0); ok = Number.isInteger(amount) && amount > 0 && sellItem(residentId, first, amount); item = first; }
-  else if (kind === 'buy') { ok = buyItem(residentId, first, 1); item = first; }
+  else if (kind === 'buy') { const amount = second ? Number(second) : 1; ok = Number.isInteger(amount) && amount > 0 && buyItem(residentId, first, amount); item = first; }
   else if (kind === 'gift') { item = second; ok = giveGift(residentId, first, second); }
   if (!ok) return null;
   const message = `${getResident(residentId).name}完成${activity}。`;
@@ -516,10 +516,17 @@ function fallbackDecision(def, own, context = {}) {
     ];
     for (const itemId of new Set(desiredItems)) {
       const price = marketBuyPrice(itemId, world.market);
-      if (price > 0 && own.coins >= price && (world.market?.inventory?.[itemId] || 0) > (inventory[itemId] || 0)
-        && canAddItems(inventory, { [itemId]: 1 }, own.inventoryCapacity)) {
+      const stock = world.market?.inventory?.[itemId] || 0;
+      const affordable = price > 0 ? Math.floor(own.coins / price) : 0;
+      const maxAmount = Math.min(stock, affordable);
+      const amounts = maxAmount > 0
+        ? [...new Set([1, Math.ceil(maxAmount / 2), maxAmount])].filter((amount) => amount <= maxAmount && canAddItems(inventory, { [itemId]: amount }, own.inventoryCapacity))
+        : [];
+      for (const amount of amounts) {
         const foodNeed = ITEMS[itemId]?.category === 'food' ? Math.min(2.5, 0.7 + hunger / 45) : 1;
-        addSystem('work', 'market', `buy:${itemId}`, (ITEMS[itemId]?.category === 'tool' ? 0.7 : 0.35) * foodNeed);
+        const quantityValue = Math.log1p(price * amount) / 5;
+        const bulkFactor = amount === maxAmount ? 0.9 : 1.15;
+        addSystem('work', 'market', `buy:${itemId}:${amount}`, Math.min(2, 0.35 + quantityValue) * bulkFactor * foodNeed);
       }
     }
   }
