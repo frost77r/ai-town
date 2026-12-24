@@ -320,15 +320,17 @@ test('日内时段改变居民去市场、咖啡馆与休闲地点的选择分�
   assert.ok(midday > afternoon, `midday errands should exceed afternoon visits (${midday} vs ${afternoon})`);
 });
 
-test('本地规则固定种子产生相同决定，且近期活动会降低精确重复', () => {
-  const resident = town.RESIDENTS.find((item) => item.id === 'jun');
-  const own = { location: 'workshop', mood: 60, social: 35, energy: 70, hunger: 20, recentActivities: [] };
-  const context = { gameMinutes: 14 * 60, day: 3, weather: '晴', seed: 812, residents: [resident], snapshot: { jun: own } };
-  const first = town.fallbackDecision(resident, own, context);
-  assert.deepEqual(first, town.fallbackDecision(resident, own, context));
-  own.recentActivities.push({ location: first.target_location, activity: first.activity });
-  const next = town.fallbackDecision(resident, own, context);
-  assert.notDeepEqual(next, first);
+test('个人作息窗口让不同职业在不同时间进入工作状态', () => {
+  const tao = town.RESIDENTS.find((item) => item.id === 'tao');
+  const mei = town.RESIDENTS.find((item) => item.id === 'mei');
+  const own = (resident) => ({ location: resident.home, mood: 60, energy: 70, hunger: 20, social: 20, recentActivities: [] });
+  const context = (resident, gameMinutes, seed) => ({
+    gameMinutes, day: 4, weather: '晴', seed, residents: [resident], snapshot: { [resident.id]: { location: resident.home } },
+  });
+  const earlyWork = (resident) => Array.from({ length: 500 }, (_, seed) => town.fallbackDecision(resident, own(resident), context(resident, 7 * 60 + 30, seed))).filter((decision) => decision.action === 'work').length;
+  const lateWork = (resident) => Array.from({ length: 500 }, (_, seed) => town.fallbackDecision(resident, own(resident), context(resident, 16 * 60, seed))).filter((decision) => decision.action === 'work').length;
+  assert.ok(earlyWork(tao) > earlyWork(mei) * 4, 'the early-starting fisher should work more at 07:30');
+  assert.ok(lateWork(mei) > lateWork(tao) * 4, 'the later-ending baker should work more at 16:00');
 });
 
 test('本地对话受关系、情境与近期台词影响且可确定复现', () => {

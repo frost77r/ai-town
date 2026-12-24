@@ -112,18 +112,18 @@ const ACTIVITIES = {
 };
 const WEATHER = ['晴', '雨', '雪', '雾'];
 const RESIDENT_PROFILES = {
-  mei: { favoriteLocations: ['bakery', 'market', 'cafe'], favoriteActivities: ['烤面包', '招待客人', '挑选食材'], social: 1.1 },
-  jun: { favoriteLocations: ['workshop', 'river', 'square'], favoriteActivities: ['制作木器', '修理物件', '打磨作品'], social: 0.7 },
-  an: { favoriteLocations: ['library', 'cafe', 'park'], favoriteActivities: ['安静阅读', '查找资料', '给人推荐书'], social: 0.75 },
-  bo: { favoriteLocations: ['clinic', 'park', 'cafe'], favoriteActivities: ['接诊', '健康巡访', '阅读医学笔记'], social: 0.9 },
-  qing: { favoriteLocations: ['school', 'library', 'park'], favoriteActivities: ['备课学习', '上课', '画画做题'], social: 1.15 },
-  lin: { favoriteLocations: ['townhall', 'square', 'market'], favoriteActivities: ['处理镇务', '接待居民', '规划活动'], social: 1.2 },
-  wei: { favoriteLocations: ['market', 'bakery', 'square'], favoriteActivities: ['摆摊经营', '交换消息', '挑选食材'], social: 1.25 },
-  tao: { favoriteLocations: ['river', 'market', 'park'], favoriteActivities: ['捕鱼', '修补渔网', '观察水流'], social: 0.85 },
-  yue: { favoriteLocations: ['school', 'library', 'square'], favoriteActivities: ['画画做题', '安静阅读', '散步'], social: 1.05 },
-  ke: { favoriteLocations: ['workshop', 'school', 'market'], favoriteActivities: ['修理物件', '整理工具', '查找资料'], social: 0.95 },
-  ning: { favoriteLocations: ['park', 'river', 'market'], favoriteActivities: ['照料花草', '观察鸟儿', '散步'], social: 0.8 },
-  mo: { favoriteLocations: ['cafe', 'square', 'market'], favoriteActivities: ['喝咖啡', '聊天', '尝试新品'], social: 1.2 },
+  mei: { favoriteLocations: ['bakery', 'market', 'cafe'], favoriteActivities: ['烤面包', '招待客人', '挑选食材'], social: 1.1, workStart: 8.5, workEnd: 16.5 },
+  jun: { favoriteLocations: ['workshop', 'river', 'square'], favoriteActivities: ['制作木器', '修理物件', '打磨作品'], social: 0.7, workStart: 9, workEnd: 17 },
+  an: { favoriteLocations: ['library', 'cafe', 'park'], favoriteActivities: ['安静阅读', '查找资料', '给人推荐书'], social: 0.75, workStart: 9, workEnd: 17 },
+  bo: { favoriteLocations: ['clinic', 'park', 'cafe'], favoriteActivities: ['接诊', '健康巡访', '阅读医学笔记'], social: 0.9, workStart: 8, workEnd: 16 },
+  qing: { favoriteLocations: ['school', 'library', 'park'], favoriteActivities: ['备课学习', '上课', '画画做题'], social: 1.15, workStart: 8.5, workEnd: 16.5 },
+  lin: { favoriteLocations: ['townhall', 'square', 'market'], favoriteActivities: ['处理镇务', '接待居民', '规划活动'], social: 1.2, workStart: 9, workEnd: 17.5 },
+  wei: { favoriteLocations: ['market', 'bakery', 'square'], favoriteActivities: ['摆摊经营', '交换消息', '挑选食材'], social: 1.25, workStart: 8.5, workEnd: 16.5 },
+  tao: { favoriteLocations: ['river', 'market', 'park'], favoriteActivities: ['捕鱼', '修补渔网', '观察水流'], social: 0.85, workStart: 6.5, workEnd: 14.5 },
+  yue: { favoriteLocations: ['school', 'library', 'square'], favoriteActivities: ['画画做题', '安静阅读', '散步'], social: 1.05, workStart: 9, workEnd: 15 },
+  ke: { favoriteLocations: ['workshop', 'school', 'market'], favoriteActivities: ['修理物件', '整理工具', '查找资料'], social: 0.95, workStart: 9, workEnd: 16 },
+  ning: { favoriteLocations: ['park', 'river', 'market'], favoriteActivities: ['照料花草', '观察鸟儿', '散步'], social: 0.8, workStart: 7.5, workEnd: 15.5 },
+  mo: { favoriteLocations: ['cafe', 'square', 'market'], favoriteActivities: ['喝咖啡', '聊天', '尝试新品'], social: 1.2, workStart: 10, workEnd: 18 },
 };
 const RELATION_SCORES = { 好友: 75, 老友: 85, 同事: 55, 邻居: 40, 同行: 50, 熟客: 35, 学徒: 45, 读者: 35, 熟人: 25 };
 const EVENT_DEFINITIONS = [
@@ -213,10 +213,16 @@ function fallbackDecision(def, own, context = {}) {
   if (!awake(mins)) return { action: 'sleep', target_location: def.home, say: '', thought: '夜深了，回家休息。', activity: sleepActivity(def, day, context.seed ?? state.tick) };
   const weekend = day % 7 === 6 || day % 7 === 0;
   const weekday = day % 7;
-  const profile = RESIDENT_PROFILES[def.id] || { favoriteLocations: [], favoriteActivities: [], social: 1 };
+  const profile = RESIDENT_PROFILES[def.id] || { favoriteLocations: [], favoriteActivities: [], social: 1, workStart: 9, workEnd: 17 };
   const socialNeed = own.social ?? 35;
   const energy = own.energy ?? 75;
   const hunger = own.hunger ?? 25;
+  const hour = mins / 60;
+  const workStart = profile.workStart ?? 9;
+  const workEnd = profile.workEnd ?? 17;
+  const workingNow = !weekend && hour >= workStart && hour < workEnd;
+  const beforeWork = !weekend && hour < workStart;
+  const afterWork = weekend || hour >= workEnd;
   const recentActivities = own.recentActivities || [];
   const previous = recentActivities.at(-1);
   const activeEvent = own.activeEvent?.day === day ? own.activeEvent : null;
@@ -236,8 +242,8 @@ function fallbackDecision(def, own, context = {}) {
     const goalBonus = goal.activity === activity ? 1.85 : 1;
     // Residents keep flexible routines, but the town has a light daily pulse:
     // errands and cafés are likelier around midday; quiet/outdoor visits later.
-    const hour = Math.floor(mins / 60);
-    const daypartLocations = hour < 10 ? ['market', 'cafe'] : hour < 14 ? ['market', 'cafe', 'bakery'] : hour < 17 ? ['library', 'park', 'river'] : ['square', 'cafe', 'park'];
+    const hourOfDay = Math.floor(mins / 60);
+    const daypartLocations = hourOfDay < 10 ? ['market', 'cafe'] : hourOfDay < 14 ? ['market', 'cafe', 'bakery'] : hourOfDay < 17 ? ['library', 'park', 'river'] : ['square', 'cafe', 'park'];
     const daypartFactor = daypartLocations.includes(location) ? 1.45 : 1;
     // Needs should change the actual choice distribution, not only the displayed status.
     // Exhausted residents avoid extra work; low mood nudges toward restorative activities.
@@ -248,8 +254,8 @@ function fallbackDecision(def, own, context = {}) {
     const repeatPenalty = exactRepeat ? 0.02 : activityCooldown * locationCooldown;
     candidates.push({ action, target_location: location, activity, weight: Math.max(0.05, weight * weatherPenalty * preference * activityPreference * goalBonus * daypartFactor * energyFactor * moodFactor * repeatPenalty) });
   };
-  if (mins < 9 * 60) add('move', def.workplace, '开始工作', weekend ? 0.35 : 5);
-  if (mins >= 9 * 60 && mins < 17 * 60 && !weekend) {
+  if (beforeWork) add('move', def.workplace, '开始工作', 5);
+  if (workingNow) {
     add('work', def.workplace, def.job === '学生' ? '上课学习' : `从事${def.job}工作`, 3.1);
     // Occupations have several concrete sub-activities; rotate through them instead
     // of collapsing every work-hour tick into the same generic job label.
@@ -257,9 +263,7 @@ function fallbackDecision(def, own, context = {}) {
       add('work', def.workplace, activity, 1.65);
     }
   }
-  if (mins >= 17 * 60 || weekend) add('rest', own.location, '休闲放松', 2 * (weekend ? 1.35 : 1));
-  // Weekday rhythm adds a light personal variation: midweek errands, Friday social time,
-  // and event attendance are options rather than hard-coded schedule replacements.
+  if (afterWork) add('rest', own.location, '休闲放松', 2 * (weekend ? 1.35 : 1));
   if (!weekend && weekday === 3) add('move', 'market', '采购日常用品', 1.15);
   if (!weekend && weekday === 5) add('talk', 'square', '约人聊聊', 1.2 * profile.social);
   if (activeEvent && activeEvent.location !== own.location) {
@@ -286,11 +290,10 @@ function fallbackDecision(def, own, context = {}) {
       add('move', place.id, `${place.name}${outdoor && weather !== '晴' ? '躲雨避雪' : '走走看看'}`, (weekend ? 1.25 : 0.55) * (favorite ? 2 : 0.45));
       continue;
     }
-    const activityWeight = workplace && !weekend && mins >= 9 * 60 && mins < 17 * 60 ? 1.8 : 0.6;
-    for (const activity of ACTIVITIES[place.id] || []) add(workplace && !weekend && mins >= 9 * 60 && mins < 17 * 60 ? 'work' : 'rest', place.id, activity, activityWeight);
+    const activityWeight = workplace && workingNow ? 1.8 : 0.6;
+    for (const activity of ACTIVITIES[place.id] || []) add(workplace && workingNow ? 'work' : 'rest', place.id, activity, activityWeight);
   }
-  if (mins < 9 * 60 && def.workplace) add('move', def.workplace, '开始工作', weekend ? 0.35 : 5);
-  if (mins >= 9 * 60 && mins < 17 * 60 && !weekend && def.workplace && own.location !== def.workplace) add('move', def.workplace, '前往工作地点', 2.2);
+  if (workingNow && def.workplace && own.location !== def.workplace) add('move', def.workplace, '前往工作地点', 2.2);
   let available = candidates.filter((candidate) => !previous || candidate.target_location !== previous.location || candidate.activity !== previous.activity);
   if (!available.length) available = candidates;
   const selected = weightedPick(available, `${context.seed ?? state.tick}:${day}:${def.id}:${own.location}:${own.mood ?? 60}:${weather}`);
