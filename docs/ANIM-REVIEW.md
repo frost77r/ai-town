@@ -88,3 +88,12 @@
 - 仅修改 Three.js 视觉与渲染表现，不改变模拟状态、API、地点/居民点击语义或 Canvas 兼容地图。
 
 **验证：**`PATH=/opt/node22/bin:$PATH node --check public/three-scene.js`、`PATH=/opt/node22/bin:$PATH npm test`（16 项通过）、`git diff --check`。未启动服务，未做真实浏览器截图验证。
+
+## 第 14 轮 Three.js 光影与居民阴影更新优化（2026-12-24）
+
+- 将居民接地阴影从“按状态数组下标重写全部 12 个实例”改为按居民 ID 分配固定实例槽位；只有居民坐标或动作对应的阴影尺度变化时才更新实例矩阵，避免每个动画帧重复提交未变化的 GPU 实例数据。
+- 阴影椭圆随状态轻微调整：行走时略放大、休息/工作保持紧凑，仍复用单一几何和材质，不增加 draw call；居民模型异步加载顺序不再影响阴影与居民的对应关系。
+- 将兼容建筑窗光与方向光强度细化到模拟时间的分钟区间，在清晨/黄昏阶段平滑过渡，避免阶段边界突然跳变；仍只在游戏时间变化时更新光照参数。
+- 未改变模拟决策、API 字段、地点/居民交互、Canvas 兼容地图或 Three.js 资源加载路径。
+
+**验证：**`PATH=/opt/node22/bin:$PATH node --check public/three-scene.js`、`PATH=/opt/node22/bin:$PATH npm test`（16 项通过）、`git diff --check`。未启动服务，未做真实浏览器截图验证。

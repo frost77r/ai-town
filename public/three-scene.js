@@ -36,6 +36,11 @@ let pointerDown = null;
 let pointerMoved = false;
 const projectedPosition = new THREE.Vector3();
 const instanceTransform = new THREE.Object3D();
+const residentShadowSlots = new Map();
+const residentShadowXs = new Float32Array(12);
+const residentShadowZs = new Float32Array(12);
+const residentShadowScales = new Float32Array(12);
+const residentShadowFreeSlots = [];
 const residents = new Map();
 const locations = new Map();
 const interactiveObjects = new Set();
@@ -131,6 +136,39 @@ function createFallbackLocation(location) {
   group.userData.clickTarget = { kind: 'location', id: location.id };
   return group;
 }
+function updateResidentShadowSlot(id, model, scale = 1) {
+  if (!residentShadowMesh) return;
+  let slot = residentShadowSlots.get(id);
+  if (slot === undefined) {
+    slot = residentShadowFreeSlots.pop();
+    if (slot === undefined) return;
+    residentShadowSlots.set(id, slot);
+  }
+  const x = model.position.x;
+  const z = model.position.z;
+  if (residentShadowXs[slot] === x && residentShadowZs[slot] === z && residentShadowScales[slot] === scale) return;
+  residentShadowXs[slot] = x;
+  residentShadowZs[slot] = z;
+  residentShadowScales[slot] = scale;
+  instanceTransform.position.set(x, 0, z);
+  instanceTransform.scale.set(scale, 1, scale * 0.72);
+  instanceTransform.rotation.set(0, 0, 0);
+  instanceTransform.updateMatrix();
+  residentShadowMesh.setMatrixAt(slot, instanceTransform.matrix);
+  residentShadowMesh.instanceMatrix.needsUpdate = true;
+}
+function hideResidentShadowSlot(slot) {
+  if (!residentShadowMesh || slot === undefined) return;
+  residentShadowXs[slot] = 0;
+  residentShadowZs[slot] = 0;
+  residentShadowScales[slot] = 0;
+  instanceTransform.position.set(0, -10, 0);
+  instanceTransform.scale.set(0, 0, 0);
+  instanceTransform.rotation.set(0, 0, 0);
+  instanceTransform.updateMatrix();
+  residentShadowMesh.setMatrixAt(slot, instanceTransform.matrix);
+  residentShadowMesh.instanceMatrix.needsUpdate = true;
+}
 function addResidentShadows() {
   const geometry = new THREE.CircleGeometry(0.42, 12);
   geometry.rotateX(-Math.PI / 2);
@@ -140,24 +178,19 @@ function addResidentShadows() {
   residentShadowMesh.position.y = 0.012;
   residentShadowMesh.frustumCulled = false;
   world.add(residentShadowMesh);
+  for (let index = 0; index < residentShadowMesh.count; index++) {
+    residentShadowFreeSlots.push(index);
+    hideResidentShadowSlot(index);
+  }
 }
 function updateResidentShadows() {
   if (!residentShadowMesh) return;
-  for (let index = 0; index < residentShadowMesh.count; index++) {
-    const def = state?.residents?.[index];
-    const model = def && residents.get(def.id);
-    if (model) {
-      instanceTransform.position.set(model.position.x, 0, model.position.z);
-      instanceTransform.scale.set(1, 1, 1);
-    } else {
-      instanceTransform.position.set(0, -10, 0);
-      instanceTransform.scale.set(0, 0, 0);
-    }
-    instanceTransform.rotation.set(0, 0, 0);
-    instanceTransform.updateMatrix();
-    residentShadowMesh.setMatrixAt(index, instanceTransform.matrix);
+  for (const def of state?.residents || []) {
+    const model = residents.get(def.id);
+    if (!model) continue;
+    const scale = def.action === 'move' ? 1.08 : def.action === 'sleep' ? 0.72 : 0.94;
+    updateResidentShadowSlot(def.id, model, scale);
   }
-  residentShadowMesh.instanceMatrix.needsUpdate = true;
 }
 function placeLocationModel(location, model) {
   model.position.copy(scenePoint(location.id)); model.position.y = 0; model.userData.clickTarget = { kind: 'location', id: location.id };
@@ -231,16 +264,31 @@ function updateWeather() {
   positions.needsUpdate = true;
 }
 function updateLighting() {
-  const p = phase(state?.gameTime); if (p === currentPhase && ready) return; currentPhase = p;
+  const time = String(state?.gameTime || '12:00');
+  if (time === currentLightingTime && ready) return;
+  currentLightingTime = time;
+  const match = time.match(/(\d{2}):(\d{2})/);
+  const minutes = Number(match?.[1] || 12) * 60 + Number(match?.[2] || 0);
+  const p = phase(time); currentPhase = p;
   const sun = world.getObjectByName('sun'); const moon = world.getObjectByName('moon');
   const night = p === 'night'; const dusk = p === 'dusk'; const morning = p === 'morning';
-  sun.intensity = night ? 0.12 : dusk ? 0.9 : morning ? 1.7 : 2.4;
-  sun.color.set(night ? 0x9baed4 : dusk ? 0xffa77c : morning ? 0xffdfaa : 0xfff2d0);
-  moon.intensity = night ? 0.62 : dusk ? 0.12 : 0;
-  lights.hemisphere.intensity = night ? 0.48 : dusk ? 0.82 : morning ? 1.02 : 1.15;
+  const dawnBlend = morning ? THREE.MathUtils.smoothstep(minutes, 5 * 60, 9 * 60) : 1;
+  const duskBlend = dusk ? THREE.MathUtils.smoothstep(minutes, 17 * 60, 20 * 60) : 0;
+  const sunIntensity = morning ? THREE.MathUtils.lerp(0.12, 2.4, dawnBlend)
+    : dusk ? THREE.MathUtils.lerp(2.4, 0.12, duskBlend) : night ? 0.12 : 2.4;
+  sun.intensity = sunIntensity;
+  const sunMorning = new THREE.Color(0xffdfaa);
+  const sunDay = new THREE.Color(0xfff2d0);
+  const sunDusk = new THREE.Color(0xffa77c);
+  sun.color.copy(morning ? sunMorning.lerp(sunDay, dawnBlend) : dusk ? sunDusk.lerp(new THREE.Color(0x9baed4), duskBlend) : night ? new THREE.Color(0x9baed4) : sunDay);
+  moon.intensity = morning ? THREE.MathUtils.lerp(0.62, 0, dawnBlend)
+    : dusk ? THREE.MathUtils.lerp(0, 0.62, duskBlend) : night ? 0.62 : 0;
+  lights.hemisphere.intensity = morning ? THREE.MathUtils.lerp(0.48, 1.15, dawnBlend)
+    : dusk ? THREE.MathUtils.lerp(1.15, 0.48, duskBlend) : night ? 0.48 : 1.15;
   lights.hemisphere.color.set(night ? 0x8799c2 : dusk ? 0xffc9aa : 0xd8ebff);
   lights.hemisphere.groundColor.set(night ? 0x29394a : dusk ? 0x735b52 : 0x526b46);
-  fallbackWindowMaterial.emissiveIntensity = night ? 1.25 : dusk ? 0.45 : morning ? 0.12 : 0.04;
+  fallbackWindowMaterial.emissiveIntensity = morning ? THREE.MathUtils.lerp(1.25, 0.04, dawnBlend)
+    : dusk ? THREE.MathUtils.lerp(0.04, 1.25, duskBlend) : night ? 1.25 : 0.04;
   const sky = night ? 0x1b2940 : dusk ? 0xb99587 : morning ? 0xb5cbb8 : 0x9fb99b;
   scene.fog.color.set(sky); scene.background.set(sky);
   if (renderer?.shadowMap) renderer.shadowMap.needsUpdate = true;
