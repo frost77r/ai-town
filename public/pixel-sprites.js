@@ -234,6 +234,9 @@
     if (d === 'down' || d === 'up') {
       rect(4 + leg, 16, 3, 3, p.pants); rect(9 - leg, 16, 3, 3, p.pants);
       rect(3 + leg, 18, 4, 2, p.shoes); rect(9 - leg, 18, 4, 2, p.shoes);
+      // Keep the front/back torso solid: the previous silhouette only drew
+      // sleeves, which made most residents look like floating heads and arms.
+      rect(4, 10, 8, 7, p.shirt);
       rect(3 + arm, 12 + leg, 2, 4, p.shirt); rect(12 - arm, 12 - leg, 2, 4, p.shirt);
       rect(2 + arm, 15 + leg, 2, 2, p.skin); rect(13 - arm, 15 - leg, 2, 2, p.skin);
       rect(4, 11, 8, 1, p.trim);
