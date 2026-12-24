@@ -70,27 +70,26 @@ function addGround() {
   ground.rotation.x = -Math.PI / 2; ground.position.y = -0.08; ground.name = 'town-ground'; world.add(ground);
   const roadMaterial = makeMaterial(0xcdbb91);
   const forecourtMaterial = makeMaterial(0xd9c9a5);
-  // Fill the inset between each street-facing activity anchor and the road edge.
-  // This makes the shared resident/building frontage visibly walkable without extending roads through footprints.
-  for (const id of Object.keys(locationLayout)) {
-    const center = scenePoint(id);
-    const [anchorX, anchorZ] = activityAnchors[id] || [0, 0];
-    const anchor = center.clone().add(new THREE.Vector3(anchorX, 0, anchorZ));
-    const outward = new THREE.Vector3(anchorX, 0, anchorZ);
-    if (outward.lengthSq() === 0) continue;
-    outward.normalize();
-    const path = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.045, 1.35), forecourtMaterial);
-    path.position.copy(anchor).addScaledVector(outward, 0.675);
-    path.position.y = -0.005;
-    path.rotation.y = Math.atan2(outward.x, outward.z);
-    path.name = `location-forecourt-${id}`;
-    world.add(path);
-  }
   const roadPoint = (id) => {
     const point = scenePoint(id);
     const [anchorX, anchorZ] = activityAnchors[id] || [0, 0];
     return point.add(new THREE.Vector3(anchorX, 0, anchorZ));
   };
+  // Build a frontage spur for each actual road direction, so multi-road locations
+  // connect to the same inset road endpoints rather than an averaged bearing.
+  const forecourtInset = 1.35;
+  for (const [from, to] of edges) {
+    for (const [id, neighbor] of [[from, to], [to, from]]) {
+      const anchor = roadPoint(id);
+      const direction = roadPoint(neighbor).sub(anchor).normalize();
+      const path = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.045, forecourtInset), forecourtMaterial);
+      path.position.copy(anchor).addScaledVector(direction, forecourtInset / 2);
+      path.position.y = -0.005;
+      path.rotation.y = Math.atan2(direction.x, direction.z);
+      path.name = `location-forecourt-${id}-${neighbor}`;
+      world.add(path);
+    }
+  }
   for (const [from, to] of edges) {
     // Route each road to the same street-facing activity anchors used by residents
     // and building fronts; the river anchor remains safely on the west bank.
