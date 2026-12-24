@@ -252,18 +252,67 @@ test('旧存档迁移新增天气、状态与近期记忆字段', async () => {
 test('本地决策连续多日变化并产生天气、事件与状态', async () => {
   const state = town._getState();
   state.gameMinutes = 8 * 60;
-  const initial = state.residents[town.RESIDENTS[0].id];
-  initial.action = 'wake';
-  initial.location = 'homes';
-  for (let i = 0; i < 32; i++) await town.runTick();
-  assert.ok(town.snapshot().events.some((event) => event.type === 'town'));
-  for (let i = 32; i < 7 * 48; i++) await town.runTick();
+  const traces = Object.fromEntries(town.RESIDENTS.map((resident) => [resident.id, []]));
+  let observedTownEvent = false;
+  let observedStructuredEvent = false;
+  for (let i = 0; i < 7 * 48; i++) {
+    await town.runTick();
+    const townEvents = town._getState().events.filter((event) => event.type === 'town');
+    observedTownEvent ||= townEvents.length > 0;
+    observedStructuredEvent ||= townEvents.some((event) => event.eventId && event.location);
+    for (const resident of town.RESIDENTS) {
+      const own = state.residents[resident.id];
+      traces[resident.id].push(`${own.location}:${own.activity}`);
+    }
+  }
   const snapshot = town.snapshot();
-  assert.ok(['晴', '雨', '雪', '雾'].includes(snapshot.weather));
+  assert.ok(observedTownEvent);
+  assert.ok(observedStructuredEvent);
   assert.ok(snapshot.residents.every((resident) => resident.recentActivities.length > 0));
-  assert.ok(snapshot.residents.every((resident) => resident.energy >= 0 && resident.energy <= 100));
-  assert.ok(snapshot.residents.some((resident) => new Set(resident.recentActivities.map((entry) => entry.activity)).size > 1));
+  for (const resident of town.RESIDENTS) {
+    const days = Array.from({ length: 7 }, (_, day) => traces[resident.id].slice(day * 48, (day + 1) * 48).join('|'));
+    assert.ok(new Set(days).size > 1, `${resident.id} should have differing day schedules`);
+    assert.ok(new Set(traces[resident.id]).size >= 40, `${resident.id} should perform varied activities`);
+  }
 });
+
+test('状态字段由需求驱动，个人目标随日期确定', () => {
+  const resident = town.RESIDENTS.find((item) => item.id === 'mei');
+  const own = town._getState().residents[resident.id];
+  own.energy = 10; own.hunger = 80; own.social = 20; own.mood = 60;
+  const decision = town.fallbackDecision(resident, own, { gameMinutes: 12 * 60, day: 4, weather: '晴', seed: 44, snapshot: { [resident.id]: own } });
+  assert.ok(decision.goalActivity);
+  assert.ok(['疲惫', '饥饿', '想找人聊聊', '低落', '专注', '愉快', '熟睡', '平稳'].includes(own.status));
+});
+
+test('本地规则固定种子产生相同决定，且近期活动会降低精确重复', () => {
+  const resident = town.RESIDENTS.find((item) => item.id === 'jun');
+  const own = { location: 'workshop', mood: 60, social: 35, energy: 70, hunger: 20, recentActivities: [] };
+  const context = { gameMinutes: 14 * 60, day: 3, weather: '晴', seed: 812, residents: [resident], snapshot: { jun: own } };
+  const first = town.fallbackDecision(resident, own, context);
+  assert.deepEqual(first, town.fallbackDecision(resident, own, context));
+  own.recentActivities.push({ location: first.target_location, activity: first.activity });
+  const next = town.fallbackDecision(resident, own, context);
+  assert.notDeepEqual(next, first);
+});
+
+test('本地对话受关系、情境与近期台词影响且可确定复现', () => {
+  const resident = town.RESIDENTS.find((item) => item.id === 'mei');
+  const peer = town.RESIDENTS.find((item) => item.id === 'jun');
+  const own = { location: 'square', mood: 60, social: 100, relationships: { jun: '好友' }, relationshipScores: { jun: 81 }, recentActivities: [], recentSpeech: [], speechHistory: [] };
+  const context = { gameMinutes: 12 * 60, day: 3, weather: '晴', seed: 123, residents: [resident, peer], snapshot: { mei: { location: 'square' }, jun: { location: 'square' } } };
+  const selected = Array.from({ length: 100 }, (_, seed) => ({ seed, decision: town.fallbackDecision(resident, own, { ...context, seed }) })).find(({ decision }) => decision.action === 'talk');
+  assert.ok(selected, 'high social need should eventually produce a conversation');
+  const first = selected.decision;
+  const repeated = town.fallbackDecision(resident, own, { ...context, seed: selected.seed });
+  assert.deepEqual(first, repeated);
+  assert.ok(first.say);
+  own.speechHistory = [first.say];
+  const next = town.fallbackDecision(resident, own, { ...context, seed: selected.seed });
+  assert.ok(next.say);
+  assert.notEqual(next.say, first.say);
+});
+
 test('跨午夜生成前一日小镇日报并写入日志', async () => {
   const state = town._getState();
   state.gameMinutes = 23 * 60 + 30;
