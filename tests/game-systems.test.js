@@ -515,6 +515,57 @@ test('farm travel candidates exclude plots that cannot be acted on or harvested'
   assert.ok(!decision.candidates.some((candidate) => candidate.target_location === 'park' && candidate.activity === '前往农田照料作物'));
 });
 
+test('resource candidates offer feasible batch sizes and settle only the chosen amount', () => {
+  const state = town._getState();
+  const own = state.residents.mei;
+  const def = town.RESIDENTS.find((resident) => resident.id === 'mei');
+  own.location = 'park'; own.inventory = {}; own.inventoryCapacity = 24;
+  state.resources['park-wood'] = { remaining: 4, nextDay: state.day };
+  const decision = town.fallbackDecision(def, own, {
+    gameMinutes: 12 * 60, day: state.day, weather: '晴', seed: 'batch-gather',
+    world: state, residents: town.RESIDENTS, snapshot: state.residents,
+  });
+  assert.ok(decision.candidates.some((candidate) => candidate.activity === 'gather:park-wood:1'));
+  assert.ok(decision.candidates.some((candidate) => candidate.activity === 'gather:park-wood:2'));
+  assert.ok(decision.candidates.some((candidate) => candidate.activity === 'gather:park-wood:4'));
+  assert.equal(town.executeSystemActivity('mei', 'gather:park-wood:2').item, 'wood');
+  assert.equal(own.inventory.wood, 2);
+  assert.equal(state.resources['park-wood'].remaining, 2);
+  assert.equal(town.executeSystemActivity('mei', 'gather:park-wood:4'), null, 'stale batch cannot overdraw a node');
+  assert.equal(own.inventory.wood, 2);
+  assert.equal(state.resources['park-wood'].remaining, 2);
+});
+
+test('batch collection candidates respect stack capacity', () => {
+  const state = town._getState();
+  const own = state.residents.mei;
+  const def = town.RESIDENTS.find((resident) => resident.id === 'mei');
+  own.location = 'park'; own.inventory = { wood: 98 }; own.inventoryCapacity = 1;
+  state.resources['park-wood'] = { remaining: 4, nextDay: state.day };
+  const decision = town.fallbackDecision(def, own, {
+    gameMinutes: 12 * 60, day: state.day, weather: '晴', seed: 'batch-gather-capacity',
+    world: state, residents: town.RESIDENTS, snapshot: state.residents,
+  });
+  assert.ok(decision.candidates.some((candidate) => candidate.activity === 'gather:park-wood:1'));
+  assert.ok(!decision.candidates.some((candidate) => candidate.activity === 'gather:park-wood:2'));
+  assert.ok(!decision.candidates.some((candidate) => candidate.activity === 'gather:park-wood:4'));
+  assert.deepEqual(own.inventory, { wood: 98 });
+});
+
+test('partial resource collection schedules and completes regeneration', () => {
+  const state = town._getState();
+  const own = state.residents.mei;
+  own.location = 'park'; own.inventory = {}; own.inventoryCapacity = 24;
+  state.resources['park-wood'] = { remaining: 4, nextDay: state.day };
+  assert.equal(town.collectResource('mei', 'park-wood', 1), true);
+  assert.equal(state.resources['park-wood'].remaining, 3);
+  assert.equal(state.resources['park-wood'].nextDay, state.day + 2);
+  town.advanceWorldDay(state.day + 1);
+  assert.equal(state.resources['park-wood'].remaining, 3, 'resource does not regenerate early');
+  town.advanceWorldDay(state.day + 2);
+  assert.equal(state.resources['park-wood'].remaining, 4, 'partial depletion regenerates to capacity');
+});
+
 test('occupied farmland cannot be planted again through a stale action', () => {
   const state = town._getState(); const own = state.residents.ning; const plot = state.farmland[0];
   own.location = plot.location; own.inventory = { turnip_seed: 2 };

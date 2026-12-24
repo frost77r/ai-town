@@ -268,7 +268,7 @@ function collectResource(residentId, nodeId, amount = 1) {
   if (!own || !node || !stored || !Number.isInteger(amount) || amount < 1 || own.location !== node.location || stored.remaining < amount) return false;
   if (node.item === 'fish' && !(own.inventory.wooden_rod > 0)) return false;
   if (!canAddItems(own.inventory, { [node.item]: amount }, own.inventoryCapacity)) return false;
-  stored.remaining -= amount; if (stored.remaining === 0) stored.nextDay = Math.max(stored.nextDay, state.day + node.respawn); addItems(own.inventory, { [node.item]: amount }, own.inventoryCapacity);
+  stored.remaining -= amount; if (stored.remaining < node.capacity && (!Number.isInteger(stored.nextDay) || stored.nextDay <= state.day)) stored.nextDay = state.day + node.respawn; addItems(own.inventory, { [node.item]: amount }, own.inventoryCapacity);
   addEvent('gather', `${getResident(residentId).name}获得${ITEMS[node.item].name} ×${amount}。`, [residentId], own.location, { item: node.item, amount, node: nodeId }); return true;
 }
 function tillPlot(residentId, plotId) { const own = state.residents[residentId]; const plot = state.farmland.find((entry) => entry.id === plotId); if (!own || !plot || own.location !== plot.location || plot.soil !== 'untilled' || !own.inventory.hoe) return false; plot.soil = 'tilled'; return true; }
@@ -299,7 +299,7 @@ function advanceWorldDay(day) {
   state.season = seasonForDay(day);
   for (const node of RESOURCE_DEFINITIONS) {
     const stored = state.resources[node.id];
-    if (stored.remaining === 0 && day >= stored.nextDay) stored.remaining = node.capacity;
+    if (stored.remaining < node.capacity && day >= stored.nextDay) stored.remaining = node.capacity;
   }
   if (state.market.resetDay < day) {
     state.market.inventory = { ...MARKET_DAILY_STOCK };
@@ -416,7 +416,7 @@ function executeSystemActivity(residentId, activity) {
   }
   const [, kind, first, second] = match;
   let ok = false; let item = null;
-  if (kind === 'gather') { const node = RESOURCE_DEFINITIONS.find((entry) => entry.id === first); ok = !!node && collectResource(residentId, first, 1); item = node?.item; }
+  if (kind === 'gather') { const node = RESOURCE_DEFINITIONS.find((entry) => entry.id === first); const amount = second ? Number(second) : 1; ok = !!node && Number.isInteger(amount) && amount > 0 && collectResource(residentId, first, amount); item = node?.item; }
   else if (kind === 'craft') { ok = craftItem(residentId, first); item = RECIPES[first] && Object.keys(RECIPES[first].output)[0]; }
   else if (kind === 'harvest') { const plot = state.farmland.find((entry) => entry.id === first); item = plot?.cropId; ok = harvestPlot(residentId, first); }
   else if (kind === 'water') ok = waterPlot(residentId, first);
@@ -531,16 +531,27 @@ function fallbackDecision(def, own, context = {}) {
     && canCollectNode(entry));
   if (own.location === 'park') {
     for (const node of availableNodesAt('park')) {
-      addSystem('work', 'park', `gather:${node.id}`, (profile.interests.includes('park') ? 1.5 : 0.75) * (energy < 25 ? 0.45 : 1));
+      const remaining = world.resources?.[node.id]?.remaining ?? node.capacity;
+      const amounts = [...new Set([1, Math.ceil(remaining / 2), remaining])]
+        .filter((amount) => amount > 0 && canAddItems(inventory, { [node.item]: amount }, own.inventoryCapacity));
+      for (const amount of amounts) addSystem('work', 'park', `gather:${node.id}:${amount}`, (profile.interests.includes('park') ? 1.5 : 0.75) * (energy < 25 ? 0.45 : 1) * (amount === remaining ? 0.85 : 1));
     }
   }
   if (own.location === 'river') {
     for (const node of availableNodesAt('river')) {
-      addSystem('work', 'river', `gather:${node.id}`, (profile.interests.includes('river') ? 1.7 : 0.7) * (energy < 25 ? 0.4 : 1));
+      const remaining = world.resources?.[node.id]?.remaining ?? node.capacity;
+      const amounts = [...new Set([1, Math.ceil(remaining / 2), remaining])]
+        .filter((amount) => amount > 0 && canAddItems(inventory, { [node.item]: amount }, own.inventoryCapacity));
+      for (const amount of amounts) addSystem('work', 'river', `gather:${node.id}:${amount}`, (profile.interests.includes('river') ? 1.7 : 0.7) * (energy < 25 ? 0.4 : 1) * (amount === remaining ? 0.85 : 1));
     }
   }
   if (own.location === 'workshop') {
-    for (const node of availableNodesAt('workshop')) addSystem('work', 'workshop', `gather:${node.id}`, 0.8);
+    for (const node of availableNodesAt('workshop')) {
+      const remaining = world.resources?.[node.id]?.remaining ?? node.capacity;
+      const amounts = [...new Set([1, Math.ceil(remaining / 2), remaining])]
+        .filter((amount) => amount > 0 && canAddItems(inventory, { [node.item]: amount }, own.inventoryCapacity));
+      for (const amount of amounts) addSystem('work', 'workshop', `gather:${node.id}:${amount}`, 0.8 * (amount === remaining ? 0.85 : 1));
+    }
     for (const [recipeId, recipe] of Object.entries(RECIPES)) if (recipe.location === 'workshop' && Object.entries(recipe.inputs).every(([id, n]) => (inventory[id] || 0) >= n) && canAddItems(inventory, recipe.output, own.inventoryCapacity)) addSystem('work', 'workshop', `craft:${recipeId}`, 0.65);
   }
   if (own.location === 'bakery' && inventory.fish && inventory.berry && canAddItems(inventory, { meal: 1 }, own.inventoryCapacity)) addSystem('work', 'bakery', 'craft:meal', 0.7);
