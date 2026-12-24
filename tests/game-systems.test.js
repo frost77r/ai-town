@@ -162,15 +162,20 @@ test('rain waters current crops without granting an extra growth stage at midnig
   assert.equal(plot.growth, 1, 'the rain-watered crop grows at the following day boundary');
 });
 test('crafting and market transactions are atomic and reject invalid purchases', () => {
-  const own = town._getState().residents.jun; own.location = 'workshop'; own.inventory = { wood: 3, fiber: 2 }; own.inventoryCapacity = 24;
+  const state = town._getState(); const own = state.residents.jun; own.location = 'workshop'; own.inventory = { wood: 3, fiber: 2 }; own.inventoryCapacity = 24;
   assert.equal(town.craftItem('jun', 'wooden_rod'), true);
   assert.equal(own.inventory.wood, 0);
   assert.equal(own.inventory.wooden_rod, 1);
+  assert.equal(state.events[0].type, 'craft');
+  assert.deepEqual(state.events[0].output, { wooden_rod: 1 });
   own.location = 'market'; own.inventory.fish = 2;
   assert.equal(town.sellItem('jun', 'fish', 1), true);
   assert.equal(own.coins, 29);
+  assert.equal(state.events[0].type, 'trade');
+  assert.equal(state.events[0].side, 'sell');
   assert.equal(town.buyItem('jun', 'turnip_seed', 1), true);
   assert.equal(own.inventory.turnip_seed, 1);
+  assert.equal(state.events[0].side, 'buy');
   assert.equal(town.buyItem('jun', 'turnip_seed', 999), false);
 });
 
@@ -844,6 +849,25 @@ test('state API exposes event rewards without leaking private decision data', as
   assert.ok(Array.isArray(view.events));
   assert.equal(view.events.some((event) => Object.hasOwn(event, 'reward')), false);
   assert.equal(view.residents[0].inventoryCapacity, 24);
+});
+
+test('public state keeps trade and crafting audit details out of the event feed', async () => {
+  const state = town._getState();
+  const resident = state.residents.jun;
+  resident.location = 'workshop';
+  resident.inventory = { wood: 3, fiber: 2 };
+  town.craftItem('jun', 'wooden_rod');
+  resident.location = 'market';
+  resident.inventory.fish = 1;
+  town.sellItem('jun', 'fish', 1);
+
+  const view = town.snapshot();
+  const craft = view.events.find((event) => event.type === 'craft');
+  const trade = view.events.find((event) => event.type === 'trade');
+  assert.deepEqual(craft.output, { wooden_rod: 1 });
+  assert.equal(trade.side, 'sell');
+  assert.equal(trade.unitPrice, 9);
+  assert.equal(view.residents.find((entry) => entry.id === 'jun').coins, resident.coins);
 });
 
 test('legacy residents receive explainable behavior evidence fields', () => {
