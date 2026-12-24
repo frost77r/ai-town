@@ -24,12 +24,21 @@
   const fallback = residentPalette.mei;
   const dark = '#332c2b';
 
+  function residentKey(value) {
+    return typeof value === 'string' ? value.trim() : value;
+  }
+
   function paletteFor(r) {
     if (r && typeof r === 'object') {
-      const id = r.id || r.residentId || r.name;
-      return residentPalette[id] || residentPalette[byName[id]] || fallback;
+      const ids = [r.id, r.residentId, r.name].map(residentKey).filter(Boolean);
+      for (const id of ids) {
+        if (residentPalette[id]) return residentPalette[id];
+        if (byName[id] && residentPalette[byName[id]]) return residentPalette[byName[id]];
+      }
+      return fallback;
     }
-    return residentPalette[r] || residentPalette[byName[r]] || fallback;
+    const id = residentKey(r);
+    return residentPalette[id] || residentPalette[byName[id]] || fallback;
   }
 
   // The server's activity text is intentionally descriptive (often Chinese), while
@@ -42,9 +51,11 @@
     clean: 'cleaning', eat: 'eating', drink: 'drinking', walk: 'exploring', talk: 'socializing',
     trade: 'socializing', write: 'writing', repair: 'repairing',
     work: 'crafting', rest: 'resting', sleep: 'sleeping', wake: 'resting', move: 'exploring',
-    '捕鱼': 'fishing', '观察水流': 'fishing', '修补渔网': 'fishing',
-    '照料花草': 'planting', '种植': 'planting', '播种': 'planting', '浇水': 'watering',
-    '收获': 'harvesting', '采摘': 'harvesting', '采集': 'gathering', '挑选食材': 'gathering',
+    '捕鱼': 'fishing', '钓鱼': 'fishing', '观察水流': 'fishing', '修补渔网': 'fishing',
+    '砍树': 'chopping', '伐木': 'chopping', '砍柴': 'chopping', '挖矿': 'mining', '采矿': 'mining',
+    '种菜': 'planting', '种地': 'planting', '照料花草': 'planting', '种植': 'planting', '播种': 'planting', '浇水': 'watering',
+    '收菜': 'harvesting', '收获': 'harvesting', '采摘': 'harvesting', '采果': 'harvesting', '采集': 'gathering', '挑选食材': 'gathering',
+    '做菜': 'cooking', '做饭': 'cooking', '看书': 'reading', '读书': 'reading',
     '摆摊经营': 'socializing', '交换消息': 'socializing', '招待客人': 'socializing',
     '健康巡访': 'socializing', '接待居民': 'socializing', '聊天': 'socializing', '找人聊天': 'socializing',
     '帮忙搬货': 'building', '制作木器': 'crafting', '修理物件': 'repairing',
@@ -225,6 +236,9 @@
     if (d === 'down' || d === 'up') {
       rect(4 + leg, 16, 3, 3, p.pants); rect(9 - leg, 16, 3, 3, p.pants);
       rect(3 + leg, 18, 4, 2, p.shoes); rect(9 - leg, 18, 4, 2, p.shoes);
+      // Keep the front/back torso solid: the previous silhouette only drew
+      // sleeves, which made most residents look like floating heads and arms.
+      rect(4, 10, 8, 7, p.shirt);
       rect(3 + arm, 12 + leg, 2, 4, p.shirt); rect(12 - arm, 12 - leg, 2, 4, p.shirt);
       rect(2 + arm, 15 + leg, 2, 2, p.skin); rect(13 - arm, 15 - leg, 2, 2, p.skin);
       rect(4, 11, 8, 1, p.trim);
@@ -263,6 +277,14 @@
     if (d === 'left') ctx.scale(-1, 1);
     if (p.style === 'bob' || p.style === 'long') rect(2, 6, 2, 5, p.hair);
     if (p.style === 'long') rect(12, 6, 2, 5, p.hair);
+    // Give the simpler cuts a silhouette cue too; these details remain visible
+    // from the back and profile without depending on face pixels.
+    if (p.style === 'short') { rect(3, 3, 2, 2, p.hairLight); rect(11, 3, 2, 2, p.hair); }
+    if (p.style === 'part') { rect(9, 1, 3, 2, p.hairLight); rect(11, 3, 2, 2, p.hair); }
+    if (p.style === 'tie') { rect(6, 1, 4, 2, p.hairLight); rect(7, 3, 2, 2, p.hair); }
+    if (p.style === 'wave') { rect(3, 2, 2, 2, p.hairLight); rect(11, 5, 2, 2, p.hair); }
+    if (p.style === 'bob') { rect(3, 8, 2, 3, p.hairLight); rect(11, 8, 2, 3, p.hair); }
+    if (p.style === 'long') { rect(2, 9, 2, 3, p.hairLight); rect(12, 9, 2, 3, p.hairLight); }
     if (p.style === 'fluff') { rect(2, 3, 2, 3, p.hair); rect(12, 3, 2, 3, p.hair); rect(5, 1, 2, 2, p.hair); rect(9, 1, 2, 2, p.hair); }
     if (p.style === 'curl') { rect(2, 3, 2, 3, p.hair); rect(12, 3, 2, 3, p.hair); rect(3, 1, 2, 2, p.hair); rect(11, 1, 2, 2, p.hair); }
     if (p.style === 'spike') { rect(5, 0, 2, 2, p.hair); rect(9, 0, 2, 2, p.hair); }
@@ -293,7 +315,7 @@
 
   function drawBubble(ctx, text, px, py) {
     if (!ctx) return;
-    const content = String(text == null ? '' : text).replace(/[\r\n\t]+/g, ' ').trim();
+    const content = String(text == null ? '' : text).replace(/[\u0000-\u001f\u007f-\u009f]+/g, ' ').trim();
     if (!content) return;
     ctx.save();
     ctx.font = '10px sans-serif';
@@ -338,7 +360,7 @@
     if (!ctx || !name) return;
     ctx.save(); ctx.font = '9px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     const maxWidth = 88;
-    const chars = Array.from(String(name).replace(/[\r\n\t]+/g, ' ').trim());
+    const chars = Array.from(String(name).replace(/[\u0000-\u001f\u007f-\u009f]+/g, ' ').trim());
     let label = chars.join('');
     if (ctx.measureText(label).width > maxWidth) {
       while (chars.length && ctx.measureText(chars.join('') + '…').width > maxWidth) chars.pop();
