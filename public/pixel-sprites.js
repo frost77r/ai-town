@@ -52,6 +52,9 @@
     trade: 'socializing', write: 'writing', repair: 'repairing',
     work: 'crafting', rest: 'resting', sleep: 'sleeping', wake: 'resting', move: 'exploring',
     feed: 'animalCare', tend: 'animalCare', sew: 'sewing', stitch: 'sewing',
+    music: 'playing', play: 'playing', perform: 'playing', singing: 'playing',
+    'playing music': 'playing', 'play music': 'playing', 'practice music': 'playing',
+    '弹琴': 'playing', '演奏': 'playing', '吹笛': 'playing', '吹奏': 'playing', '拉琴': 'playing', '唱歌': 'playing', '练习乐器': 'playing',
     '喂鸡': 'animalCare', '喂动物': 'animalCare', '照看动物': 'animalCare', '照料动物': 'animalCare', '放牧': 'animalCare', '挤奶': 'animalCare', '收集鸡蛋': 'animalCare',
     '缝纫': 'sewing', '缝衣服': 'sewing', '织布': 'sewing', '编织': 'sewing', '修补衣物': 'sewing',
     '捕鱼': 'fishing', '钓鱼': 'fishing', '观察水流': 'fishing', '修补渔网': 'fishing',
@@ -80,6 +83,7 @@
     // Server activities are intentionally descriptive. Keep this small fuzzy edge
     // here so a newly worded, legal activity still gets a readable prop without
     // making the sprite layer a second behavior system.
+    if (/演奏|弹琴|吹笛|吹奏|拉琴|唱歌|练习乐器/.test(key)) return 'playing';
     if (/钓鱼|捕鱼|渔网|河边/.test(key)) return 'fishing';
     if (/种植|播种|花草|浇水|农田|耕地/.test(key)) return key.includes('浇水') ? 'watering' : 'planting';
     if (/收获|采摘/.test(key)) return 'harvesting';
@@ -111,7 +115,7 @@
     // Pixel props are small silhouettes, not a second behavior system. They make
     // the current server-provided activity legible even when the badge is hidden.
     const side = dir === 'left' ? -1 : 1;
-    const phase = ((Math.trunc(Number(frame) || 0) % 2) + 2) % 2;
+    const phase = ((Math.trunc(Number(frame) || 0) % 4) + 4) % 4;
     const hand = 8 + side * 5;
     const far = 8 + side * 7;
     const prop = p.trim;
@@ -172,6 +176,11 @@
     } else if (activity === 'sewing') {
       mark(5, 13, 6, 3, '#b48bc3'); mark(hand + side, 10 - phase, 1, 5, metal);
       mark(hand + side * 2, 10 - phase, 2, 1, '#e87570');
+    } else if (activity === 'playing') {
+      // A compact instrument silhouette keeps music readable without introducing
+      // a dependency on an image asset: the hands alternate around the body.
+      mark(5 - phase % 2, 11, 2, 5, wood); mark(8 + side * 2, 10 - phase % 2, 2, 5, prop);
+      mark(4, 15, 8, 1, wood); mark(6, 14, 1, 2, metal);
     } else if (activity === 'exploring') {
       mark(hand, 12, 4, 4, '#8ca76d'); mark(hand + side, 10, 2, 2, '#d7b475');
     } else if (activity === 'resting' || activity === 'sleeping') {
@@ -444,7 +453,7 @@
       drinking: ['#78c7db', '#4d8993', 'cup'], writing: ['#e7d7a4', '#735647', 'book'],
       repairing: ['#c9d0b5', '#76513b', 'hammer'], cleaning: ['#c9d0b5', '#76513b', 'broom'],
       animalCare: ['#d8b75f', '#9b6b48', 'basket'], sewing: ['#e87570', '#b48bc3', 'craft'],
-      resting: ['#b7a9d2', '#645b7a', 'zzz'], sleeping: ['#b7a9d2', '#645b7a', 'zzz']
+      playing: ['#d7b475', '#76513b', 'instrument'], resting: ['#b7a9d2', '#645b7a', 'zzz'], sleeping: ['#b7a9d2', '#645b7a', 'zzz']
     };
     const icon = icons[key];
     if (!icon) return;
@@ -467,6 +476,7 @@
     else if (icon[2] === 'food') { ctx.fillRect(-4, -2, 7, 5); ctx.fillStyle = icon[1]; ctx.fillRect(-3, -4, 5, 2); ctx.fillRect(-2, 3, 1, 1); ctx.fillRect(2, 3, 1, 1); }
     else if (icon[2] === 'cup') { ctx.fillRect(-4, -3, 6, 7); ctx.fillRect(2, -1, 2, 3); ctx.fillStyle = icon[1]; ctx.fillRect(-3, -4, 4, 1); }
     else if (icon[2] === 'broom') { ctx.fillStyle = icon[1]; ctx.fillRect(-1, -4, 2, 7); ctx.fillStyle = icon[0]; ctx.fillRect(-4, 2, 8, 2); ctx.fillRect(-3, 4, 6, 1); }
+    else if (icon[2] === 'instrument') { ctx.fillStyle = icon[1]; ctx.fillRect(-1, -4, 2, 8); ctx.fillRect(-4, 2, 8, 2); ctx.fillStyle = icon[0]; ctx.fillRect(1, -3, 3, 2); ctx.fillRect(1, 0, 3, 2); }
     else if (icon[2] === 'zzz') { ctx.fillRect(-4, -3, 6, 1); ctx.fillRect(0, -2, 2, 1); ctx.fillRect(-3, -1, 5, 1); ctx.fillRect(0, 1, 5, 1); ctx.fillRect(-1, 2, 2, 1); ctx.fillRect(-2, 3, 6, 1); }
     else { ctx.fillRect(-4, -3, 3, 7); ctx.fillStyle = icon[1]; ctx.fillRect(-1, -3, 5, 7); ctx.fillRect(-1, -2, 1, 5); }
     ctx.restore();
