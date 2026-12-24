@@ -174,20 +174,44 @@ function addProps() {
     shrub.position.set(x, 0.42, z); shrub.scale.set(1.15, 0.8, 0.9); shrub.name = 'town-shrub'; world.add(shrub);
   }
   const wood = makeMaterial(0x805a39); const iron = makeMaterial(0x4a514d);
-  for (const [x, z] of [[-12.2, 0.2], [-10.4, 1.0], [-1.4, 2.2]]) {
-    const seat = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.16, 0.56), wood);
-    seat.position.set(x, 0.7, z); seat.name = 'park-bench-seat';
-    const back = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.58, 0.14), wood);
-    back.position.set(x, 1.02, z - 0.22); back.name = 'park-bench-back';
-    const legs = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.56, 0.12), iron);
-    legs.position.set(x, 0.34, z); legs.name = 'park-bench-legs'; world.add(seat, back, legs);
+  for (const [x, z, rotation] of [[-12.2, 0.2, 0.1], [-10.4, 1.0, -0.35], [-11.3, -1.25, 0.55]]) {
+    const bench = new THREE.Group();
+    bench.position.set(x, 0, z); bench.rotation.y = rotation; bench.name = 'park-bench';
+    for (let slat = 0; slat < 4; slat++) {
+      const seatSlat = new THREE.Mesh(new THREE.BoxGeometry(1.72, 0.075, 0.105), wood);
+      seatSlat.position.set(0, 0.68, -0.2 + slat * 0.105); seatSlat.name = 'park-bench-seat-slat'; bench.add(seatSlat);
+    }
+    for (let slat = 0; slat < 3; slat++) {
+      const backSlat = new THREE.Mesh(new THREE.BoxGeometry(1.72, 0.105, 0.075), wood);
+      backSlat.position.set(0, 0.91 + slat * 0.14, -0.39); backSlat.name = 'park-bench-back-slat'; bench.add(backSlat);
+    }
+    for (const side of [-1, 1]) {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.58, 0.44), iron);
+      leg.position.set(side * 0.62, 0.34, -0.02); leg.name = 'park-bench-leg'; bench.add(leg);
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.12, 0.58), iron);
+      arm.position.set(side * 0.79, 0.82, -0.08); arm.name = 'park-bench-arm'; bench.add(arm);
+    }
+    bench.traverse((node) => { if (node.isMesh) { node.castShadow = true; node.receiveShadow = true; } });
+    world.add(bench);
   }
-  const lampMetal = makeMaterial(0x414a48); const lampGlass = makeMaterial(0xe9c978);
+  const lampMetal = makeMaterial(0x414a48); const lampGlass = new THREE.MeshStandardMaterial({ color: 0xe9c978, emissive: 0xd7a94f, emissiveIntensity: 0.18, roughness: 0.42 });
   for (const [x, z] of [[-10.5, -8.7], [-4.2, -3.2], [7.1, 1.5], [5.8, 8.6], [13.4, 6.5]]) {
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.3, 0.18, 8), lampMetal);
+    base.position.set(x, 0.09, z); base.name = 'streetlamp-base';
     const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.13, 3.3, 6), lampMetal);
     pole.position.set(x, 1.65, z); pole.name = 'streetlamp-pole';
-    const head = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.38, 0.52), lampGlass);
-    head.position.set(x, 3.38, z); head.name = 'streetlamp-head'; world.add(pole, head);
+    const lantern = new THREE.Group();
+    lantern.position.set(x, 3.32, z); lantern.name = 'streetlamp-lantern';
+    const housing = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.34, 0.48), lampMetal);
+    housing.position.y = 0.02; housing.name = 'streetlamp-housing';
+    const glass = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.2, 0.34), lampGlass);
+    glass.position.y = 0.02; glass.name = 'streetlamp-glass';
+    const canopy = new THREE.Mesh(new THREE.ConeGeometry(0.4, 0.2, 4), lampMetal);
+    canopy.rotation.y = Math.PI / 4; canopy.position.y = 0.29; canopy.name = 'streetlamp-canopy';
+    const finial = new THREE.Mesh(new THREE.SphereGeometry(0.07, 6, 4), lampMetal);
+    finial.position.y = 0.43; finial.name = 'streetlamp-finial';
+    lantern.add(housing, glass, canopy, finial);
+    world.add(base, pole, lantern);
   }
   const bridgeCenter = new THREE.Vector3(18.15, 0, 2.3);
   const deck = new THREE.Mesh(new THREE.BoxGeometry(6.1, 0.2, 1.7), makeMaterial(0x9a6c43));
