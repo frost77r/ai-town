@@ -88,12 +88,13 @@
       return ids.slice(1).reduce((points, id, index) => points.concat(orthogonal(ids[index], id).slice(1)), [pos(ids[0])]);
     }
     function beginMove(resident, from, to, startPoint) {
+      if (reduceMotion) { walks.delete(resident.id); return; }
       const destination = route(from, to);
       const points = startPoint
         ? [{ x: startPoint.x, y: startPoint.y }, ...destination.slice(1)]
         : destination;
       const length = points.slice(1).reduce((sum, point, index) => sum + Math.hypot(point.x - points[index].x, point.y - points[index].y), 0);
-      walks.set(resident.id, { points, start: elapsed, duration: reduceMotion ? 1 : Math.max(1, length / 0.09), length });
+      walks.set(resident.id, { points, start: elapsed, duration: Math.max(1, length / 0.09), length });
     }
     function pointAt(walk, t) {
       let remaining = walk.length * t;
@@ -237,9 +238,14 @@
         if (map.tiles?.[y]?.[x] === 'W' || (x > 14 && x < 30 && y > 3 && y < 24)) continue;
         tree(x * tile, y * tile, i % 3);
       }
-      ctx.fillStyle = '#6b5138'; ctx.fillRect(17 * tile, 24 * tile, 12 * tile, 1);
-      ctx.fillStyle = '#d8c28f'; ctx.fillRect(17 * tile, 24 * tile + 2, 12 * tile, 1);
-      for (let x = 17; x < 29; x += 1) { ctx.fillStyle = '#6b5138'; ctx.fillRect(x * tile, 23 * tile, 2, 2); ctx.fillRect(x * tile, 25 * tile, 2, 2); }
+      // Render the map's marked bridge tiles as a crossing over the eastern river.
+      ctx.fillStyle = '#6b5138'; ctx.fillRect(32 * tile, 20 * tile, 4 * tile, 3 * tile);
+      ctx.fillStyle = '#d8c28f'; ctx.fillRect(32 * tile + 2, 20 * tile + 3, 4 * tile - 4, 3);
+      ctx.fillRect(32 * tile + 2, 23 * tile - 6, 4 * tile - 4, 3);
+      for (let x = 32; x < 36; x += 1) {
+        ctx.fillStyle = '#8b6947'; ctx.fillRect(x * tile + 3, 20 * tile + 6, 2, 3 * tile - 12);
+        ctx.fillRect(x * tile + 11, 20 * tile + 6, 2, 3 * tile - 12);
+      }
       for (const [from, to] of map.paths || []) {
         const points = route(from, to); if (points.length < 2) continue;
         ctx.lineCap = 'square'; ctx.strokeStyle = '#806a4d'; ctx.lineWidth = tile * .92; ctx.beginPath(); ctx.moveTo(points[0].x, points[0].y); for (const point of points.slice(1)) ctx.lineTo(point.x, point.y); ctx.stroke();
