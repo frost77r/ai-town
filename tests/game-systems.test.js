@@ -69,6 +69,19 @@ test('farm actions enforce tools and seasons; watered crops mature and harvest',
   assert.equal(town.plantPlot('ning', plot.id, 'turnip'), true);
 });
 
+test('rain waters current crops without granting an extra growth stage at midnight', () => {
+  const state = town._getState();
+  const plot = state.farmland[0];
+  plot.soil = 'tilled'; plot.cropId = 'turnip'; plot.growth = 0; plot.ready = false; plot.wateredDay = null;
+  state.day = 2;
+  state.weather = '雨';
+  town.advanceWorldDay(2);
+  assert.equal(plot.growth, 0, 'new-day rain should not grow a crop before its day is worked');
+  assert.equal(plot.wateredDay, 2, 'new-day rain should count as watering');
+  state.weather = '晴';
+  town.advanceWorldDay(3);
+  assert.equal(plot.growth, 1, 'the rain-watered crop grows at the following day boundary');
+});
 test('crafting and market transactions are atomic and reject invalid purchases', () => {
   const own = town._getState().residents.jun; own.location = 'workshop'; own.inventory = { wood: 3, fiber: 2 }; own.inventoryCapacity = 24;
   assert.equal(town.craftItem('jun', 'wooden_rod'), true);
@@ -449,6 +462,22 @@ test('event participation requires the active event, matching location and allow
   assert.equal(own.inventory.meal, 1);
 });
 
+test('event candidates omit already claimed or uncarryable rewards', () => {
+  const state = town._getState();
+  const own = state.residents.ning;
+  const def = town.RESIDENTS.find((resident) => resident.id === 'ning');
+  own.location = 'homes';
+  own.inventory = { wood: 99 };
+  own.inventoryCapacity = 1;
+  own.activeEvent = { id: 'park-seedlings', day: state.day, location: 'park' };
+  const full = town.fallbackDecision(def, own, { gameMinutes: 12 * 60, day: state.day, weather: '晴', seed: 'event-full-pack', world: state, residents: town.RESIDENTS, snapshot: state.residents });
+  const eventActivities = new Set(['照料花草', '观察鸟儿']);
+  assert.ok(!full.candidates.some((candidate) => eventActivities.has(candidate.activity) && candidate.target_location === 'park'));
+  own.inventory = {};
+  own.activeEvent.participated = true;
+  const claimed = town.fallbackDecision(def, own, { gameMinutes: 12 * 60, day: state.day, weather: '晴', seed: 'event-claimed', world: state, residents: town.RESIDENTS, snapshot: state.residents });
+  assert.ok(!claimed.candidates.some((candidate) => candidate.activity === '照料花草' && candidate.target_location === 'park'));
+});
 test('state API exposes event rewards without leaking private decision data', async () => {
   const response = await fetch(`${baseUrl}/api/state`);
   const view = await response.json();

@@ -269,12 +269,15 @@ function advanceWorldDay(day) {
     state.market.priceDay = day;
     state.market.resetDay = day;
   }
+  // Growth settles the day that just ended. The newly selected weather can
+  // water today's crop, but today's rain must not make it grow immediately.
   for (const plot of state.farmland) {
     if (!plot.cropId || plot.ready || seasonForDay(day) === 'winter') continue;
-    if (plot.wateredDay === day - 1 || state.weather === '雨') {
+    if (plot.wateredDay === day - 1) {
       plot.growth++;
       if (plot.growth >= CROPS[plot.cropId].days) plot.ready = true;
     }
+    if (state.weather === '雨' && !plot.ready) plot.wateredDay = day;
   }
 }
 function actionCandidateId(candidate) { return `${candidate.action}|${candidate.target_location}|${candidate.activity}`; }
@@ -469,7 +472,10 @@ function fallbackDecision(def, own, context = {}) {
   if (activeEvent) {
     const eventDefinition = EVENT_DEFINITIONS.find((event) => event.id === activeEvent.id);
     const eventActivity = eventDefinition?.activities?.[hash(`event-activity:${def.id}:${day}`) % eventDefinition.activities.length];
-    if (eventActivity) add(own.location === activeEvent.location ? 'rest' : 'move', activeEvent.location, eventActivity, own.location === activeEvent.location ? 3.2 : 2.4);
+    const rewardItems = eventDefinition?.reward?.items || {};
+    const canClaimReward = !!eventDefinition && !activeEvent.participated
+      && (!Object.keys(rewardItems).length || canAddItems(own.inventory || {}, rewardItems, own.inventoryCapacity));
+    if (eventActivity && canClaimReward) add(own.location === activeEvent.location ? 'rest' : 'move', activeEvent.location, eventActivity, own.location === activeEvent.location ? 3.2 : 2.4);
   }
   add('rest', def.home, '回家休息', energy < 30 ? 7 : 1.4);
   // Game-system actions are generated from the tick snapshot and remain ordinary
