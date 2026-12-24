@@ -98,16 +98,14 @@
 
 **验证：**`PATH=/opt/node22/bin:$PATH node --check public/three-scene.js`、`PATH=/opt/node22/bin:$PATH npm test`（16 项通过）、`git diff --check`。未启动服务，未做真实浏览器截图验证。
 
-## 第 15 轮 Three.js 太阳/夜间方向光轨迹（2026-12-24）
+## 第 16 轮 Canvas 工作待机微动作（2026-12-24）
 
-- 让方向光随模拟时刻改变方位和高度：清晨从低角度升起、正午接近高位、黄昏降低并转向；月光方向随太阳反向移动，增强建筑与树木投影的昼夜空间感。
-- 沿用现有分钟级光强、色温、环境光、窗光和阴影贴图更新策略；没有增加灯光、阴影贴图或每帧光照计算，不改变相机、状态/API 或模拟逻辑。
+- 为 Canvas 居民工作时的工具/手部识别像素加入低频、确定性抬手循环，居民 ID 决定相位；仅在工作混合权重稳定且未行走、未睡眠时显示，避免动作与步态/到达收脚冲突。
+- 动作复用既有 `animationTime` 与单一 rAF 绘制，不增加计时器、粒子、DOM 写入或 API 状态；减少动态效果和暂停行为沿用现有静态帧策略。
 
-**验证：**`npm test`（16 项通过）、`node --check public/three-scene.js`、`git diff --check`。未启动服务，未做真实浏览器截图验证。
+**验证：**`npm test`（78 项通过）、`node --check public/app.js`、`git diff --check`。未启动服务，未做真实浏览器截图验证。
 
-**验证：**`npm test`（16 项通过）、`node --check public/three-scene.js`、`git diff --check`。未启动服务，未做真实浏览器截图验证。
 
-## 第 17 轮 Three.js 居民恒速步态与转向（2026-12-25）
 
 - 将居民追踪目标的指数插值改为按帧时间限制的匀速步进，避免角色接近目的地时持续减速；到达阈值内自然停止，不产生位置过冲。
 - 朝向使用最短角度差并按时间平滑转向，路径弯折处避免瞬间旋转；步态相位累计实际行走距离，腿部摆动与地面位移同步，抵达时收脚。
@@ -200,6 +198,21 @@
 
 **验证：**`PATH=/opt/node22/bin:$PATH node --check public/app.js`、`PATH=/opt/node22/bin:$PATH node --check public/three-scene.js`、`PATH=/opt/node22/bin:$PATH npm test`（78 项通过）、`git diff --check`。未启动服务，未做真实浏览器截图验证。
 
+## 第 32 轮 Three.js 后台恢复时间连续性（2026-12-24）
+
+- 页面切回前台时主动消费 `THREE.Clock` 的后台间隔，避免时钟将隐藏时长计入下一帧；视觉时钟继续只按单帧封顶后的 delta 推进，居民、水波和天气恢复时不突跳。
+- 只影响页面可见性恢复路径；不改变暂停/减少动态效果、相机阻尼、动画速度或渲染调度。
+
+**验证：**`PATH=/opt/node22/bin:$PATH node --check public/three-scene.js`、`PATH=/opt/node22/bin:$PATH node --check public/app.js`、`PATH=/opt/node22/bin:$PATH npm test`、`git diff --check`。未启动服务，未做真实浏览器截图验证。
+
+
+
+- 状态轮询在暂停期间仍会触发地图重绘；如果居民地点字段变化，旧逻辑会建立移动 walker，但帧循环因暂停而冻结，居民标记可能停在路线中间，且之后的恢复行为依赖下次状态重绘。
+- 现在只有未暂停时才创建新路线；暂停状态遇到地点变化时清除旧 walker，并将标记直接同步到当前地点，避免暂停画面保留过期路线位置。正常播放的路线插值、减少动态效果、隐藏页面和 Three.js 接管逻辑不变。
+- 仅改 `public/app.js` 地图居民动画状态处理，不改变服务端/API 或模拟状态。
+
+**验证：**`PATH=/opt/node22/bin:$PATH node --check public/app.js`、`PATH=/opt/node22/bin:$PATH npm test`、`git diff --check`。未启动服务，未做真实浏览器截图验证。
+
 
 ## 第 29 轮 Canvas 昼夜过渡连续性（2026-12-25）
 
@@ -260,5 +273,65 @@
 - 为 Canvas 树冠加入 1 像素幅度的慢速错相摆动，跟随既有视觉时钟绘制；减少动态效果时视觉时钟冻结，树木保持静态，不新增粒子或动画循环。
 - 缓存居民 DOM 覆盖按钮引用，绘制帧不再为每位居民重复执行选择器查询；状态轮询重建覆盖层时同步刷新缓存，人物位置与点击语义不变。
 - 仅修改 `public/app.js` 与本动画记录，不改变服务端、API、地点图、Three.js 或模拟状态。
+
+**验证：**`PATH=/opt/node22/bin:$PATH node --check public/app.js`、`PATH=/opt/node22/bin:$PATH node --check public/three-scene.js`、`PATH=/opt/node22/bin:$PATH npm test`（78 项通过）、`git diff --check`。未启动服务，未做真实浏览器/设备截图验证。
+
+## 第 41 轮 Three.js 居民到达减速与步态收脚（2026-12-24）
+
+- Three.js 居民移动改为保留 `2.6` 世界单位/秒巡航速度，并在距目标约 0.34 秒路程内平滑降低期望速度；到达时不再因固定步长突然截断，减少瞬停感。
+
+## 第 42 轮 Canvas 改道保留前方航点
+
+- 修正居民行进路线中再次变更目的地时的续接：从当前插值位置出发，优先接回原路线中最近的前方地点航点，再规划到新目标，避免急转时跳回原起点或过早切穿街区。
+- 目的地不变时仍复用路线，路线距离/速度/步态计算、暂停与减少动态效果语义不变；仅修改 Canvas 显示路线规划，不改变服务端/API。
+
+**验证：**`PATH=/opt/node22/bin:$PATH node --check public/app.js`、`PATH=/opt/node22/bin:$PATH node --check public/three-scene.js`、`PATH=/opt/node22/bin:$PATH npm test`（78 项通过）、`git diff --check`。未启动服务，未做真实浏览器/设备截图验证。
+
+**验证：**`PATH=/opt/node22/bin:$PATH node --check public/app.js`、`PATH=/opt/node22/bin:$PATH node --check public/three-scene.js`、`PATH=/opt/node22/bin:$PATH npm test`、`git diff --check`。未启动服务，未做真实浏览器/设备截图验证。
+
+**验证：**`PATH=/opt/node22/bin:$PATH node --check public/app.js`、`PATH=/opt/node22/bin:$PATH node --check public/three-scene.js`、`PATH=/opt/node22/bin:$PATH npm test`、`git diff --check`。未启动服务，未做真实浏览器/设备截图验证。
+
+## 第 47 轮 居民到达减速曲线与 Canvas 工具朝向（2026-12-24）
+
+- Three.js 居民进入到达缓冲区时改用平滑阶梯减速曲线，速度在巡航与停下之间连续变化，减少旧线性分支在缓冲区边界的速度折点；不改变恒速巡航、转向、步态距离相位或目标位置。
+- Canvas 工作工具标记跟随居民当前朝向左右切换，避免人物转身后工具仍悬在固定一侧；动作周期、活动混合、暂停/减少动态效果语义保持不变。
+- 仅修改 `public/three-scene.js`、`public/app.js` 与本动画记录，不改变服务端、API 或模拟状态。
+
+**验证：**`PATH=/opt/node22/bin:$PATH node --check public/app.js`、`PATH=/opt/node22/bin:$PATH node --check public/three-scene.js`、`PATH=/opt/node22/bin:$PATH npm test`（78 项通过）、`git diff --check`。未启动服务，未做真实浏览器/设备截图验证。
+
+## 第 48 轮 Three.js 到达微距收敛
+
+- 为到达减速曲线增加 0.025 世界单位的最终收敛阈值：居民进入极近距离后停止保留微小速度尾巴，并在单帧内补齐很短的末端距离，避免指数趋近导致长期贴近目标却不精确落点。
+- 阈值外继续使用既有平滑减速与时间插值；移动步态仍由实际位移驱动，暂停/减少动态效果仍直接同步，不改变路线、服务端位置或 API。
+- 仅修改 `public/three-scene.js` 的居民到达表现。
+
+
+## 第 51 轮 Canvas 树木避让坐标缓存（2026-12-24）
+
+- 将动态绘制中每帧重复展开地点表并查找树木避让点，改为在地图状态刷新时预计算地点坐标；树木仍避让相同地点范围，地点布局/数量改变后会随下次地图刷新同步更新。
+- 不改变树木摆动、云影、水面、居民路线或 DOM 覆盖层行为；仅修改 Canvas 绘制热路径与本记录。
+
+**验证：**`PATH=/opt/node22/bin:$PATH node --check public/app.js`、`PATH=/opt/node22/bin:$PATH node --check public/three-scene.js`、`PATH=/opt/node22/bin:$PATH npm test`（78 项通过）、`git diff --check`。未启动服务，未做真实浏览器/设备截图验证。
+
+
+## 第 49 轮 Canvas 覆盖层位置写入去重（2026-12-24）
+
+- 缓存居民覆盖按钮上一次的百分比坐标，仅在 Canvas 人物位置实际改变时写入 `--px` / `--py`，避免高刷新率静止帧反复触发 DOM 样式更新。
+- 状态轮询重建居民按钮时同步初始化坐标缓存，移动插值、按钮点击定位、暂停/减少动态效果与 Three.js 场景语义不变；不增加动画循环或定时器。
+- 仅修改 `public/app.js` 与本动画记录，不改变服务端、API、地点图或模拟状态。
+
+**验证：**`PATH=/opt/node22/bin:$PATH node --check public/app.js`、`PATH=/opt/node22/bin:$PATH node --check public/three-scene.js`、`PATH=/opt/node22/bin:$PATH npm test`（78 项通过）、`git diff --check`。未启动真实浏览器/设备截图验证。
+
+## 第 50 轮 Canvas 减少动态效果静态场景（2026-12-24）
+
+- Canvas 减少动态效果模式下，河面亮纹与云层不再沿用冻结前的动画时钟坐标；统一取静态环境相位，避免用户选择减少动态效果后环境元素仍停在任意中间帧。
+- 正常播放继续沿用共享 `animationTime`，水面、云影、树冠与居民动作的常规连续动画及暂停语义不变；仅修改 Canvas 视觉绘制，无新增时钟或循环。
+
+**验证：**`PATH=/opt/node22/bin:$PATH node --check public/app.js`、`PATH=/opt/node22/bin:$PATH node --check public/three-scene.js`、`PATH=/opt/node22/bin:$PATH npm test`、`git diff --check`。未启动服务，未做真实浏览器/设备截图验证。
+
+## 第 51 轮 Canvas 树木避让坐标缓存（2026-12-24）
+
+- 将动态绘制中每帧重复展开地点表并查找树木避让点，改为在地图状态刷新时预计算地点坐标；树木仍避让相同地点范围，地点布局/数量改变后会随下次地图刷新同步更新。
+- 不改变树木摆动、云影、水面、居民路线或 DOM 覆盖层行为；仅修改 Canvas 绘制热路径与本记录。
 
 **验证：**`PATH=/opt/node22/bin:$PATH node --check public/app.js`、`PATH=/opt/node22/bin:$PATH node --check public/three-scene.js`、`PATH=/opt/node22/bin:$PATH npm test`（78 项通过）、`git diff --check`。未启动服务，未做真实浏览器/设备截图验证。
