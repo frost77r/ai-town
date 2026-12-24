@@ -49,7 +49,8 @@
   // trees, crops, or the market footprint.
   road(35, 8, 37, 5, 2);
   road(40, 12, 40, 16, 2); road(47, 12, 57, 12, 2); road(57, 10, 57, 15, 2);
-  road(48, 28, 49, 35, 2);
+  road(48, 28, 50, 28, 2); road(48, 28, 49, 35, 2);
+  road(57, 15, 58, 15, 2);
   road(7, 25, 5, 23, 2); put(5, 23, 'r');
 
   const buildings = [
@@ -119,7 +120,8 @@
     { id: 'quarry-link', nodes: [[35, 8], [37, 5]] },
     { id: 'west-bank-fishing', nodes: [[35, 12], [40, 12], [40, 16]] },
     { id: 'east-orchard', nodes: [[47, 12], [57, 12], [57, 15]] },
-    { id: 'east-bank-fishing', nodes: [[48, 28], [49, 35]] },
+    { id: 'east-bank-fishing', nodes: [[48, 28], [50, 28], [49, 35]] },
+    { id: 'orchard-tree-b-access', nodes: [[57, 15], [58, 15]] },
     { id: 'square-doorstep', nodes: [[12, 14], [12, 22]] },
     { id: 'cafe-doorstep', nodes: [[20, 7], [20, 8]] },
     { id: 'library-doorstep', nodes: [[31, 7], [31, 8]] },
