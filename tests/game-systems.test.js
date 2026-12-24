@@ -1019,7 +1019,20 @@ test('system action energy costs scale with workload and skill proficiency', () 
   assert.equal(town.executeSystemActivity('mei', 'gather:park-wood:1').energyCost, 2, 'proficiency lowers cost without eliminating it');
 });
 
-test('legacy resident skills migrate with job specialization and state exposes them', async () => {
+test('local decisions omit system actions whose workload exceeds current energy', () => {
+  const state = town._getState();
+  const own = state.residents.mei;
+  own.location = 'park'; own.energy = 1; own.inventory = {}; own.inventoryCapacity = 24;
+  own.skills = { gathering: 0, farming: 0, crafting: 0, trading: 0, social: 0, exploration: 0 };
+  const decision = town.fallbackDecision(town.RESIDENTS.find((resident) => resident.id === 'mei'), own, {
+    day: 2, gameMinutes: 12 * 60, weather: '晴', seed: 'low-energy-action-filter',
+    world: state, snapshot: state.residents,
+  });
+  assert.doesNotMatch(decision.activity, /^(gather|explore|craft|harvest|water|till|plant|sell|buy|gift):/);
+  assert.equal(own.inventory.wood || 0, 0, 'candidate generation remains read-only');
+});
+
+ test('legacy resident skills migrate with job specialization and state exposes them', async () => {
   const state = town._getState();
   const savePath = path.join(tempDir, 'state.json');
   delete state.residents.jun.skills;
