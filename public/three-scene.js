@@ -841,6 +841,8 @@ function resize() {
 }
 function onVisibilityChange() {
   if (document.hidden) { if (raf) cancelAnimationFrame(raf); raf = 0; return; }
+  // Discard time spent in a background tab so the capped next frame cannot jump.
+  clock?.getDelta();
   if (ready && !raf) render();
 }
 document.addEventListener('visibilitychange', onVisibilityChange);
