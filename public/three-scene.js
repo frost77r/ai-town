@@ -72,11 +72,11 @@ function addGround() {
   const roadPoint = (id) => {
     const point = scenePoint(id);
     const [anchorX, anchorZ] = activityAnchors[id] || [0, 0];
-    return id === 'river' ? point.add(new THREE.Vector3(anchorX, 0, anchorZ)) : point;
+    return point.add(new THREE.Vector3(anchorX, 0, anchorZ));
   };
   for (const [from, to] of edges) {
-    // The river node is an activity point on the west bank; keep its road links
-    // on land instead of drawing the graph's center-to-center segment through water.
+    // Route each road to the same street-facing activity anchors used by residents
+    // and building fronts; the river anchor remains safely on the west bank.
     const start = roadPoint(from); const end = roadPoint(to);
     const direction = end.clone().sub(start).normalize();
     // Stop at the building forecourts rather than laying road slabs through GLB footprints.
