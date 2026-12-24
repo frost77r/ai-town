@@ -289,9 +289,9 @@
       const floatDrift = Math.sin(cycle * Math.PI) * 0.55;
       mark(hand + side * 2 + floatDrift, 10 + floatBob, 1, 1, ink);
       mark(hand + side * 2 + floatDrift, 11 + floatBob, 1, 4, '#78c7db');
-      mark(hand + side + floatDrift, 15 + phase, 2, 1, '#e9d29a');
-      // Alternating glints imply small ripples without a timer or new state.
-      mark(hand + side * (3 + Math.sin(cycle * Math.PI / 2) * 0.5), 15.5, 1, 1, '#bfe8ee');
+      mark(hand + side + floatDrift, 15 + floatBob, 2, 1, '#e9d29a');
+      // Ripples drift through the full phase rather than stepping at frame edges.
+      mark(hand + side * (3 + Math.sin(cycle * Math.PI / 2) * 0.5), 15.5 + Math.cos(cycle * Math.PI / 2) * 0.35, 1, 1, '#bfe8ee');
     } else if (activity === 'exercising') {
       // A gentle alternating arm raise and knee lift reads clearly at sprite scale.
       mark(4, 11 + (phase === 1 ? -2 : 0), 2, 4, p.shirt);
