@@ -502,6 +502,7 @@ function updateLighting() {
   const morningSky = new THREE.Color(0xb5cbb8);
   const daySky = new THREE.Color(0x9fb99b);
   const duskSky = new THREE.Color(0xb99587);
+  const duskHemisphere = new THREE.Color(0xe0b4a0);
   const nightHemisphere = new THREE.Color(0x8799c2);
   const dayHemisphere = new THREE.Color(0xd8ebff);
   const nightGround = new THREE.Color(0x29394a);
@@ -510,7 +511,7 @@ function updateLighting() {
   lights.hemisphere.intensity = morning ? THREE.MathUtils.lerp(0.48, 1.15, dawnBlend)
     : dusk ? THREE.MathUtils.lerp(1.15, 0.48, duskBlend) : night ? 0.48 : 1.15;
   lights.hemisphere.color.copy(morning ? nightHemisphere.clone().lerp(dayHemisphere, dawnBlend)
-    : dusk ? dayHemisphere.clone().lerp(nightHemisphere, duskBlend) : night ? nightHemisphere : dayHemisphere);
+    : dusk ? dayHemisphere.clone().lerp(duskHemisphere, duskWarmth).lerp(nightHemisphere, duskNight) : night ? nightHemisphere : dayHemisphere);
   lights.hemisphere.groundColor.copy(morning ? nightGround.clone().lerp(dayGround, dawnBlend)
     : dusk ? dayGround.clone().lerp(duskGround, duskWarmth).lerp(nightGround, duskNight)
       : night ? nightGround : dayGround);
