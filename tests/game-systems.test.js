@@ -228,6 +228,28 @@ test('gather choices require backpack capacity and travel only targets nodes res
     && /采集|钓鱼|搜集材料/.test(candidate.activity)));
 });
 
+test('farm travel candidates exclude plots that cannot be acted on or harvested', () => {
+  const state = town._getState();
+  const own = state.residents.mei;
+  const def = town.RESIDENTS.find((resident) => resident.id === 'mei');
+  own.location = 'homes'; own.inventory = { wood: 99 }; own.inventoryCapacity = 1;
+  state.farmland.forEach((plot) => { plot.soil = 'untilled'; plot.cropId = null; plot.ready = false; });
+  const readyPlot = state.farmland[0];
+  readyPlot.soil = 'tilled'; readyPlot.cropId = 'beans'; readyPlot.ready = true;
+  let decision = town.fallbackDecision(def, own, {
+    gameMinutes: 12 * 60, day: state.day, weather: '晴', seed: 'full-pack-harvest',
+    world: state, residents: town.RESIDENTS, snapshot: state.residents,
+  });
+  assert.ok(!decision.candidates.some((candidate) => candidate.target_location === 'park' && candidate.activity === '前往农田照料作物'));
+
+  readyPlot.ready = false; readyPlot.wateredDay = state.day - 1; readyPlot.cropId = 'turnip';
+  decision = town.fallbackDecision(def, own, {
+    gameMinutes: 12 * 60, day: state.day, weather: '晴', seed: 'no-watering-tool',
+    world: state, residents: town.RESIDENTS, snapshot: state.residents,
+  });
+  assert.ok(!decision.candidates.some((candidate) => candidate.target_location === 'park' && candidate.activity === '前往农田照料作物'));
+});
+
 test('occupied farmland cannot be planted again through a stale action', () => {
   const state = town._getState(); const own = state.residents.ning; const plot = state.farmland[0];
   own.location = plot.location; own.inventory = { turnip_seed: 2 };
