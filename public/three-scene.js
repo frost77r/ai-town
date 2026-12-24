@@ -120,6 +120,9 @@ function createFallbackLocation(location) {
   const door = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.72, 0.08), makeMaterial(0x5a4535));
   door.position.set(0, 0.42, 1.2); group.add(door);
   for (const x of [-0.95, 0.95]) { const window = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.38, 0.08), makeMaterial(0xf1d58e, 0.65)); window.position.set(x, 0.9, 1.2); group.add(window); }
+  group.traverse((node) => {
+    if (node.isMesh) { node.castShadow = true; node.receiveShadow = true; }
+  });
   group.userData.clickTarget = { kind: 'location', id: location.id };
   return group;
 }

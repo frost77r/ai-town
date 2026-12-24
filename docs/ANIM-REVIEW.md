@@ -69,3 +69,10 @@
 - 未增加网格数量之外的渲染调用（分组不提交 draw call），无新依赖；仅影响 GLB 失败时的程序化居民回退模型。
 
 **验证：**`PATH=/opt/node22/bin:$PATH npm test`（16 项通过）、`PATH=/opt/node22/bin:$PATH node --check public/three-scene.js`、`git diff --check`。未启动服务，未做真实浏览器截图验证。
+
+## 第 10 轮 Three.js 兼容建筑光影（2026-12-24）
+
+- 为 GLB 加载失败时的程序化建筑补齐投射/接收阴影属性，使兼容建筑与道路、树木的日夜方向光影保持一致；不增加几何体或绘制调用。
+- 仅修改兼容建筑视觉呈现；不改变 API、模拟状态、相机交互或地点点击目标。
+
+**验证：**`PATH=/opt/node22/bin:$PATH node --check public/three-scene.js`、`PATH=/opt/node22/bin:$PATH npm test`、`git diff --check`。未启动服务，未做真实浏览器截图验证。
