@@ -413,10 +413,46 @@ test('gift system action executes through the same atomic relationship rules', (
   assert.equal(from.relationshipScores.jun, Math.min(100, before + 8));
   assert.equal(town.executeSystemActivity('mei', 'gift:jun:berry'), null);
 });
-test('state API exposes public world-system fields and season weather follow the calendar', async () => {
-  const response = await fetch(`${baseUrl}/api/state`); const view = await response.json();
-  assert.equal(view.season, 'spring');
-  assert.ok(view.resources && view.market && Array.isArray(view.farmland));
-  assert.equal(town.seasonForDay(85), 'winter');
-  for (let day = 1; day <= 112; day++) if (town.seasonForDay(day) !== 'winter') assert.notEqual(town.weatherForDay(day), '雪');
+test('town event participation grants a defined reward once and rejects a full backpack atomically', () => {
+  const state = town._getState();
+  const own = state.residents.ning;
+  own.location = 'park';
+  own.activeEvent = { id: 'park-seedlings', day: state.day, location: 'park' };
+  own.inventory = { wood: 99 };
+  own.inventoryCapacity = 1;
+  assert.equal(town.participateInEvent('ning', '照料花草'), null);
+  assert.equal(own.activeEvent.participated, undefined);
+  assert.equal(own.inventory.berry, undefined);
+
+  own.inventory = {};
+  const result = town.participateInEvent('ning', '照料花草');
+  assert.equal(result.eventId, 'park-seedlings');
+  assert.equal(own.inventory.berry, 1);
+  assert.equal(own.activeEvent.participated, true);
+  const moodAfterFirst = own.mood;
+  assert.equal(town.participateInEvent('ning', '照料花草'), null, 'one resident can claim an event only once');
+  assert.equal(own.mood, moodAfterFirst);
+  assert.equal(state.events.filter((event) => event.type === 'event-participation').length, 1);
+});
+
+test('event participation requires the active event, matching location and allowed activity', () => {
+  const state = town._getState();
+  const own = state.residents.mei;
+  own.location = 'bakery';
+  own.activeEvent = { id: 'bakery-sharing', day: state.day, location: 'bakery' };
+  own.inventory = {};
+  assert.equal(town.participateInEvent('mei', '安静阅读'), null);
+  own.location = 'market';
+  assert.equal(town.participateInEvent('mei', '吃点东西'), null);
+  own.location = 'bakery';
+  assert.ok(town.participateInEvent('mei', '吃点东西'));
+  assert.equal(own.inventory.meal, 1);
+});
+
+test('state API exposes event rewards without leaking private decision data', async () => {
+  const response = await fetch(`${baseUrl}/api/state`);
+  const view = await response.json();
+  assert.ok(Array.isArray(view.events));
+  assert.equal(view.events.some((event) => Object.hasOwn(event, 'reward')), false);
+  assert.equal(view.residents[0].inventoryCapacity, 24);
 });

@@ -187,11 +187,11 @@ const RESIDENT_PROFILES = {
 };
 const RELATION_SCORES = { 好友: 75, 老友: 85, 同事: 55, 邻居: 40, 同行: 50, 熟客: 35, 学徒: 45, 读者: 35, 熟人: 25 };
 const EVENT_DEFINITIONS = [
-  { id: 'market-day', text: '广场举办了邻里集市', location: 'square', impact: 'social', activities: ['交换消息', '挑选食材'] },
-  { id: 'book-swap', text: '镇图书馆推出了旧书交换日', location: 'library', impact: 'curiosity', activities: ['安静阅读', '给人推荐书', '查找资料'] },
-  { id: 'river-cleanup', text: '居民们一起整理了河岸步道', location: 'river', impact: 'community', activities: ['观察水流', '河边散心', '散步'] },
-  { id: 'bakery-sharing', text: '面包房送来一批分享点心', location: 'bakery', impact: 'comfort', activities: ['招待客人', '吃点东西'] },
-  { id: 'park-seedlings', text: '公园收到一批新树苗，园丁邀请大家来帮忙', location: 'park', impact: 'community', activities: ['照料花草', '观察鸟儿'] },
+  { id: 'market-day', text: '广场举办了邻里集市', location: 'square', impact: 'social', activities: ['交换消息', '挑选食材'], reward: { coins: 4 } },
+  { id: 'book-swap', text: '镇图书馆推出了旧书交换日', location: 'library', impact: 'curiosity', activities: ['安静阅读', '给人推荐书', '查找资料'], reward: { mood: 6 } },
+  { id: 'river-cleanup', text: '居民们一起整理了河岸步道', location: 'river', impact: 'community', activities: ['观察水流', '河边散心', '散步'], reward: { items: { fiber: 1 } } },
+  { id: 'bakery-sharing', text: '面包房送来一批分享点心', location: 'bakery', impact: 'comfort', activities: ['招待客人', '吃点东西'], reward: { items: { meal: 1 } } },
+  { id: 'park-seedlings', text: '公园收到一批新树苗，园丁邀请大家来帮忙', location: 'park', impact: 'community', activities: ['照料花草', '观察鸟儿'], reward: { items: { berry: 1 }, mood: 3 } },
 ];
 function clamp(value) { return Math.max(0, Math.min(100, value)); }
 function needCeiling(id) { return 93 + (hash(`need-ceiling:${id}`) % 59) / 10; }
@@ -241,6 +241,22 @@ function craftItem(residentId, recipeId) { const own = state.residents[residentI
 function sellItem(residentId, itemId, amount) { const own = state.residents[residentId]; const price = state.market.prices?.[itemId] || ITEMS[itemId]?.sell || 0; if (!own || own.location !== 'market' || !ITEMS[itemId] || ITEMS[itemId].category === 'tool' || !Number.isInteger(amount) || amount < 1 || !price || (own.inventory[itemId] || 0) < amount) return false; own.inventory[itemId] -= amount; own.coins += amount * price; return true; }
 function buyItem(residentId, itemId, amount = 1) { const own = state.residents[residentId]; const price = marketBuyPrice(itemId); if (!own || own.location !== 'market' || !Number.isInteger(amount) || amount < 1 || !price || (state.market.inventory[itemId] || 0) < amount || own.coins < price * amount || !canAddItems(own.inventory, { [itemId]: amount }, own.inventoryCapacity)) return false; own.coins -= price * amount; state.market.inventory[itemId] -= amount; addItems(own.inventory, { [itemId]: amount }, own.inventoryCapacity); return true; }
 function giveGift(fromId, toId, itemId) { const from = state.residents[fromId]; const to = state.residents[toId]; if (!from || !to || fromId === toId || from.location !== to.location || !ITEMS[itemId] || !from.inventory[itemId] || from.giftsToday[toId] === state.day) return false; from.inventory[itemId]--; from.giftsToday[toId] = state.day; const delta = ITEMS[itemId].category === 'food' ? 8 : 3; from.relationshipScores[toId] = clamp(relationScore(from, toId) + delta); to.relationshipScores[fromId] = clamp(relationScore(to, fromId) + delta); from.relationships[toId] = relationLabel(from.relationshipScores[toId]); to.relationships[fromId] = relationLabel(to.relationshipScores[fromId]); from.relationshipHistory.push({ day: state.day, tick: state.tick, resident: toId, type: 'gift', item: itemId, delta }); to.relationshipHistory.push({ day: state.day, tick: state.tick, resident: fromId, type: 'gift', item: itemId, delta }); addEvent('gift', `${getResident(fromId).name}送给${getResident(toId).name}${ITEMS[itemId].name}。`, [fromId, toId], from.location, { item: itemId, delta }); return true; }
+function participateInEvent(residentId, activity) {
+  const own = state?.residents?.[residentId];
+  const active = own?.activeEvent;
+  const definition = active && active.day === state.day ? EVENT_DEFINITIONS.find((event) => event.id === active.id) : null;
+  if (!own || !definition || own.location !== definition.location || !definition.activities.includes(activity) || active.participated) return null;
+  const reward = definition.reward || {};
+  const additions = reward.items || {};
+  if (Object.keys(additions).length && !canAddItems(own.inventory, additions, own.inventoryCapacity)) return null;
+  if (Object.keys(additions).length) addItems(own.inventory, additions, own.inventoryCapacity);
+  if (Number.isInteger(reward.coins)) own.coins = Math.max(0, own.coins + reward.coins);
+  if (Number.isFinite(reward.mood)) own.mood = clamp((own.mood ?? 60) + reward.mood);
+  active.participated = true;
+  addEvent('event-participation', `${getResident(residentId).name}参加了${definition.text}。`, [residentId], definition.location, { eventId: definition.id, reward: { ...reward } });
+  return { eventId: definition.id, reward: { ...reward } };
+}
+
 function advanceWorldDay(day) {
   state.season = seasonForDay(day);
   for (const node of RESOURCE_DEFINITIONS) {
@@ -817,10 +833,12 @@ async function runTick(fetchImpl = global.fetch) {
       else if (d.action === 'sleep') own.location = def.home;
       else if (d.action === 'wake') own.location = def.home;
       const systemResult = executeSystemActivity(def.id, d.activity || '');
+      const eventResult = participateInEvent(def.id, d.activity || '');
       if (systemResult) {
         own.energy = needClamp((own.energy ?? 75) - systemResult.energyCost, needCeiling(def.id));
         if (systemResult.item) addMemory(def.id, { type: 'game', text: systemResult.message, source: systemResult.item });
       }
+      if (eventResult) addMemory(def.id, { type: 'event', text: `参加了${eventResult.eventId}，获得活动回馈。`, source: eventResult.eventId });
       own.action = d.action; own.activity = d.activity || d.action; own.thought = d.thought;
       own.goal = d.goal || own.goal; own.goalActivity = d.goalActivity || own.goalActivity;
       if (own.goalActivity && own.activity === own.goalActivity) own.goalProgress = clamp((own.goalProgress ?? 0) + 1);
@@ -962,4 +980,4 @@ if (require.main === module) {
   process.on('SIGINT', shutdown);
   process.on('SIGTERM', shutdown);
 }
-module.exports = { RESIDENTS, LOCATIONS, ITEMS, CROPS, RECIPES, RESOURCE_DEFINITIONS, seasonForDay, weatherForDay, collectResource, tillPlot, plantPlot, waterPlot, harvestPlot, craftItem, sellItem, buyItem, giveGift, advanceWorldDay, executeSystemActivity, fallbackDecision, createServer, requestDecision, runTick, snapshot, generateDailyReport, _getState() { return state; } };
+module.exports = { RESIDENTS, LOCATIONS, ITEMS, CROPS, RECIPES, RESOURCE_DEFINITIONS, seasonForDay, weatherForDay, collectResource, tillPlot, plantPlot, waterPlot, harvestPlot, craftItem, sellItem, buyItem, giveGift, participateInEvent, advanceWorldDay, executeSystemActivity, fallbackDecision, createServer, requestDecision, runTick, snapshot, generateDailyReport, _getState() { return state; } };
