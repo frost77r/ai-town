@@ -19,9 +19,12 @@
     const tile = map.tile || 16, cols = map.cols || 40, rows = map.rows || 28;
     let width = 1, height = 1, dpr = 1, zoom = 1, camX = 0, camY = 0;
     let drag = null, suppressClickUntil = 0, raf = 0, last = 0, elapsed = 0, state;
-    const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || false;
+    const reduceMotionQuery = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+    let reduceMotion = !!reduceMotionQuery?.matches;
+    let autoFollow = true, followedResident = null;
     const previous = new Map(), walks = new Map(), facing = new Map(), bubbles = new Map();
     let lastEvents = new Set(), tileset = null, atlasReady = false;
+    const eventKey = event => event?.id ?? [event?.type, event?.day, event?.time, event?.text, ...(event?.people || [])].join('|');
     const anchors = map.anchors || {}, placeIds = Object.keys(placeNames);
     const tileAtlas = { G: [5, 0], D: [6, 0], W: [0, 0], B: [8, 0], F: [5, 1], f: [8, 0], S: [7, 0], T: [5, 0] };
     const isRoad = (x, y) => (map.paths || []).some(([from, to]) => {
@@ -107,12 +110,12 @@
     }
     function updateBubbles() {
       for (const event of state?.events || []) {
-        if (!['speech', 'conversation'].includes(event.type) || lastEvents.has(event.id)) continue;
+        if (!['speech', 'conversation'].includes(event.type) || lastEvents.has(eventKey(event))) continue;
         for (const id of event.people || []) {
           bubbles.set(id, { text: String(event.text || '').replace(/^.*?[：:「“]/, '').replace(/[」”]$/, '').slice(0, 32), until: elapsed + 6000 });
         }
       }
-      lastEvents = new Set((state?.events || []).map(event => event.id));
+      lastEvents = new Set((state?.events || []).map(eventKey));
     }
     function resize() {
       const rect = canvas.getBoundingClientRect();
@@ -165,6 +168,15 @@
       if (value < 17) return { color: '#fff0bf', alpha: 0, stars: false };
       return { color: '#a9563b', alpha: Math.min(0.22, (value - 17) / 3 * 0.22), stars: false };
     }
+    function drawResidentSprite(resident, point, direction, frame) {
+      if (sprites.drawResident) return sprites.drawResident(ctx, resident, point.x, point.y, direction, frame, 1);
+      const shirt = palette[resident.id] || '#879';
+      ctx.fillStyle = '#324638'; ctx.fillRect(point.x - 5, point.y + 6, 10, 3);
+      ctx.fillStyle = '#4b392e'; const step = frame % 2 ? 1 : 0;
+      ctx.fillRect(point.x - 3, point.y + 6 + step, 3, 3); ctx.fillRect(point.x + 1, point.y + 6 - step, 3, 3);
+      ctx.fillStyle = shirt; ctx.fillRect(point.x - 4, point.y - 2, 8, 8); ctx.fillRect(point.x - 6, point.y - 1, 2, 5); ctx.fillRect(point.x + 4, point.y - 1, 2, 5);
+      ctx.fillStyle = '#f0c298'; ctx.fillRect(point.x - 3, point.y - 7, 6, 5); ctx.fillStyle = '#443a32'; ctx.fillRect(point.x - 4, point.y - 8, 8, 3);
+    }
     function draw() {
       state = getState?.() || state; if (!state) return; updateBubbles();
       const base = Math.min(width / (cols * tile), height / (rows * tile)), scale = base * zoom;
@@ -207,8 +219,7 @@
           if (!walking) { walks.delete(resident.id); point = pos(resident.location); }
         }
         const frame = walking ? Math.floor(elapsed / 145) % 4 : 0;
-        if (sprites.drawResident) sprites.drawResident(ctx, resident, point.x, point.y, direction, frame, 1);
-        else { ctx.fillStyle = palette[resident.id] || '#879'; ctx.fillRect(point.x - 5, point.y - 8, 10, 15); ctx.fillStyle = '#f0c298'; ctx.fillRect(point.x - 3, point.y - 7, 6, 5); }
+        drawResidentSprite(resident, point, direction, frame);
         actors.push({ resident, point });
       }
       const lighting = tone(state.gameTime);
@@ -233,8 +244,10 @@
     };
     const wheel = event => { event.preventDefault(); const old = Math.min(width / (cols * tile), height / (rows * tile)) * zoom, nextZoom = clamp(zoom * (event.deltaY < 0 ? 1.12 : .89), .75, 2.5), next = Math.min(width / (cols * tile), height / (rows * tile)) * nextZoom; const worldX = (event.offsetX - width / 2 - camX) / old, worldY = (event.offsetY - height / 2 - camY) / old; zoom = nextZoom; camX = event.offsetX - width / 2 - worldX * next; camY = event.offsetY - height / 2 - worldY * next; clampCamera(); draw(); };
     canvas.addEventListener('pointerdown', down); canvas.addEventListener('pointermove', move); canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up); canvas.addEventListener('click', click); canvas.addEventListener('wheel', wheel, { passive: false });
+    const motionChanged = event => { reduceMotion = event.matches; if (reduceMotion) walks.clear(); draw(); };
     const observer = new ResizeObserver(resize); observer.observe(canvas); resize(); raf = requestAnimationFrame(frame);
-    return () => { cancelAnimationFrame(raf); observer.disconnect(); canvas.removeEventListener('pointerdown', down); canvas.removeEventListener('pointermove', move); canvas.removeEventListener('pointerup', up); canvas.removeEventListener('pointercancel', up); canvas.removeEventListener('click', click); canvas.removeEventListener('wheel', wheel); };
+    if (reduceMotionQuery?.addEventListener) reduceMotionQuery.addEventListener('change', motionChanged);
+    return () => { cancelAnimationFrame(raf); observer.disconnect(); if (reduceMotionQuery?.removeEventListener) reduceMotionQuery.removeEventListener('change', motionChanged); canvas.removeEventListener('pointerdown', down); canvas.removeEventListener('pointermove', move); canvas.removeEventListener('pointerup', up); canvas.removeEventListener('pointercancel', up); canvas.removeEventListener('click', click); canvas.removeEventListener('wheel', wheel); };
   }
   window.PixelScene = { mount };
 })();
