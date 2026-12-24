@@ -92,7 +92,7 @@
   put(48, 35, 'r');
   for (const [x, y] of [[8, 3], [11, 3], [3, 9], [24, 12], [37, 18], [8, 28], [23, 33], [37, 42], [56, 10], [59, 15], [58, 27], [5, 43]]) put(x, y, 'T');
   for (const [x, y] of [[8, 12], [24, 8], [24, 22], [8, 39], [36, 18], [36, 30], [46, 12], [46, 35], [26, 39]]) put(x, y, 'l');
-  for (const [x, y] of [[9, 16], [24, 16], [25, 22], [8, 25], [24, 30], [19, 37], [36, 38], [47, 27], [47, 41]]) put(x, y, 'f');
+  for (const [x, y] of [[9, 16], [24, 16], [25, 22], [8, 25], [24, 30], [19, 37], [36, 38], [47, 27], [47, 41], [40, 17], [50, 28]]) put(x, y, 'f');
 
   const anchors = {
     square: { x: 12, y: 14 }, cafe: { x: 20, y: 8 }, library: { x: 31, y: 8 }, park: { x: 6, y: 15 },
@@ -112,6 +112,18 @@
     { id: 'west-bank-fishing', nodes: [[35, 12], [40, 12], [40, 16]] },
     { id: 'east-orchard', nodes: [[47, 12], [57, 12], [57, 15]] },
     { id: 'east-bank-fishing', nodes: [[48, 28], [49, 35]] },
+    { id: 'square-doorstep', nodes: [[12, 14], [12, 22]] },
+    { id: 'cafe-doorstep', nodes: [[20, 7], [20, 8]] },
+    { id: 'library-doorstep', nodes: [[31, 7], [31, 8]] },
+    { id: 'park-doorstep', nodes: [[5, 15], [7, 15]] },
+    { id: 'market-doorstep', nodes: [[14, 30], [14, 32]] },
+    { id: 'bakery-doorstep', nodes: [[31, 20], [31, 22]] },
+    { id: 'clinic-doorstep', nodes: [[5, 33], [7, 33]] },
+    { id: 'school-doorstep', nodes: [[14, 37], [14, 39]] },
+    { id: 'workshop-doorstep', nodes: [[31, 31], [31, 39]] },
+    { id: 'river-doorstep', nodes: [[41, 21], [49, 21]] },
+    { id: 'homes-doorstep', nodes: [[41, 35], [49, 35]] },
+    { id: 'townhall-doorstep', nodes: [[20, 39], [20, 41]] },
   ];
   // Optional sandbox interaction affordances. These are static suggestions for
   // a future interaction layer; they do not mutate resident or server state.
