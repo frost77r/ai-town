@@ -161,7 +161,7 @@ function addProps() {
   }
   // The river runs north-south; deck boards and rails span east-west across its banks.
   const bridgeCenter = new THREE.Vector3(18.15, 0, 2.3);
-  const bridgeWidth = 5.8; const bridgeDepth = 1.7;
+  const bridgeWidth = 6.1; const bridgeDepth = 1.7;
   const deck = new THREE.Mesh(new THREE.BoxGeometry(bridgeWidth, 0.2, bridgeDepth), makeMaterial(0x9a6c43));
   deck.position.set(bridgeCenter.x, 0.12, bridgeCenter.z); deck.name = 'bridge-deck'; world.add(deck);
   // Narrow transverse boards make the crossing read as timber rather than a single slab.
