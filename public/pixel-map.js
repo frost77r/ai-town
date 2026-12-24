@@ -168,6 +168,7 @@
     bridge: ['b'],
     decorativeWalkable: ['f', 'l', 'p'],
     interactionOnly: ['t', 'c'],
+    movement: { grid: true, diagonal: false, waterTraversal: 'bridge-only' },
     legend: {
       g: '草地', G: '深草甸', f: '花草', t: '耕地', c: '作物', r: '土路',
       w: '河流', b: '木桥', F: '栅栏', T: '树木', m: '矿石', l: '路灯', p: '石铺地', h: '建筑',
