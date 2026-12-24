@@ -152,49 +152,75 @@ function addProps() {
     shrub.position.set(x, 0.42, z); shrub.scale.set(1.15, 0.8, 0.9); shrub.name = 'town-shrub'; world.add(shrub);
   }
   const wood = makeMaterial(0x805a39); const iron = makeMaterial(0x4a514d);
-  for (const [x, z] of [[-12.2, 0.2], [-10.4, 1.0], [-1.4, 2.2]]) {
-    const seat = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.16, 0.56), wood);
-    seat.position.set(x, 0.7, z); seat.name = 'park-bench-seat';
-    const back = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.58, 0.14), wood);
-    back.position.set(x, 1.02, z - 0.22); back.name = 'park-bench-back';
-    const legs = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.56, 0.12), iron);
-    legs.position.set(x, 0.34, z); legs.name = 'park-bench-legs'; world.add(seat, back, legs);
-  }
-  const lampMetal = makeMaterial(0x414a48); const lampGlass = makeMaterial(0xe9c978);
-  for (const [x, z] of [[-10.5, -8.7], [-4.2, -3.2], [7.1, 1.5], [5.8, 8.6], [13.4, 6.5]]) {
-    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.13, 3.3, 6), lampMetal);
-    pole.position.set(x, 1.65, z); pole.name = 'streetlamp-pole';
-    const head = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.38, 0.52), streetlampMaterial);
-    head.position.set(x, 3.38, z); head.name = 'streetlamp-head'; world.add(pole, head);
-  }
+  const benchPositions = [[-12.2, 0.2], [-10.4, 1.0], [-1.4, 2.2]];
+  const benchSeat = new THREE.InstancedMesh(new THREE.BoxGeometry(1.8, 0.16, 0.56), wood, benchPositions.length);
+  const benchBack = new THREE.InstancedMesh(new THREE.BoxGeometry(1.8, 0.58, 0.14), wood, benchPositions.length);
+  const benchLegs = new THREE.InstancedMesh(new THREE.BoxGeometry(1.42, 0.56, 0.12), iron, benchPositions.length);
+  benchSeat.name = 'park-bench-seats'; benchBack.name = 'park-bench-backs'; benchLegs.name = 'park-bench-legs';
+  benchPositions.forEach(([x, z], index) => {
+    for (const [mesh, y, offsetZ] of [[benchSeat, 0.7, 0], [benchBack, 1.02, -0.22], [benchLegs, 0.34, 0]]) {
+      instanceTransform.position.set(x, y, z + offsetZ); instanceTransform.rotation.set(0, 0, 0); instanceTransform.scale.set(1, 1, 1); instanceTransform.updateMatrix(); mesh.setMatrixAt(index, instanceTransform.matrix);
+    }
+  });
+  benchSeat.instanceMatrix.needsUpdate = true; benchBack.instanceMatrix.needsUpdate = true; benchLegs.instanceMatrix.needsUpdate = true;
+  benchSeat.castShadow = benchBack.castShadow = benchLegs.castShadow = true;
+  benchSeat.receiveShadow = benchBack.receiveShadow = benchLegs.receiveShadow = true;
+  world.add(benchSeat, benchBack, benchLegs);
+  const lampMetal = makeMaterial(0x414a48);
+  const lampPositions = [[-10.5, -8.7], [-4.2, -3.2], [7.1, 1.5], [5.8, 8.6], [13.4, 6.5]];
+  const lampPoles = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.09, 0.13, 3.3, 6), lampMetal, lampPositions.length);
+  const lampHeads = new THREE.InstancedMesh(new THREE.BoxGeometry(0.52, 0.38, 0.52), streetlampMaterial, lampPositions.length);
+  lampPoles.name = 'streetlamp-poles'; lampHeads.name = 'streetlamp-heads';
+  lampPositions.forEach(([x, z], index) => {
+    for (const [mesh, y] of [[lampPoles, 1.65], [lampHeads, 3.38]]) {
+      instanceTransform.position.set(x, y, z); instanceTransform.rotation.set(0, 0, 0); instanceTransform.scale.set(1, 1, 1); instanceTransform.updateMatrix(); mesh.setMatrixAt(index, instanceTransform.matrix);
+    }
+  });
+  lampPoles.instanceMatrix.needsUpdate = true; lampHeads.instanceMatrix.needsUpdate = true;
+  lampPoles.castShadow = true; lampHeads.castShadow = true;
+  world.add(lampPoles, lampHeads);
   const bridgeCenter = new THREE.Vector3(18.15, 0, 2.3);
   const deck = new THREE.Mesh(new THREE.BoxGeometry(5.8, 0.2, 1.7), makeMaterial(0x9a6c43));
   deck.position.set(bridgeCenter.x, 0.12, bridgeCenter.z); deck.name = 'bridge-deck'; deck.castShadow = true; deck.receiveShadow = true; world.add(deck);
   const boardMaterial = makeMaterial(0xb17c4c);
+  const bridgeBoards = new THREE.InstancedMesh(new THREE.BoxGeometry(5.68, 0.035, 0.16), boardMaterial, 8);
+  bridgeBoards.name = 'bridge-deck-boards';
   for (let index = 0; index < 8; index++) {
-    const board = new THREE.Mesh(new THREE.BoxGeometry(5.68, 0.035, 0.16), boardMaterial);
-    board.position.set(bridgeCenter.x, 0.238, bridgeCenter.z - 0.72 + index * 0.205);
-    board.name = 'bridge-deck-board'; world.add(board);
+    instanceTransform.position.set(bridgeCenter.x, 0.238, bridgeCenter.z - 0.72 + index * 0.205);
+    instanceTransform.rotation.set(0, 0, 0); instanceTransform.scale.set(1, 1, 1); instanceTransform.updateMatrix();
+    bridgeBoards.setMatrixAt(index, instanceTransform.matrix);
   }
+  bridgeBoards.instanceMatrix.needsUpdate = true; bridgeBoards.receiveShadow = true; world.add(bridgeBoards);
   const railMaterial = makeMaterial(0x714b31);
+  const rails = new THREE.InstancedMesh(new THREE.BoxGeometry(5.8, 0.12, 0.13), railMaterial, 2);
+  rails.name = 'bridge-rails';
+  const posts = new THREE.InstancedMesh(new THREE.BoxGeometry(0.16, 0.66, 0.16), railMaterial, 6);
+  posts.name = 'bridge-posts';
+  let postIndex = 0;
   for (const side of [-1, 1]) {
-    const rail = new THREE.Mesh(new THREE.BoxGeometry(5.8, 0.12, 0.13), railMaterial);
-    rail.position.set(bridgeCenter.x, 0.67, bridgeCenter.z + side * 0.76); rail.name = 'bridge-rail'; world.add(rail);
+    instanceTransform.position.set(bridgeCenter.x, 0.67, bridgeCenter.z + side * 0.76);
+    instanceTransform.rotation.set(0, 0, 0); instanceTransform.scale.set(1, 1, 1); instanceTransform.updateMatrix(); rails.setMatrixAt(side === -1 ? 0 : 1, instanceTransform.matrix);
     for (const offset of [-1.55, 0, 1.55]) {
-      const post = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.66, 0.16), railMaterial);
-      post.position.set(bridgeCenter.x + offset, 0.45, bridgeCenter.z + side * 0.76); post.name = 'bridge-post'; world.add(post);
+      instanceTransform.position.set(bridgeCenter.x + offset, 0.45, bridgeCenter.z + side * 0.76);
+      instanceTransform.updateMatrix(); posts.setMatrixAt(postIndex++, instanceTransform.matrix);
     }
   }
+  rails.instanceMatrix.needsUpdate = true; posts.instanceMatrix.needsUpdate = true;
+  rails.castShadow = posts.castShadow = true; rails.receiveShadow = posts.receiveShadow = true; world.add(rails, posts);
   const landingMaterial = makeMaterial(0x8a6240);
-  for (const x of [bridgeCenter.x - 3.45, bridgeCenter.x + 3.45]) {
-    const landing = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.08, 1.7), landingMaterial);
-    landing.position.set(x, 0.04, bridgeCenter.z); landing.name = 'bridge-landing'; world.add(landing);
-  }
+  const landings = new THREE.InstancedMesh(new THREE.BoxGeometry(1.1, 0.08, 1.7), landingMaterial, 2);
+  landings.name = 'bridge-landings';
+  [bridgeCenter.x - 3.45, bridgeCenter.x + 3.45].forEach((x, index) => {
+    instanceTransform.position.set(x, 0.04, bridgeCenter.z); instanceTransform.rotation.set(0, 0, 0); instanceTransform.scale.set(1, 1, 1); instanceTransform.updateMatrix(); landings.setMatrixAt(index, instanceTransform.matrix);
+  });
+  landings.instanceMatrix.needsUpdate = true; world.add(landings);
   const bankStone = makeMaterial(0x8f927d);
-  for (const [x, z, scale] of [[15.45, -4.0, 1], [15.4, 6.1, 0.8], [19.0, -6.8, 0.9], [19.05, 8.0, 1.1]]) {
-    const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(0.54 * scale, 0), bankStone);
-    rock.position.set(x, 0.18, z); rock.scale.set(1.5, 0.62, 0.8); rock.name = 'riverbank-stone'; world.add(rock);
-  }
+  const stones = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(0.54, 0), bankStone, 4);
+  stones.name = 'riverbank-stones';
+  [[15.45, -4.0, 1], [15.4, 6.1, 0.8], [19.0, -6.8, 0.9], [19.05, 8.0, 1.1]].forEach(([x, z, scale], index) => {
+    instanceTransform.position.set(x, 0.18, z); instanceTransform.rotation.set(0, 0, 0); instanceTransform.scale.set(1.5 * scale, 0.62 * scale, 0.8 * scale); instanceTransform.updateMatrix(); stones.setMatrixAt(index, instanceTransform.matrix);
+  });
+  stones.instanceMatrix.needsUpdate = true; world.add(stones);
 }
 function setSceneStatus(text, error = false) {
   const status = document.querySelector('#scene-status'); if (!status) return;
