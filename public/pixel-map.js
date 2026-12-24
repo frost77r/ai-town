@@ -184,13 +184,17 @@
   const pathById = Object.create(null);
   const pathNodeIndex = Object.create(null);
   const pathTileIndex = Object.create(null);
+  const pathTilesById = Object.create(null);
   const addPathTile = (path, x, y, segment, step) => {
     const key = `${x},${y}`;
     if (!pathTileIndex[key]) pathTileIndex[key] = [];
     // A node belongs to one path only once even when two adjacent segments
     // meet there; retaining the first segment keeps the lookup deterministic.
     if (pathTileIndex[key].some((entry) => entry.path === path)) return;
-    pathTileIndex[key].push({ path, pathId: path.id, segment, step, x, y });
+    const entry = { path, pathId: path.id, segment, step, x, y };
+    pathTileIndex[key].push(entry);
+    if (!pathTilesById[path.id]) pathTilesById[path.id] = [];
+    pathTilesById[path.id].push(entry);
   };
   for (const path of paths) {
     pathById[path.id] = path;
@@ -479,5 +483,5 @@
     events: eventTemplates,
   };
 
-  window.PixelMap = { tile: 16, cols, rows, tiles, buildings, buildingById, buildingTileIndex, buildingDoorIndex, buildingAccessIndex, anchors, paths, pathById, pathNodeIndex, pathTileIndex, crossings, interactables, interactableIndex, interactableAccessIndex, interactableById, interactablesByLocation, interactablesByAction, interactablesByType, interactablesByLocationAndAction, terrainRules, tileMetadata, decorations, decorationIndex, decorationsByType, spawnZones, locationProfiles, regions, sandbox };
+  window.PixelMap = { tile: 16, cols, rows, tiles, buildings, buildingById, buildingTileIndex, buildingDoorIndex, buildingAccessIndex, anchors, paths, pathById, pathNodeIndex, pathTileIndex, pathTilesById, crossings, interactables, interactableIndex, interactableAccessIndex, interactableById, interactablesByLocation, interactablesByAction, interactablesByType, interactablesByLocationAndAction, terrainRules, tileMetadata, decorations, decorationIndex, decorationsByType, spawnZones, locationProfiles, regions, sandbox };
 })();
