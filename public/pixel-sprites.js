@@ -160,8 +160,9 @@
     const p = paletteFor(r);
     const s = Math.max(1, Number(scale) || 1);
     const phase = ((Math.trunc(Number(frame) || 0) % 4) + 4) % 4;
-    // Four-step gait: frame 0 rests; the three walking poses alternate stride and bob.
-    const gait = phase === 0 ? 0 : (phase % 2 ? 1 : -1);
+    // Four-step gait: frame 0 rests; frame 1 and 3 are opposing strides,
+    // while frame 2 is the centered passing pose with a small body bob.
+    const gait = phase === 1 ? 1 : (phase === 3 ? -1 : 0);
     const bob = phase === 2 ? -1 : 0;
     const d = ['down', 'up', 'left', 'right'].includes(dir) ? dir : 'down';
     ctx.save();
