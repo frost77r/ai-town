@@ -219,6 +219,32 @@
         ctx.fillRect(x * tile + 3 + drift, y * tile + 4 + ((x + y) % 8), 4, 1);
       }
     }
+    function drawWeather(weather, now) {
+      const label = String(weather || '');
+      const raining = /雨|rain|storm|暴风/i.test(label);
+      const snowing = /雪|snow|blizzard/i.test(label);
+      if (!raining && !snowing) return;
+      const seconds = now / 1000;
+      ctx.save();
+      if (raining) {
+        ctx.strokeStyle = 'rgba(205, 226, 225, .58)';
+        ctx.lineWidth = 1;
+        for (let i = 0; i < 72; i += 1) {
+          const x = (i * 47 + Math.floor(seconds * 31) * 3) % (cols * tile);
+          const y = (i * 71 + Math.floor(seconds * 78)) % (rows * tile);
+          ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 2, y + 5); ctx.stroke();
+        }
+      } else {
+        ctx.fillStyle = 'rgba(255, 250, 224, .78)';
+        for (let i = 0; i < 42; i += 1) {
+          const drift = Math.sin(seconds * .7 + i * 1.9) * 3;
+          const x = (i * 83 + drift + cols * tile) % (cols * tile);
+          const y = (i * 53 + seconds * (8 + i % 5)) % (rows * tile);
+          ctx.fillRect(Math.round(x), Math.round(y), i % 4 === 0 ? 2 : 1, i % 4 === 0 ? 2 : 1);
+        }
+      }
+      ctx.restore();
+    }
     function drawActivity(resident, point, walking) {
       if (walking) return;
       const action = activityKey(resident.action);
@@ -410,6 +436,7 @@
       }
       const lighting = tone(state.gameTime);
       if (lighting.alpha) { ctx.fillStyle = lighting.color; ctx.globalAlpha = lighting.alpha; ctx.fillRect(0, 0, cols * tile, rows * tile); ctx.globalAlpha = 1; }
+      drawWeather(state.weather, elapsed);
       if (lighting.stars) {
         ctx.fillStyle = '#ffe8a6';
         for (let i = 0; i < 16; i += 1) { const x = (i * 47 + 13) % (cols * tile), y = (i * 29 + 9) % Math.max(1, rows * tile - 42); ctx.fillRect(x, y, i % 3 ? 1 : 2, i % 3 ? 1 : 2); }
