@@ -282,8 +282,16 @@
     ctx.translate(swing * 0.35, drift);
     if (activity === 'fishing') {
       mark(hand, 10, 1, 7, wood); mark(hand + side, 9, 1, 1, wood);
-      mark(hand + side * 2, 10, 1, 1, ink); mark(hand + side * 2, 11, 1, 4, '#78c7db');
-      mark(hand + side, 15 + phase, 2, 1, '#e9d29a');
+      // Keep the float gently bobbing and drifting across the water between
+      // logical beats; the line remains a crisp rod silhouette while its end
+      // follows the same caller-driven continuous activity phase.
+      const floatBob = Math.sin(cycle * Math.PI / 2) * 0.7;
+      const floatDrift = Math.sin(cycle * Math.PI) * 0.55;
+      mark(hand + side * 2 + floatDrift, 10 + floatBob, 1, 1, ink);
+      mark(hand + side * 2 + floatDrift, 11 + floatBob, 1, 4, '#78c7db');
+      mark(hand + side + floatDrift, 15 + phase, 2, 1, '#e9d29a');
+      // Alternating glints imply small ripples without a timer or new state.
+      mark(hand + side * (3 + Math.sin(cycle * Math.PI / 2) * 0.5), 15.5, 1, 1, '#bfe8ee');
     } else if (activity === 'exercising') {
       // A gentle alternating arm raise and knee lift reads clearly at sprite scale.
       mark(4, 11 + (phase === 1 ? -2 : 0), 2, 4, p.shirt);
