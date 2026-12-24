@@ -13,6 +13,7 @@ const locationAssets = {
   workshop: 'workshop.glb', river: 'riverside-pier.glb', homes: 'residential-area.glb', 'townhall': 'town-hall.glb',
 };
 const residentColors = { mei: 0xe9a878, jun: 0x6d9db1, an: 0xa38ab4, bo: 0x6da894, qing: 0xe2bf69, lin: 0x91a77d, wei: 0xd87e70, tao: 0x64a8b3, yue: 0xaa86c0, ke: 0x83ae8f, ning: 0xa5c277, mo: 0xc89867 };
+const residentHairColors = { mei: 0x49342e, jun: 0x41352c, an: 0x473c43, bo: 0x423931, qing: 0x51433d, lin: 0x3d4234, wei: 0x55413a, tao: 0x34454b, yue: 0x493742, ke: 0x544038, ning: 0x4a4232, mo: 0x42332a };
 const edges = [['square', 'cafe'], ['cafe', 'library'], ['park', 'market'], ['market', 'bakery'], ['clinic', 'school'], ['school', 'workshop'], ['workshop', 'river'], ['river', 'homes'], ['square', 'market'], ['market', 'school'], ['cafe', 'market'], ['bakery', 'river'], ['market', 'townhall'], ['park', 'clinic']];
 
 let state = null;
@@ -139,9 +140,20 @@ async function loadLocation(location) {
 function createFallbackResident(id) {
   const group = new THREE.Group();
   const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.22, 0.55, 4, 8), makeMaterial(residentColors[id] || 0x829879)); body.position.y = 0.7; body.name = 'body';
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.23, 8, 6), makeMaterial(0xf0c298)); head.position.y = 1.35; head.name = 'head'; group.add(body, head);
-  for (const side of [-1, 1]) { const leg = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.38, 0.12), makeMaterial(0x49372e)); leg.position.set(side * 0.1, 0.22, 0); leg.name = `${side < 0 ? 'left' : 'right'}_leg`; group.add(leg); }
-  group.userData.parts = { body, head, left_leg: group.children[2], right_leg: group.children[3] }; return group;
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.23, 10, 8), makeMaterial(0xf0c298)); head.position.y = 1.35; head.name = 'head';
+  const hair = new THREE.Mesh(new THREE.SphereGeometry(0.235, 10, 6, 0, Math.PI * 2, 0, Math.PI * 0.48), makeMaterial(residentHairColors[id] || 0x493c35)); hair.position.y = 1.43; hair.name = 'hair';
+  const parts = { body, head, hair };
+  group.add(body, head, hair);
+  for (const side of [-1, 1]) {
+    const left = side < 0;
+    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.38, 0.12), makeMaterial(0x49372e));
+    leg.position.set(side * 0.1, 0.22, 0); leg.name = `${left ? 'left' : 'right'}_leg`;
+    const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.075, 0.3, 3, 6), makeMaterial(residentColors[id] || 0x829879));
+    arm.position.set(side * 0.29, 0.77, 0); arm.rotation.z = side * -0.12; arm.name = `${left ? 'left' : 'right'}_arm`;
+    group.add(leg, arm); parts[leg.name] = leg; parts[arm.name] = arm;
+  }
+  group.userData.parts = parts;
+  return group;
 }
 async function loadResident(def) {
   let model;
@@ -288,7 +300,7 @@ async function init() {
     renderer = new THREE.WebGLRenderer({ canvas, antialias: !lowPowerDevice, alpha: false }); renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, renderPixelRatio)); renderer.setSize(canvas.clientWidth, canvas.clientHeight, false); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true; renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.08;
     scene = new THREE.Scene(); scene.background = new THREE.Color(0x9fb99b); scene.fog = new THREE.Fog(0x9fb99b, 26, 60); world = new THREE.Group(); scene.add(world); clock = new THREE.Clock();
     camera = new THREE.PerspectiveCamera(38, canvas.clientWidth / Math.max(1, canvas.clientHeight), 0.1, 100); camera.position.set(18, 24, 25); camera.lookAt(0, 0, 0);
-    controls = new OrbitControls(camera, canvas); controls.enableDamping = true; controls.minDistance = 12; controls.maxDistance = 48; controls.maxPolarAngle = Math.PI / 2.15; controls.target.set(0, 0, 0); controls.addEventListener('change', onControlChange);
+    controls = new OrbitControls(camera, canvas); controls.enableDamping = true; controls.minDistance = 12; controls.maxDistance = 48; controls.maxPolarAngle = Math.PI / 2.15; controls.target.set(0, 0, 0); controls.listenToKeyEvents(canvas); controls.addEventListener('change', onControlChange);
     addGround(); addLights(); addProps(); addWeather(); canvas.addEventListener('pointerdown', onPointerDown); canvas.addEventListener('pointermove', onPointerMove); canvas.addEventListener('pointerup', onPointerUp); canvas.addEventListener('pointercancel', onPointerUp); canvas.addEventListener('click', onCanvasClick); window.addEventListener('resize', resize); if (window.ResizeObserver) { resizeObserver = new ResizeObserver(resize); resizeObserver.observe(canvas.parentElement); } resize(); matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', onMotionPreferenceChange); ready = true;
     setSceneStatus(''); canvas.classList.add('scene-ready'); document.querySelector('#town-canvas')?.classList.add('scene-fallback-hidden');
     state = window.__townState || state; if (state) await loadStateAssets(); render();
