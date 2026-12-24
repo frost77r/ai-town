@@ -1,8 +1,8 @@
 'use strict';
 
 // 64 × 48 tile map. Legend: g grass, G meadow, f flowers, t tilled soil,
-// c crop, r packed dirt road, w river, b bridge, F fence, T tree, l lamp,
-// p plaza stone, h building footprint. Coordinates are tile units.
+// c crop, r packed dirt road, w river, b bridge, F fence, T tree, m mineral rock,
+// l lamp, p plaza stone, h building footprint. Coordinates are tile units.
 (() => {
   const cols = 64;
   const rows = 48;
@@ -64,6 +64,12 @@
   road(5, 33, 7, 33, 2); road(14, 37, 14, 39, 2); road(31, 31, 31, 39, 2);
   road(41, 21, 49, 21, 2); road(41, 35, 49, 35, 2); road(20, 39, 20, 41, 2);
 
+  // Small stone aprons give the square, market, and town hall distinct civic
+  // gathering spaces while leaving the packed-dirt route continuous.
+  patch(9, 14, 3, 2, 'p'); patch(13, 14, 2, 2, 'p');
+  patch(10, 30, 4, 2, 'p'); patch(15, 30, 4, 2, 'p');
+  patch(17, 39, 3, 2, 'p'); patch(21, 39, 4, 2, 'p');
+
   patch(39, 11, 9, 3, 'b');
   patch(39, 20, 9, 3, 'b');
   patch(39, 34, 9, 3, 'b');
@@ -74,6 +80,9 @@
   for (let x = 1; x <= 5; x += 1) { put(x, 19, 'F'); put(x, 26, 'F'); }
   for (let y = 20; y < 26; y += 1) { put(1, y, 'F'); put(5, y, 'F'); }
 
+  // Place the quarry as a visible, walk-up mineral outcrop beside its spur.
+  for (const [x, y] of [[38, 4], [39, 4], [38, 5], [39, 5]]) put(x, y, 'm');
+
   // Perimeter fences and small orchard clusters, kept off the road network.
   for (let x = 49; x <= 59; x += 1) { put(x, 30, 'F'); put(x, 41, 'F'); }
   for (let y = 30; y <= 41; y += 1) { put(48, y, 'F'); put(60, y, 'F'); }
@@ -82,9 +91,9 @@
   for (const [x, y] of [[9, 16], [24, 16], [25, 22], [8, 25], [24, 30], [19, 37], [36, 38], [47, 27], [47, 41]]) put(x, y, 'f');
 
   const anchors = {
-    square: { x: 12, y: 16 }, cafe: { x: 20, y: 8 }, library: { x: 31, y: 8 }, park: { x: 7, y: 15 },
-    market: { x: 14, y: 31 }, bakery: { x: 31, y: 22 }, clinic: { x: 7, y: 33 }, school: { x: 14, y: 39 },
-    workshop: { x: 31, y: 32 }, river: { x: 46, y: 21 }, homes: { x: 46, y: 35 }, townhall: { x: 20, y: 40 },
+    square: { x: 12, y: 14 }, cafe: { x: 20, y: 8 }, library: { x: 31, y: 8 }, park: { x: 6, y: 15 },
+    market: { x: 14, y: 30 }, bakery: { x: 31, y: 20 }, clinic: { x: 6, y: 33 }, school: { x: 14, y: 39 },
+    workshop: { x: 31, y: 31 }, river: { x: 48, y: 21 }, homes: { x: 48, y: 35 }, townhall: { x: 20, y: 40 },
   };
   const paths = [
     { id: 'west-spine', nodes: [[7, 8], [7, 22], [7, 39]] },
