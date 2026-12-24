@@ -115,6 +115,19 @@ function addProps() {
     const shrub = new THREE.Mesh(new THREE.IcosahedronGeometry(0.48, 0), shrubMaterial);
     shrub.position.set(x, 0.42, z); shrub.scale.set(1.15, 0.8, 0.9); shrub.name = 'town-shrub'; world.add(shrub);
   }
+  const flowerBed = makeMaterial(0x526f48);
+  const petals = [makeMaterial(0xe9c874), makeMaterial(0xd77f70), makeMaterial(0xe8e1cb)];
+  // Small planted beds enrich the park edge without entering its road-facing approach.
+  for (const [x, z] of [[-14.1, -1.7], [-13.0, -3.0], [-11.8, -3.4]]) {
+    const bed = new THREE.Mesh(new THREE.CylinderGeometry(0.72, 0.78, 0.12, 8), flowerBed);
+    bed.position.set(x, 0.02, z); bed.name = 'park-flower-bed'; world.add(bed);
+    for (let index = 0; index < 5; index++) {
+      const angle = index * Math.PI * 2 / 5;
+      const flower = new THREE.Mesh(new THREE.IcosahedronGeometry(0.13, 0), petals[index % petals.length]);
+      flower.position.set(x + Math.cos(angle) * 0.42, 0.2, z + Math.sin(angle) * 0.42);
+      flower.name = 'park-flower'; world.add(flower);
+    }
+  }
   const wood = makeMaterial(0x805a39); const iron = makeMaterial(0x4a514d);
   for (const [x, z] of [[-12.2, 0.2], [-10.4, 1.0], [-1.4, 2.2]]) {
     const seat = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.16, 0.56), wood);
