@@ -211,9 +211,12 @@
 - 清晨雾色/天空背景此前只使用夜间到晨间的 `dawnBlend`，到 09:00 结束清晨分支后直接切换到日间天空色；现复用已有的 `dawnDayBlend`，在 07:00–09:00 将晨色继续平滑混合到日间颜色。
 - 其他光照、居民、天气和相机的昼夜逻辑不变；没有增加逐帧颜色运算、对象或循环。
 
-## 第 30 轮 Three.js 清晨天空连续过渡（2026-12-25）
-
-- 清晨雾色/天空背景此前只使用夜间到晨间的 `dawnBlend`，到 09:00 结束清晨分支后直接切换到日间天空色；现复用已有的 `dawnDayBlend`，在 07:00–09:00 将晨色继续平滑混合到日间颜色。
-- 其他光照、居民、天气和相机的昼夜逻辑不变；没有增加逐帧颜色运算、对象或循环。
-
 **验证：**`PATH=/opt/node22/bin:$PATH node --check public/three-scene.js`、`PATH=/opt/node22/bin:$PATH node --check public/app.js`、`PATH=/opt/node22/bin:$PATH npm test`（78 项通过）、`git diff --check`。未启动服务，未做真实浏览器截图验证。
+
+## 第 31 轮 Three.js 睡眠姿态连续过渡（2026-12-25）
+
+- 为 `sleep` 活动补充独立的平滑混合权重，身体轻微下沉、头部放松低垂、手臂收拢；进入/离开睡眠时逐帧过渡，不再只依赖地图标签表达睡眠状态。
+- 睡眠权重同步压低步态、身体起伏和待机摆动，避免睡眠姿态与行走/呼吸动作叠加；继续复用既有 `visualTime` 和活动过渡步长。
+- 暂停/减少动态效果语义不变；仅修改 `public/three-scene.js` 居民表现，不改变 API、模拟状态或交互。
+
+**验证：**`PATH=/opt/node22/bin:$PATH node --check public/three-scene.js`、`PATH=/opt/node22/bin:$PATH node --check public/app.js`、`PATH=/opt/node22/bin:$PATH npm test`、`git diff --check`。未启动服务，未做真实浏览器截图验证。
