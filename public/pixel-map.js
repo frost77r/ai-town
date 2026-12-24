@@ -287,6 +287,7 @@
   const interactablesByLocation = Object.create(null);
   const interactablesByAction = Object.create(null);
   const interactablesByType = Object.create(null);
+  const interactablesByLocationAndAction = Object.create(null);
   const addToIndex = (index, key, item) => {
     if (!index[key]) index[key] = [];
     index[key].push(item);
@@ -297,7 +298,10 @@
     addToIndex(interactableAccessIndex, `${item.access.x},${item.access.y}`, item);
     addToIndex(interactablesByLocation, item.location, item);
     addToIndex(interactablesByType, item.type, item);
-    for (const action of item.actions) addToIndex(interactablesByAction, action, item);
+    for (const action of item.actions) {
+      addToIndex(interactablesByAction, action, item);
+      addToIndex(interactablesByLocationAndAction, `${item.location}:${action}`, item);
+    }
   }
   // A data-only capability manifest keeps the map useful to a future sandbox
   // layer without coupling this file to server state. The server may choose,
@@ -443,5 +447,5 @@
     events: eventTemplates,
   };
 
-  window.PixelMap = { tile: 16, cols, rows, tiles, buildings, buildingById, buildingTileIndex, anchors, paths, pathById, crossings, interactables, interactableIndex, interactableAccessIndex, interactableById, interactablesByLocation, interactablesByAction, interactablesByType, terrainRules, tileMetadata, decorations, decorationIndex, decorationsByType, spawnZones, locationProfiles, regions, sandbox };
+  window.PixelMap = { tile: 16, cols, rows, tiles, buildings, buildingById, buildingTileIndex, anchors, paths, pathById, crossings, interactables, interactableIndex, interactableAccessIndex, interactableById, interactablesByLocation, interactablesByAction, interactablesByType, interactablesByLocationAndAction, terrainRules, tileMetadata, decorations, decorationIndex, decorationsByType, spawnZones, locationProfiles, regions, sandbox };
 })();
