@@ -150,19 +150,45 @@
         ctx.fillStyle = colors[code] || colors.G; ctx.fillRect(x * tile, y * tile, tile, tile);
       }
     }
+    function drawWater(now) {
+      const time = now / 1000;
+      const shimmer = reduceMotion ? 0 : Math.floor(time * 3);
+      for (let y = 0; y < rows; y += 1) for (let x = 0; x < cols; x += 1) {
+        if (map.tiles?.[y]?.[x] !== 'W' || (x * 7 + y * 11) % 5 > 1) continue;
+        const drift = (shimmer + x * 2 + y) % 4;
+        ctx.fillStyle = (x + y) % 3 ? '#a7d9ca' : '#c1e4d0';
+        ctx.fillRect(x * tile + 3 + drift, y * tile + 4 + ((x + y) % 8), 4, 1);
+      }
+    }
     function drawActivity(resident, point, walking) {
-      if (walking || !['work', 'rest', 'sleep', 'talk'].includes(resident.action)) return;
-      const pulse = Math.sin(elapsed / 360 + String(resident.id).length) * 0.5 + 0.5;
-      if (resident.action === 'work') {
-        ctx.fillStyle = '#f3dc91';
-        const lift = Math.round(pulse * 2);
+      if (walking) return;
+      const activity = String(resident.activity || resident.action || '').toLowerCase();
+      const pulse = reduceMotion ? 0 : Math.sin(elapsed / 360 + String(resident.id).length) * 0.5 + 0.5;
+      const lift = Math.round(pulse * 2);
+      ctx.save();
+      ctx.fillStyle = '#f3dc91';
+      if (/fish|钓|捕鱼/.test(activity)) {
+        ctx.strokeStyle = '#d8e8d2'; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(point.x + 5, point.y - 2); ctx.lineTo(point.x + 11, point.y - 10 - lift); ctx.stroke();
+        ctx.fillStyle = '#f1c46d'; ctx.fillRect(point.x + 10, point.y - 11 - lift, 3, 2);
+      } else if (/plant|farm|种|浇|harvest|收/.test(activity)) {
+        ctx.fillStyle = '#86b95c'; ctx.fillRect(point.x + 6, point.y - 4 - lift, 2, 5);
+        ctx.fillStyle = '#d9bd6e'; ctx.fillRect(point.x + 4, point.y - 1, 6, 2);
+      } else if (/wood|tree|砍|木/.test(activity)) {
+        ctx.fillStyle = '#b77b4f'; ctx.fillRect(point.x + 5, point.y - 4 - lift, 2, 7);
+        ctx.fillStyle = '#d8e2c0'; ctx.fillRect(point.x + 7, point.y - 5 - lift, 3, 2);
+      } else if (/talk|chat|聊|conversation/.test(activity) || resident.action === 'talk') {
+        ctx.fillStyle = '#fff1b8'; ctx.fillRect(point.x + 5, point.y - 12 - lift, 2, 2);
+      } else if (/sleep|睡/.test(activity) || resident.action === 'sleep') {
+        ctx.fillStyle = '#e8d7a7'; ctx.fillRect(point.x + 5, point.y - 10, 5, 2);
+        ctx.fillRect(point.x + 8, point.y - 8, 2, 2);
+      } else if (/rest|休|sit|坐/.test(activity) || resident.action === 'rest') {
+        ctx.fillStyle = '#d8c78d'; ctx.fillRect(point.x - 5, point.y + 10, 10, 2);
+      } else if (resident.action === 'work') {
         ctx.fillRect(point.x + 5, point.y - 2 - lift, 2, 3);
         ctx.fillStyle = '#856444'; ctx.fillRect(point.x + 7, point.y - 1 - lift, 2, 2);
-      } else if (resident.action === 'talk') {
-        ctx.fillStyle = '#fff1b8'; ctx.fillRect(point.x + 5, point.y - 12 - Math.round(pulse * 2), 2, 2);
-      } else if (resident.action === 'rest' || resident.action === 'sleep') {
-        ctx.fillStyle = '#d8c78d'; ctx.fillRect(point.x - 5, point.y + 10, 10, 2);
       }
+      ctx.restore();
     }
     function tree(x, y, variant = 0) {
       ctx.fillStyle = '#554332'; ctx.fillRect(x + tile / 2 - 2, y + tile / 2, 4, 9);
