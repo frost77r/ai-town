@@ -144,6 +144,27 @@
     { id: 'homes-doorstep', nodes: [[41, 35], [49, 35]] },
     { id: 'townhall-doorstep', nodes: [[20, 39], [20, 41]] },
   ];
+  // Map-side movement metadata keeps the renderer and future interaction layer
+  // on the same collision vocabulary without changing the server API.
+  const terrainRules = {
+    walkable: ['g', 'G', 'f', 'r', 'b', 'p', 'l'],
+    blocked: ['w', 'h', 'F', 'T', 'm'],
+    bridge: ['b'],
+    decorativeWalkable: ['f', 'l', 'p'],
+    interactionOnly: ['c'],
+    legend: {
+      g: '草地', G: '深草甸', f: '花草', t: '耕地', c: '作物', r: '土路',
+      w: '河流', b: '木桥', F: '栅栏', T: '树木', m: '矿石', l: '路灯', p: '石铺地', h: '建筑',
+    },
+  };
+  const spawnZones = [
+    { id: 'village-green', name: '村中央', bounds: { x: 8, y: 9, w: 27, h: 30 }, allowed: ['g', 'G', 'f', 'r', 'p'] },
+    { id: 'north-meadow', name: '北风草甸', bounds: { x: 0, y: 0, w: 16, h: 11 }, allowed: ['g', 'G', 'f'] },
+    { id: 'garden-edge', name: '菜园操作带', bounds: { x: 5, y: 20, w: 2, h: 7 }, allowed: ['r'] },
+    { id: 'west-riverbank', name: '西岸河堤', bounds: { x: 36, y: 0, w: 5, h: 48 }, allowed: ['g', 'G', 'f', 'r', 'p'] },
+    { id: 'east-orchard', name: '河东果园', bounds: { x: 49, y: 8, w: 14, h: 34 }, allowed: ['g', 'G', 'f', 'r', 'p'] },
+  ];
+
   // Optional sandbox interaction affordances. These are static suggestions for
   // a future interaction layer; they do not mutate resident or server state.
   const interactables = [
@@ -312,5 +333,5 @@
     events: eventTemplates,
   };
 
-  window.PixelMap = { tile: 16, cols, rows, tiles, buildings, anchors, paths, interactables, locationProfiles, regions, sandbox };
+  window.PixelMap = { tile: 16, cols, rows, tiles, buildings, anchors, paths, interactables, terrainRules, spawnZones, locationProfiles, regions, sandbox };
 })();
