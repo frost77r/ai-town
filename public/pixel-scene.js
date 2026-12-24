@@ -22,7 +22,19 @@
     const previous = new Map(), walks = new Map(), facing = new Map(), bubbles = new Map();
     let lastEvents = new Set(), tileset = null, atlasReady = false;
     const anchors = map.anchors || {}, placeIds = Object.keys(placeNames);
-    const tileAtlas = { G: [5, 0], D: [6, 0], W: [0, 0], B: [8, 0], F: [5, 1], f: [8, 0], S: [7, 0] };
+    const tileAtlas = { G: [5, 0], D: [6, 0], W: [0, 0], B: [8, 0], F: [5, 1], f: [8, 0], S: [7, 0], T: [5, 0] };
+    const isRoad = (x, y) => (map.paths || []).some(([from, to]) => {
+      const a = anchors[from], b = anchors[to];
+      if (!a || !b) return false;
+      const midX = Math.round((a.x + b.x) / 2);
+      const segments = [[a.x, a.y, midX, a.y], [midX, a.y, midX, b.y], [midX, b.y, b.x, b.y]];
+      return segments.some(([x1, y1, x2, y2]) =>
+        x >= Math.min(x1, x2) - 0.5 && x <= Math.max(x1, x2) + 0.5
+        && y >= Math.min(y1, y2) - 0.5 && y <= Math.max(y1, y2) + 0.5
+        && (Math.abs(x1 - x2) < 0.01 ? Math.abs(x - x1) <= 0.5 : Math.abs(y - y1) <= 0.5));
+    });
+    const nearBuilding = (x, y) => (map.buildings || []).some(item => x >= item.x - 2 && x <= item.x + item.w + 2 && y >= item.y - 2 && y <= item.y + item.h + 2);
+    const nearAnchor = (x, y) => Object.values(anchors).some(point => Math.abs(point.x - x) < 3 && Math.abs(point.y - y) < 3);
 
     try {
       tileset = new Image();
@@ -48,6 +60,13 @@
       if (edge[1] === id) out.push(edge[0]);
       return out;
     }, []);
+    function orthogonal(from, to) {
+      const a = pos(from), b = pos(to);
+      if (Math.abs(a.x - b.x) < 1 || Math.abs(a.y - b.y) < 1) return [a, b];
+      const midX = Math.round((a.x + b.x) / (2 * tile)) * tile;
+      return [a, { x: midX, y: a.y }, { x: midX, y: b.y }, b]
+        .filter((point, index, all) => !index || point.x !== all[index - 1].x || point.y !== all[index - 1].y);
+    }
     function route(from, to) {
       if (!from || !to || from === to) return [pos(from || to)];
       const queue = [from], previousNode = new Map([[from, null]]);
@@ -61,7 +80,7 @@
       if (!previousNode.has(to)) return fallbackRoute(from, to);
       const ids = [];
       for (let id = to; id; id = previousNode.get(id)) ids.unshift(id);
-      return ids.map(pos);
+      return ids.slice(1).reduce((points, id, index) => points.concat(orthogonal(ids[index], id).slice(1)), [pos(ids[0])]);
     }
     function beginMove(resident, from, to, startPoint) {
       const destination = route(from, to);
@@ -108,6 +127,12 @@
       camY = worldHeight <= height - 36 ? 0 : clamp(camY, height / 2 - 18 - worldHeight / 2, 18 - height / 2 + worldHeight / 2);
     }
     function drawTile(code, x, y) {
+      if (code === 'G' && isRoad(x, y)) code = 'D';
+      else if (code === 'G' && !nearBuilding(x, y) && !nearAnchor(x, y)) {
+        const seed = (x * 73 + y * 131) % 211;
+        if (seed < 7) code = 'T';
+        else if (seed < 10) code = 'S';
+      }
       const atlas = tileAtlas[code] || tileAtlas.G;
       if (atlasReady && tileset) {
         ctx.drawImage(tileset, atlas[0] * 17, atlas[1] * 17, 16, 16, x * tile, y * tile, tile, tile);
