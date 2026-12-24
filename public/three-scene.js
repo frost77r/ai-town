@@ -222,16 +222,43 @@ function resolveClick(event) {
   if (!target) return;
   const element = document.querySelector(`[data-${target.kind === 'resident' ? 'resident' : 'location'}="${CSS.escape(target.id)}"]`); element?.click();
 }
-function render() { if (!renderer || !scene || document.hidden) { raf = 0; return; } updateLighting(); updateWeather(); updateResidents(); controls?.update(); projectOverlays(); renderer.render(scene, camera); raf = state?.paused || reduceMotion ? 0 : requestAnimationFrame(render); }
+function render() {
+  if (!renderer || !scene || document.hidden) { raf = 0; return; }
+  updateLighting(); updateWeather(); updateResidents();
+  const controlsChanged = controls?.update() || false;
+  projectOverlays(); renderer.render(scene, camera);
+  raf = state?.paused || reduceMotion
+    ? (controlsChanged ? requestAnimationFrame(render) : 0)
+    : requestAnimationFrame(render);
+}
+function onControlChange() {
+  if (ready && !raf && !document.hidden) raf = requestAnimationFrame(render);
+}
+function onPointerDown(event) {
+  pointerDown = { x: event.clientX, y: event.clientY, pointerId: event.pointerId };
+  pointerMoved = false;
+}
+function onPointerMove(event) {
+  if (!pointerDown || pointerDown.pointerId !== event.pointerId) return;
+  if (Math.hypot(event.clientX - pointerDown.x, event.clientY - pointerDown.y) > 6) pointerMoved = true;
+}
+function onPointerUp(event) {
+  if (pointerDown?.pointerId === event.pointerId && pointerMoved) event.preventDefault();
+  pointerDown = null;
+}
+function onCanvasClick(event) {
+  if (pointerMoved) { pointerMoved = false; return; }
+  resolveClick(event);
+}
 async function init() {
   const canvas = document.querySelector('#town-scene'); if (!canvas) return;
   if (!window.WebGLRenderingContext) { setSceneStatus('当前设备不支持 WebGL，已切换为兼容地图。', true); return; }
   try {
-    renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false }); renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5)); renderer.setSize(canvas.clientWidth, canvas.clientHeight, false); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.08;
+    renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false }); renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5)); renderer.setSize(canvas.clientWidth, canvas.clientHeight, false); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true; renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.08;
     scene = new THREE.Scene(); scene.background = new THREE.Color(0x9fb99b); scene.fog = new THREE.Fog(0x9fb99b, 26, 60); world = new THREE.Group(); scene.add(world); clock = new THREE.Clock();
     camera = new THREE.PerspectiveCamera(38, canvas.clientWidth / Math.max(1, canvas.clientHeight), 0.1, 100); camera.position.set(18, 24, 25); camera.lookAt(0, 0, 0);
-    controls = new OrbitControls(camera, canvas); controls.enableDamping = true; controls.minDistance = 12; controls.maxDistance = 48; controls.maxPolarAngle = Math.PI / 2.15; controls.target.set(0, 0, 0);
-    addGround(); addLights(); addProps(); addWeather(); canvas.addEventListener('click', resolveClick); window.addEventListener('resize', resize); matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', onMotionPreferenceChange); ready = true;
+    controls = new OrbitControls(camera, canvas); controls.enableDamping = true; controls.minDistance = 12; controls.maxDistance = 48; controls.maxPolarAngle = Math.PI / 2.15; controls.target.set(0, 0, 0); controls.addEventListener('change', onControlChange);
+    addGround(); addLights(); addProps(); addWeather(); canvas.addEventListener('pointerdown', onPointerDown); canvas.addEventListener('pointermove', onPointerMove); canvas.addEventListener('pointerup', onPointerUp); canvas.addEventListener('pointercancel', onPointerUp); canvas.addEventListener('click', onCanvasClick); window.addEventListener('resize', resize); matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', onMotionPreferenceChange); ready = true;
     setSceneStatus(''); canvas.classList.add('scene-ready'); document.querySelector('#town-canvas')?.classList.add('scene-fallback-hidden');
     state = window.__townState || state; if (state) await loadStateAssets(); render();
   } catch (error) { console.error('Three.js 场景初始化失败', error); setSceneStatus('三维场景不可用，已切换为兼容地图。', true); }
