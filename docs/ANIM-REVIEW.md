@@ -97,3 +97,10 @@
 - 未改变模拟决策、API 字段、地点/居民交互、Canvas 兼容地图或 Three.js 资源加载路径。
 
 **验证：**`PATH=/opt/node22/bin:$PATH node --check public/three-scene.js`、`PATH=/opt/node22/bin:$PATH npm test`（16 项通过）、`git diff --check`。未启动服务，未做真实浏览器截图验证。
+
+## 第 15 轮 Three.js 太阳/夜间方向光轨迹（2026-12-24）
+
+- 让方向光随模拟时刻改变方位和高度：清晨从低角度升起、正午接近高位、黄昏降低并转向；月光方向随太阳反向移动，增强建筑与树木投影的昼夜空间感。
+- 沿用现有分钟级光强、色温、环境光、窗光和阴影贴图更新策略；没有增加灯光、阴影贴图或每帧光照计算，不改变相机、状态/API 或模拟逻辑。
+
+**验证：**`npm test`（16 项通过）、`node --check public/three-scene.js`、`git diff --check`。未启动服务，未做真实浏览器截图验证。

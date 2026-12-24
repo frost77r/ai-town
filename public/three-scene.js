@@ -274,6 +274,11 @@ function updateLighting() {
   const night = p === 'night'; const dusk = p === 'dusk'; const morning = p === 'morning';
   const dawnBlend = morning ? THREE.MathUtils.smoothstep(minutes, 5 * 60, 9 * 60) : 1;
   const duskBlend = dusk ? THREE.MathUtils.smoothstep(minutes, 17 * 60, 20 * 60) : 0;
+  const daylightProgress = THREE.MathUtils.clamp((minutes - 5 * 60) / (15 * 60), 0, 1);
+  const solarElevation = Math.sin(daylightProgress * Math.PI);
+  const solarAzimuth = (minutes / (24 * 60)) * Math.PI * 2 - Math.PI / 2;
+  sun.position.set(Math.cos(solarAzimuth) * 24, Math.max(4, 4 + solarElevation * 20), Math.sin(solarAzimuth) * 24);
+  moon.position.set(-sun.position.x * 0.7, 13, -sun.position.z * 0.7);
   const sunIntensity = morning ? THREE.MathUtils.lerp(0.12, 2.4, dawnBlend)
     : dusk ? THREE.MathUtils.lerp(2.4, 0.12, duskBlend) : night ? 0.12 : 2.4;
   sun.intensity = sunIntensity;
