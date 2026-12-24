@@ -233,10 +233,13 @@ function mapPoint(location) {
 function resolveClick(event) {
   if (!renderer || !camera) return;
   const rect = renderer.domElement.getBoundingClientRect(); pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1; pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1; raycaster.setFromCamera(pointer, camera);
-  const hit = raycaster.intersectObjects(world.children, true)[0];
-  let hitObject = hit?.object;
-  while (hitObject && !hitObject.userData.clickTarget) hitObject = hitObject.parent;
-  const target = hitObject?.userData?.clickTarget;
+  const hits = raycaster.intersectObjects(world.children, true);
+  let target = null;
+  for (const { object } of hits) {
+    let hitObject = object;
+    while (hitObject && !hitObject.userData.clickTarget) hitObject = hitObject.parent;
+    if (hitObject?.userData?.clickTarget) { target = hitObject.userData.clickTarget; break; }
+  }
   if (!target) return;
   const element = document.querySelector(`[data-${target.kind === 'resident' ? 'resident' : 'location'}="${CSS.escape(target.id)}"]`); element?.click();
 }
