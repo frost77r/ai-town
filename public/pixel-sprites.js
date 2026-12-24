@@ -714,8 +714,8 @@
         rect(4, 10, 9, 7, p.shirt); rect(2, 13, 3, 3, p.shirt); rect(11, 13, 3, 3, p.shirt);
         rect(3, 15, 2, 2, p.skin); rect(11, 15, 2, 2, p.skin);
       } else {
-        rect(4 + leg, 16, 3, 3, p.pants); rect(9 - leg, 16, 3, 3, p.pants);
-        rect(3 + leg, 18, 4, 2, p.shoes); rect(9 - leg, 18, 4, 2, p.shoes);
+        rect(4 + leg, 16 + stepLift, 3, 3, p.pants); rect(9 - leg, 16 - stepLift, 3, 3, p.pants);
+        rect(3 + leg, 18 + stepLift, 4, 2, p.shoes); rect(9 - leg, 18 - stepLift, 4, 2, p.shoes);
         rect(4, 10, 9, 7, p.shirt); rect(3 + arm, 12 + leg, 2, 4, p.shirt); rect(11 - arm, 11 - leg, 2, 4, p.shirt);
       }
       rect(4, 11, 8, 1, p.trim);
