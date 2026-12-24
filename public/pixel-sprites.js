@@ -263,6 +263,9 @@
     // pixel accents still use the nearest logical frame below.
     const swing = Math.sin(cycle * Math.PI / 2);
     const drift = Math.sin(cycle * Math.PI) * 0.35;
+    // A cosine envelope gives work tools a smooth lift-and-return arc whose
+    // velocity eases at both ends of each cycle (including the wrap to zero).
+    const toolLift = (1 - Math.cos(cycle * Math.PI / 2)) * 1.5;
     const hand = 8 + side * 5;
     const far = 8 + side * 7;
     const prop = p.trim;
@@ -313,10 +316,10 @@
       mark(hand, 15, 1, 2, green); mark(hand + side * 2, 14, 2, 1, green);
     } else if (activity === 'watering') {
       mark(hand, 11, 4, 3, metal); mark(hand + side * 2, 10, 2, 1, metal);
-      mark(far, 12, 2, 1, '#78c7db'); mark(far + side, 11 + phase, 1, 1, '#bfe8ee');
+      mark(far, 12, 2, 1, '#78c7db'); mark(far + side, 11 + cycle * 2, 1, 1, '#bfe8ee');
     } else if (activity === 'chopping') {
-      mark(hand, 6 - phase, 1, 9, wood); mark(hand - side, 5 - phase, 4, 2, metal);
-      mark(hand + side * 3, 7 - phase, 1, 2, metal);
+      mark(hand, 6 - toolLift, 1, 9, wood); mark(hand - side, 5 - toolLift, 4, 2, metal);
+      mark(hand + side * 3, 7 - toolLift, 1, 2, metal);
     } else if (activity === 'cooking') {
       mark(5, 14, 6, 3, '#6c5142'); mark(4, 13, 8, 1, metal);
       mark(6, 12 - phase, 1, 1, '#f2d17b'); mark(9, 11 + phase, 1, 2, '#f2d17b');
@@ -324,8 +327,8 @@
       mark(4, 11, 4, 4, '#e7d7a4'); mark(8, 12, 4, 3, '#e7d7a4');
       mark(7, 12, 1, 3, '#735647'); mark(10, 13, 1, 1, '#735647');
     } else if (activity === 'mining') {
-      mark(hand, 8 - phase, 1, 8, wood); mark(hand - side, 7 - phase, 5, 2, metal);
-      mark(hand + side * 3, 9 - phase, 2, 1, metal);
+      mark(hand, 8 - toolLift, 1, 8, wood); mark(hand - side, 7 - toolLift, 5, 2, metal);
+      mark(hand + side * 3, 9 - toolLift, 2, 1, metal);
     } else if (activity === 'building' || activity === 'crafting') {
       mark(hand, 10 - phase, 1, 7, wood); mark(hand - side, 9 - phase, 4, 2, prop);
       mark(hand + side * 2, 12, 2, 2, '#d7b475');
@@ -656,7 +659,23 @@
     const pose = Math.trunc(phase);
     const d = ['down', 'up', 'left', 'right'].includes(dir) ? dir : 'down';
     const activity = activityFor(r);
+    const actionPhase = activityPhaseFor(r, phase);
+    const actionSwing = Math.sin(loopPhase(actionPhase) * Math.PI / 2);
+    const actionCycle = loopPhase(actionPhase) / 4;
+    // A smooth center-of-mass loop gives stationary expressive activities a
+    // continuous weight shift, independent of the discrete sparkle/effect beats.
+    const activitySway = activity === 'dancing' ? Math.sin(actionCycle * Math.PI * 2) * 0.65
+      : activity === 'exercising' ? Math.sin(actionCycle * Math.PI * 2) * 0.3
+        : activity === 'swimming' ? Math.sin(actionCycle * Math.PI * 2) * 0.22 : 0;
     const seated = ['reading', 'writing', 'resting', 'sleeping', 'meditating'].includes(activity);
+    const activityBob = ['dancing', 'exercising', 'swimming', 'playing'].includes(activity)
+      ? (1 - Math.cos(actionCycle * Math.PI * 4)) * -0.22
+      : seated ? Math.sin(actionCycle * Math.PI * 2) * 0.18 : 0;
+    // Stationary work gets a small continuous reach/return in the arms. It is
+    // driven by the same caller-provided activity phase as the tools below, so
+    // a 60fps renderer does not need its own timer or frame-step animation.
+    const working = ['fishing', 'planting', 'watering', 'chopping', 'mining', 'cooking', 'building', 'crafting', 'harvesting', 'gathering', 'collecting', 'repairing', 'cleaning', 'sewing', 'animalCare'].includes(activity);
+    const workReach = working ? actionSwing * 0.7 : 0;
     ctx.save();
     // Preserve the interpolated anchor supplied by PixelScene. Rounding here
     // makes a resident pause for a frame whenever smooth movement crosses a
@@ -680,10 +699,10 @@
 
     // Local character canvas: 16x20 logical pixels, anchored at the feet.
     // Walking uses distinct stride and passing poses in every direction.
-    ctx.translate(0, bob);
+    ctx.translate(0, bob + activityBob);
     const rect = (x, y, w, h, color) => { ctx.fillStyle = color; ctx.fillRect(x - 8, y - 20, w, h); };
-    const leg = seated ? 0 : gait;
-    const arm = seated ? 0 : -gait;
+    const leg = seated ? 0 : gait + activitySway;
+    const arm = seated ? 0 : -gait + workReach - activitySway * 0.5;
     // Seated/quiet activities keep a planted lower body and bring the arms
     // inward; their action loop is layered afterward without foot shuffling.
     if (seated) {
