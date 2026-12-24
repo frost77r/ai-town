@@ -520,7 +520,7 @@ function updateLighting() {
   streetlampMaterial.emissiveIntensity = morning ? THREE.MathUtils.lerp(0.85, 0.04, dawnBlend)
     : dusk ? THREE.MathUtils.lerp(0.04, 0.85, duskBlend) : night ? 0.85 : 0.04;
   scene.fog.color.copy(morning ? nightSky.clone().lerp(morningSky, dawnBlend)
-    : dusk ? daySky.clone().lerp(duskSky, duskBlend).lerp(nightSky, duskBlend)
+    : dusk ? daySky.clone().lerp(duskSky, duskWarmth).lerp(nightSky, duskNight)
       : night ? nightSky : daySky);
   scene.background.copy(scene.fog.color);
   if (renderer?.shadowMap) renderer.shadowMap.needsUpdate = true;
