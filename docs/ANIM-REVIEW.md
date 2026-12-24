@@ -238,9 +238,11 @@
 **验证：**`PATH=/opt/node22/bin:$PATH node --check public/app.js`、`PATH=/opt/node22/bin:$PATH node --check public/three-scene.js`、`PATH=/opt/node22/bin:$PATH npm test`（78 项通过）、`git diff --check`。未启动服务，未做真实浏览器/设备截图验证。
 
 
-## 第 36 轮 Canvas 零尺寸布局保护
+**验证：**`PATH=/opt/node22/bin:$PATH node --check public/app.js`、`PATH=/opt/node22/bin:$PATH node --check public/three-scene.js`、`PATH=/opt/node22/bin:$PATH npm test`（78 项通过）、`git diff --check`。未启动服务，未做真实浏览器/设备截图验证。
 
-- Canvas 尺寸同步在地图容器宽或高为 0 时跳过，避免隐藏/尚未完成布局的状态把画布缓冲区缩成 1×1，并暂时丢失原有可见画面与坐标比例。
-- 容器恢复有效尺寸时仍由既有 ResizeObserver/窗口 resize 路径完成尺寸同步与重绘；不新增观察器或动画循环，不改 DPR、人物路线和状态/API。
+## 第 37 轮 Canvas 隐藏页恢复位置同步
+
+- 页面重新可见时，拉取到最新状态后先重置居民显示位置基线，再渲染画布，避免隐藏期间地点变化被当作新的路线动画播放。
+- 保持原有隐藏页状态刷新、居民路线清理、单一 rAF 调度与普通前台移动动画；不改变 API、模拟或交互。
 
 **验证：**`PATH=/opt/node22/bin:$PATH node --check public/app.js`、`PATH=/opt/node22/bin:$PATH node --check public/three-scene.js`、`PATH=/opt/node22/bin:$PATH npm test`（78 项通过）、`git diff --check`。未启动服务，未做真实浏览器/设备截图验证。
