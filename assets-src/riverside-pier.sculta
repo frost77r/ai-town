@@ -1,7 +1,11 @@
-# Riverside pier — wooden walk, mooring posts, water and small landing hut; Z-up.
-water = box(12, 12, 0.18, at=(0, 0, 0.09)) | mat("river-blue", color=(0.18, 0.43, 0.62), roughness=0.3)
+# Riverside pier — timber walk, mooring posts and landing hut; shared town water is rendered by the scene; Z-up.
 shore = box(12, 3, 0.3, at=(0, -7, 0.15)) | mat("riverbank", color=(0.48, 0.40, 0.28))
 plank = box(3, 9, 0.35, at=(0, -1.0, 0.42)) | mat("pier-wood", color=(0.43, 0.28, 0.16))
+board_01 = box(3.08, 0.14, 0.08, at=(0, -4.5, 0.635)) | mat("deck-board", color=(0.56, 0.37, 0.21))
+board_02 = box(3.08, 0.14, 0.08, at=(0, -3.0, 0.635)) | mat("deck-board", color=(0.56, 0.37, 0.21))
+board_03 = box(3.08, 0.14, 0.08, at=(0, -1.5, 0.635)) | mat("deck-board", color=(0.56, 0.37, 0.21))
+board_04 = box(3.08, 0.14, 0.08, at=(0, 0, 0.635)) | mat("deck-board", color=(0.56, 0.37, 0.21))
+board_05 = box(3.08, 0.14, 0.08, at=(0, 1.5, 0.635)) | mat("deck-board", color=(0.56, 0.37, 0.21))
 post_a = box(0.35, 0.35, 1.3, at=(-1.4, -3.5, 0.95)) | mat("post-wood", color=(0.30, 0.20, 0.12))
 post_b = box(0.35, 0.35, 1.3, at=(1.4, -3.5, 0.95)) | mat("post-wood", color=(0.30, 0.20, 0.12))
 hut = box(3.2, 3.0, 2.6, at=(0, -6.0, 1.6)) | mat("hut-cream", color=(0.82, 0.72, 0.53))
