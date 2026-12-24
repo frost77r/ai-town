@@ -18,10 +18,14 @@ const edges = [['square', 'cafe'], ['cafe', 'library'], ['park', 'market'], ['ma
 let state = null;
 let scene, camera, renderer, controls, world, clock, raf = 0;
 let ready = false;
+let rendering = false;
 let currentPhase = '';
+let currentLightingTime = '';
 let reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let overlayTargets = [];
 let resizeObserver = null;
+let pointerDown = null;
+let pointerMoved = false;
 const projectedPosition = new THREE.Vector3();
 const instanceTransform = new THREE.Object3D();
 const residents = new Map();
@@ -49,7 +53,7 @@ function phase(time) {
 function makeMaterial(color, roughness = 0.9) { return new THREE.MeshStandardMaterial({ color, roughness, metalness: 0.02 }); }
 function addGround() {
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(42, 31), makeMaterial(0x78966b));
-  ground.rotation.x = -Math.PI / 2; ground.position.y = -0.08; ground.name = 'town-ground'; world.add(ground);
+  ground.rotation.x = -Math.PI / 2; ground.position.y = -0.08; ground.name = 'town-ground'; ground.receiveShadow = true; world.add(ground);
   const roadMaterial = makeMaterial(0xcdbb91);
   const roadGeometry = new THREE.BoxGeometry(1, 0.06, 1.25);
   const roads = new THREE.InstancedMesh(roadGeometry, roadMaterial, edges.length);
@@ -67,7 +71,7 @@ function addGround() {
 }
 function addLights() {
   world.add(new THREE.HemisphereLight(0xd8ebff, 0x526b46, 1.15));
-  const sun = new THREE.DirectionalLight(0xfff2d0, 2.0); sun.position.set(-12, 18, 10); sun.castShadow = false; sun.name = 'sun'; world.add(sun);
+  const sun = new THREE.DirectionalLight(0xfff2d0, 2.0); sun.position.set(-12, 18, 10); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); sun.shadow.camera.left = -27; sun.shadow.camera.right = 27; sun.shadow.camera.top = 22; sun.shadow.camera.bottom = -22; sun.shadow.camera.near = 1; sun.shadow.camera.far = 60; sun.shadow.camera.updateProjectionMatrix(); sun.shadow.bias = -0.0005; sun.name = 'sun'; world.add(sun);
   const moon = new THREE.DirectionalLight(0x8aa4d5, 0); moon.position.set(8, 13, -7); moon.name = 'moon'; world.add(moon);
 }
 function addProps() {
@@ -83,14 +87,35 @@ function setSceneStatus(text, error = false) {
 }
 function useModel(gltf, target, scale = 1) {
   const model = gltf.scene;
-  model.scale.setScalar(scale); model.traverse((node) => { if (node.isMesh) { node.castShadow = false; node.receiveShadow = true; node.userData.clickTarget = target; } });
+  model.scale.setScalar(scale); model.traverse((node) => { if (node.isMesh) { node.castShadow = target.kind === 'location'; node.receiveShadow = true; node.userData.clickTarget = target; } });
   return model;
 }
-async function loadLocation(location) {
-  const gltf = await loader.loadAsync(`/models/${locationAssets[location.id]}`);
-  const model = useModel(gltf, { kind: 'location', id: location.id }, 1.25);
+function createFallbackLocation(location) {
+  const group = new THREE.Group();
+  const palette = { square: 0x8bb9b5, cafe: 0xc77c62, library: 0x66836a, park: 0x71936a, market: 0xd6ae59, bakery: 0xb97955, clinic: 0xc87867, school: 0xd6ad62, workshop: 0x9a7657, river: 0x75aaa9, homes: 0x778b6c, townhall: 0x7d8a72 };
+  const base = new THREE.Mesh(new THREE.BoxGeometry(3.1, 1.35, 2.35), makeMaterial(palette[location.id] || 0x788d76));
+  base.position.y = 0.68; group.add(base);
+  const roof = new THREE.Mesh(new THREE.ConeGeometry(1.9, 0.8, 4), makeMaterial(0x514a3d));
+  roof.rotation.y = Math.PI / 4; roof.position.y = 1.75; group.add(roof);
+  const door = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.72, 0.08), makeMaterial(0x5a4535));
+  door.position.set(0, 0.42, 1.2); group.add(door);
+  for (const x of [-0.95, 0.95]) { const window = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.38, 0.08), makeMaterial(0xf1d58e, 0.65)); window.position.set(x, 0.9, 1.2); group.add(window); }
+  group.userData.clickTarget = { kind: 'location', id: location.id };
+  return group;
+}
+function placeLocationModel(location, model) {
   model.position.copy(scenePoint(location.id)); model.position.y = 0; model.userData.clickTarget = { kind: 'location', id: location.id };
   world.add(model); locations.set(location.id, model);
+  if (renderer?.shadowMap) renderer.shadowMap.needsUpdate = true;
+}
+async function loadLocation(location) {
+  try {
+    const gltf = await loader.loadAsync(`/models/${locationAssets[location.id]}`);
+    placeLocationModel(location, useModel(gltf, { kind: 'location', id: location.id }, 1.25));
+  } catch (error) {
+    console.warn(`地点模型加载失败，使用兼容模型：${location.id}`, error);
+    placeLocationModel(location, createFallbackLocation(location));
+  }
 }
 function createFallbackResident(id) {
   const group = new THREE.Group();
@@ -190,7 +215,10 @@ function mapPoint(location) {
 function resolveClick(event) {
   if (!renderer || !camera) return;
   const rect = renderer.domElement.getBoundingClientRect(); pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1; pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1; raycaster.setFromCamera(pointer, camera);
-  const hit = raycaster.intersectObjects(world.children, true)[0]; const target = hit?.object?.userData?.clickTarget;
+  const hit = raycaster.intersectObjects(world.children, true)[0];
+  let hitObject = hit?.object;
+  while (hitObject && !hitObject.userData.clickTarget) hitObject = hitObject.parent;
+  const target = hitObject?.userData?.clickTarget;
   if (!target) return;
   const element = document.querySelector(`[data-${target.kind === 'resident' ? 'resident' : 'location'}="${CSS.escape(target.id)}"]`); element?.click();
 }
@@ -199,7 +227,7 @@ async function init() {
   const canvas = document.querySelector('#town-scene'); if (!canvas) return;
   if (!window.WebGLRenderingContext) { setSceneStatus('当前设备不支持 WebGL，已切换为兼容地图。', true); return; }
   try {
-    renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false }); renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5)); renderer.setSize(canvas.clientWidth, canvas.clientHeight, false);
+    renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false }); renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5)); renderer.setSize(canvas.clientWidth, canvas.clientHeight, false); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.08;
     scene = new THREE.Scene(); scene.background = new THREE.Color(0x9fb99b); scene.fog = new THREE.Fog(0x9fb99b, 26, 60); world = new THREE.Group(); scene.add(world); clock = new THREE.Clock();
     camera = new THREE.PerspectiveCamera(38, canvas.clientWidth / Math.max(1, canvas.clientHeight), 0.1, 100); camera.position.set(18, 24, 25); camera.lookAt(0, 0, 0);
     controls = new OrbitControls(camera, canvas); controls.enableDamping = true; controls.minDistance = 12; controls.maxDistance = 48; controls.maxPolarAngle = Math.PI / 2.15; controls.target.set(0, 0, 0);
