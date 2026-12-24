@@ -288,7 +288,13 @@
     }
     ctx.fill(); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(px - 3, y + height - 1); ctx.lineTo(px, y + height + 4); ctx.lineTo(px + 3, y + height - 1);
-    ctx.fillStyle = '#fffdf4'; ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#fffdf4'; ctx.fill();
+    // Stroke only the two tail edges, then mask the bubble's bottom border at
+    // the join so the pointer reads as one clean speech balloon, not a diamond.
+    ctx.beginPath(); ctx.moveTo(px - 3, y + height - 1); ctx.lineTo(px, y + height + 4); ctx.lineTo(px + 3, y + height - 1);
+    ctx.strokeStyle = '#564b3d'; ctx.lineWidth = 1; ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(px - 2, y + height - 1); ctx.lineTo(px + 2, y + height - 1);
+    ctx.strokeStyle = '#fffdf4'; ctx.lineWidth = 2; ctx.stroke();
     ctx.fillStyle = '#3b352e'; ctx.fillText(label, px, y + height / 2 + .5, width - 8);
     ctx.restore();
   }
