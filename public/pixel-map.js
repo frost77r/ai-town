@@ -130,7 +130,7 @@
     { id: 'quarry-link', nodes: [[35, 8], [37, 5]] },
     { id: 'west-bank-fishing', nodes: [[35, 12], [40, 12], [40, 16]] },
     { id: 'east-orchard', nodes: [[47, 12], [57, 12], [57, 15]] },
-    { id: 'east-bank-fishing', nodes: [[48, 28], [50, 28], [49, 35]] },
+    { id: 'east-bank-fishing', nodes: [[48, 28], [50, 28]] },
     { id: 'east-bank-tree-c', nodes: [[49, 28], [53, 28], [57, 27]] },
     { id: 'orchard-tree-b-access', nodes: [[57, 15], [58, 15]] },
     { id: 'square-doorstep', nodes: [[12, 14], [12, 22]] },
