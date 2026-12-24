@@ -24,6 +24,14 @@
   const fallback = residentPalette.mei;
   const dark = '#332c2b';
 
+  function spriteScale(value) {
+    const scale = Number(value);
+    // A bad zoom value should never turn a resident into an infinite canvas
+    // transform. Keep the public default simple while making renderer fallbacks
+    // deterministic for stale state adapters and test doubles.
+    return Number.isFinite(scale) && scale > 0 ? scale : 1;
+  }
+
   function residentKey(value) {
     return typeof value === 'string' ? value.trim() : value;
   }
@@ -737,7 +745,7 @@
   function drawResident(ctx, r, px, py, dir, frame, scale) {
     if (!ctx) return;
     const p = paletteFor(r);
-    const s = Math.max(1, Number(scale) || 1);
+    const s = spriteScale(scale);
     const rawFrame = Number(frame);
     const phase = Number.isFinite(rawFrame) ? ((rawFrame % 4) + 4) % 4 : 0;
     const movementBlend = movementBlendFor(r);
@@ -1065,7 +1073,7 @@
     };
     const icon = icons[key];
     if (!icon) return;
-    const s = Math.max(1, Number(scale) || 1);
+    const s = spriteScale(scale);
     const phase = loopPhase(frame);
     // The activity badge follows the same caller-owned continuous clock as the
     // resident pose: a tiny eased hover avoids a static sticker look without
