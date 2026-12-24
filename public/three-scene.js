@@ -144,20 +144,33 @@ function addProps() {
     }
   }
   const wood = makeMaterial(0x805a39); const iron = makeMaterial(0x4a514d);
+  // Build the park benches from readable slats, supports, and armrests instead of solid blocks.
   for (const [x, z] of [[-12.2, 0.2], [-10.4, 1.0], [-1.4, 2.2]]) {
-    const seat = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.16, 0.56), wood);
-    seat.position.set(x, 0.7, z); seat.name = 'park-bench-seat';
-    const back = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.58, 0.14), wood);
-    back.position.set(x, 1.02, z - 0.22); back.name = 'park-bench-back';
-    const legs = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.56, 0.12), iron);
-    legs.position.set(x, 0.34, z); legs.name = 'park-bench-legs'; world.add(seat, back, legs);
+    for (let index = 0; index < 4; index++) {
+      const slat = new THREE.Mesh(new THREE.BoxGeometry(1.72, 0.12, 0.11), wood);
+      slat.position.set(x, 0.78, z - 0.22 + index * 0.145); slat.name = 'park-bench-seat-slat'; world.add(slat);
+    }
+    for (let index = 0; index < 3; index++) {
+      const slat = new THREE.Mesh(new THREE.BoxGeometry(1.72, 0.12, 0.1), wood);
+      slat.position.set(x, 1.0 + index * 0.17, z - 0.34); slat.name = 'park-bench-back-slat'; world.add(slat);
+    }
+    for (const side of [-1, 1]) {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.62, 0.12), iron);
+      leg.position.set(x + side * 0.68, 0.4, z + 0.02); leg.name = 'park-bench-leg'; world.add(leg);
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, 0.62), wood);
+      arm.position.set(x + side * 0.78, 0.98, z - 0.08); arm.name = 'park-bench-armrest'; world.add(arm);
+    }
   }
   const lampMetal = makeMaterial(0x414a48); const lampGlass = makeMaterial(0xe9c978);
   for (const [x, z] of [[-10.5, -8.7], [-4.2, -3.2], [7.1, 1.5], [5.8, 8.6], [13.4, 6.5]]) {
     const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.13, 3.3, 6), lampMetal);
     pole.position.set(x, 1.65, z); pole.name = 'streetlamp-pole';
     const head = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.38, 0.52), lampGlass);
-    head.position.set(x, 3.38, z); head.name = 'streetlamp-head'; world.add(pole, head);
+    head.position.set(x, 3.38, z); head.name = 'streetlamp-head';
+    const cap = new THREE.Mesh(new THREE.ConeGeometry(0.38, 0.24, 4), lampMetal);
+    cap.position.set(x, 3.69, z); cap.rotation.y = Math.PI / 4; cap.name = 'streetlamp-cap';
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.24, 0.18, 6), lampMetal);
+    base.position.set(x, 0.09, z); base.name = 'streetlamp-base'; world.add(pole, head, cap, base);
   }
   // The river runs north-south; deck boards and rails span east-west across its banks.
   const bridgeCenter = new THREE.Vector3(18.15, 0, 2.3);
