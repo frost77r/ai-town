@@ -192,6 +192,10 @@
     else if (/书|信|book|note/.test(item)) kind = 'book';
     else if (/矿|石|ore|stone/.test(item)) kind = 'stone';
     else if (/水|药|瓶|drink|potion/.test(item)) kind = 'bottle';
+    else if (/斧|镐|锄|铲|工具|axe|pick|hoe|tool/.test(item)) kind = 'tool';
+    else if (/篮|筐|basket/.test(item)) kind = 'basket';
+    else if (/针|线|缝|needle|thread/.test(item)) kind = 'sewing';
+    else if (/食物|面包|菜肴|food|bread|meal/.test(item)) kind = 'food';
     else return;
 
     // A tiny held prop is independent of the activity pose; state owners can
@@ -208,6 +212,14 @@
       rect(x, y, 5, 4, '#e7d7a4'); rect(x + 2, y, 1, 4, '#735647');
     } else if (kind === 'stone') {
       rect(x + 1, y, 3, 1, '#c9d0d5'); rect(x, y + 1, 5, 3, '#8998a4'); rect(x + 1, y + 2, 2, 1, '#b5c0c6');
+    } else if (kind === 'tool') {
+      rect(x + 2, y, 1, 5, '#8a6042'); rect(x, y, 1, 2, '#c9d0d5'); rect(x + 1, y, 3, 1, '#c9d0d5');
+    } else if (kind === 'basket') {
+      rect(x, y + 1, 5, 3, '#b88655'); rect(x + 1, y, 3, 1, '#80563b'); rect(x + 1, y + 2, 1, 1, '#e8bf62'); rect(x + 3, y + 2, 1, 1, '#78a85e');
+    } else if (kind === 'sewing') {
+      rect(x, y + 1, 5, 3, '#b48bc3'); rect(x + 2, y, 1, 3, '#c9d0b5'); rect(x + 3, y, 2, 1, '#e87570');
+    } else if (kind === 'food') {
+      rect(x, y + 2, 5, 2, '#e7d7a4'); rect(x + 1, y, 3, 2, '#e58b62'); rect(x + 2, y - 1, 1, 1, '#78a85e');
     } else {
       rect(x + 1, y, 3, 4, '#78c7db'); rect(x + 2, y - 1, 1, 1, '#c9d0b5'); rect(x + 2, y + 1, 1, 2, '#d8e8ee');
     }
