@@ -228,6 +228,15 @@
     { id: 'school-yard', type: 'social', name: '学校院门', x: 14, y: 39, access: { x: 14, y: 39 }, location: 'school', actions: ['learn', 'teach', 'talk'] },
     { id: 'home-porch', type: 'home', name: '住宅门廊', x: 48, y: 35, access: { x: 48, y: 35 }, location: 'homes', actions: ['rest', 'cook', 'talk'] },
   ];
+  // Access orientation points residents toward the resource or fixture when
+  // they arrive, matching building entry.facing without changing route data.
+  for (const item of interactables) {
+    const dx = item.x - item.access.x;
+    const dy = item.y - item.access.y;
+    item.facing = Math.abs(dx) > Math.abs(dy)
+      ? (dx < 0 ? 'left' : 'right')
+      : (dy < 0 ? 'up' : 'down');
+  }
   // A data-only capability manifest keeps the map useful to a future sandbox
   // layer without coupling this file to server state. The server may choose,
   // combine, or ignore these options; they are affordances rather than a script.

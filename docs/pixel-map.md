@@ -32,7 +32,7 @@
 
 `terrainRules` 是前端地图层的移动/碰撞词汇：`walkable` 为允许居民经过的字符，`blocked` 为阻挡字符，`bridge` 标明允许跨水的格子，`interactionOnly`（`t` 耕地、`c` 作物）用于避免把农田格当一般通道；`movement` 明确网格移动、禁止对角线和只能经木桥过水。`tileMetadata` 为每个图例字符提供统一的 `surface/walkable/solid/atlas` 语义（河水额外标记 `water`，木桥额外标记 `bridge`），渲染器可据此选择 CC0 图集切片或代码补画，而不必重复维护字符判断。`spawnZones` 给测试、场景初始化或后续玩家生成提供带 bounds 与允许地形的候选区域；这些是静态地图元数据，不会覆盖服务端居民决策。
 
-`interactables` 是地图侧的静态能力提示。每项包含 `id/type/name/x/y/location/actions`，另有可站立的 `access:{x,y}`。居民应到 access 格操作，不进入资源或设施格；这些数据不会自行改变服务器状态。12 个地点均至少有一个对应的场景/服务点；建筑门口点位直接落在建筑门格外的接驳土路格上。
+`interactables` 是地图侧的静态能力提示。每项包含 `id/type/name/x/y/location/actions`，另有可站立的 `access:{x,y}` 和由 access 指向目标格推导的 `facing`（`up/down/left/right`），供居民到达后面向设施或资源；居民应停在 access 格操作，不进入资源或设施格。这些数据不会自行改变服务器状态。12 个地点均至少有一个对应的场景/服务点；建筑门口点位直接落在建筑门格外的接驳土路格上。
 
 | ID | 类型 | 资源格 / 操作格 | 动作标签 |
 |---|---|---:|---|
@@ -72,4 +72,4 @@
 
 ## 验证
 
-本轮地图自检确认：tiles 为 48×64；`buildings` 与 `anchors` 均含 12 个地点 ID，和 `server.js` 的地点表一致；25 个交互点 access 与 33 条路径的节点均落在可行走地形上，且从 anchor 的可行走区域连通；12 个 `building.entry` 门格与门外 access 相邻，门外格是可走土路。`tileMetadata` 同时为 14 种图例字符提供地形、碰撞和图集族语义。项目测试命令为 `npm test`。
+本轮地图自检确认：tiles 为 48×64；`buildings` 与 `anchors` 均含 12 个地点 ID，和 `server.js` 的地点表一致；25 个交互点 access 与 33 条路径的节点均落在可行走地形上，且从 anchor 的可行走区域连通；逐段展开检查 33 条路径后，所有中间格均为可行走地形且路线保持正交；12 个 `building.entry` 门格与门外 access 相邻，门外格是可走土路；每个交互点均带有指向目标格的 `facing`。`tileMetadata` 同时为 14 种图例字符提供地形、碰撞和图集族语义。项目测试命令为 `npm test`。
