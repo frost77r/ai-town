@@ -14,6 +14,14 @@
   const patch = (x, y, w, h, tile) => {
     for (let yy = y; yy < y + h; yy += 1) for (let xx = x; xx < x + w; xx += 1) put(xx, yy, tile);
   };
+  // Broad meadow clearings add readable landscape regions; later paths,
+  // buildings, water, and props intentionally layer over these grass tones.
+  for (const [x, y, w, h] of [[0, 0, 13, 8], [0, 17, 8, 12], [22, 3, 12, 7], [22, 24, 12, 11], [49, 2, 14, 9], [51, 23, 12, 6]]) {
+    patch(x, y, w, h, 'G');
+    for (let yy = y + 1; yy < y + h - 1; yy += 2) for (let xx = x + 1; xx < x + w - 1; xx += 3) {
+      if ((xx * 11 + yy * 7) % 5 === 0) put(xx, yy, 'f');
+    }
+  }
   const road = (x1, y1, x2, y2, width = 2) => {
     const steps = Math.max(Math.abs(x2 - x1), Math.abs(y2 - y1), 1);
     for (let i = 0; i <= steps; i += 1) {
