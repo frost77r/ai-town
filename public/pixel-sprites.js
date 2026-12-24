@@ -236,16 +236,25 @@
     const label = typeof value === 'object' ? (value.id || value.name || value.type || '') : value;
     const item = String(label).toLowerCase();
     let kind = '';
+    let variant = '';
     if (/鱼|fish/.test(item)) kind = 'fish';
-    else if (/种子|作物|果|菜|flower|crop|seed|produce/.test(item)) kind = 'produce';
+    else if (/种子|seed/.test(item)) { kind = 'produce'; variant = 'seed'; }
+    else if (/花|flower|blossom/.test(item)) { kind = 'produce'; variant = 'flower'; }
+    else if (/苹果|apple/.test(item)) { kind = 'produce'; variant = 'apple'; }
+    else if (/胡萝卜|carrot/.test(item)) { kind = 'produce'; variant = 'carrot'; }
+    else if (/小麦|麦穗|wheat/.test(item)) { kind = 'produce'; variant = 'wheat'; }
+    else if (/种子|作物|果|菜|crop|produce/.test(item)) kind = 'produce';
+    else if (/木板|plank|板材/.test(item)) { kind = 'wood'; variant = 'plank'; }
     else if (/木|柴|wood|log/.test(item)) kind = 'wood';
     else if (/书|信|book|note/.test(item)) kind = 'book';
+    else if (/宝石|水晶|gem|crystal/.test(item)) { kind = 'stone'; variant = 'gem'; }
     else if (/矿|石|ore|stone/.test(item)) kind = 'stone';
     else if (/水|药|瓶|drink|potion/.test(item)) kind = 'bottle';
     else if (/斧|镐|锄|铲|工具|axe|pick|hoe|tool/.test(item)) kind = 'tool';
     else if (/篮|筐|basket/.test(item)) kind = 'basket';
     else if (/针|线|缝|needle|thread/.test(item)) kind = 'sewing';
-    else if (/食物|面包|菜肴|food|bread|meal/.test(item)) kind = 'food';
+    else if (/面包|bread/.test(item)) { kind = 'food'; variant = 'bread'; }
+    else if (/食物|菜肴|food|meal/.test(item)) kind = 'food';
     else return;
 
     // A tiny held prop is independent of the activity pose; state owners can
@@ -255,13 +264,28 @@
     if (kind === 'fish') {
       rect(x, y, 4, 2, '#78c7db'); rect(x + 4, y, 2, 2, '#e9d29a'); rect(x + 1, y, 1, 1, '#3b4947');
     } else if (kind === 'produce') {
-      rect(x + 1, y, 3, 3, '#e8bf62'); rect(x + 2, y - 1, 2, 1, '#78a85e');
+      if (variant === 'seed') {
+        rect(x + 1, y + 1, 3, 2, '#8e6541'); rect(x + 2, y, 1, 1, '#d5b16e');
+      } else if (variant === 'flower') {
+        rect(x + 2, y + 1, 1, 3, '#5f8e4d'); rect(x + 1, y, 1, 1, '#e78b91');
+        rect(x + 3, y, 1, 1, '#e78b91'); rect(x + 2, y - 1, 1, 1, '#f3d66b');
+      } else if (variant === 'apple') {
+        rect(x + 1, y + 1, 3, 3, '#d86d55'); rect(x + 2, y, 1, 1, '#6b4935'); rect(x + 3, y, 2, 1, '#78a85e');
+      } else if (variant === 'carrot') {
+        rect(x + 1, y + 1, 3, 2, '#e58b52'); rect(x + 2, y + 3, 2, 1, '#d87543'); rect(x + 2, y, 1, 1, '#78a85e');
+      } else if (variant === 'wheat') {
+        rect(x + 2, y, 1, 4, '#b38b4b'); rect(x + 1, y, 1, 2, '#e5c66c'); rect(x + 3, y + 1, 1, 2, '#e5c66c');
+      } else {
+        rect(x + 1, y, 3, 3, '#e8bf62'); rect(x + 2, y - 1, 2, 1, '#78a85e');
+      }
     } else if (kind === 'wood') {
-      rect(x, y + 1, 5, 2, '#9b6b48'); rect(x + 1, y, 3, 1, '#c58a5c');
+      if (variant === 'plank') { rect(x, y + 1, 5, 3, '#b88655'); rect(x + 1, y + 2, 3, 1, '#d6ae76'); }
+      else { rect(x, y + 1, 5, 2, '#9b6b48'); rect(x + 1, y, 3, 1, '#c58a5c'); }
     } else if (kind === 'book') {
       rect(x, y, 5, 4, '#e7d7a4'); rect(x + 2, y, 1, 4, '#735647');
     } else if (kind === 'stone') {
-      rect(x + 1, y, 3, 1, '#c9d0d5'); rect(x, y + 1, 5, 3, '#8998a4'); rect(x + 1, y + 2, 2, 1, '#b5c0c6');
+      if (variant === 'gem') { rect(x + 1, y, 3, 1, '#b9e7e1'); rect(x, y + 1, 5, 2, '#65b9af'); rect(x + 1, y + 3, 3, 1, '#438e91'); rect(x + 2, y + 1, 1, 1, '#e1fff0'); }
+      else { rect(x + 1, y, 3, 1, '#c9d0d5'); rect(x, y + 1, 5, 3, '#8998a4'); rect(x + 1, y + 2, 2, 1, '#b5c0c6'); }
     } else if (kind === 'tool') {
       rect(x + 2, y, 1, 5, '#8a6042'); rect(x, y, 1, 2, '#c9d0d5'); rect(x + 1, y, 3, 1, '#c9d0d5');
     } else if (kind === 'basket') {
