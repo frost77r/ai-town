@@ -47,9 +47,9 @@
   // Small access spurs make the quarry, garden, and east-bank orchard reachable
   // from the connected road/bridge network without routing residents through
   // trees, crops, or the market footprint.
-  road(35, 8, 37, 5, 2);
+  road(35, 8, 37, 8, 2); road(37, 8, 37, 5, 2);
   road(40, 12, 40, 16, 2); road(47, 12, 57, 12, 2); road(57, 10, 57, 15, 2);
-  road(48, 28, 50, 28, 2); road(48, 28, 49, 35, 2); road(49, 28, 57, 27, 2);
+  road(48, 28, 50, 28, 2); road(48, 28, 49, 35, 2); road(49, 28, 57, 28, 2); road(57, 28, 57, 27, 2);
   road(57, 15, 58, 15, 2);
   road(7, 25, 5, 23, 2); put(5, 23, 'r'); road(5, 23, 4, 21, 2); road(5, 23, 4, 25, 2); road(18, 30, 18, 39, 2);
   road(40, 12, 40, 17, 2);
@@ -135,12 +135,12 @@
     { id: 'garden-south-bed-link', nodes: [[7, 22], [6, 22], [6, 23], [6, 24], [6, 25], [5, 25]] },
     { id: 'market-crates-link', nodes: [[14, 30], [18, 30], [18, 39]] },
     { id: 'river-lookout-link', nodes: [[35, 12], [40, 12], [40, 17]] },
-    { id: 'orchard-herbs-link', nodes: [[49, 28], [53, 28], [57, 27]] },
-    { id: 'quarry-link', nodes: [[35, 8], [37, 5]] },
+    { id: 'orchard-herbs-link', nodes: [[49, 28], [57, 28], [57, 27]] },
+    { id: 'quarry-link', nodes: [[35, 8], [37, 8], [37, 5]] },
     { id: 'west-bank-fishing', nodes: [[35, 12], [40, 12], [40, 16]] },
     { id: 'east-orchard', nodes: [[47, 12], [57, 12], [57, 15]] },
     { id: 'east-bank-fishing', nodes: [[48, 28], [50, 28]] },
-    { id: 'east-bank-tree-c', nodes: [[49, 28], [53, 28], [57, 27]] },
+    { id: 'east-bank-tree-c', nodes: [[49, 28], [57, 28], [57, 27]] },
     { id: 'orchard-tree-b-access', nodes: [[57, 15], [58, 15]] },
     { id: 'square-doorstep', nodes: [[12, 14], [12, 22]] },
     { id: 'cafe-doorstep', nodes: [[20, 7], [20, 8]] },
