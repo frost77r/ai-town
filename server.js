@@ -624,6 +624,19 @@ function settleWorkWage(residentId, workplace) {
   addEvent('wage', `${getResident(residentId).name}完成了一段工作，获得${payment}枚金币。`, [residentId], own.location, { coins: payment });
   return payment;
 }
+function systemActionEnergyCost(own, kind, first, second) {
+  const quantity = ['harvest', 'water', 'till', 'plant'].includes(kind) ? first.split(',').length
+    : kind === 'gather' || kind === 'sell' || kind === 'buy' ? (second ? Number(second) : 1) : 1;
+  const baseEnergyCost = kind === 'gather' ? 2 + Math.ceil(quantity / 2)
+    : kind === 'harvest' ? 2 + Math.ceil(quantity / 2)
+      : ['water', 'till', 'plant'].includes(kind) ? 1 + Math.ceil(quantity / 2)
+        : kind === 'craft' ? 2 + Math.ceil((RECIPES[first]?.minutes || 30) / 30)
+          : ['sell', 'buy'].includes(kind) ? 1 + Math.ceil(quantity / 3)
+            : kind === 'gift' || kind === 'explore' ? 2 : 3;
+  const skill = skillForActivity('work', `${kind}:${first}${second ? `:${second}` : ''}`);
+  const proficiency = Number(own.skills?.[skill]) || 0;
+  return Math.max(1, Math.ceil(baseEnergyCost * (1 - proficiency / 250)));
+}
 function executeSystemActivity(residentId, activity) {
   const own = state?.residents?.[residentId];
   if (!own) return null;
@@ -651,7 +664,7 @@ function executeSystemActivity(residentId, activity) {
   else if (kind === 'gift') { item = second; ok = giveGift(residentId, first, second); }
   if (!ok) return null;
   const message = `${getResident(residentId).name}完成${activity}。`;
-  return { energyCost: kind === 'water' || kind === 'till' || kind === 'plant' ? 2 : 4, item, message };
+  return { energyCost: systemActionEnergyCost(own, kind, first, second), item, message };
 }
 function fallbackDecision(def, own, context = {}) {
   const mins = (context.gameMinutes ?? state.gameMinutes) % 1440;
@@ -744,7 +757,11 @@ function fallbackDecision(def, own, context = {}) {
   // weighted choices: residents are not assigned fixed profession scripts.
   const world = context.world || state;
   const inventory = own.inventory || {};
-  const addSystem = (action, location, activity, weight) => add(action, location, activity, weight);
+  const addSystem = (action, location, activity, weight) => {
+    const match = /^(gather|explore|craft|harvest|water|till|plant|sell|buy|gift|eat):(.+?)(?::(.+))?$/.exec(activity);
+    if (match && match[1] !== 'eat' && energy < systemActionEnergyCost(own, match[1], match[2], match[3])) return;
+    add(action, location, activity, weight);
+  };
   // A resident should not choose a collection action that is already impossible
   // because the snapshot backpack is full. The executor still rechecks this at
   // settlement, but filtering here keeps model and local candidate sets honest.
