@@ -51,22 +51,22 @@
   road(40, 12, 40, 16, 2); road(47, 12, 57, 12, 2); road(57, 10, 57, 15, 2);
   road(48, 28, 50, 28, 2); road(48, 28, 49, 35, 2); road(49, 28, 57, 27, 2);
   road(57, 15, 58, 15, 2);
-  road(7, 25, 5, 23, 2); put(5, 23, 'r'); road(18, 30, 18, 39, 2);
+  road(7, 25, 5, 23, 2); put(5, 23, 'r'); road(5, 23, 4, 21, 2); road(5, 23, 4, 25, 2); road(18, 30, 18, 39, 2);
   road(40, 12, 40, 17, 2);
 
   const buildings = [
-    { id: 'square', name: '广场亭与公告屋', x: 10, y: 10, w: 5, h: 4, roof: '#c96a4b', wall: '#ead49a', door: { x: 12, y: 13, color: '#70452e' } },
-    { id: 'cafe', name: '暖炉咖啡馆', x: 16, y: 2, w: 8, h: 5, roof: '#674b76', wall: '#e4b887', door: { x: 20, y: 6, color: '#633d32' } },
-    { id: 'library', name: '梧桐图书馆', x: 27, y: 2, w: 8, h: 5, roof: '#3e7181', wall: '#e8d9ab', door: { x: 31, y: 6, color: '#59472e' } },
-    { id: 'park', name: '林间公园凉亭', x: 1, y: 13, w: 5, h: 4, roof: '#6d8a52', wall: '#d8c999', door: { x: 5, y: 15, color: '#654a32' } },
-    { id: 'market', name: '露天市场摊棚', x: 11, y: 25, w: 7, h: 5, roof: '#c8493d', wall: '#f0d28a', door: { x: 14, y: 29, color: '#71432d' } },
-    { id: 'bakery', name: '麦穗面包房', x: 27, y: 14, w: 8, h: 6, roof: '#d77e3d', wall: '#f0d6a1', door: { x: 31, y: 19, color: '#73412d' } },
-    { id: 'clinic', name: '白桦诊所', x: 1, y: 30, w: 5, h: 6, roof: '#5e8b83', wall: '#eee5c9', door: { x: 5, y: 33, color: '#4b635a' } },
-    { id: 'school', name: '橡果小学', x: 11, y: 32, w: 7, h: 5, roof: '#d4a344', wall: '#e8d2a2', door: { x: 14, y: 36, color: '#644733' } },
-    { id: 'workshop', name: '木匠工坊', x: 27, y: 25, w: 8, h: 6, roof: '#80604a', wall: '#c99c6d', door: { x: 31, y: 30, color: '#4e3828' } },
-    { id: 'river', name: '河湾渔具小屋', x: 49, y: 19, w: 8, h: 5, roof: '#527f8a', wall: '#d8c496', door: { x: 49, y: 21, color: '#54432f' } },
-    { id: 'homes', name: '山坡住宅', x: 49, y: 32, w: 10, h: 8, roof: '#a95755', wall: '#e8cda0', door: { x: 49, y: 35, color: '#694733' } },
-    { id: 'townhall', name: '镇政府', x: 16, y: 41, w: 10, h: 6, roof: '#65718c', wall: '#e4d6b6', door: { x: 20, y: 41, color: '#4c3c36' } },
+    { id: 'square', name: '广场亭与公告屋', x: 10, y: 10, w: 5, h: 4, roof: '#c96a4b', wall: '#ead49a', door: { x: 12, y: 13, color: '#70452e' }, sign: '公告', windows: [{ x: 10, y: 12 }, { x: 14, y: 12 }] },
+    { id: 'cafe', name: '暖炉咖啡馆', x: 16, y: 2, w: 8, h: 5, roof: '#674b76', wall: '#e4b887', door: { x: 20, y: 6, color: '#633d32' }, sign: '咖啡', windows: [{ x: 17, y: 5 }, { x: 23, y: 5 }] },
+    { id: 'library', name: '梧桐图书馆', x: 27, y: 2, w: 8, h: 5, roof: '#3e7181', wall: '#e8d9ab', door: { x: 31, y: 6, color: '#59472e' }, sign: '图书', windows: [{ x: 28, y: 5 }, { x: 34, y: 5 }] },
+    { id: 'park', name: '林间公园凉亭', x: 1, y: 13, w: 5, h: 4, roof: '#6d8a52', wall: '#d8c999', door: { x: 5, y: 15, color: '#654a32' }, sign: '林亭', windows: [{ x: 2, y: 16 }, { x: 4, y: 16 }] },
+    { id: 'market', name: '露天市场摊棚', x: 11, y: 25, w: 7, h: 5, roof: '#c8493d', wall: '#f0d28a', door: { x: 14, y: 29, color: '#71432d' }, sign: '集市', windows: [{ x: 12, y: 28 }, { x: 17, y: 28 }] },
+    { id: 'bakery', name: '麦穗面包房', x: 27, y: 14, w: 8, h: 6, roof: '#d77e3d', wall: '#f0d6a1', door: { x: 31, y: 19, color: '#73412d' }, sign: '面包', windows: [{ x: 28, y: 18 }, { x: 34, y: 18 }] },
+    { id: 'clinic', name: '白桦诊所', x: 1, y: 30, w: 5, h: 6, roof: '#5e8b83', wall: '#eee5c9', door: { x: 5, y: 33, color: '#4b635a' }, sign: '诊所', windows: [{ x: 2, y: 35 }, { x: 4, y: 35 }] },
+    { id: 'school', name: '橡果小学', x: 11, y: 32, w: 7, h: 5, roof: '#d4a344', wall: '#e8d2a2', door: { x: 14, y: 36, color: '#644733' }, sign: '学校', windows: [{ x: 12, y: 35 }, { x: 17, y: 35 }] },
+    { id: 'workshop', name: '木匠工坊', x: 27, y: 25, w: 8, h: 6, roof: '#80604a', wall: '#c99c6d', door: { x: 31, y: 30, color: '#4e3828' }, sign: '木工', windows: [{ x: 28, y: 29 }, { x: 34, y: 29 }] },
+    { id: 'river', name: '河湾渔具小屋', x: 49, y: 19, w: 8, h: 5, roof: '#527f8a', wall: '#d8c496', door: { x: 49, y: 21, color: '#54432f' }, sign: '渔具', windows: [{ x: 50, y: 20 }, { x: 55, y: 22 }] },
+    { id: 'homes', name: '山坡住宅', x: 49, y: 32, w: 10, h: 8, roof: '#a95755', wall: '#e8cda0', door: { x: 49, y: 35, color: '#694733' }, sign: '住家', windows: [{ x: 50, y: 34 }, { x: 57, y: 37 }] },
+    { id: 'townhall', name: '镇政府', x: 16, y: 41, w: 10, h: 6, roof: '#65718c', wall: '#e4d6b6', door: { x: 20, y: 41, color: '#4c3c36' }, sign: '镇务', windows: [{ x: 17, y: 44 }, { x: 25, y: 44 }] },
   ];
   for (const building of buildings) patch(building.x, building.y, building.w, building.h, 'h');
 
@@ -98,8 +98,8 @@
   // Perimeter fences and small orchard clusters, kept off the road network.
   for (let x = 49; x <= 59; x += 1) { put(x, 30, 'F'); put(x, 41, 'F'); }
   for (let y = 30; y <= 41; y += 1) { put(48, y, 'F'); put(60, y, 'F'); }
-  // Leave the west fence gate open at the homes anchor.
-  put(48, 35, 'r');
+  // West-facing home entrance doubles as a fence gate; keep the door tile open.
+  put(48, 35, 'r'); put(49, 35, 'r');
   for (const [x, y] of [[8, 3], [11, 3], [3, 9], [24, 12], [37, 18], [8, 28], [23, 33], [37, 42], [56, 10], [59, 15], [58, 27], [5, 43]]) put(x, y, 'T');
   for (const [x, y] of [[8, 12], [24, 8], [24, 22], [8, 39], [36, 18], [36, 30], [46, 12], [46, 35], [26, 39]]) put(x, y, 'l');
   for (const [x, y] of [[9, 16], [24, 16], [25, 22], [8, 25], [24, 30], [19, 37], [36, 38], [47, 27], [47, 41], [40, 17], [50, 28]]) put(x, y, 'f');
@@ -117,7 +117,7 @@
     { id: 'middle-lane', nodes: [[7, 22], [20, 22], [35, 22]] },
     { id: 'south-lane', nodes: [[7, 39], [20, 39], [35, 39]] },
     { id: 'river-crossings', nodes: [[35, 12], [43, 12], [43, 21], [35, 21], [43, 35], [35, 35]] },
-    { id: 'garden-link', nodes: [[7, 22], [7, 25], [5, 23]] },
+    { id: 'garden-link', nodes: [[7, 22], [7, 25], [5, 23], [4, 21], [4, 25]] },
     { id: 'market-crates-link', nodes: [[14, 30], [18, 30], [18, 39]] },
     { id: 'river-lookout-link', nodes: [[35, 12], [40, 12], [40, 17]] },
     { id: 'orchard-herbs-link', nodes: [[49, 28], [53, 28], [57, 27]] },
