@@ -433,7 +433,7 @@
     return '';
   }
 
-  function drawCarriedItem(ctx, resident, dir, rect) {
+  function drawCarriedItem(ctx, resident, dir, rect, frame) {
     if (!resident || typeof resident !== 'object') return;
     const value = resident.carriedItem || resident.heldItem || resident.currentItem || resident.item;
     if (!value) return;
@@ -478,6 +478,16 @@
     else if (/蜂蜜|奶酪|cheese|honey/.test(item)) { kind = 'food'; variant = 'jar'; }
     else if (/食物|菜肴|food|meal/.test(item)) kind = 'food';
     else return;
+
+    // Carried props belong to the same interpolated pose as the resident. A
+    // small gait-synced bob keeps a basket, tool, or fish from looking pinned to
+    // the torso while the caller moves the resident between logical pixels.
+    const motion = Number(frame);
+    const itemBob = Number.isFinite(motion)
+      ? Math.sin(loopPhase(motion) * Math.PI / 2) * 0.35
+      : 0;
+    ctx.save();
+    ctx.translate(0, itemBob);
 
     // A tiny held prop is independent of the activity pose; state owners can
     // expose an inventory item without adding another behavior rule here.
@@ -565,6 +575,7 @@
     } else {
       rect(x + 1, y, 3, 4, '#78c7db'); rect(x + 2, y - 1, 1, 1, '#c9d0b5'); rect(x + 2, y + 1, 1, 2, '#d8e8ee');
     }
+    ctx.restore();
   }
 
   function drawActionEffects(ctx, activity, dir, frame, rect) {
@@ -864,7 +875,7 @@
     // An optional, read-only mood cue can be supplied by the behavior state.
     drawMoodCue(moodFor(r), rect);
     drawActionPose(ctx, activityFor(r), d, activityPhaseFor(r, phase), p, rect);
-    drawCarriedItem(ctx, r, d, rect);
+    drawCarriedItem(ctx, r, d, rect, phase);
     drawActionEffects(ctx, activityFor(r), d, activityPhaseFor(r, phase), rect);
     ctx.restore();
   }

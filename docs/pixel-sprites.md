@@ -6,7 +6,7 @@
 
 ```js
 PixelSprites.drawResident(ctx, resident, px, py, dir, frame, scale);
-PixelSprites.drawActivity(ctx, activity, px, py, scale); // 可选的头顶活动图标
+PixelSprites.drawActivity(ctx, activity, px, py, scale, frame); // 可选的头顶活动图标
 PixelSprites.drawBubble(ctx, text, px, py);
 PixelSprites.drawName(ctx, name, px, py); // 可选
 PixelSprites.residentPalette;
@@ -19,7 +19,7 @@ PixelSprites.residentPalette;
 - 可选情绪/状态 cue 读取居民对象的 `mood`、`emotion`、`feeling` 或 `status`（按首个非空字段处理），支持常见中英文开心、难过、疲惫、生病/受伤、生气和惊讶描述，在发顶或脸侧画小型像素提示；未识别的值不绘制。它仅为传入状态做视觉表达，不覆盖活动姿势或改变状态。
 - `activity` / `subActivity` / `currentActivity` / `action` 可映射到钓鱼、种植、浇水、砍柴、采矿、烹饪、阅读、建造/制作、采集、社交、送礼、吃喝、写字、绘画、锻炼、跳舞、冥想、游泳、修理、清洁、动物照料、缝纫、演奏、探索、休息和诊疗等姿态。为适应不同状态适配器，也接受 `activityState`、`currentAction` 和 `task` 作为后备字段；字段既支持直接字符串，也兼容 `{ key/id/type/activity/action/name/label/text }` 形式的活动记录；这些字段若再包一层同类活动对象（例如 `{ activity: { key: 'fishing' } }`）也会有限深度解包，且兼容活动位于 `state` / `behavior` / `currentState` / `statusState` 的状态节点。中英文短活动名、常见英文描述和服务端中文文本均可归类；`garden` / `gardening`、`farm` / `farming`、`forage` / `foraging`、`woodcutting`、`paint` / `draw` / `sketch`、`exercise` / `training` / `workout` / `jogging`、`dance`、`meditate`、`swim`、`heal` / `diagnose` / `clinic` / `checkup` / `nursing`、`socialize` / `chat`、`animal care`、`nap` / `doze` / `snooze`、`dream` / `dreaming` 等常见变体也会归一化；未知活动不擅自推断。活动姿势会绘制对应小道具；一些姿势再叠加随相位变化的水花、火星、蒸汽/动作点，丰富站定工作的循环反馈。睡眠姿势额外显示随相位轻微变化的 Z 提示，与清醒休息区分。全部依赖传入帧号，不计时、不改变状态、不寻路、不替服务端决策。
 - 活动帧优先读取居民对象的 `activityFrame`、`actionFrame` 或 `animationFrame`；若活动是结构化记录，也兼容其中的 `activityFrame` / `actionFrame` / `animationFrame` / `frame` / `phase` / `frameIndex`；同样会从 `state` / `behavior` / `currentState` / `statusState` 状态节点读取这些帧字段。缺失时沿用步态帧，并将活动相位规整到 0–4 连续周期。活动姿态的工具、书本、礼物等道具会跟随小数相位轻微摆动，作业类活动的手臂也会按同一活动相位连续伸收；砍柴/采矿工具使用端点缓入缓出的连续抬落弧线，浇水水滴也沿连续相位移动。舞蹈、锻炼、游泳和演奏再由同一相位驱动轻微连续重心摆动/起伏；阅读、写字、休息、睡眠和冥想等坐姿/静态动作加入低幅度呼吸式身体起伏，腿部仍保持安稳；动作点仍按 4 拍逻辑帧绘制，因此循环反馈兼顾连续姿态与清晰像素节拍。
-- `carriedItem` / `heldItem` / `currentItem` / `item` 可传当前物品（字符串或含 `id`、`name`、`type` 的对象）；兼容最多 4 层的 `item` / `heldItem` / `currentItem` 包装。识别后绘制小型像素道具，包括鱼、农产品、木材、书信、矿石、瓶装物、工具、采集篮、针线和食物及常见变体。未知物品不绘制，也不改变居民状态。
+- `carriedItem` / `heldItem` / `currentItem` / `item` 可传当前物品（字符串或含 `id`、`name`、`type` 的对象）；兼容最多 4 层的 `item` / `heldItem` / `currentItem` 包装。识别后绘制小型像素道具，包括鱼、农产品、木材、书信、矿石、瓶装物、工具、采集篮、针线和食物及常见变体。物品跟随步态相位做低幅度连续上下摆动，避免居民移动时道具像贴图一样钉在躯干上。未知物品不绘制，也不改变居民状态。
 - 礼物/交换活动会显示递出的礼盒/花束动作，是传入状态的视觉提示，不会改变好感度或背包。
 - 脚下绘制两层椭圆接触阴影（不支持 `ellipse` 时使用矩形兜底）。`drawResident` 用 `save/restore` 隔离 Canvas 状态；调用方控制角色移动、朝向、待机与动画帧。`px/py` 支持非整数插值坐标，精灵内部只在逻辑像素图形上保持整数，不会把平滑移动锚点提前取整而造成卡顿。
 - `drawActivity` 接受英文 key 和服务端常见中文文本，绘制可选像素道具/活动徽章；第四个参数 `scale` 后可选第五参数 `frame` 传入连续 0–4 活动相位，徽章会轻微平滑浮动并与姿势同步。人物姿态及物品呈现由 `drawResident` 负责。
@@ -50,7 +50,7 @@ PixelSprites.residentPalette;
 const sprites = window.PixelSprites;
 const resident = { id: 'tao', activity: '捕鱼', activityFrame: workFrame, carriedItem: '鱼' };
 sprites.drawResident(ctx, resident, 80, 96, 'right', walkFrame, 2);
-sprites.drawActivity(ctx, resident.activity, 80, 96, 2); // 可选叠加
+sprites.drawActivity(ctx, resident.activity, 80, 96, 2, workFrame); // 可选叠加
 sprites.drawBubble(ctx, '今天河边有鱼！', 80, 52);
 if (showNames) sprites.drawName(ctx, '赵涛', 80, 96);
 ```
