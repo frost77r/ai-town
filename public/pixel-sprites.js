@@ -941,7 +941,7 @@
     ctx.restore();
   }
 
-  function drawActivity(ctx, activity, px, py, scale) {
+  function drawActivity(ctx, activity, px, py, scale, frame) {
     if (!ctx || !activity) return;
     const key = normalizeActivity(activity);
     const icons = {
@@ -964,7 +964,12 @@
     const icon = icons[key];
     if (!icon) return;
     const s = Math.max(1, Number(scale) || 1);
-    ctx.save(); ctx.translate(Number.isFinite(Number(px)) ? Number(px) : 0, Number.isFinite(Number(py)) ? Number(py) - 25 * s : -25 * s); ctx.scale(s, s);
+    const phase = loopPhase(frame);
+    // The activity badge follows the same caller-owned continuous clock as the
+    // resident pose: a tiny eased hover avoids a static sticker look without
+    // introducing a timer or frame-rate-dependent animation.
+    const hover = Math.sin(phase * Math.PI / 2) * 0.65;
+    ctx.save(); ctx.translate(Number.isFinite(Number(px)) ? Number(px) : 0, (Number.isFinite(Number(py)) ? Number(py) : 0) - 25 * s + hover * s); ctx.scale(s, s);
     ctx.fillStyle = 'rgba(35,40,34,.18)'; ctx.fillRect(-6, -6, 12, 12);
     ctx.fillStyle = '#fff8df'; ctx.fillRect(-7, -7, 14, 12);
     ctx.fillStyle = '#5a4b39'; ctx.fillRect(-7, -7, 14, 1); ctx.fillRect(-7, 4, 14, 1);

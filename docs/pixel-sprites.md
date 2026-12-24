@@ -22,7 +22,7 @@ PixelSprites.residentPalette;
 - `carriedItem` / `heldItem` / `currentItem` / `item` 可传当前物品（字符串或含 `id`、`name`、`type` 的对象）；兼容最多 4 层的 `item` / `heldItem` / `currentItem` 包装。识别后绘制小型像素道具，包括鱼、农产品、木材、书信、矿石、瓶装物、工具、采集篮、针线和食物及常见变体。未知物品不绘制，也不改变居民状态。
 - 礼物/交换活动会显示递出的礼盒/花束动作，是传入状态的视觉提示，不会改变好感度或背包。
 - 脚下绘制两层椭圆接触阴影（不支持 `ellipse` 时使用矩形兜底）。`drawResident` 用 `save/restore` 隔离 Canvas 状态；调用方控制角色移动、朝向、待机与动画帧。`px/py` 支持非整数插值坐标，精灵内部只在逻辑像素图形上保持整数，不会把平滑移动锚点提前取整而造成卡顿。
-- `drawActivity` 接受英文 key 和服务端常见中文文本，绘制可选像素道具/活动徽章；人物姿态及物品呈现由 `drawResident` 负责。
+- `drawActivity` 接受英文 key 和服务端常见中文文本，绘制可选像素道具/活动徽章；第四个参数 `scale` 后可选第五参数 `frame` 传入连续 0–4 活动相位，徽章会轻微平滑浮动并与姿势同步。人物姿态及物品呈现由 `drawResident` 负责。
 - `drawBubble` 会把 ASCII 控制字符折成空格，按 Canvas 实测宽度限制约 96px 并截断为 `…`，同时限制最多处理字符数；空文本不绘制。泡泡为圆角浅白底、深色描边和小尾巴，并兼容没有 `roundRect` 的 Canvas。`drawName` 是可选的小型深色标签，同样清理控制字符、按宽度截断并限制字符数。
 
 ## 十二人造型表
