@@ -274,10 +274,12 @@
 
 **验证：**`PATH=/opt/node22/bin:$PATH node --check public/app.js`、`PATH=/opt/node22/bin:$PATH node --check public/three-scene.js`、`PATH=/opt/node22/bin:$PATH npm test`、`git diff --check`。未启动服务，未做真实浏览器/设备截图验证。
 
-## 第 46 轮 Canvas 工作动作循环平滑化（2026-12-24）
+**验证：**`PATH=/opt/node22/bin:$PATH node --check public/app.js`、`PATH=/opt/node22/bin:$PATH node --check public/three-scene.js`、`PATH=/opt/node22/bin:$PATH npm test`、`git diff --check`。未启动服务，未做真实浏览器/设备截图验证。
 
-- 将 Canvas 工作工具动作从单一阈值跳变改为连续周期抬手幅度，工具尖端与手部标记同步移动，避免每次越过阈值时整像素突然跳起/落下。
-- 动作仍由既有 `animationTime` 驱动，并受工作混合、行走与睡眠条件约束；没有新增定时器、循环、状态或 API 变化。
-- 仅修改 `public/app.js` 的 Canvas 居民表现。
+## 第 47 轮 居民到达减速曲线与 Canvas 工具朝向（2026-12-24）
+
+- Three.js 居民进入到达缓冲区时改用平滑阶梯减速曲线，速度在巡航与停下之间连续变化，减少旧线性分支在缓冲区边界的速度折点；不改变恒速巡航、转向、步态距离相位或目标位置。
+- Canvas 工作工具标记跟随居民当前朝向左右切换，避免人物转身后工具仍悬在固定一侧；动作周期、活动混合、暂停/减少动态效果语义保持不变。
+- 仅修改 `public/three-scene.js`、`public/app.js` 与本动画记录，不改变服务端、API 或模拟状态。
 
 **验证：**`PATH=/opt/node22/bin:$PATH node --check public/app.js`、`PATH=/opt/node22/bin:$PATH node --check public/three-scene.js`、`PATH=/opt/node22/bin:$PATH npm test`（78 项通过）、`git diff --check`。未启动服务，未做真实浏览器/设备截图验证。
