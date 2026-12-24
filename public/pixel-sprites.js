@@ -324,7 +324,8 @@
       mark(hand, 15, 1, 2, green); mark(hand + side * 2, 14, 2, 1, green);
     } else if (activity === 'watering') {
       mark(hand, 11, 4, 3, metal); mark(hand + side * 2, 10, 2, 1, metal);
-      mark(far, 12, 2, 1, '#78c7db'); mark(far + side, 11 + cycle * 2, 1, 1, '#bfe8ee');
+      const waterArc = (1 - Math.cos(cycle * Math.PI / 2)) * 1.5;
+      mark(far, 12, 2, 1, '#78c7db'); mark(far + side, 11 + waterArc, 1, 1, '#bfe8ee');
     } else if (activity === 'chopping') {
       mark(hand, 6 - toolLift, 1, 9, wood); mark(hand - side, 5 - toolLift, 4, 2, metal);
       mark(hand + side * 3, 7 - toolLift, 1, 2, metal);
@@ -588,44 +589,61 @@
 
   function drawActionEffects(ctx, activity, dir, frame, rect) {
     if (!activity) return;
-    const phase = ((Math.trunc(Number(frame) || 0) % 4) + 4) % 4;
+    const cycle = loopPhase(frame);
+    const wave = (Math.sin(cycle * Math.PI / 2) + 1) / 2;
+    const pulse = Math.sin(cycle * Math.PI / 2);
     const side = dir === 'left' ? -1 : 1;
-    const mark = (x, y, color, size) => rect(x, y, size || 1, size || 1, color);
-    // Small, phase-locked accents make stationary work read as a living loop.
-    // They stay in logical pixels and never create timers or mutate resident state.
-    if (activity === 'fishing' && (phase === 1 || phase === 3)) {
-      mark(14 + side * (phase === 1 ? 1 : 3), 10 + phase, '#bfe8ee');
-      mark(13 + side * 3, 13 + (phase === 1 ? 1 : 0), '#78c7db');
-    } else if ((activity === 'chopping' || activity === 'mining') && phase === 1) {
-      mark(14 + side * 2, 5, '#f4d66f'); mark(15 + side * 3, 7, '#e8d8b8');
-    } else if (activity === 'watering' && (phase === 1 || phase === 3)) {
-      mark(14 + side * 2, 13 + (phase === 1 ? 0 : 2), '#bfe8ee');
-      mark(12 + side * 3, 15 + (phase === 1 ? 1 : 0), '#78c7db');
-    } else if (activity === 'cooking' && phase !== 0) {
-      mark(6 + (phase % 2) * 3, 7 - (phase % 2), '#f2d17b');
-      if (phase === 3) mark(9, 5, '#f2d17b');
-    } else if ((activity === 'planting' || activity === 'harvesting' || activity === 'gathering') && phase === 2) {
-      mark(3, 11, '#a8ce73'); mark(13, 13, '#e8bf62');
-    } else if (activity === 'reading' && phase === 2) {
-      mark(13, 9, '#f3d66b'); mark(14, 8, '#fff0c2');
-    } else if (activity === 'animalCare' && (phase === 1 || phase === 3)) {
-      mark(15, 15 + (phase === 1 ? 0 : 1), '#e8bf62');
-    } else if (activity === 'sewing' && phase === 2) {
-      mark(13, 10, '#e87570'); mark(14, 9, '#fff0c2');
-    } else if (activity === 'playing' && phase === 1) {
-      mark(3, 5, '#f3d66b'); mark(14, 7, '#b48bc3');
-    } else if (activity === 'drinking' && (phase === 1 || phase === 3)) {
-      mark(13 + side, 8 - (phase === 1 ? 0 : 2), '#bfe8ee');
-      mark(14 + side, 6 - (phase === 1 ? 0 : 2), '#fff0c2');
-    } else if (activity === 'writing' && phase === 2) {
-      mark(13, 15, '#6d86a1'); mark(14, 14, '#e7d7a4');
-    } else if (activity === 'repairing' && phase === 1) {
-      mark(14 + side, 10, '#f4d66f'); mark(15 + side, 11, '#e8d8b8');
-    } else if (activity === 'cleaning' && (phase === 1 || phase === 3)) {
-      mark(14 + side, 12 + (phase === 1 ? 0 : 2), '#d7e6ce');
-      mark(15 + side, 10 + (phase === 1 ? 1 : 0), '#fff0c2');
-    } else if (activity === 'resting' && phase === 2) {
-      mark(13, 3, '#b7a9d2'); mark(15, 1, '#d7cbe8');
+    const mark = (x, y, color, size, alpha) => {
+      ctx.save();
+      ctx.globalAlpha = alpha == null ? 1 : alpha;
+      rect(x, y, size || 1, size || 1, color);
+      ctx.restore();
+    };
+    // Feedback is phase-driven rather than tied to integer frame boundaries. The
+    // accents remain crisp rectangles, but their positions/opacity ease through
+    // the whole four-beat loop so a 60fps caller never sees a sparkle teleport.
+    if (activity === 'fishing') {
+      mark(14 + side * (1 + wave * 2), 10.5 + wave * 1.5, '#bfe8ee', 1, .35 + wave * .45);
+      mark(13 + side * (2.2 + wave * 1.5), 13.5 - wave, '#78c7db', 1, .28 + wave * .4);
+    } else if (activity === 'chopping' || activity === 'mining') {
+      const lift = (1 - Math.cos(cycle * Math.PI / 2)) * 1.5;
+      mark(14 + side * (1.2 + wave), 5 + lift, '#f4d66f', 1, .25 + wave * .55);
+      mark(15 + side * (2 + wave), 7 + lift * .7, '#e8d8b8', 1, .2 + wave * .45);
+    } else if (activity === 'watering') {
+      mark(14 + side * (1.2 + wave), 13 + (1 - wave) * 2, '#bfe8ee', 1, .3 + wave * .5);
+      mark(12 + side * (2 + wave), 15 + wave, '#78c7db', 1, .25 + wave * .4);
+    } else if (activity === 'cooking') {
+      mark(6 + wave * 3, 10 - wave * 2, '#f2d17b', 1, .3 + wave * .45);
+      mark(9 - wave * 2, 7 - wave * 2, '#f2d17b', 1, .2 + wave * .35);
+    } else if (activity === 'planting' || activity === 'harvesting' || activity === 'gathering') {
+      mark(3 + wave, 11 - wave, '#a8ce73', 1, .25 + wave * .45);
+      mark(13 - wave, 13 + wave, '#e8bf62', 1, .25 + wave * .4);
+    } else if (activity === 'reading') {
+      mark(13 + pulse * .5, 9 - wave, '#f3d66b', 1, .2 + wave * .45);
+      mark(14 + pulse * .5, 8 - wave, '#fff0c2', 1, .15 + wave * .4);
+    } else if (activity === 'animalCare') {
+      mark(15 + side * wave, 15 + wave, '#e8bf62', 1, .25 + wave * .45);
+    } else if (activity === 'sewing') {
+      mark(13 + side * wave, 10 - wave * 2, '#e87570', 1, .25 + wave * .5);
+      mark(14 + side * wave, 9 - wave * 2, '#fff0c2', 1, .15 + wave * .4);
+    } else if (activity === 'playing') {
+      mark(3 + wave, 5 - wave, '#f3d66b', 1, .2 + wave * .45);
+      mark(14 - wave, 7 + wave, '#b48bc3', 1, .2 + wave * .4);
+    } else if (activity === 'drinking') {
+      mark(13 + side * (1 + wave), 8 - wave * 2, '#bfe8ee', 1, .25 + wave * .45);
+      mark(14 + side * (1 + wave), 6 - wave * 2, '#fff0c2', 1, .15 + wave * .35);
+    } else if (activity === 'writing') {
+      mark(13 + wave, 15 - wave, '#6d86a1', 1, .2 + wave * .4);
+      mark(14 + wave, 14 - wave, '#e7d7a4', 1, .15 + wave * .35);
+    } else if (activity === 'repairing') {
+      mark(14 + side * (1 + wave), 10 - wave, '#f4d66f', 1, .25 + wave * .5);
+      mark(15 + side * (1 + wave), 11 - wave, '#e8d8b8', 1, .18 + wave * .4);
+    } else if (activity === 'cleaning') {
+      mark(14 + side * (1 + wave), 12 + wave, '#d7e6ce', 1, .2 + wave * .4);
+      mark(15 + side * (1 + wave), 10 + wave, '#fff0c2', 1, .15 + wave * .35);
+    } else if (activity === 'resting') {
+      mark(13 + pulse * .4, 3 - wave, '#b7a9d2', 1, .2 + wave * .35);
+      mark(15 + pulse * .4, 1 - wave, '#d7cbe8', 1, .15 + wave * .3);
     }
   }
 
