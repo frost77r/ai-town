@@ -173,3 +173,11 @@
 - 仅修改 `public/three-scene.js` 水面视觉层，不增加对象或渲染循环。
 
 **验证：**`node --check public/three-scene.js`、`node --check public/app.js`、`npm test`（78 项通过）、`git diff --check`。未启动服务，未做真实浏览器截图验证。
+
+## 第 26 轮 Three.js 活动姿态过渡（2026-12-25）
+
+- 为居民 `work`、`talk`、`rest` 姿态增加独立的时间平滑权重；活动状态切换时，手臂基准姿态、工作循环、点头和低头动作渐入/渐出，避免轮询更新造成动作瞬切。
+- 工作动作仍复用统一 `visualTime` 与居民独立相位，行走摆腿、恒速位移、转向和到达收脚不受影响；暂停与减少动态效果继续保持静止姿态和直接同步语义。
+- 仅改 `public/three-scene.js` 居民显示层，不改变模拟状态、API、地点目标、相机、天气或水面动画。
+
+**验证：**`PATH=/opt/node22/bin:$PATH node --check public/three-scene.js`、`PATH=/opt/node22/bin:$PATH node --check public/app.js`、`PATH=/opt/node22/bin:$PATH npm test`（78 项通过）、`git diff --check`。未启动服务，未做真实浏览器截图验证。
