@@ -12,7 +12,7 @@
   };
 
   function mount(canvas, getState) {
-    const ctx = canvas.getContext('2d', { alpha: false });
+    let ctx = canvas.getContext('2d', { alpha: false });
     if (!ctx) return () => {};
     const map = window.PixelMap || fallback;
     const sprites = window.PixelSprites || {};
@@ -163,7 +163,14 @@
       const raw = window.devicePixelRatio || 1;
       dpr = Math.min(2, Math.max(1, Math.floor(raw)));
       width = Math.max(1, rect.width); height = Math.max(1, rect.height);
-      canvas.width = Math.round(width * dpr); canvas.height = Math.round(height * dpr);
+      const pixelWidth = Math.round(width * dpr), pixelHeight = Math.round(height * dpr);
+      if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
+        canvas.width = pixelWidth; canvas.height = pixelHeight;
+        // Assigning either backing dimension resets all 2D context state.
+        ctx = canvas.getContext('2d', { alpha: false });
+        if (!ctx) return;
+        ctx.imageSmoothingEnabled = false;
+      }
       clampCamera(); draw();
     }
     function clampCamera() {
