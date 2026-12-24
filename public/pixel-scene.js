@@ -280,14 +280,21 @@
     }
     function drawResidentSprite(resident, point, direction, frame) {
       if (charactersReady && characters) {
-        // Kenney's 16px character sheet has four-step cardinal walk rows.  Use
-        // adjacent columns as a coherent walk cycle, with a deterministic row
-        // per resident so the atlas supplies the pixel silhouette while the
-        // existing fallback remains available if the asset is unavailable.
-        const rowByDirection = { down: 0, left: 1, right: 2, up: 3 };
-        const row = rowByDirection[direction] ?? 0;
-        const column = 6 + (Math.abs(String(resident.id || '').split('').reduce((sum, char) => sum + char.charCodeAt(0), 0)) % 3) * 4 + (frame % 4);
-        ctx.drawImage(characters, column * 17, row * 17, 16, 16, Math.round(point.x - 8), Math.round(point.y - 12), 16, 16);
+        // The Kenney sheet is a grid of individual 16px character designs,
+        // not four direction rows. Give each resident one stable atlas cell;
+        // mirror that silhouette for cardinal facing and keep the fallback
+        // available when the optional local asset fails to load.
+        const columns = Math.floor(characters.width / 17), rows = Math.floor(characters.height / 17);
+        const seed = [...String(resident.id || '')].reduce((sum, char) => sum * 31 + char.charCodeAt(0), 7) >>> 0;
+        const cell = seed % Math.max(1, columns * rows);
+        const sourceX = (cell % columns) * 17, sourceY = Math.floor(cell / columns) * 17;
+        const bob = frame ? (frame % 2 ? 1 : 0) : 0;
+        const flipX = direction === 'left', flipY = direction === 'up';
+        ctx.save();
+        ctx.translate(Math.round(point.x), Math.round(point.y - 4 + bob));
+        ctx.scale(flipX ? -1 : 1, flipY ? -1 : 1);
+        ctx.drawImage(characters, sourceX, sourceY, 16, 16, -8, -8, 16, 16);
+        ctx.restore();
         return;
       }
       if (sprites.drawResident) return sprites.drawResident(ctx, resident, point.x, point.y, direction, frame, 1);
