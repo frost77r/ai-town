@@ -569,6 +569,28 @@ test('residents can choose and atomically settle bundled crop harvests', () => {
   assert.equal(own.inventory.turnip, 4);
 });
 
+test('residents can choose and atomically settle bundled crop watering', () => {
+  const state = town._getState();
+  const own = state.residents.ning;
+  const def = town.RESIDENTS.find((resident) => resident.id === 'ning');
+  own.location = 'park'; own.inventory = { watering_can: 1 }; own.inventoryCapacity = 24;
+  const plots = state.farmland.slice(0, 3);
+  for (const [index, plot] of plots.entries()) {
+    plot.soil = 'tilled'; plot.cropId = index === 1 ? 'beans' : 'turnip';
+    plot.ready = false; plot.growth = 0; plot.wateredDay = state.day - 1;
+  }
+  const decision = town.fallbackDecision(def, own, {
+    gameMinutes: 12 * 60, day: state.day, weather: '晴', seed: 'water-bundle',
+    world: state, residents: town.RESIDENTS, snapshot: state.residents,
+  });
+  assert.ok(decision.candidates.some((candidate) => candidate.activity === 'water:plot-1,plot-2'));
+  assert.equal(town.executeSystemActivity('ning', 'water:plot-1,plot-2').energyCost, 2);
+  assert.equal(plots[0].wateredDay, state.day);
+  assert.equal(plots[1].wateredDay, state.day);
+  assert.equal(plots[2].wateredDay, state.day - 1);
+  assert.equal(town.executeSystemActivity('ning', 'water:plot-2,plot-3'), null, 'a stale bundle fails as a whole');
+  assert.equal(plots[2].wateredDay, state.day - 1);
+});
 test('batch collection candidates respect stack capacity', () => {
   const state = town._getState();
   const own = state.residents.mei;
@@ -584,6 +606,7 @@ test('batch collection candidates respect stack capacity', () => {
   assert.ok(!decision.candidates.some((candidate) => candidate.activity === 'gather:park-wood:4'));
   assert.deepEqual(own.inventory, { wood: 98 });
 });
+
 
 test('partial resource collection schedules and completes regeneration', () => {
   const state = town._getState();
