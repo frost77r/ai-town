@@ -259,11 +259,16 @@
     return null;
   }
 
+  function actionSideFor(dir) {
+    // Keep held props on the resident's right hand in every view. That hand
+    // appears on screen-left while facing up or left, and screen-right while
+    // facing down or right.
+    return dir === 'up' || dir === 'left' ? -1 : 1;
+  }
+
   function drawActionPose(ctx, activity, dir, frame, p, rect) {
     if (!activity) return;
-    // Pixel props are small silhouettes, not a second behavior system. They make
-    // the current server-provided activity legible even when the badge is hidden.
-    const side = dir === 'left' ? -1 : 1;
+    const side = actionSideFor(dir);
     const phase = phaseIndex(frame);
     const cycle = loopPhase(frame);
     // Keep the small tool/prop motions continuous when activityFrame is fed from
@@ -539,7 +544,7 @@
 
     // A tiny held prop is independent of the activity pose; state owners can
     // expose an inventory item without adding another behavior rule here.
-    const x = dir === 'left' ? 2 : 11;
+    const x = actionSideFor(dir) < 0 ? 2 : 11;
     const y = 13;
     if (kind === 'fish') {
       rect(x, y, 4, 2, '#78c7db'); rect(x + 4, y, 2, 2, '#e9d29a'); rect(x + 1, y, 1, 1, '#3b4947');
