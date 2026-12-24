@@ -626,6 +626,7 @@ function updateResidents(delta = 1 / 60) {
     model.userData.workBlend = workBlend;
     model.userData.talkBlend = talkBlend;
     model.userData.restBlend = restBlend;
+    model.userData.sleepBlend = sleepBlend;
     const gaitTarget = walking ? 1 : 0;
     const gaitBlend = directPosition || paused ? 0
       : (model.userData.gaitBlend || 0) + (gaitTarget - (model.userData.gaitBlend || 0)) * (1 - Math.exp(-Math.min(delta, 0.05) * 14));

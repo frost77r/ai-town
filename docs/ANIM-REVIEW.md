@@ -220,3 +220,11 @@
 - 暂停/减少动态效果语义不变；仅修改 `public/three-scene.js` 居民表现，不改变 API、模拟状态或交互。
 
 **验证：**`PATH=/opt/node22/bin:$PATH node --check public/three-scene.js`、`PATH=/opt/node22/bin:$PATH node --check public/app.js`、`PATH=/opt/node22/bin:$PATH npm test`、`git diff --check`。未启动服务，未做真实浏览器截图验证。
+
+## 第 32 轮 Canvas 居民活动姿态连续性（2026-12-25）
+
+- 兼容 Canvas 地图新增居民活动混合权重，`work`、`talk`、`rest`、`sleep` 的像素姿态、呼吸、道具和睡眠标识随统一视觉时钟平滑渐入/渐出，避免状态轮询时人物瞬切。
+- 活动混合沿现有单一 rAF 和 0–50ms 帧步进更新；暂停/减少动态效果时在状态渲染中直接同步目标姿态，避免静止模式留下旧动作；移动步态仍由路线进度控制，睡眠会自然压低步态。
+- Three.js 居民同时保留睡眠混合权重到模型用户数据；仅修改 `public/app.js`、`public/three-scene.js` 的视觉层。
+
+**验证：**`node --check public/app.js`、`node --check public/three-scene.js`、`npm test`（78 项通过）、`git diff --check`。未启动服务，未做真实浏览器/设备截图验证。
