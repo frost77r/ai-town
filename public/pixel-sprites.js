@@ -28,12 +28,23 @@
     return typeof value === 'string' ? value.trim() : value;
   }
 
-  function activityText(value) {
+  function activityText(value, depth) {
     if (!value || typeof value !== 'object') return value;
-    // API adapters sometimes wrap the activity as { key, label } or
-    // { activity, name }. Keep that transport detail at the renderer edge.
-    return value.key || value.id || value.type || value.activity || value.action
-      || value.name || value.label || value.text || '';
+    // State adapters can wrap records more than once (for example
+    // { activity: { key: 'fishing' } }). Unwrap a few levels without allowing
+    // cyclic or malformed objects to recurse indefinitely.
+    const level = Number(depth) || 0;
+    if (level >= 4) return '';
+    const fields = ['key', 'id', 'type', 'activity', 'action', 'name', 'label', 'text'];
+    for (const field of fields) {
+      const candidate = value[field];
+      if (candidate == null || candidate === '') continue;
+      const text = candidate && typeof candidate === 'object'
+        ? activityText(candidate, level + 1)
+        : candidate;
+      if (text != null && text !== '') return text;
+    }
+    return '';
   }
 
   function paletteFor(r) {
