@@ -134,4 +134,10 @@
 - 暂停与减少动态效果时冻结视觉时钟，保持现有暂停画面和低动态偏好语义；恢复后从上次相位连续推进。
 - 仅调整 `public/three-scene.js` 的视觉动画计时，不改模拟状态、API、交互或循环调度。
 
-**验证：**`PATH=/opt/node22/bin:$PATH node --check public/three-scene.js`、`git diff --check`、`PATH=/opt/node22/bin:$PATH npm test`（78 项通过）；未启动服务，未做真实浏览器截图验证。
+## 第 21 轮 Three.js 工作待机动作细化（2026-12-25）
+
+- 为 `work` 活动加入轻幅、双臂反向的周期动作，和既有走路摆臂/待机呼吸叠加；动作相位取自统一 `visualTime` 与居民独立相位，长期播放仍连续且居民之间不齐步。
+- 工作动作幅度克制，不影响恒速位移、距离步态相位、转向和到达收脚；暂停/减少动态效果时回归静止姿态。
+- 仅改 `public/three-scene.js` 角色表现，不改变状态/API、模拟活动判定、相机或天气效果。
+
+**验证：**`PATH=/opt/node22/bin:$PATH node --check public/three-scene.js`、`PATH=/opt/node22/bin:$PATH npm test`、`git diff --check`。未启动服务，未做真实浏览器截图验证。
