@@ -49,7 +49,7 @@
     cook: 'cooking', read: 'reading', mine: 'mining', build: 'building',
     craft: 'crafting', harvest: 'harvesting', gather: 'gathering', collect: 'collecting',
     clean: 'cleaning', eat: 'eating', drink: 'drinking', walk: 'exploring', talk: 'socializing',
-    trade: 'socializing', write: 'writing', repair: 'repairing',
+    trade: 'socializing', gift: 'gifting', give: 'gifting', write: 'writing', repair: 'repairing',
     work: 'crafting', rest: 'resting', sleep: 'sleeping', wake: 'resting', move: 'exploring',
     feed: 'animalCare', tend: 'animalCare', sew: 'sewing', stitch: 'sewing',
     music: 'playing', play: 'playing', perform: 'playing', singing: 'playing',
@@ -83,6 +83,7 @@
     // Descriptive English status strings are also accepted, matching the server's
     // Chinese descriptions without turning this renderer into a behavior layer.
     if (/play(?:ing)? music|perform(?:ing)?|sing(?:ing)?|practice.*instrument/.test(key)) return 'playing';
+    if (/gift(?:ing)?|offer(?:ing)?|present(?:ing)?|give(?:ing)?|送礼|赠礼|礼物|送给/.test(key)) return 'gifting';
     if (/fish(?:ing)?|cast(?:ing)? a line/.test(key)) return 'fishing';
     if (/water(?:ing)?|irrigat/.test(key)) return 'watering';
     if (/plant(?:ing)?|sow(?:ing)?|farm(?:ing)?/.test(key)) return 'planting';
@@ -179,6 +180,12 @@
       mark(hand + side * 3, 11 + phase, 2, 2, '#e8bf62');
     } else if (activity === 'socializing') {
       mark(hand, 8 - phase, 2, 5, p.skin); mark(hand + side, 7 - phase, 2, 1, p.skin);
+    } else if (activity === 'gifting') {
+      // A held parcel/flower makes goodwill and trade readable without changing
+      // the resident's inventory or social state.
+      mark(hand, 11 - phase, 4, 4, '#e8bf62');
+      mark(hand + side, 10 - phase, 2, 1, '#e87570');
+      mark(hand + side * 2, 12 - phase, 1, 1, '#78a85e');
     } else if (activity === 'eating') {
       mark(hand, 12, 4, 3, '#e7d7a4'); mark(hand + side, 10 - phase, 1, 2, wood);
       mark(hand + side * 2, 9 - phase, 2, 2, '#e8bf62');
@@ -254,8 +261,14 @@
     else if (/铜矿|铜锭|copper/.test(item)) { kind = 'stone'; variant = 'copper'; }
     else if (/宝石|水晶|gem|crystal/.test(item)) { kind = 'stone'; variant = 'gem'; }
     else if (/矿|石|ore|stone/.test(item)) kind = 'stone';
+    else if (/水壶|喷壶|watering\s*can/.test(item)) { kind = 'tool'; variant = 'wateringCan'; }
+    else if (/鱼竿|钓竿|渔竿|fishing\s*rod|rod/.test(item)) { kind = 'tool'; variant = 'rod'; }
+    else if (/斧|axe/.test(item)) { kind = 'tool'; variant = 'axe'; }
+    else if (/镐|pick/.test(item)) { kind = 'tool'; variant = 'pick'; }
+    else if (/锄|hoe/.test(item)) { kind = 'tool'; variant = 'hoe'; }
+    else if (/铲|shovel/.test(item)) { kind = 'tool'; variant = 'shovel'; }
+    else if (/工具|tool/.test(item)) kind = 'tool';
     else if (/水|药|瓶|drink|potion/.test(item)) kind = 'bottle';
-    else if (/斧|镐|锄|铲|工具|axe|pick|hoe|tool/.test(item)) kind = 'tool';
     else if (/篮|筐|basket/.test(item)) kind = 'basket';
     else if (/针|线|缝|needle|thread/.test(item)) kind = 'sewing';
     else if (/面包|bread/.test(item)) { kind = 'food'; variant = 'bread'; }
@@ -306,8 +319,30 @@
     } else if (kind === 'shell') {
       rect(x + 1, y + 1, 4, 3, '#f1d3ad'); rect(x + 2, y, 2, 1, '#fff0d5');
       rect(x + 2, y + 2, 1, 2, '#d99891'); rect(x + 4, y + 2, 1, 2, '#d99891');
+    } else if (kind === 'bottle') {
+      rect(x + 1, y + 1, 4, 4, '#78c7db'); rect(x + 2, y, 2, 1, '#d8e8ee');
+      rect(x + 2, y - 1, 2, 1, '#6d86a1'); rect(x + 2, y + 2, 2, 1, '#bfe8ee');
     } else if (kind === 'tool') {
-      rect(x + 2, y, 1, 5, '#8a6042'); rect(x, y, 1, 2, '#c9d0d5'); rect(x + 1, y, 3, 1, '#c9d0d5');
+      // Distinct silhouettes help the same activity read correctly when the
+      // resident is carrying a tool between work spots.
+      if (variant === 'rod') {
+        rect(x + 2, y - 3, 1, 8, '#76513b'); rect(x + 1, y - 3, 2, 1, '#a77b50');
+        rect(x + 3, y - 2, 3, 1, '#6e9eaf');
+        rect(x + 5, y - 1, 1, 1, '#d7eee8');
+      } else if (variant === 'wateringCan') {
+        rect(x, y + 1, 4, 4, '#7196a0'); rect(x + 1, y, 2, 1, '#a8c8c5');
+        rect(x + 4, y + 2, 2, 1, '#7196a0'); rect(x - 1, y + 2, 1, 2, '#a8c8c5');
+      } else if (variant === 'axe') {
+        rect(x + 2, y, 1, 6, '#8a6042'); rect(x + 1, y, 4, 2, '#c9d0d5'); rect(x + 1, y, 1, 2, '#8998a4');
+      } else if (variant === 'pick') {
+        rect(x + 2, y + 1, 1, 5, '#8a6042'); rect(x, y, 5, 1, '#c9d0d5');
+        rect(x, y + 1, 1, 1, '#8998a4'); rect(x + 4, y + 1, 1, 1, '#8998a4');
+      } else if (variant === 'hoe' || variant === 'shovel') {
+        rect(x + 2, y + 1, 1, 5, '#8a6042'); rect(x, y, 5, 1, variant === 'hoe' ? '#aab6b5' : '#c9d0d5');
+        if (variant === 'shovel') rect(x + 1, y - 1, 3, 1, '#c9d0d5');
+      } else {
+        rect(x + 2, y, 1, 5, '#8a6042'); rect(x, y, 1, 2, '#c9d0d5'); rect(x + 1, y, 3, 1, '#c9d0d5');
+      }
     } else if (kind === 'basket') {
       rect(x, y + 1, 5, 3, '#b88655'); rect(x + 1, y, 3, 1, '#80563b'); rect(x + 1, y + 2, 1, 1, '#e8bf62'); rect(x + 3, y + 2, 1, 1, '#78a85e');
     } else if (kind === 'sewing') {
@@ -560,7 +595,7 @@
       drinking: ['#78c7db', '#4d8993', 'cup'], writing: ['#e7d7a4', '#735647', 'book'],
       repairing: ['#c9d0b5', '#76513b', 'hammer'], cleaning: ['#c9d0b5', '#76513b', 'broom'],
       animalCare: ['#d8b75f', '#9b6b48', 'basket'], sewing: ['#e87570', '#b48bc3', 'craft'],
-      playing: ['#d7b475', '#76513b', 'instrument'], resting: ['#b7a9d2', '#645b7a', 'zzz'], sleeping: ['#b7a9d2', '#645b7a', 'zzz']
+      gifting: ['#e8bf62', '#e87570', 'gift'], playing: ['#d7b475', '#76513b', 'instrument'], resting: ['#b7a9d2', '#645b7a', 'zzz'], sleeping: ['#b7a9d2', '#645b7a', 'zzz']
     };
     const icon = icons[key];
     if (!icon) return;
@@ -580,6 +615,7 @@
     else if (icon[2] === 'basket') { ctx.fillRect(-4, -1, 8, 5); ctx.fillRect(-3, -3, 6, 2); ctx.fillStyle = icon[1]; ctx.fillRect(-4, 0, 1, 3); ctx.fillRect(-1, 0, 1, 3); ctx.fillRect(2, 0, 1, 3); }
     else if (icon[2] === 'compass') { ctx.fillRect(-4, -4, 8, 8); ctx.fillStyle = icon[1]; ctx.fillRect(-1, -3, 2, 6); ctx.fillRect(-3, -1, 6, 2); }
     else if (icon[2] === 'heart') { ctx.fillRect(-4, -3, 3, 2); ctx.fillRect(1, -3, 3, 2); ctx.fillRect(-5, -1, 10, 3); ctx.fillRect(-3, 2, 6, 2); ctx.fillRect(-1, 4, 2, 1); }
+    else if (icon[2] === 'gift') { ctx.fillRect(-4, -3, 8, 7); ctx.fillStyle = icon[1]; ctx.fillRect(-1, -3, 2, 7); ctx.fillRect(-4, -1, 8, 2); ctx.fillStyle = icon[0]; ctx.fillRect(-3, -5, 2, 2); ctx.fillRect(1, -5, 2, 2); }
     else if (icon[2] === 'food') { ctx.fillRect(-4, -2, 7, 5); ctx.fillStyle = icon[1]; ctx.fillRect(-3, -4, 5, 2); ctx.fillRect(-2, 3, 1, 1); ctx.fillRect(2, 3, 1, 1); }
     else if (icon[2] === 'cup') { ctx.fillRect(-4, -3, 6, 7); ctx.fillRect(2, -1, 2, 3); ctx.fillStyle = icon[1]; ctx.fillRect(-3, -4, 4, 1); }
     else if (icon[2] === 'broom') { ctx.fillStyle = icon[1]; ctx.fillRect(-1, -4, 2, 7); ctx.fillStyle = icon[0]; ctx.fillRect(-4, 2, 8, 2); ctx.fillRect(-3, 4, 6, 1); }
