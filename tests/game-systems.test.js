@@ -293,6 +293,30 @@ test('market purchase candidates are omitted when the resident cannot carry the 
   assert.equal(state.market.inventory.meal, 4, 'candidate generation must not change market stock');
 });
 
+test('hungry residents only travel to market when food purchase is feasible', () => {
+  const state = town._getState();
+  const def = town.RESIDENTS.find((resident) => resident.id === 'mei');
+  const own = state.residents.mei;
+  own.location = 'homes';
+  own.hunger = 90;
+  own.coins = 0;
+  own.inventory = { wood: 99 };
+  own.inventoryCapacity = 1;
+  state.market.inventory = { meal: 4, berry: 8 };
+  let decision = town.fallbackDecision(def, own, {
+    gameMinutes: 12 *  60, day: state.day, weather: '晴', seed: 'hungry-market-impossible',
+    world: state, residents: town.RESIDENTS, snapshot: state.residents,
+  });
+  assert.ok(!decision.candidates.some((candidate) => candidate.target_location === 'market' && candidate.activity === '购买食物'));
+
+  own.coins = 100;
+  own.inventory = {};
+  decision = town.fallbackDecision(def, own, {
+    gameMinutes: 12 * 60, day: state.day, weather: '晴', seed: 'hungry-market-feasible',
+    world: state, residents: town.RESIDENTS, snapshot: state.residents,
+  });
+  assert.ok(decision.candidates.some((candidate) => candidate.target_location === 'market' && candidate.activity === '购买食物'));
+});
 test('market candidates include partial sale choices and settle only the selected amount', () => {
   const state = town._getState();
   const own = state.residents.mei;

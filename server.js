@@ -800,7 +800,11 @@ function fallbackDecision(def, own, context = {}) {
     }
   }
   if (hunger > 50 && (inventory.meal || inventory.fish || inventory.berry)) addSystem('rest', own.location, 'eat:best', hunger / 16);
-  if (hunger > 50) add('move', 'market', '购买食物', Math.min(1.2, hunger / 70));
+  if (hunger > 50 && ['market'].some((location) => location !== own.location && ['meal', 'berry'].some((itemId) => {
+    const price = marketBuyPrice(itemId, world.market);
+    return (world.market?.inventory?.[itemId] || 0) > 0 && own.coins >= price
+      && canAddItems(inventory, { [itemId]: 1 }, own.inventoryCapacity);
+  }))) add('move', 'market', '购买食物', Math.min(1.2, hunger / 70));
   if (socialNeed > 45) {
     const companionLocations = [...new Set(residents.filter((resident) => resident.id !== def.id && snapshot[resident.id]?.location).map((resident) => snapshot[resident.id].location))];
     if (own.lastTalkTick === undefined || (context.tick ?? state.tick) - own.lastTalkTick >= 2) {
