@@ -70,7 +70,7 @@ function addGround() {
   river.rotation.x = -Math.PI / 2; river.position.set(17.2, -0.02, 0); river.name = 'river'; world.add(river);
 }
 function addLights() {
-  world.add(new THREE.HemisphereLight(0xd8ebff, 0x526b46, 1.15));
+  lights.hemisphere = new THREE.HemisphereLight(0xd8ebff, 0x526b46, 1.15); world.add(lights.hemisphere);
   const sun = new THREE.DirectionalLight(0xfff2d0, 2.0); sun.position.set(-12, 18, 10); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); sun.shadow.camera.left = -27; sun.shadow.camera.right = 27; sun.shadow.camera.top = 22; sun.shadow.camera.bottom = -22; sun.shadow.camera.near = 1; sun.shadow.camera.far = 60; sun.shadow.camera.updateProjectionMatrix(); sun.shadow.bias = -0.0005; sun.name = 'sun'; world.add(sun);
   const moon = new THREE.DirectionalLight(0x8aa4d5, 0); moon.position.set(8, 13, -7); moon.name = 'moon'; world.add(moon);
 }
@@ -174,9 +174,16 @@ function updateWeather() {
 function updateLighting() {
   const p = phase(state?.gameTime); if (p === currentPhase && ready) return; currentPhase = p;
   const sun = world.getObjectByName('sun'); const moon = world.getObjectByName('moon');
-  const night = p === 'night'; const dusk = p === 'dusk';
-  sun.intensity = night ? 0.35 : dusk ? 0.9 : 2.4; sun.color.set(night ? 0x9baed4 : dusk ? 0xffa77c : 0xfff2d0);
-  moon.intensity = night ? 1.15 : dusk ? 0.35 : 0; scene.fog.color.set(night ? 0x1b2940 : dusk ? 0xb99587 : 0x9fb99b); scene.background.set(night ? 0x1b2940 : dusk ? 0xb99587 : 0x9fb99b);
+  const night = p === 'night'; const dusk = p === 'dusk'; const morning = p === 'morning';
+  sun.intensity = night ? 0.12 : dusk ? 0.9 : morning ? 1.7 : 2.4;
+  sun.color.set(night ? 0x9baed4 : dusk ? 0xffa77c : morning ? 0xffdfaa : 0xfff2d0);
+  moon.intensity = night ? 0.62 : dusk ? 0.12 : 0;
+  lights.hemisphere.intensity = night ? 0.48 : dusk ? 0.82 : morning ? 1.02 : 1.15;
+  lights.hemisphere.color.set(night ? 0x8799c2 : dusk ? 0xffc9aa : 0xd8ebff);
+  lights.hemisphere.groundColor.set(night ? 0x29394a : dusk ? 0x735b52 : 0x526b46);
+  const sky = night ? 0x1b2940 : dusk ? 0xb99587 : morning ? 0xb5cbb8 : 0x9fb99b;
+  scene.fog.color.set(sky); scene.background.set(sky);
+  if (renderer?.shadowMap) renderer.shadowMap.needsUpdate = true;
   document.querySelector('#map')?.setAttribute('data-scene-phase', p);
 }
 function updateResidents() {
