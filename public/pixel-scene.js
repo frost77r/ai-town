@@ -422,6 +422,11 @@
       last = performance.now();
       scheduleFrame();
     };
+    function resetCamera() {
+      autoFollow = false; followedResident = null;
+      aimZoom = zoom = 1; aimCamX = camX = 0; aimCamY = camY = 0;
+      clampCamera(); draw(); scheduleFrame();
+    }
     const down = event => { if (event.target.closest?.('button')) return; autoFollow = false; drag = { x: event.clientX, y: event.clientY, cx: camX, cy: camY, id: event.pointerId, moved: false }; canvas.setPointerCapture?.(event.pointerId); };
     const move = event => { if (drag?.id === event.pointerId) { const dx = event.clientX - drag.x, dy = event.clientY - drag.y; if (Math.abs(dx) + Math.abs(dy) > 4) drag.moved = true; camX = drag.cx + dx; camY = drag.cy + dy; aimCamX = camX; aimCamY = camY; clampCamera(); draw(); } };
     const up = event => { if (drag?.id === event.pointerId) { if (drag.moved) suppressClickUntil = performance.now() + 100; drag = null; } };
@@ -442,13 +447,15 @@
       clampCamera(); draw();
     };
     canvas.addEventListener('pointerdown', down); canvas.addEventListener('pointermove', move); canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up); canvas.addEventListener('click', click); canvas.addEventListener('wheel', wheel, { passive: false });
+    const resetButton = document.querySelector('#map-reset');
+    resetButton?.addEventListener('click', resetCamera);
     const motionChanged = event => { reduceMotion = event.matches; if (reduceMotion) walks.clear(); draw(); if (!reduceMotion) scheduleFrame(); };
     const refresh = () => { const current = getState?.(); if (current) state = current; draw(); scheduleFrame(); };
     const observer = new ResizeObserver(resize); observer.observe(canvas); resize(); scheduleFrame();
     if (reduceMotionQuery?.addEventListener) reduceMotionQuery.addEventListener('change', motionChanged);
     document.addEventListener('visibilitychange', resumeFrame);
     canvas.__pixelSceneRefresh = refresh;
-    return () => { cancelAnimationFrame(raf); observer.disconnect(); document.removeEventListener('visibilitychange', resumeFrame); if (reduceMotionQuery?.removeEventListener) reduceMotionQuery.removeEventListener('change', motionChanged); canvas.removeEventListener('pointerdown', down); canvas.removeEventListener('pointermove', move); canvas.removeEventListener('pointerup', up); canvas.removeEventListener('pointercancel', up); canvas.removeEventListener('click', click); canvas.removeEventListener('wheel', wheel); delete canvas.__pixelSceneRefresh; };
+    return () => { cancelAnimationFrame(raf); observer.disconnect(); document.removeEventListener('visibilitychange', resumeFrame); resetButton?.removeEventListener('click', resetCamera); if (reduceMotionQuery?.removeEventListener) reduceMotionQuery.removeEventListener('change', motionChanged); canvas.removeEventListener('pointerdown', down); canvas.removeEventListener('pointermove', move); canvas.removeEventListener('pointerup', up); canvas.removeEventListener('pointercancel', up); canvas.removeEventListener('click', click); canvas.removeEventListener('wheel', wheel); delete canvas.__pixelSceneRefresh; };
   }
   window.PixelScene = { mount, refresh: canvas => canvas?.__pixelSceneRefresh?.() };
 })();
