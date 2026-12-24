@@ -157,7 +157,7 @@
     { id: 'square-doorstep', nodes: [[12, 14], [12, 22]] },
     { id: 'cafe-doorstep', nodes: [[20, 7], [20, 8]] },
     { id: 'library-doorstep', nodes: [[31, 7], [31, 8]] },
-    { id: 'park-doorstep', nodes: [[6, 15], [7, 15], [7, 16], [8, 16], [7, 17]] },
+    { id: 'park-doorstep', nodes: [[6, 15], [7, 15], [7, 16], [8, 16], [8, 17], [7, 17]] },
     { id: 'market-doorstep', nodes: [[14, 30], [14, 31]] },
     { id: 'bakery-doorstep', nodes: [[31, 20], [31, 22]] },
     { id: 'clinic-doorstep', nodes: [[6, 33], [7, 33]] },
