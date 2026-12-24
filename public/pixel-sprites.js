@@ -263,6 +263,9 @@
     // pixel accents still use the nearest logical frame below.
     const swing = Math.sin(cycle * Math.PI / 2);
     const drift = Math.sin(cycle * Math.PI) * 0.35;
+    // A cosine envelope gives work tools a smooth lift-and-return arc whose
+    // velocity eases at both ends of each cycle (including the wrap to zero).
+    const toolLift = (1 - Math.cos(cycle * Math.PI / 2)) * 1.5;
     const hand = 8 + side * 5;
     const far = 8 + side * 7;
     const prop = p.trim;
@@ -313,10 +316,10 @@
       mark(hand, 15, 1, 2, green); mark(hand + side * 2, 14, 2, 1, green);
     } else if (activity === 'watering') {
       mark(hand, 11, 4, 3, metal); mark(hand + side * 2, 10, 2, 1, metal);
-      mark(far, 12, 2, 1, '#78c7db'); mark(far + side, 11 + phase, 1, 1, '#bfe8ee');
+      mark(far, 12, 2, 1, '#78c7db'); mark(far + side, 11 + cycle * 2, 1, 1, '#bfe8ee');
     } else if (activity === 'chopping') {
-      mark(hand, 6 - phase, 1, 9, wood); mark(hand - side, 5 - phase, 4, 2, metal);
-      mark(hand + side * 3, 7 - phase, 1, 2, metal);
+      mark(hand, 6 - toolLift, 1, 9, wood); mark(hand - side, 5 - toolLift, 4, 2, metal);
+      mark(hand + side * 3, 7 - toolLift, 1, 2, metal);
     } else if (activity === 'cooking') {
       mark(5, 14, 6, 3, '#6c5142'); mark(4, 13, 8, 1, metal);
       mark(6, 12 - phase, 1, 1, '#f2d17b'); mark(9, 11 + phase, 1, 2, '#f2d17b');
@@ -324,8 +327,8 @@
       mark(4, 11, 4, 4, '#e7d7a4'); mark(8, 12, 4, 3, '#e7d7a4');
       mark(7, 12, 1, 3, '#735647'); mark(10, 13, 1, 1, '#735647');
     } else if (activity === 'mining') {
-      mark(hand, 8 - phase, 1, 8, wood); mark(hand - side, 7 - phase, 5, 2, metal);
-      mark(hand + side * 3, 9 - phase, 2, 1, metal);
+      mark(hand, 8 - toolLift, 1, 8, wood); mark(hand - side, 7 - toolLift, 5, 2, metal);
+      mark(hand + side * 3, 9 - toolLift, 2, 1, metal);
     } else if (activity === 'building' || activity === 'crafting') {
       mark(hand, 10 - phase, 1, 7, wood); mark(hand - side, 9 - phase, 4, 2, prop);
       mark(hand + side * 2, 12, 2, 2, '#d7b475');
