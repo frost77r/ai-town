@@ -23,7 +23,7 @@
     const reduceMotionQuery = window.matchMedia?.('(prefers-reduced-motion: reduce)');
     let reduceMotion = !!reduceMotionQuery?.matches;
     let autoFollow = true, followedResident = null;
-    const previous = new Map(), walks = new Map(), facing = new Map(), bubbles = new Map();
+    const previous = new Map(), walks = new Map(), facing = new Map(), turns = new Map(), bubbles = new Map();
     let lastEvents = new Set(), tileset = null, atlasReady = false;
     const eventKey = event => event?.id ?? [event?.type, event?.day, event?.time, event?.text, ...(event?.people || [])].join('|');
     const anchors = map.anchors || {}, placeIds = Object.keys(placeNames);
@@ -306,11 +306,28 @@
         if (walk) {
           const at = pointAt(walk, clamp((elapsed - walk.start) / walk.duration, 0, 1));
           point = at; direction = at.dir; walking = (elapsed - walk.start) < walk.duration;
-          facing.set(resident.id, direction);
           if (!walking) { walks.delete(resident.id); point = pos(resident.location); }
         }
         const frame = walking ? Math.floor(((walk.distanceOffset || 0) + (point.distance || 0)) / 5) % 4 : 0;
-        drawResidentSprite(resident, point, direction, frame);
+        const priorDirection = facing.get(resident.id) || direction;
+        let turn = turns.get(resident.id);
+        if (direction !== priorDirection && walking) {
+          turn = { from: priorDirection, to: direction, start: elapsed };
+          turns.set(resident.id, turn);
+        }
+        let turnProgress = 1;
+        if (turn) {
+          turnProgress = clamp((elapsed - turn.start) / 110, 0, 1);
+          if (turnProgress >= 1) turns.delete(resident.id);
+        }
+        if (turn && turnProgress < 1) {
+          ctx.save(); ctx.globalAlpha = 1 - turnProgress;
+          drawResidentSprite(resident, point, turn.from, frame);
+          ctx.globalAlpha = turnProgress;
+          drawResidentSprite(resident, point, turn.to, frame);
+          ctx.restore();
+        } else drawResidentSprite(resident, point, direction, frame);
+        facing.set(resident.id, direction);
         drawActivity(resident, point, walking);
         actors.push({ resident, point });
       }
