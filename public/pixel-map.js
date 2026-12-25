@@ -2450,10 +2450,13 @@
     // the separate lists are useful for depth-sorted overlays and hit affordances.
     viewportInBounds(bounds) {
       if (!bounds || ![bounds.x, bounds.y, bounds.w, bounds.h].every(Number.isFinite) || bounds.w <= 0 || bounds.h <= 0) return null;
-      const left = Math.max(0, bounds.x);
-      const top = Math.max(0, bounds.y);
-      const right = Math.min(cols, bounds.x + bounds.w);
-      const bottom = Math.min(rows, bounds.y + bounds.h);
+      // A canvas viewport is ultimately rendered in whole cells. Snap the
+      // clipped request outward once so every bundled layer (especially water
+      // tiles and shoreline edges) describes the same visible tile rectangle.
+      const left = Math.max(0, Math.floor(bounds.x));
+      const top = Math.max(0, Math.floor(bounds.y));
+      const right = Math.min(cols, Math.ceil(bounds.x + bounds.w));
+      const bottom = Math.min(rows, Math.ceil(bounds.y + bounds.h));
       if (left >= right || top >= bottom) return null;
       const clipped = { x: left, y: top, w: right - left, h: bottom - top };
       return {
