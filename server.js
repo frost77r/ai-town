@@ -612,7 +612,7 @@ function normalizeSchedule(value, day) {
   return { day: value.day, phase: value.phase, workplace: value.workplace, reason: value.reason.slice(0, 160) };
 }
 function normalizeEventHistory(value, day, tick) {
-  const types = new Set(['budget', 'conversation', 'craft', 'daily', 'event-participation', 'explore', 'gather', 'gift', 'move', 'speech', 'system', 'town', 'trade', 'wage', 'weather']);
+  const types = new Set(['budget', 'conversation', 'craft', 'daily', 'event-participation', 'explore', 'gather', 'gift', 'goal', 'move', 'speech', 'system', 'town', 'trade', 'wage', 'weather']);
   if (!Array.isArray(value)) return [];
   return value.filter((entry) => entry && typeof entry === 'object' && !Array.isArray(entry)
     && typeof entry.id === 'string' && /^[\w-]{1,80}$/.test(entry.id)
@@ -644,6 +644,7 @@ function normalizeEventHistory(value, day, tick) {
         spotId: (id) => EXPLORATION_DEFINITIONS.some((spot) => spot.id === id),
         recipeId: (id) => !!RECIPES[id],
         eventId: (id) => EVENT_DEFINITIONS.some((event) => event.id === id),
+        goal: (goal) => typeof goal === 'string' && goal.length > 0 && goal.length <= 160,
         side: (side) => side === 'buy' || side === 'sell',
         unitPrice: (number) => Number.isSafeInteger(number) && number > 0 && number <= 1_000_000,
         coins: (number) => Number.isSafeInteger(number) && number >= 0 && number <= 1_000_000_000,
@@ -669,8 +670,9 @@ function validEventItemCounts(items) {
     && Object.entries(items).every(([id, count]) => !!ITEMS[id] && Number.isSafeInteger(count) && count > 0 && count <= 999);
 }
 function validEventReward(reward) {
-  return Object.keys(reward).every((key) => ['coins', 'items'].includes(key))
+  return Object.keys(reward).every((key) => ['coins', 'items', 'mood'].includes(key))
     && (reward.coins === undefined || (Number.isSafeInteger(reward.coins) && reward.coins >= 0 && reward.coins <= 1_000_000_000))
+    && (reward.mood === undefined || (Number.isSafeInteger(reward.mood) && reward.mood >= 0 && reward.mood <= 100))
     && (reward.items === undefined || validEventItemCounts(reward.items));
 }
 function normalizeActiveEvent(value, day) {

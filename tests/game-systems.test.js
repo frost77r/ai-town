@@ -243,6 +243,39 @@ test('save migration validates public event history and strips forged payload fi
     people: ['mei'], location: 'park', at: '2026-12-24T09:00:00.000Z',
   }, 'invalid optional item identifiers and out-of-range amounts are omitted');
 });
+test('save migration preserves valid daily-goal events and strips forged goal payloads', async () => {
+  const state = town._getState();
+  state.day = 2;
+  state.tick = 12;
+  state.events = [
+    {
+      id: 'goal-complete', tick: 10, day: 2, time: '13:00', type: 'goal',
+      text: '林梅完成今日目标「完成一项工作进度」，获得5枚金币并振作了一些。',
+      people: ['mei'], location: 'bakery', at: '2026-12-25T13:00:00.000Z',
+      goal: '从事面包师工作', reward: { coins: 5, mood: 4 }, extra: 'drop',
+    },
+    {
+      id: 'forged-goal', tick: 11, day: 2, time: '13:30', type: 'goal',
+      text: '伪造目标事件', people: ['mei'], location: 'bakery', at: '2026-12-25T13:30:00.000Z',
+      goal: 42, reward: { coins: -1 },
+    },
+  ];
+  fs.writeFileSync(path.join(tempDir, 'state.json'), JSON.stringify(state));
+  const closed = once(server, 'close'); server.close(); await closed;
+  server = town.createServer({ dataDir: tempDir, budget: 0 });
+  server.listen(0, '127.0.0.1'); await once(server, 'listening');
+
+  assert.deepEqual(town._getState().events, [{
+    id: 'goal-complete', tick: 10, day: 2, time: '13:00', type: 'goal',
+    text: '林梅完成今日目标「完成一项工作进度」，获得5枚金币并振作了一些。',
+    people: ['mei'], location: 'bakery', at: '2026-12-25T13:00:00.000Z',
+    goal: '从事面包师工作', reward: { coins: 5, mood: 4 },
+  }, {
+    id: 'forged-goal', tick: 11, day: 2, time: '13:30', type: 'goal', text: '伪造目标事件',
+    people: ['mei'], location: 'bakery', at: '2026-12-25T13:30:00.000Z',
+  }]);
+});
+
 test('save migration validates active resident events against the current day and definition', async () => {
   const state = town._getState();
   state.residents.mei.activeEvent = { id: 'unknown-event', day: state.day, location: 'moon', participated: 'yes' };
