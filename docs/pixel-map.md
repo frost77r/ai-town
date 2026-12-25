@@ -260,6 +260,16 @@
 
 本轮复核地图数据与 `server.js` 地点契约：`PixelMap.validate()` 返回 `{ok:true, errors:[], checked:{locations:12, buildings:12, paths:33, crossings:3, farmPlots:3, interactables:25}}`。`pathSampleAtTime` / `routeSampleAtTime` 使用 `tileTravelMs` 将真实毫秒转换为距离，抵达时 `moving:false` 且 `walkFrame:0`；`npm test` 通过（56 项）。
 
+## 第 28 轮 loop 记录（2026-12-25）
+
+- 先核对近期提交、地图文档与 `server.js` 的 12 个地点 ID；沿用既有 64×48 俯视像素地图、12 栋建筑、33 条路径、3 座木桥、25 个交互点和开放式沙盒规则，不重复改动静态布局。
+- 新增 `mapQueries.tileRouteMotion()` 与 `tileRouteSampleAtTime()`：为非命名地点、动态设施或任意接驳格提供确定性道路优先 A* 兜底路线；仍遵守阻挡地形与桥-only 过河，使用真实毫秒恒速采样。命名地点仍优先使用预计算路线。
+- 本轮仅修改 `public/pixel-map.js` 与 `docs/pixel-map.md`；不改服务端、居民行为 API、存档或其他文件。
+- 验证：`node --check public/pixel-map.js`、`PixelMap.validate()` 与 `npm test` 通过；额外检查任意接驳格路线、无路由时返回 `null`、动画采样和帧率无关的运动字段。
+
+`tileRouteMotion(from, to, options)` 使用四方向 A* 在 `g/G/f/r/b/l/p` 可行走面上寻找路线，给土路、桥、石铺地和路灯较低代价，草地/花草作为可走但较高代价的 fallback；`w/h/F/T/m` 永远不可通行。`allowInteraction:true` 只允许耕地/作物成为路线端点，不会把交互格当作中途道路。返回对象与命名路线一致，含 `steps`、`segments`、`distance` 和 `cost`；`tileRouteSampleAtTime()` 复用 `tileTravelMs`、平滑朝向、步态帧与到达站立语义。
+
+
 ## 第 26 轮 loop 记录（2026-12-25）
 
 - 复核最近提交、地图说明与 `server.js` 的 12 个地点 ID；沿用既有地图布局、路网、桥梁、建筑、交互点和天气粒子能力。

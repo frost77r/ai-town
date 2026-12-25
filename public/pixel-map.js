@@ -1089,6 +1089,76 @@
     }
   }
 
+  // Resolve arbitrary tile-to-tile travel for scene fallbacks and future player
+  // interactions. Named locations use the curated road graph above; this route
+  // finder is intentionally a deterministic road-preferred A* fallback for a
+  // resident already standing on an access tile or for a newly placed target.
+  // It never treats water, buildings, trees, fences, or minerals as shortcuts.
+  const tileRouteMotion = (from, to, options = {}) => {
+    if (!from || !to || !Number.isInteger(from.x) || !Number.isInteger(from.y)
+      || !Number.isInteger(to.x) || !Number.isInteger(to.y)) return null;
+    const startKey = `${from.x},${from.y}`;
+    const goalKey = `${to.x},${to.y}`;
+    const allowInteraction = options.allowInteraction === true;
+    const canStand = (x, y, endpoint = false) => mapQueries.inBounds(x, y)
+      && (Boolean(walkableIndex[`${x},${y}`])
+        || (endpoint && allowInteraction && Boolean(interactionIndex[`${x},${y}`])));
+    if (!canStand(from.x, from.y, true) || !canStand(to.x, to.y, true)) return null;
+    if (startKey === goalKey) {
+      const point = walkableIndex[startKey] || interactionIndex[startKey];
+      return { id: `tile:${startKey}:${goalKey}`, from: { ...from }, to: { ...to }, distance: 0, steps: [{ ...point, pathId: null, step: 0 }], segments: [] };
+    }
+    const neighbors = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+    const costFor = (tile) => ['r', 'b', 'p', 'l'].includes(tile) ? 1 : 4;
+    const heuristic = (x, y) => Math.abs(to.x - x) + Math.abs(to.y - y);
+    const frontier = [{ x: from.x, y: from.y, key: startKey, cost: 0, score: heuristic(from.x, from.y) }];
+    const bestCost = new Map([[startKey, 0]]);
+    const previous = new Map();
+    const closed = new Set();
+    while (frontier.length) {
+      frontier.sort((a, b) => a.score - b.score || a.cost - b.cost || a.key.localeCompare(b.key));
+      const current = frontier.shift();
+      if (closed.has(current.key)) continue;
+      closed.add(current.key);
+      if (current.key === goalKey) break;
+      for (const [dx, dy] of neighbors) {
+        const x = current.x + dx;
+        const y = current.y + dy;
+        const key = `${x},${y}`;
+        const endpoint = key === goalKey;
+        if (!canStand(x, y, endpoint) || closed.has(key)) continue;
+        const tile = tiles[y][x];
+        const nextCost = current.cost + costFor(tile);
+        if (nextCost >= (bestCost.get(key) ?? Infinity)) continue;
+        bestCost.set(key, nextCost);
+        previous.set(key, current.key);
+        frontier.push({ x, y, key, cost: nextCost, score: nextCost + heuristic(x, y) });
+      }
+    }
+    if (!bestCost.has(goalKey)) return null;
+    const keys = [];
+    for (let key = goalKey; key; key = previous.get(key)) keys.push(key);
+    keys.reverse();
+    const steps = keys.map((key, step) => {
+      const [x, y] = key.split(',').map(Number);
+      return { x, y, tile: tiles[y][x], pathId: null, step };
+    });
+    return {
+      id: `tile:${startKey}:${goalKey}`,
+      from: { ...from },
+      to: { ...to },
+      distance: Math.max(0, steps.length - 1),
+      steps,
+      segments: buildRouteSegments(steps),
+      cost: bestCost.get(goalKey),
+    };
+  };
+  const tileRouteSampleAtTime = (from, to, elapsedMs, options = {}) => {
+    const motion = tileRouteMotion(from, to, options);
+    const sample = sampleMotionAtTime(motion, motion?.id, elapsedMs, options.startDistance || 0);
+    return sample ? { ...sample, from: motion.from, to: motion.to, pathId: null, pathIds: [] } : null;
+  };
+
   // Coordinate indexes let the interaction layer resolve a clicked resource or
   // an arriving resident without scanning the full affordance list. Values are
   // arrays because multiple affordances may intentionally share a tile.
@@ -1539,6 +1609,10 @@
     },
     routeMotion(from, to) { return routeMotion(from, to); },
     routeSample(from, to, distance) { return sampleRoute(from, to, distance); },
+    tileRouteMotion(from, to, options = {}) { return tileRouteMotion(from, to, options); },
+    tileRouteSampleAtTime(from, to, elapsedMs, options = {}) {
+      return tileRouteSampleAtTime(from, to, elapsedMs, options);
+    },
     pathSampleAtTime(id, elapsedMs, startDistance = 0) { return samplePathAtTime(id, elapsedMs, startDistance); },
     routeSampleAtTime(from, to, elapsedMs, startDistance = 0) {
       return sampleRouteAtTime(from, to, elapsedMs, startDistance);
@@ -1721,7 +1795,7 @@
       residentAnchorsAreOutdoor: true,
       sandboxChoicesAreOpenEnded: true,
     },
-    indexes: ['locationDirectory', 'pathTileIndex', 'pathStepIndex', 'interactableById', 'landmarkById', 'waterAt', 'shorelineAt', 'interactionCatalog', 'pathSampleAtTime', 'routeSampleAtTime', 'travelDurationMs'],
+    indexes: ['locationDirectory', 'pathTileIndex', 'pathStepIndex', 'interactableById', 'landmarkById', 'waterAt', 'shorelineAt', 'interactionCatalog', 'pathSampleAtTime', 'routeSampleAtTime', 'tileRouteMotion', 'tileRouteSampleAtTime', 'travelDurationMs'],
   };
 
   window.PixelMap = { tile: 16, cols, rows, tiles, tileVariants, autotileGroups, autotileMasks, renderHints, mapMeta, mapContract, mapQueries, validate, tileLegend, locationOrder, buildings, buildingById, buildingTileIndex, buildingDoorIndex, buildingAccessIndex, anchors, locationAnchorIndex, paths, pathById, pathNodeIndex, pathTileIndex, pathTilesById, pathStepsById, pathStepIndex, pathDistanceById, pathSegmentsById, pathGraph, locationPathIndex, locationRouteIndex, routeMotionByKey, crossings, interactables, landmarks, landmarkById, landmarksByTile, landmarksByKind, interactionRules, activityMotion, interactionResourceByType, resourceRules, interactableIndex, interactableAccessIndex, interactableById, interactablesByLocation, interactablesByAction, interactablesByType, interactablesByLocationAndAction, interactionCatalog, terrainRules, tileMetadata, decorations, decorationIndex, decorationsByType, spawnZones, districts, districtById, districtsByTile, districtsByLandmark, farmPlots, waterway, locationDirectory, locationProfiles, regions, sandbox, activityWindows, walkableTiles, walkableIndex, interactionTiles, interactionIndex, sampleMotionAtTime, samplePathAtTime, sampleRouteAtTime };
