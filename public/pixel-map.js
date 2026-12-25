@@ -2386,18 +2386,21 @@
       const right = Math.min(cols, Math.ceil(bounds.x + bounds.w));
       const bottom = Math.min(rows, Math.ceil(bounds.y + bounds.h));
       if (left >= right || top >= bottom) return [];
-      const visibleIds = new Set();
+      let firstPathId = null;
+      let visibleIds = null;
       for (let rowIndex = lowerBoundPathRowY(occupiedPathRows, top); rowIndex < occupiedPathRows.length && occupiedPathRows[rowIndex].y < bottom; rowIndex += 1) {
         const row = occupiedPathRows[rowIndex].entries;
         for (let index = lowerBoundPathTileX(row, left); index < row.length && row[index].x < right; index += 1) {
-          visibleIds.add(row[index].pathId);
+          const pathId = row[index].pathId;
+          if (firstPathId === null) firstPathId = pathId;
+          else if (visibleIds) visibleIds.add(pathId);
+          else if (pathId !== firstPathId) visibleIds = new Set([firstPathId, pathId]);
         }
       }
-      if (visibleIds.size === 0) return [];
-      // A narrow viewport commonly touches just one route (for example while
-      // following a resident on a doorstep spur); skip scanning the full path
-      // directory when the sole ID already resolves directly.
-      if (visibleIds.size === 1) return [pathById[visibleIds.values().next().value]];
+      if (firstPathId === null) return [];
+      // Most small viewports hit one route. Delay allocating a Set until a
+      // second distinct path actually appears in the sparse row scan.
+      if (!visibleIds) return [pathById[firstPathId]];
       // Paths are a compact canonical directory; restoring declaration order
       // here avoids sorting every visible tile when callers only need path IDs.
       return paths.filter((path) => visibleIds.has(path.id));
