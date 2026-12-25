@@ -674,9 +674,10 @@
       let low = 0, high = segments.length - 1;
       while (low < high) {
         const middle = (low + high) >> 1;
-        if (targetDistance <= segments[middle].end) high = middle;
+        if (targetDistance < segments[middle].end) high = middle;
         else low = middle + 1;
       }
+      if (targetDistance >= walk.length) low = segments.length - 1;
       const segment = segments[low];
       if (!segment) return { ...walk.points[walk.points.length - 1], dir: 'down', distance: targetDistance };
       const ratio = clamp((targetDistance - segment.start) / segment.length, 0, 1);
@@ -694,7 +695,7 @@
           ? (nextSegment.b.x >= nextSegment.a.x ? 'right' : 'left')
           : (nextSegment.b.y >= nextSegment.a.y ? 'down' : 'up'))
         : segmentDirection;
-      const turnLookahead = Math.min(tile * .45, segment.length * .35);
+      const turnLookahead = Math.min(tile * .45, segment.length * .45);
       const turnDistance = segment.end - targetDistance;
       const anticipatingTurn = nextSegment && nextSegment.a.x === segment.b.x && nextSegment.a.y === segment.b.y
         && nextDirection !== segmentDirection
