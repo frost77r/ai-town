@@ -1057,6 +1057,27 @@
       camX = aimCamX;
       camY = aimCamY;
     }
+    function drawFollowIndicator() {
+      if (!followedResident) return;
+      const resident = (state?.residents || []).find(item => item.id === followedResident);
+      if (!resident) return;
+      const walk = walks.get(resident.id);
+      const point = walk ? pointAt(walk, clamp((elapsed - walk.start) / walk.duration, 0, 1)) : pos(resident.location);
+      const scale = Math.min(width / (cols * tile), height / (rows * tile)) * zoom;
+      const screenX = width / 2 + camX + (point.x - cols * tile / 2) * scale;
+      const screenY = height / 2 + camY + (point.y - rows * tile / 2) * scale;
+      const margin = 18;
+      if (screenX >= margin && screenX <= width - margin && screenY >= margin && screenY <= height - margin) return;
+      const dx = screenX - width / 2, dy = screenY - height / 2;
+      const factor = Math.min((width / 2 - margin) / Math.max(Math.abs(dx), 1), (height / 2 - margin) / Math.max(Math.abs(dy), 1));
+      const x = width / 2 + dx * factor, y = height / 2 + dy * factor;
+      const angle = Math.atan2(dy, dx);
+      ctx.save();
+      ctx.translate(x, y); ctx.rotate(angle);
+      ctx.fillStyle = '#fff4c8'; ctx.strokeStyle = '#3f513d'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(10, 0); ctx.lineTo(-6, -7); ctx.lineTo(-3, 0); ctx.lineTo(-6, 7); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.restore();
+    }
     function assignResidentSprites() {
       if (!spriteGroups.length || !state?.residents) return;
       const occupied = new Set([...spriteSeeds.values()].map(group => `${group.x}:${group.y}`));
@@ -1314,6 +1335,7 @@
         ctx.restore();
       }
       ctx.restore(); canvas.dataset.phase = phase(state.gameTime);
+      drawFollowIndicator();
     }
     function cameraMoving() {
       return !!panInertia || Math.abs(aimZoom - zoom) >= .001 || Math.abs(aimCamX - camX) >= .1 || Math.abs(aimCamY - camY) >= .1;
