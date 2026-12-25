@@ -11,9 +11,9 @@
     lin:  { hair: '#47392e', hairLight: '#74563c', skin: '#e7b892', shirt: '#92a982', trim: '#466d4d', accent: '#d8c86a', pin: 'leaf', pants: '#59634d', shoes: '#453b32', style: 'tie', detail: 'brooch', face: 'beautyMark' },
     wei:  { hair: '#38272c', hairLight: '#68414b', skin: '#f0c29c', shirt: '#e87570', trim: '#788b4c', accent: '#d5b35a', pin: 'star', pants: '#5c4b56', shoes: '#45333a', style: 'pony', detail: 'apron', face: 'lashes' },
     tao:  { hair: '#382f2a', hairLight: '#655046', skin: '#d29a75', shirt: '#6396a2', trim: '#315b62', accent: '#e2bd68', pin: 'wave', pants: '#46565b', shoes: '#343b3c', style: 'cap', detail: 'scarf', face: 'sunglasses' },
-    yue:  { hair: '#4b3438', hairLight: '#81515d', skin: '#f0c5a5', shirt: '#b48bc3', trim: '#e27c78', accent: '#78c7db', pin: 'diamond', pants: '#655d86', shoes: '#4a3e55', style: 'fluff', detail: 'satchel', face: 'blush' },
+    yue:  { hair: '#4b3438', hairLight: '#81515d', skin: '#f0c5a5', shirt: '#b48bc3', trim: '#e27c78', accent: '#78c7db', pin: 'moon', pants: '#655d86', shoes: '#4a3e55', style: 'fluff', detail: 'satchel', face: 'blush' },
     ke:   { hair: '#49362a', hairLight: '#806044', skin: '#dfae85', shirt: '#82b69b', trim: '#a86c3d', accent: '#d7b475', pin: 'square', pants: '#526b62', shoes: '#3c443d', style: 'spike', detail: 'toolbelt', face: 'bandage' },
-    ning: { hair: '#66503a', hairLight: '#96734e', skin: '#e8bd99', shirt: '#9dba79', trim: '#416b45', accent: '#e8c66a', pin: 'leaf', pants: '#64734f', shoes: '#4a4935', style: 'curl', detail: 'hat', face: 'dimples' },
+    ning: { hair: '#66503a', hairLight: '#96734e', skin: '#e8bd99', shirt: '#9dba79', trim: '#416b45', accent: '#e8c66a', pin: 'sprout', pants: '#64734f', shoes: '#4a4935', style: 'curl', detail: 'hat', face: 'dimples' },
     mo:   { hair: '#3d2926', hairLight: '#6a4036', skin: '#deb18e', shirt: '#c99b73', trim: '#68463b', accent: '#e5b868', pin: 'bar', pants: '#594849', shoes: '#3d302d', style: 'wave', detail: 'apron', face: 'monocle' }
   };
 
@@ -982,15 +982,34 @@
 
     // Soft, two-tone oval contact shadow. The public anchor is the foot center,
     // so keep the oval directly under the shoes rather than leaving a visible
-    // gap between the resident and the ground.
+    // gap between the resident and the ground. It shares the resident transform
+    // so zooming the sprite also zooms its contact footprint.
     ctx.fillStyle = 'rgba(37,48,34,.24)';
     if (typeof ctx.ellipse === 'function') {
       ctx.beginPath(); ctx.ellipse(0, 1, shadowWidth, shadowDepth, 0, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = 'rgba(37,48,34,.18)';
       ctx.beginPath(); ctx.ellipse(0, .35, highlightWidth, highlightDepth, 0, 0, Math.PI * 2); ctx.fill();
     } else {
-      ctx.fillRect(-8, 0, 16, 2);
-      ctx.fillStyle = 'rgba(37,48,34,.18)'; ctx.fillRect(-6, 0, 12, 1);
+      // Rasterize the same stride-responsive oval as stepped pixel rows. Sample
+      // each logical pixel at its center and keep every rectangle on the integer
+      // sprite grid; fractional row positions otherwise soften the fallback on
+      // canvases without ellipse() and can make the shadow look detached.
+      const pixelEllipse = (centerY, radiusX, radiusY) => {
+        const centerRow = Math.round(centerY);
+        const halfRows = Math.ceil(radiusY);
+        for (let row = -halfRows; row <= halfRows; row += 1) {
+          const sampleY = centerRow + row + 0.5 - centerY;
+          const normalizedY = sampleY / Math.max(0.5, radiusY);
+          if (Math.abs(normalizedY) > 1) continue;
+          const span = radiusX * Math.sqrt(Math.max(0, 1 - normalizedY * normalizedY));
+          const left = Math.floor(-span);
+          const right = Math.ceil(span);
+          ctx.fillRect(left, centerRow + row, Math.max(1, right - left), 1);
+        }
+      };
+      pixelEllipse(1, shadowWidth, shadowDepth);
+      ctx.fillStyle = 'rgba(37,48,34,.18)';
+      pixelEllipse(.35, highlightWidth, highlightDepth);
     }
 
     // Local character canvas: 16x20 logical pixels, anchored at the feet.
@@ -1196,6 +1215,8 @@
     else if (p.pin === 'star') { rect(7, 14, 2, 3, p.accent); rect(6, 15, 4, 1, p.trim); }
     else if (p.pin === 'wave') { rect(6, 14, 2, 1, p.accent); rect(8, 15, 2, 1, p.trim); rect(6, 16, 2, 1, p.accent); }
     else if (p.pin === 'square') { rect(6, 14, 4, 3, p.accent); rect(7, 15, 2, 1, p.trim); }
+    else if (p.pin === 'moon') { rect(7, 14, 2, 3, p.accent); rect(6, 14, 1, 1, p.trim); rect(6, 16, 1, 1, p.trim); rect(8, 15, 1, 1, p.trim); }
+    else if (p.pin === 'sprout') { rect(7, 15, 1, 2, p.accent); rect(6, 14, 2, 1, p.trim); rect(8, 13, 2, 1, p.accent); }
     // A shared pair of tiny sleeve pixels gives the shirt a finished edge;
     // resident-specific trim color keeps the cue consistent with each palette.
     rect(3, 14, 1, 1, p.trim); rect(12, 14, 1, 1, p.trim);

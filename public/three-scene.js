@@ -343,29 +343,52 @@ function addProps() {
   const benchSeat = new THREE.InstancedMesh(new THREE.BoxGeometry(1.8, 0.16, 0.56), wood, benchPositions.length);
   const benchBack = new THREE.InstancedMesh(new THREE.BoxGeometry(1.8, 0.58, 0.14), wood, benchPositions.length);
   const benchLegs = new THREE.InstancedMesh(new THREE.BoxGeometry(1.42, 0.56, 0.12), iron, benchPositions.length);
+  const benchArmSupports = new THREE.InstancedMesh(new THREE.BoxGeometry(0.09, 0.32, 0.09), iron, benchPositions.length * 2);
+  const benchArmrests = new THREE.InstancedMesh(new THREE.BoxGeometry(0.13, 0.09, 0.48), iron, benchPositions.length * 2);
+  const benchSeatSlats = new THREE.InstancedMesh(new THREE.BoxGeometry(1.72, 0.035, 0.045), makeMaterial(0x9a7049), benchPositions.length * 2);
+  const benchBackSlats = new THREE.InstancedMesh(new THREE.BoxGeometry(1.72, 0.19, 0.035), makeMaterial(0x966b45), benchPositions.length * 2);
   benchSeat.name = 'park-bench-seats'; benchBack.name = 'park-bench-backs'; benchLegs.name = 'park-bench-legs';
+  benchSeatSlats.name = 'park-bench-seat-slats'; benchBackSlats.name = 'park-bench-back-slats';
   benchPositions.forEach(([x, z], index) => {
     for (const [mesh, y, offsetZ] of [[benchSeat, 0.7, 0], [benchBack, 1.02, -0.22], [benchLegs, 0.34, 0]]) {
       instanceTransform.position.set(x, y, z + offsetZ); instanceTransform.rotation.set(0, 0, 0); instanceTransform.scale.set(1, 1, 1); instanceTransform.updateMatrix(); mesh.setMatrixAt(index, instanceTransform.matrix);
     }
+    for (let arm = 0; arm < 2; arm++) {
+      const armIndex = index * 2 + arm;
+      const armX = x + (arm ? 0.76 : -0.76);
+      instanceTransform.position.set(armX, 0.82, z); instanceTransform.rotation.set(0, 0, 0); instanceTransform.scale.set(1, 1, 1); instanceTransform.updateMatrix(); benchArmSupports.setMatrixAt(armIndex, instanceTransform.matrix);
+      instanceTransform.position.set(armX, 0.96, z); instanceTransform.updateMatrix(); benchArmrests.setMatrixAt(armIndex, instanceTransform.matrix);
+    }
+    for (let slat = 0; slat < 2; slat++) {
+      const slatIndex = index * 2 + slat;
+      instanceTransform.position.set(x, 0.786, z + (slat ? 0.13 : -0.13)); instanceTransform.rotation.set(0, 0, 0); instanceTransform.scale.set(1, 1, 1); instanceTransform.updateMatrix(); benchSeatSlats.setMatrixAt(slatIndex, instanceTransform.matrix);
+      instanceTransform.position.set(x, 0.91 + slat * 0.22, z - 0.302); instanceTransform.updateMatrix(); benchBackSlats.setMatrixAt(slatIndex, instanceTransform.matrix);
+    }
   });
   benchSeat.instanceMatrix.needsUpdate = true; benchBack.instanceMatrix.needsUpdate = true; benchLegs.instanceMatrix.needsUpdate = true;
+  benchArmSupports.instanceMatrix.needsUpdate = true; benchArmrests.instanceMatrix.needsUpdate = true;
+  benchSeatSlats.instanceMatrix.needsUpdate = true; benchBackSlats.instanceMatrix.needsUpdate = true;
   benchSeat.castShadow = benchBack.castShadow = benchLegs.castShadow = true;
+  benchArmSupports.castShadow = benchArmrests.castShadow = true;
+  benchSeatSlats.castShadow = benchBackSlats.castShadow = true;
   benchSeat.receiveShadow = benchBack.receiveShadow = benchLegs.receiveShadow = true;
-  world.add(benchSeat, benchBack, benchLegs);
+  world.add(benchSeat, benchBack, benchLegs, benchArmSupports, benchArmrests, benchSeatSlats, benchBackSlats);
   const lampMetal = makeMaterial(0x414a48);
   const lampPositions = [[-10.5, -8.7], [-4.2, -3.2], [7.1, 1.5], [5.8, 8.6], [13.4, 6.5]];
   const lampPoles = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.09, 0.13, 3.3, 6), lampMetal, lampPositions.length);
   const lampHeads = new THREE.InstancedMesh(new THREE.BoxGeometry(0.52, 0.38, 0.52), streetlampMaterial, lampPositions.length);
-  lampPoles.name = 'streetlamp-poles'; lampHeads.name = 'streetlamp-heads';
+  const lampCaps = new THREE.InstancedMesh(new THREE.BoxGeometry(0.64, 0.08, 0.64), lampMetal, lampPositions.length);
+  const lampBases = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.2, 0.23, 0.08, 8), lampMetal, lampPositions.length);
+  lampPoles.name = 'streetlamp-poles'; lampHeads.name = 'streetlamp-heads'; lampCaps.name = 'streetlamp-caps'; lampBases.name = 'streetlamp-bases';
   lampPositions.forEach(([x, z], index) => {
-    for (const [mesh, y] of [[lampPoles, 1.65], [lampHeads, 3.38]]) {
+    for (const [mesh, y] of [[lampPoles, 1.65], [lampHeads, 3.38], [lampCaps, 3.59], [lampBases, 0.04]]) {
       instanceTransform.position.set(x, y, z); instanceTransform.rotation.set(0, 0, 0); instanceTransform.scale.set(1, 1, 1); instanceTransform.updateMatrix(); mesh.setMatrixAt(index, instanceTransform.matrix);
     }
   });
-  lampPoles.instanceMatrix.needsUpdate = true; lampHeads.instanceMatrix.needsUpdate = true;
-  lampPoles.castShadow = true; lampHeads.castShadow = true;
-  world.add(lampPoles, lampHeads);
+  lampPoles.instanceMatrix.needsUpdate = true; lampHeads.instanceMatrix.needsUpdate = true; lampCaps.instanceMatrix.needsUpdate = true; lampBases.instanceMatrix.needsUpdate = true;
+  lampPoles.castShadow = lampHeads.castShadow = lampCaps.castShadow = lampBases.castShadow = true;
+  lampBases.receiveShadow = true;
+  world.add(lampPoles, lampHeads, lampCaps, lampBases);
   const bridgeCenter = new THREE.Vector3(18.15, 0, 2.3);
   const deck = new THREE.Mesh(new THREE.BoxGeometry(5.8, 0.2, 1.7), makeMaterial(0x9a6c43));
   deck.position.set(bridgeCenter.x, 0.12, bridgeCenter.z); deck.name = 'bridge-deck'; deck.castShadow = true; deck.receiveShadow = true; world.add(deck);
@@ -508,6 +531,40 @@ function addProps() {
     instanceTransform.position.set(x, 0.18, z); instanceTransform.rotation.set(0, 0, 0); instanceTransform.scale.set(1.5 * scale, 0.62 * scale, 0.8 * scale); instanceTransform.updateMatrix(); stones.setMatrixAt(index, instanceTransform.matrix);
   });
   stones.instanceMatrix.needsUpdate = true; world.add(stones);
+  const shorelineMaterial = makeMaterial(0x6f684f);
+  const shorelineEdges = new THREE.InstancedMesh(new THREE.BoxGeometry(0.34, 0.045, 1), shorelineMaterial, 6);
+  shorelineEdges.name = 'riverbank-shoreline-edges';
+  const shallowsMaterial = makeMaterial(0x76afb0, 0.68);
+  const shorelineShallows = new THREE.InstancedMesh(new THREE.BoxGeometry(0.2, 0.018, 1), shallowsMaterial, 6);
+  shorelineShallows.name = 'riverbank-shallow-water-rim';
+  const shorelineSegments = [
+    [[17.2, -15.5], [15.2, -8.7]],
+    [[15.2, -8.7], [17.2, -3.0]],
+    [[17.2, -3.0], [15.1, 2.3]],
+    [[15.1, 2.3], [17.2, 7.4]],
+    [[17.2, 7.4], [16.2, 13.9]],
+    [[16.2, 13.9], [16.2, 15.5]],
+  ];
+  shorelineSegments.forEach(([from, to], index) => {
+    const dx = to[0] - from[0];
+    const dz = to[1] - from[1];
+    const length = Math.hypot(dx, dz);
+    const westNormalX = -Math.abs(dz) / length;
+    const westNormalZ = dx * Math.sign(dz || 1) / length;
+    instanceTransform.position.set((from[0] + to[0]) * 0.5 + westNormalX * 0.17, 0.006, (from[1] + to[1]) * 0.5 + westNormalZ * 0.17);
+    instanceTransform.rotation.set(0, Math.atan2(dx, dz), 0);
+    instanceTransform.scale.set(1, 1, length);
+    instanceTransform.updateMatrix();
+    shorelineEdges.setMatrixAt(index, instanceTransform.matrix);
+    instanceTransform.position.set((from[0] + to[0]) * 0.5 - westNormalX * 0.18, -0.006, (from[1] + to[1]) * 0.5 - westNormalZ * 0.18);
+    instanceTransform.scale.set(1, 1, length);
+    instanceTransform.updateMatrix();
+    shorelineShallows.setMatrixAt(index, instanceTransform.matrix);
+  });
+  shorelineEdges.instanceMatrix.needsUpdate = true;
+  shorelineEdges.receiveShadow = true;
+  shorelineShallows.instanceMatrix.needsUpdate = true;
+  world.add(shorelineEdges, shorelineShallows);
 }
 function setSceneStatus(text, error = false) {
   const status = document.querySelector('#scene-status'); if (!status) return;
@@ -876,7 +933,13 @@ function updateResidents(delta = 1 / 60) {
       model.position.x += dx / distance * travel;
       model.position.z += dz / distance * travel;
     }
-    if (distance > 1e-5 && travel >= distance) model.userData.moveSpeed = 0;
+    if (distance > 1e-5 && travel >= distance) {
+      // Land exactly on the anchor so floating-point residue cannot keep the
+      // arrival tail or overlay projections microscopically alive.
+      model.position.x = target.x;
+      model.position.z = target.z;
+      model.userData.moveSpeed = 0;
+    }
     const walking = travel > 1e-5;
     if (walking) {
       model.userData.facingYaw = Math.atan2(dx, dz);

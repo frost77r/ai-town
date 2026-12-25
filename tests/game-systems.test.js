@@ -39,6 +39,22 @@ test('legacy save receives season, resource, farm, market and resident economy d
   assert.equal(view.residents[0].coins, 20);
 });
 
+test('save migration clamps resident inventory to capacity and valid stack limits', async () => {
+  const state = town._getState();
+  const own = state.residents.mei;
+  own.inventoryCapacity = 3;
+  own.inventory = { hoe: 3, wood: 250, stone: 1, unknown: 9, fish: -2 };
+  own.toolDurability = { hoe: 17, unknown: 4 };
+  fs.writeFileSync(path.join(tempDir, 'state.json'), JSON.stringify(state));
+  const closed = once(server, 'close'); server.close(); await closed;
+  server = town.createServer({ dataDir: tempDir, budget: 0 });
+  server.listen(0, '127.0.0.1'); await once(server, 'listening');
+  const migrated = town._getState().residents.mei;
+  assert.deepEqual(migrated.inventory, { wood: 198, hoe: 1 });
+  assert.equal(migrated.toolDurability.hoe, 17);
+  assert.equal(Object.prototype.hasOwnProperty.call(migrated.toolDurability, 'unknown'), false);
+});
+
 test('save migration clamps crop growth and repairs inconsistent plot state', async () => {
   const state = town._getState();
   state.farmland = [
@@ -1245,6 +1261,27 @@ test('tool durability is migrated, consumed by use, and broken tools remain unus
   assert.equal(town._getState().residents.mei.toolDurability.wooden_rod, 24);
 });
 
+test('tool purchases reject bulk quantities and keep inventory, stock, and coins atomic', () => {
+  const state = town._getState();
+  const own = state.residents.mei;
+  own.location = 'market';
+  own.inventory = {};
+  own.toolDurability = {};
+  own.coins = 100;
+  state.market.inventory.hoe = 2;
+  const before = { coins: own.coins, stock: state.market.inventory.hoe, inventory: { ...own.inventory }, events: state.events.length };
+  assert.equal(town.buyItem('mei', 'hoe', 2), false);
+  assert.equal(own.coins, before.coins);
+  assert.equal(state.market.inventory.hoe, before.stock);
+  assert.deepEqual(own.inventory, before.inventory);
+  assert.equal(state.events.length, before.events);
+  assert.equal(town.buyItem('mei', 'hoe', 1), true);
+  assert.equal(own.inventory.hoe, 1);
+  assert.equal(own.toolDurability.hoe, 40);
+  assert.equal(town.buyItem('mei', 'hoe', 1), false, 'a resident cannot own a second usable copy of a tool');
+  assert.equal(own.inventory.hoe, 1);
+});
+
 test('broken farm tools are excluded from candidates and cannot perform atomic work', () => {
   const state = town._getState();
   const own = state.residents.ning;
@@ -1257,6 +1294,35 @@ test('broken farm tools are excluded from candidates and cannot perform atomic w
   assert.ok(!decision.candidates.some((candidate) => candidate.activity.startsWith('till:')));
   assert.equal(town.tillPlot('ning', plot.id), false);
   assert.equal(plot.soil, 'untilled');
+});
+test('tool gifts preserve durability and cannot create a duplicate tool copy', () => {
+  const state = town._getState();
+  const sender = state.residents.mei;
+  const recipient = state.residents.jun;
+  sender.location = recipient.location = 'square';
+  sender.inventory = { wooden_rod: 1 };
+  sender.toolDurability = { wooden_rod: 7 };
+  recipient.inventory = {};
+  recipient.toolDurability = {};
+  sender.giftsToday = {};
+  assert.equal(town.giveGift('mei', 'jun', 'wooden_rod'), true);
+  assert.equal(sender.inventory.wooden_rod, 0);
+  assert.equal(sender.toolDurability.wooden_rod, undefined);
+  assert.equal(recipient.inventory.wooden_rod, 1);
+  assert.equal(recipient.toolDurability.wooden_rod, 7, 'gifted tools retain remaining durability');
+
+  sender.inventory = { hoe: 1 };
+  sender.toolDurability = { hoe: 12 };
+  recipient.inventory = { hoe: 1 };
+  recipient.toolDurability = { hoe: 20 };
+  sender.giftsToday = {};
+  const before = { senderInventory: { ...sender.inventory }, senderDurability: { ...sender.toolDurability }, recipientInventory: { ...recipient.inventory }, recipientDurability: { ...recipient.toolDurability }, events: state.events.length };
+  assert.equal(town.giveGift('mei', 'jun', 'hoe'), false);
+  assert.deepEqual(sender.inventory, before.senderInventory);
+  assert.deepEqual(sender.toolDurability, before.senderDurability);
+  assert.deepEqual(recipient.inventory, before.recipientInventory);
+  assert.deepEqual(recipient.toolDurability, before.recipientDurability);
+  assert.equal(state.events.length, before.events);
 });
 test('crafting repairs a broken tool without requiring a second inventory slot', () => {
   const state = town._getState();
@@ -1271,6 +1337,21 @@ test('crafting repairs a broken tool without requiring a second inventory slot',
   assert.equal(state.events[0].type, 'craft');
   assert.deepEqual(state.events[0].repaired, ['hoe']);
 });
+
+test('crafting does not create a second usable copy of a tool', () => {
+  const state = town._getState();
+  const own = state.residents.jun;
+  own.location = 'workshop';
+  own.inventory = { hoe: 1, wood: 2, stone: 2 };
+  own.toolDurability = { hoe: 40 };
+  own.inventoryCapacity = 24;
+  const before = { inventory: { ...own.inventory }, durability: { ...own.toolDurability }, events: state.events.length };
+  assert.equal(town.craftItem('jun', 'hoe'), false);
+  assert.deepEqual(own.inventory, before.inventory);
+  assert.deepEqual(own.toolDurability, before.durability);
+  assert.equal(state.events.length, before.events);
+});
+
 test('crafting travel keeps a reachable repair opportunity when the tool already occupies the only slot', () => {
   const state = town._getState();
   const own = state.residents.mei;
