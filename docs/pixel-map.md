@@ -1,3 +1,11 @@
+## 第 45 轮 loop（2026-12-25）：路径视口排序直接按命中记录排序
+
+- 查看上一轮提交、地图说明和 `server.js` 的 12 个地点 ID；沿用 96×72 地图及现有地形/路网/探索内容，不重复增加地图内容。
+- `pathTilesInBounds()` 已只把视口命中的记录放进局部数组，然后按预计算顺序排序；排序序号先前还存了一份 `Map<record, ordinal>`，增加内存和构建写入，却没有比路径瓦片本身的稳定顺序提供额外语义。本轮移除这层 Map，只保留单调计数器的构建推进，查询按命中记录在 `pathTilesById` 中的规范遍历序排序。
+- 只修改 `public/pixel-map.js` 与本文档；验证语法、地图契约、路径视口结果与暴力参考顺序，以及全量 `npm test`。不启动常驻服务、不 push、不改 `data/`。
+
+---
+
 ## 第 44 轮 loop（2026-12-25）：路径视口复用已排序瓦片结果
 
 - 查看上一轮路径瓦片视口查询优化、地图基线与近期提交，并核对 `server.js` 的 12 个地点 ID；沿用现有 96×72 地图与路网，不重复扩展地形、地点或交互内容。
@@ -6,7 +14,14 @@
 
 ---
 
-## 第 43 轮 loop（2026-12-25）：路径瓦片视口查询跳过冗余去重
+## 当前地图基线（2026-12-25）
+
+当前主地图为 **96×72 格**（每格 16px，1536×1152px），是原 64×48 格的 2.25 倍面积。地图保留服务端的 12 个地点 ID、12 栋建筑、门外土路接驳和 12 个 anchors，并覆盖中央村绿地、商业街、镇心广场、公共服务与学堂区、社区农田、河谷、河东果园与住宅区、河东共享菜园、东境林野、南境林间湖及西麓林塘。当前静态目录有 **54 条路径**、3 座主河木桥、6 块菜畦和 **49 个交互点**。第 20 轮补齐地点能力清单，让所有交互点都能从所属地点 profile 查到，并将地点 profile 和探索子区引用纳入地图契约检查。
+
+`PixelMap.validate()` 是地图侧契约自检，当前应返回 `{ok:true, errors:[]}`。`mapQueries.regionsAt(x, y)` / `regionsInBounds(bounds)` / `region(id)` 查询重叠的探索区域；`districtsAt(x, y)` / `districtsInBounds(bounds)` / `district(id)` 查询更大尺度的地图分区；`districtsForLocation(locationId)` 与 `locationsWithinTravelDistance(locationId, maxTiles)` 支持地点反查和路网步行距离检索，空间检索按地图声明顺序稳定返回。`viewportInBounds(bounds)` 除 tiles、paths、landmarks、decorations 和 interactables 外，也返回裁剪视口中的 `locations`、`regions`、`districts`、`crossings` 与 `farmPlots`。交互点、资源再生、工具/天气/季节限制、居民决策和存档仍由 `server.js` 负责；地图数据只提供可达目标格、接驳格、推荐路径和沙盒能力提示。
+
+---
+
 
 - 查看第 42 轮路径视口顺序优化、地图基线与近期提交，并核对 `server.js` 的 12 个地点 ID；沿用 96×72 地图、路径及既有地形/交互数据。
 - `pathTilesInBounds()` 从空间格索引收集命中记录时，每个路径瓦片记录只属于一个坐标格，因此同一视口格不会重复遇到该记录；移除多余的 `Set` 去重，仅排序并返回已命中的路径瓦片，保持声明/遍历顺序和 canonical 对象语义。

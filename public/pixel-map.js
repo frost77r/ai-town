@@ -378,7 +378,6 @@
   const pathNodeIndex = Object.create(null);
   const pathTileIndex = Object.create(null);
   const pathTilesById = Object.create(null);
-  const pathTileOrder = new Map();
   let nextPathTileOrder = 0;
   const addPathTile = (path, x, y, segment, step) => {
     const key = `${x},${y}`;
@@ -386,11 +385,10 @@
     // A node belongs to one path only once even when two adjacent segments
     // meet there; retaining the first segment keeps the lookup deterministic.
     if (pathTileIndex[key].some((entry) => entry.path === path)) return;
-    const entry = { path, pathId: path.id, segment, step, x, y };
+    const entry = { path, pathId: path.id, segment, step, x, y, order: nextPathTileOrder };
     pathTileIndex[key].push(entry);
     if (!pathTilesById[path.id]) pathTilesById[path.id] = [];
     pathTilesById[path.id].push(entry);
-    pathTileOrder.set(entry, nextPathTileOrder);
     nextPathTileOrder += 1;
   };
   for (const path of paths) {
@@ -2375,7 +2373,7 @@
           for (const entry of pathTileIndex[`${x},${y}`] || []) visible.push(entry);
         }
       }
-      return visible.sort((a, b) => pathTileOrder.get(a) - pathTileOrder.get(b));
+      return visible.sort((a, b) => a.order - b.order);
     },
     pathTilesInPixelBounds(px, py, width, height, scale = 1) {
       if (![px, py, width, height, scale].every(Number.isFinite) || width <= 0 || height <= 0 || scale <= 0) return [];
