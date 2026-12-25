@@ -2526,13 +2526,9 @@
       const right = Math.min(cols, bounds.x + bounds.w);
       const bottom = Math.min(rows, bounds.y + bounds.h);
       if (left >= right || top >= bottom) return [];
-      const candidates = new Set();
-      for (let y = Math.floor(top); y < Math.ceil(bottom); y += 1) {
-        for (let x = Math.floor(left); x < Math.ceil(right); x += 1) {
-          for (const district of districtsByTile[`${x},${y}`] || []) candidates.add(district);
-        }
-      }
-      return [...candidates].filter((district) => district.bounds.x < right
+      // Districts are authored as a compact directory, so test their bounds
+      // directly instead of walking every tile in a viewport each render frame.
+      return districts.filter((district) => district.bounds.x < right
         && district.bounds.x + district.bounds.w > left
         && district.bounds.y < bottom
         && district.bounds.y + district.bounds.h > top);
