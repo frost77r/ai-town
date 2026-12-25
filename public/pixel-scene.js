@@ -64,6 +64,7 @@
     let autoFollow = true, followedResident = null, selectedResident = null;
     const previous = new Map(), walks = new Map(), arrivals = new Map(), facing = new Map(), turns = new Map(), bubbles = new Map();
     const travelKeys = new Map();
+    const routeCache = new Map();
     let lastEvents = new Set(), lastBubbleEvents = null, lastBubbleTick = null, eventLookupSource = null, eventLookup = new Map(), tileset = null, atlasReady = false, characters = null, charactersReady = false;
     const atlasCells = [], spriteGroups = [];
     let characterColumns = 0, characterRows = 0;
@@ -278,6 +279,18 @@
       return null;
     }
     function route(from, to) {
+      if (!from || !to || from === to) return [pos(from || to)];
+      // PixelMap is static for the lifetime of a mounted scene. Cache the
+      // assembled landmark route so speed changes and in-flight recovery do
+      // not remap every tile of a long cross-district trip again.
+      const key = `${from}:${to}`;
+      const cached = routeCache.get(key);
+      if (cached) return cached;
+      const points = buildRoute(from, to);
+      routeCache.set(key, points);
+      return points;
+    }
+    function buildRoute(from, to) {
       if (!from || !to || from === to) return [pos(from || to)];
       // PixelMap owns the expanded tile-safe route graph. Prefer its composed
       // route so long trips use the same road/bridge traversal as collision,
