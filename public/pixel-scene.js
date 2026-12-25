@@ -271,6 +271,16 @@
       }
     }
     const woodlandLeafLitter = [];
+    const woodlandSunflecks = isModernMap ? [
+      { x: 0, y: 0, phase: .2 }, { x: 3, y: 4, phase: 1.8 },
+      { x: 6, y: 7, phase: 3.1 }, { x: 11, y: 0, phase: 4.4 },
+      { x: 0, y: 10, phase: 5.5 }, { x: 6, y: 3, phase: 2.6 },
+    ].filter(({ x, y }) => {
+      const code = canonicalTile(map.tiles?.[y]?.[x]);
+      return ['G', 'f', 'g'].includes(code) && !isRoad(x + .5, y + .5)
+        && !nearAnchor(x + .5, y + .5) && !nearBuilding(x + .5, y + .5)
+        && !treeTiles.some(tree => Math.hypot(tree.x - x, tree.y - y) < 1.2);
+    }) : [];
     if (isModernMap) {
       // Thin leaf drifts break up broad clearings without adding another plant
       // silhouette. Place only on open woodland grass and keep props legible.
@@ -1269,6 +1279,31 @@
         ctx.fillRect(x + 4 + patch.variant, y + 8, 1, 1);
         ctx.fillStyle = '#5c6344';
         ctx.fillRect(x + 8, y + 9, 1, 1);
+      }
+      ctx.restore();
+    }
+
+    function drawWoodlandSunflecks(now) {
+      if (!woodlandSunflecks.length) return;
+      const daylight = 1 - tone(state?.gameTime, now).starAlpha;
+      if (daylight <= .02) return;
+      const seconds = reduceMotion ? 0 : now / 1000;
+      const season = String(state?.season || 'spring').toLowerCase();
+      const warmth = season === 'autumn' ? '#dbad68' : season === 'winter' || season === 'snow' ? '#d8e1ca' : '#d9d88b';
+      ctx.save();
+      for (const fleck of woodlandSunflecks) {
+        const phase = seconds * .22 + fleck.phase;
+        const pulse = reduceMotion ? .5 : .5 + Math.sin(phase) * .16;
+        const drift = reduceMotion ? 0 : Math.round(Math.sin(phase * .63) * 1.25);
+        const x = fleck.x * tile, y = fleck.y * tile;
+        // Small, broken patches suggest light passing through the canopy while
+        // remaining inside an open grass tile and below the woodland props.
+        ctx.globalAlpha = daylight * pulse * .15;
+        ctx.fillStyle = warmth;
+        ctx.fillRect(x + 3 + drift, y + 4, 4, 2);
+        ctx.fillRect(x + 9 - drift, y + 7, 3, 2);
+        ctx.globalAlpha = daylight * pulse * .21;
+        ctx.fillRect(x + 5 + drift, y + 5, 2, 1);
       }
       ctx.restore();
     }
@@ -3408,6 +3443,7 @@
       drawWoodlandFallenLogs(elapsed);
       drawWoodlandStones(elapsed);
       drawWoodlandLeafLitter(elapsed);
+      drawWoodlandSunflecks(elapsed);
       drawWoodlandFireflies(now);
       drawWoodlandButterflies(now);
       drawStreetLights(state.gameTime, now);
