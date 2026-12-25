@@ -378,6 +378,8 @@
   const pathNodeIndex = Object.create(null);
   const pathTileIndex = Object.create(null);
   const pathTilesById = Object.create(null);
+  const pathTileOrder = new Map();
+  let nextPathTileOrder = 0;
   const addPathTile = (path, x, y, segment, step) => {
     const key = `${x},${y}`;
     if (!pathTileIndex[key]) pathTileIndex[key] = [];
@@ -388,6 +390,8 @@
     pathTileIndex[key].push(entry);
     if (!pathTilesById[path.id]) pathTilesById[path.id] = [];
     pathTilesById[path.id].push(entry);
+    pathTileOrder.set(entry, nextPathTileOrder);
+    nextPathTileOrder += 1;
   };
   for (const path of paths) {
     pathById[path.id] = path;
@@ -1170,7 +1174,7 @@
   // Bounds are inclusive in spirit for display, but remain x/y/w/h tile rectangles.
   const districts = [
     { id: 'north-meadow', name: '北风草甸', bounds: { x: 0, y: 0, w: 35, h: 10 }, tone: 'meadow', landmarks: ['cafe', 'library', 'quarry-stone', 'north-meadow-picnic'] },
-    { id: 'village-green', name: '中央村绿地', bounds: { x: 7, y: 8, w: 29, h: 32 }, tone: 'village', landmarks: ['square', 'market', 'bakery', 'workshop'] },
+    { id: 'village-green', name: '中央村绿地', bounds: { x: 7, y: 8, w: 29, h: 32 }, tone: 'village', landmarks: ['square', 'market', 'bakery', 'workshop', 'park'] },
     { id: 'commercial-street', name: '石榴商业街', bounds: { x: 9, y: 1, w: 27, h: 31 }, tone: 'commercial', landmarks: ['cafe', 'library', 'market', 'bakery'] },
     { id: 'town-square', name: '镇心广场', bounds: { x: 8, y: 9, w: 10, h: 9 }, tone: 'civic', landmarks: ['square', 'town-noticeboard'] },
     { id: 'community-garden', name: '社区农田', bounds: { x: 1, y: 19, w: 5, h: 8 }, tone: 'cultivated', landmarks: ['community-garden'] },
@@ -2199,10 +2203,63 @@
         if (!ids.includes(item.id)) add(`location profile ${locationId} is missing interactable ${item.id}`);
       }
     }
-    for (const region of regions) for (const id of region.interactables || []) {
-      if (!interactableById[id]) add(`region ${region.id} references unknown interactable ${id}`);
+    const districtIds = new Set();
+    for (const district of districts) {
+      if (districtIds.has(district.id)) add(`duplicate district ${district.id}`);
+      districtIds.add(district.id);
+      const bounds = district.bounds;
+      const boundsValid = bounds && Number.isInteger(bounds.x) && Number.isInteger(bounds.y)
+        && Number.isInteger(bounds.w) && Number.isInteger(bounds.h)
+        && bounds.w > 0 && bounds.h > 0
+        && inBounds(bounds.x, bounds.y)
+        && inBounds(bounds.x + bounds.w - 1, bounds.y + bounds.h - 1);
+      if (!boundsValid) add(`district ${district.id} has invalid bounds`);
+      if (typeof district.name !== 'string' || !district.name.trim() || typeof district.tone !== 'string' || !district.tone.trim()
+        || !Array.isArray(district.landmarks)) add(`district ${district.id} has incomplete metadata`);
+      if (new Set(district.landmarks || []).size !== (district.landmarks || []).length) add(`district ${district.id} contains duplicate landmarks`);
+      for (const landmarkId of district.landmarks || []) {
+        if (!landmarkById[landmarkId] && !interactableById[landmarkId] && !buildingById[landmarkId]
+          && !crossings.some((crossing) => crossing.id === landmarkId)) add(`district ${district.id} references unknown landmark ${landmarkId}`);
+        else if (!(districtsByLandmark[landmarkId] || []).includes(district)) add(`district ${district.id} is missing landmark index ${landmarkId}`);
+      }
+      if (boundsValid) {
+        for (let y = bounds.y; y < bounds.y + bounds.h; y += 1) for (let x = bounds.x; x < bounds.x + bounds.w; x += 1) {
+          if (!(districtsByTile[`${x},${y}`] || []).includes(district)) add(`district ${district.id} is missing tile index ${x},${y}`);
+        }
+      }
     }
-    return { ok: errors.length === 0, errors, checked: { locations: locationIds.length, buildings: buildings.length, paths: paths.length, crossings: crossings.length, farmPlots: farmPlots.length, interactables: interactables.length } };
+    for (const locationId of serverLocationIds) {
+      if (!(districtsByLandmark[locationId] || []).length) add(`location ${locationId} is not assigned to a district`);
+    }
+    const regionIds = new Set();
+    for (const region of regions) {
+      if (regionIds.has(region.id)) add(`duplicate region ${region.id}`);
+      regionIds.add(region.id);
+      const bounds = region.bounds;
+      const boundsValid = bounds && Number.isInteger(bounds.x) && Number.isInteger(bounds.y)
+        && Number.isInteger(bounds.w) && Number.isInteger(bounds.h)
+        && bounds.w > 0 && bounds.h > 0
+        && inBounds(bounds.x, bounds.y)
+        && inBounds(bounds.x + bounds.w - 1, bounds.y + bounds.h - 1);
+      if (!boundsValid) add(`region ${region.id} has invalid bounds`);
+      if (typeof region.name !== 'string' || !region.name.trim() || typeof region.terrain !== 'string' || !region.terrain.trim()
+        || typeof region.ambience !== 'string' || !region.ambience.trim() || !Array.isArray(region.forage)) {
+        add(`region ${region.id} has incomplete discovery metadata`);
+      }
+      const ids = region.interactables || [];
+      if (new Set(ids).size !== ids.length) add(`region ${region.id} contains duplicate interactables`);
+      for (const id of ids) {
+        const item = interactableById[id];
+        if (!item) {
+          add(`region ${region.id} references unknown interactable ${id}`);
+          continue;
+        }
+        if (boundsValid && (item.x < bounds.x || item.y < bounds.y || item.x >= bounds.x + bounds.w || item.y >= bounds.y + bounds.h)) {
+          add(`region ${region.id} does not contain interactable ${id}`);
+        }
+      }
+    }
+    return { ok: errors.length === 0, errors, checked: { locations: locationIds.length, buildings: buildings.length, paths: paths.length, crossings: crossings.length, farmPlots: farmPlots.length, interactables: interactables.length, regions: regions.length } };
   };
   const mapQueries = {
     tileAt(x, y) {
@@ -2293,32 +2350,26 @@
     pathSegmentsAtPixel(pathId, px, py) {
       return pathSegmentsAtPixel(pathId, px, py);
     },
-    // Return each canonical path that has at least one expanded tile in the
-    // viewport. The tile index makes this proportional to the visible area and
-    // preserves declaration order for deterministic draw/debug output.
     pathsInBounds(bounds) {
       if (!bounds || ![bounds.x, bounds.y, bounds.w, bounds.h].every(Number.isFinite) || bounds.w <= 0 || bounds.h <= 0) return [];
-      const left = Math.max(0, bounds.x);
-      const top = Math.max(0, bounds.y);
-      const right = Math.min(cols, bounds.x + bounds.w);
-      const bottom = Math.min(rows, bounds.y + bounds.h);
+      const left = Math.max(0, Math.floor(bounds.x));
+      const top = Math.max(0, Math.floor(bounds.y));
+      const right = Math.min(cols, Math.ceil(bounds.x + bounds.w));
+      const bottom = Math.min(rows, Math.ceil(bounds.y + bounds.h));
       if (left >= right || top >= bottom) return [];
-      const visible = new Set();
-      for (let y = Math.floor(top); y < Math.ceil(bottom); y += 1) {
-        for (let x = Math.floor(left); x < Math.ceil(right); x += 1) {
-          for (const entry of pathTileIndex[`${x},${y}`] || []) visible.add(entry.pathId);
+      const visiblePaths = new Set();
+      for (let y = top; y < bottom; y += 1) {
+        for (let x = left; x < right; x += 1) {
+          for (const entry of pathTileIndex[`${x},${y}`] || []) visiblePaths.add(entry.pathId);
         }
       }
-      return paths.filter((path) => visible.has(path.id));
+      return paths.filter((path) => visiblePaths.has(path.id));
     },
     pathsInPixelBounds(px, py, width, height, scale = 1) {
       if (![px, py, width, height, scale].every(Number.isFinite) || width <= 0 || height <= 0 || scale <= 0) return [];
       const tileSize = mapMeta.tileSize * scale;
       return mapQueries.pathsInBounds({ x: px / tileSize, y: py / tileSize, w: width / tileSize, h: height / tileSize });
     },
-    // Return only the expanded path tiles inside the viewport. Unlike
-    // pathsInBounds(), this avoids making a renderer clip every full route and
-    // preserves each canonical path-tile record for segment/step metadata.
     pathTilesInBounds(bounds) {
       if (!bounds || ![bounds.x, bounds.y, bounds.w, bounds.h].every(Number.isFinite) || bounds.w <= 0 || bounds.h <= 0) return [];
       const left = Math.max(0, Math.floor(bounds.x));
@@ -2332,13 +2383,7 @@
           for (const entry of pathTileIndex[`${x},${y}`] || []) visible.add(entry);
         }
       }
-      // Follow path declaration and traversal order rather than hash/object
-      // order, so draw order and route-step highlighting stay deterministic.
-      const result = [];
-      for (const path of paths) {
-        for (const entry of pathTilesById[path.id] || []) if (visible.has(entry)) result.push(entry);
-      }
-      return result;
+      return [...visible].sort((a, b) => pathTileOrder.get(a) - pathTileOrder.get(b));
     },
     pathTilesInPixelBounds(px, py, width, height, scale = 1) {
       if (![px, py, width, height, scale].every(Number.isFinite) || width <= 0 || height <= 0 || scale <= 0) return [];
@@ -2360,7 +2405,10 @@
           for (const record of pathSegmentIndex[`${x},${y}`] || []) visible.add(record);
         }
       }
-      return allPathSegmentRecords.filter((record) => visible.has(record));
+      // The hit subset is usually much smaller than the complete path catalog;
+      // sort by the precomputed declaration/traversal order instead of scanning
+      // every segment after collecting visible tiles.
+      return [...visible].sort((a, b) => a.order - b.order);
     },
     pathSegmentsInPixelBounds(px, py, width, height, scale = 1) {
       if (![px, py, width, height, scale].every(Number.isFinite) || width <= 0 || height <= 0 || scale <= 0) return [];
@@ -2397,10 +2445,13 @@
     // the separate lists are useful for depth-sorted overlays and hit affordances.
     viewportInBounds(bounds) {
       if (!bounds || ![bounds.x, bounds.y, bounds.w, bounds.h].every(Number.isFinite) || bounds.w <= 0 || bounds.h <= 0) return null;
-      const left = Math.max(0, bounds.x);
-      const top = Math.max(0, bounds.y);
-      const right = Math.min(cols, bounds.x + bounds.w);
-      const bottom = Math.min(rows, bounds.y + bounds.h);
+      // A canvas viewport is ultimately rendered in whole cells. Snap the
+      // clipped request outward once so every bundled layer (especially water
+      // tiles and shoreline edges) describes the same visible tile rectangle.
+      const left = Math.max(0, Math.floor(bounds.x));
+      const top = Math.max(0, Math.floor(bounds.y));
+      const right = Math.min(cols, Math.ceil(bounds.x + bounds.w));
+      const bottom = Math.min(rows, Math.ceil(bounds.y + bounds.h));
       if (left >= right || top >= bottom) return null;
       const clipped = { x: left, y: top, w: right - left, h: bottom - top };
       return {
@@ -2408,6 +2459,17 @@
         tiles: mapQueries.tilesInBounds(clipped),
         paths: mapQueries.pathsInBounds(clipped),
         landmarks: mapQueries.landmarksInBounds(clipped),
+        locations: mapQueries.locationsInBounds(clipped),
+        districts: mapQueries.districtsInBounds(clipped),
+        regions: mapQueries.regionsInBounds(clipped).map((region) => ({
+          ...region,
+          bounds: { ...region.bounds },
+          forage: Array.isArray(region.forage) ? region.forage.slice() : [],
+          ...(Array.isArray(region.interactables) ? { interactables: region.interactables.slice() } : {}),
+        })),
+        crossings: mapQueries.crossingsInBounds(clipped),
+        waterway: mapQueries.waterwayInBounds(clipped),
+        farmPlots: mapQueries.farmPlotsInBounds(clipped),
         decorations: mapQueries.decorationsInBounds(clipped),
         interactables: mapQueries.interactablesInBounds(clipped),
       };
@@ -2425,6 +2487,195 @@
     },
     locationAt(x, y) {
       return locationAnchorIndex[`${x},${y}`] || [];
+    },
+    // Regions intentionally overlap: broad travel districts contain focused
+    // clearings. Return every matching region in authoring order rather than
+    // forcing callers to guess which scale of region they need.
+    regionsAt(x, y) {
+      if (!mapQueries.inBounds(x, y)) return [];
+      return regions.filter((region) => {
+        const bounds = region.bounds;
+        return x >= bounds.x && x < bounds.x + bounds.w && y >= bounds.y && y < bounds.y + bounds.h;
+      });
+    },
+    regionsInBounds(bounds) {
+      if (!bounds || ![bounds.x, bounds.y, bounds.w, bounds.h].every(Number.isFinite) || bounds.w <= 0 || bounds.h <= 0) return [];
+      return regions.filter((region) => region.bounds.x < bounds.x + bounds.w
+        && region.bounds.x + region.bounds.w > bounds.x
+        && region.bounds.y < bounds.y + bounds.h
+        && region.bounds.y + region.bounds.h > bounds.y);
+    },
+    region(id) {
+      return regions.find((region) => region.id === id) || null;
+    },
+    // Districts are broader authored map zones and may overlap, just like
+    // exploration regions. Use the prebuilt tile index for point queries and
+    // preserve declaration order for stable UI/map overlays.
+    districtsAt(x, y) {
+      return mapQueries.inBounds(x, y) ? (districtsByTile[`${x},${y}`] || []) : [];
+    },
+    districtsInBounds(bounds) {
+      if (!bounds || ![bounds.x, bounds.y, bounds.w, bounds.h].every(Number.isFinite) || bounds.w <= 0 || bounds.h <= 0) return [];
+      const left = Math.max(0, bounds.x);
+      const top = Math.max(0, bounds.y);
+      const right = Math.min(cols, bounds.x + bounds.w);
+      const bottom = Math.min(rows, bounds.y + bounds.h);
+      if (left >= right || top >= bottom) return [];
+      // Districts are authored as a compact directory, so test their bounds
+      // directly instead of walking every tile in a viewport each render frame.
+      return districts.filter((district) => district.bounds.x < right
+        && district.bounds.x + district.bounds.w > left
+        && district.bounds.y < bottom
+        && district.bounds.y + district.bounds.h > top);
+    },
+    district(id) {
+      return typeof id === 'string' ? districtById[id] || null : null;
+    },
+    districtsForLandmark(landmarkId) {
+      return typeof landmarkId === 'string' ? districtsByLandmark[landmarkId] || [] : [];
+    },
+    districtsForLocation(locationId) {
+      return typeof locationId === 'string' && buildingById[locationId]
+        ? districtsByLandmark[locationId] || []
+        : [];
+    },
+    crossingsInBounds(bounds) {
+      if (!bounds || ![bounds.x, bounds.y, bounds.w, bounds.h].every(Number.isFinite)
+        || bounds.w <= 0 || bounds.h <= 0) return [];
+      const left = Math.max(0, bounds.x);
+      const top = Math.max(0, bounds.y);
+      const right = Math.min(cols, bounds.x + bounds.w);
+      const bottom = Math.min(rows, bounds.y + bounds.h);
+      if (left >= right || top >= bottom) return [];
+      return crossings.filter((crossing) => crossing.bounds.x < right && crossing.bounds.x + crossing.bounds.w > left
+        && crossing.bounds.y < bottom && crossing.bounds.y + crossing.bounds.h > top)
+        .map((crossing) => ({
+          id: crossing.id,
+          name: crossing.name,
+          bounds: { ...crossing.bounds },
+          west: { ...crossing.west },
+          east: { ...crossing.east },
+          path: crossing.path,
+        }));
+    },
+    waterwayInBounds(bounds) {
+      if (!bounds || ![bounds.x, bounds.y, bounds.w, bounds.h].every(Number.isFinite)
+        || bounds.w <= 0 || bounds.h <= 0) return null;
+      const left = Math.max(0, Math.floor(bounds.x));
+      const top = Math.max(0, Math.floor(bounds.y));
+      const right = Math.min(cols, Math.ceil(bounds.x + bounds.w));
+      const bottom = Math.min(rows, Math.ceil(bounds.y + bounds.h));
+      if (left >= right || top >= bottom) return null;
+      const centerline = waterway.centerline.filter((point) => point.x >= left && point.x < right && point.y >= top && point.y < bottom)
+        .map((point) => ({ ...point }));
+      const shorelines = waterway.shorelines.filter((point) => point.y >= top && point.y < bottom
+        && ((point.west.x >= left && point.west.x < right) || (point.east.x >= left && point.east.x < right)))
+        .map((point) => ({ y: point.y,
+          ...(point.west.x >= left && point.west.x < right ? { west: { ...point.west } } : {}),
+          ...(point.east.x >= left && point.east.x < right ? { east: { ...point.east } } : {}),
+        }));
+      const waterTiles = [];
+      for (let y = top; y < bottom; y += 1) for (let x = left; x < right; x += 1) {
+        const point = waterway.tileIndex[`${x},${y}`];
+        if (point) waterTiles.push({ ...point });
+      }
+      return {
+        id: waterway.id,
+        name: waterway.name,
+        flow: waterway.flow,
+        bounds: { x: left, y: top, w: right - left, h: bottom - top },
+        width: waterway.width,
+        centerline,
+        shorelines,
+        waterTiles,
+        crossings: waterway.crossings.filter((id) => crossings.some((crossing) => crossing.id === id
+          && crossing.bounds.x < right && crossing.bounds.x + crossing.bounds.w > left
+          && crossing.bounds.y < bottom && crossing.bounds.y + crossing.bounds.h > top)),
+        fishingSpots: waterway.fishingSpots.filter((id) => {
+          const spot = interactableById[id];
+          return spot && spot.x >= left && spot.x < right && spot.y >= top && spot.y < bottom;
+        }),
+      };
+    },
+    farmPlotsInBounds(bounds) {
+      if (!bounds || ![bounds.x, bounds.y, bounds.w, bounds.h].every(Number.isFinite)
+        || bounds.w <= 0 || bounds.h <= 0) return [];
+      const left = Math.max(0, bounds.x);
+      const top = Math.max(0, bounds.y);
+      const right = Math.min(cols, bounds.x + bounds.w);
+      const bottom = Math.min(rows, bounds.y + bounds.h);
+      if (left >= right || top >= bottom) return [];
+      return farmPlots.filter((plot) => plot.bounds.x < right && plot.bounds.x + plot.bounds.w > left
+        && plot.bounds.y < bottom && plot.bounds.y + plot.bounds.h > top)
+        .map((plot) => ({
+          id: plot.id,
+          bounds: { ...plot.bounds },
+          rows: plot.rows.map((row) => ({ ...row })),
+          gate: { ...plot.gate },
+          accessPath: plot.accessPath,
+          seasons: [...plot.seasons],
+        }));
+    },
+    locationsInBounds(bounds) {
+      if (!bounds || ![bounds.x, bounds.y, bounds.w, bounds.h].every(Number.isFinite)
+        || bounds.w <= 0 || bounds.h <= 0) return [];
+      const left = Math.max(0, bounds.x);
+      const top = Math.max(0, bounds.y);
+      const right = Math.min(cols, bounds.x + bounds.w);
+      const bottom = Math.min(rows, bounds.y + bounds.h);
+      if (left >= right || top >= bottom) return [];
+      return locationOrder
+        .map((id) => buildingById[id])
+        .filter((building) => building.x < right && building.x + building.w > left
+          && building.y < bottom && building.y + building.h > top)
+        .map((building) => ({
+          id: building.id,
+          name: building.name,
+          bounds: { x: building.x, y: building.y, w: building.w, h: building.h },
+          anchor: { ...anchors[building.id] },
+          entry: {
+            door: { ...building.door },
+            access: { ...building.entry.access },
+            facing: building.entry.facing,
+          },
+          label: { ...building.label },
+        }));
+    },
+    locationsWithinTravelDistance(locationId, maxTiles = Infinity) {
+      if (typeof locationId !== 'string' || !buildingById[locationId]
+        || !(maxTiles === Infinity || (Number.isFinite(maxTiles) && maxTiles >= 0))) return [];
+      return locationOrder
+        .filter((candidate) => candidate !== locationId)
+        .map((candidate) => {
+          const motion = routeMotionByKey[`${locationId}:${candidate}`];
+          return motion ? { id: candidate, distance: motion.distance, route: locationRouteIndex[locationId]?.[candidate] || null } : null;
+        })
+        .filter((entry) => entry && entry.distance <= maxTiles)
+        .sort((a, b) => a.distance - b.distance || locationOrder.indexOf(a.id) - locationOrder.indexOf(b.id));
+    },
+    interactablesWithinTravelDistance(locationId, maxTiles = Infinity, options = {}) {
+      if (typeof locationId !== 'string' || !buildingById[locationId]
+        || !(maxTiles === Infinity || (Number.isFinite(maxTiles) && maxTiles >= 0))
+        || !options || typeof options !== 'object' || Array.isArray(options)
+        || (options.action != null && typeof options.action !== 'string')
+        || (options.location != null && !buildingById[options.location])) return [];
+      const origin = anchors[locationId];
+      return interactables
+        .filter((item) => (!options.action || item.actions.includes(options.action))
+          && (!options.location || item.location === options.location))
+        .map((item) => {
+          const motion = tileRouteMotion(origin, item.access);
+          return motion ? {
+            id: item.id,
+            name: item.name,
+            type: item.type,
+            location: item.location,
+            distance: motion.distance,
+            route: motion.steps.map(({ x, y }) => ({ x, y })),
+          } : null;
+        })
+        .filter((entry) => entry && entry.distance <= maxTiles)
+        .sort((a, b) => a.distance - b.distance || a.id.localeCompare(b.id));
     },
     landmarksOfKind(kind) {
       return landmarksByKind[kind] || [];
@@ -2688,7 +2939,10 @@
     // Collect affordances in a tile-space viewport without scanning every
     // interactable. Targets and resident access tiles are reported separately,
     // while a per-item role list prevents duplicate entries when both fall in
-    // the same viewport.
+    // the same viewport. The authored affordance catalog is compact, so sort
+    // only visible role hits by their first row-major tile; this preserves the
+    // old spatial order while making large-map queries independent of viewport
+    // area.
     interactablesInBounds(bounds, mode = 'both') {
       if (!bounds || ![bounds.x, bounds.y, bounds.w, bounds.h].every(Number.isFinite) || bounds.w <= 0 || bounds.h <= 0) return [];
       const resolvedMode = mode === 'target' || mode === 'access' ? mode : 'both';
@@ -2697,27 +2951,41 @@
       const right = Math.min(cols, Math.ceil(bounds.x + bounds.w));
       const bottom = Math.min(rows, Math.ceil(bounds.y + bounds.h));
       if (left >= right || top >= bottom) return [];
-      const found = new Map();
-      for (let y = top; y < bottom; y += 1) for (let x = left; x < right; x += 1) {
-        const key = `${x},${y}`;
-        const matches = [];
-        if (resolvedMode !== 'access') for (const item of interactableIndex[key] || []) matches.push([item, 'target']);
-        if (resolvedMode !== 'target') for (const item of interactableAccessIndex[key] || []) matches.push([item, 'access']);
-        for (const [item, role] of matches) {
-          let result = found.get(item.id);
-          if (!result) {
-            result = { item, roles: [] };
-            found.set(item.id, result);
-          }
-          if (!result.roles.includes(role)) result.roles.push(role);
+      const roleHits = [];
+      for (let itemIndex = 0; itemIndex < interactables.length; itemIndex += 1) {
+        const item = interactables[itemIndex];
+        if (resolvedMode !== 'access' && item.x >= left && item.x < right && item.y >= top && item.y < bottom) {
+          roleHits.push({ item, role: 'target', itemIndex, x: item.x, y: item.y });
         }
+        if (resolvedMode !== 'target' && item.access.x >= left && item.access.x < right
+          && item.access.y >= top && item.access.y < bottom) {
+          roleHits.push({ item, role: 'access', itemIndex, x: item.access.x, y: item.access.y });
+        }
+      }
+      roleHits.sort((a, b) => a.y - b.y || a.x - b.x
+        || (a.role === 'target' ? 0 : 1) - (b.role === 'target' ? 0 : 1)
+        || a.itemIndex - b.itemIndex);
+      const found = new Map();
+      for (const { item, role } of roleHits) {
+        let result = found.get(item.id);
+        if (!result) {
+          result = { item, roles: [] };
+          found.set(item.id, result);
+        }
+        if (!result.roles.includes(role)) result.roles.push(role);
       }
       return [...found.values()];
     },
+    interactablesInPixelBounds(px, py, width, height, scale = 1, mode = 'both') {
+      if (![px, py, width, height, scale].every(Number.isFinite) || width <= 0 || height <= 0 || scale <= 0) return [];
+      const tileSize = mapMeta.tileSize * scale;
+      return mapQueries.interactablesInBounds({ x: px / tileSize, y: py / tileSize, w: width / tileSize, h: height / tileSize }, mode);
+    },
     // Select visible landmarks by their marker tile or footprint. Bounds use
-    // half-open tile rectangles, matching interactablesInBounds; larger
-    // landmarks (bridges and farm plots) remain discoverable when only part of
-    // their footprint is visible.
+    // The landmark directory is compact and stable, so filtering its authored
+    // extents is cheaper than walking every visible tile and deduplicating the
+    // same bridge/building/field landmark across its footprint. Keep declaration
+    // order and half-open bounds semantics for predictable overlays.
     landmarksInBounds(bounds, options = {}) {
       if (!bounds || ![bounds.x, bounds.y, bounds.w, bounds.h].every(Number.isFinite) || bounds.w <= 0 || bounds.h <= 0) return [];
       const query = options && typeof options === 'object' ? options : {};
@@ -2735,13 +3003,7 @@
       const right = Math.min(cols, bounds.x + bounds.w);
       const bottom = Math.min(rows, bounds.y + bounds.h);
       if (left >= right || top >= bottom) return [];
-      const candidates = new Set();
-      for (let y = Math.floor(top); y < Math.ceil(bottom); y += 1) {
-        for (let x = Math.floor(left); x < Math.ceil(right); x += 1) {
-          for (const landmark of landmarkTileIndex[`${x},${y}`] || []) candidates.add(landmark);
-        }
-      }
-      return [...candidates].filter((landmark) => {
+      return landmarks.filter((landmark) => {
         if (kinds && !kinds.has(landmark.kind)) return false;
         if (tags && !landmark.tags.some((tag) => tags.has(tag))) return false;
         const extent = landmark.bounds || { x: landmark.position.x, y: landmark.position.y, w: 1, h: 1 };
@@ -2755,9 +3017,9 @@
       const tileSize = mapMeta.tileSize * scale;
       return mapQueries.landmarksInBounds({ x: px / tileSize, y: py / tileSize, w: width / tileSize, h: height / tileSize }, options);
     },
-    // Return visible prop records from a tile-space half-open viewport. Query
-    // work is proportional to the visible area; map-edge clipping and fractional
-    // bounds follow the landmark viewport contract.
+    // Return visible prop records from a tile-space half-open viewport. The
+    // decoration catalog is already row-major and stable, so filter its compact
+    // records directly rather than walking every cell in a large viewport.
     decorationsInBounds(bounds, options = {}) {
       if (!bounds || ![bounds.x, bounds.y, bounds.w, bounds.h].every(Number.isFinite) || bounds.w <= 0 || bounds.h <= 0) return [];
       const query = options && typeof options === 'object' ? options : {};
@@ -2771,15 +3033,9 @@
       const right = Math.min(cols, bounds.x + bounds.w);
       const bottom = Math.min(rows, bounds.y + bounds.h);
       if (left >= right || top >= bottom) return [];
-      const found = new Map();
-      for (let y = Math.floor(top); y < Math.ceil(bottom); y += 1) {
-        for (let x = Math.floor(left); x < Math.ceil(right); x += 1) {
-          for (const decoration of decorationTileIndex[`${x},${y}`] || []) {
-            if (!types || types.has(decoration.type)) found.set(decoration.id, decoration);
-          }
-        }
-      }
-      return [...found.values()];
+      return decorations.filter((decoration) => (!types || types.has(decoration.type))
+        && decoration.x < right && decoration.x + 1 > left
+        && decoration.y < bottom && decoration.y + 1 > top);
     },
     decorationsInPixelBounds(px, py, width, height, scale = 1, options = {}) {
       if (![px, py, width, height, scale].every(Number.isFinite) || width <= 0 || height <= 0 || scale <= 0) return [];
@@ -2855,7 +3111,7 @@
       residentAnchorsAreOutdoor: true,
       sandboxChoicesAreOpenEnded: true,
     },
-    indexes: ['locationDirectory', 'pathTileIndex', 'pathStepPositionsById', 'pathStepIndex', 'pathTilesAt', 'pathTilesAtPixel', 'pathStepsAt', 'pathStepsAtPixel', 'pathStepAt', 'pathStepAtPixel', 'pathSegmentsAt', 'pathSegmentsAtPixel', 'pathSegmentsInBounds', 'pathSegmentsInPixelBounds', 'routeSteps', 'routeStepAt', 'routeStepsAt', 'routeStepsAtPixel', 'routeHitAtPixel', 'routeSegments', 'routeSegmentAt', 'routeSegmentsAt', 'routeSegmentsAtPixel', 'routeSegmentsInBounds', 'routeSegmentsInPixelBounds', 'tileRouteHit', 'tileRouteHitAtPixel', 'interactableById', 'landmarkById', 'landmarkTileIndex', 'decorationTileIndex', 'decorationsInBounds', 'decorationsInPixelBounds', 'tilesInBounds', 'tilesInPixelBounds', 'pathsInBounds', 'pathsInPixelBounds', 'pathTilesInBounds', 'pathTilesInPixelBounds', 'viewportInBounds', 'viewportInPixelBounds', 'landmarksInBounds', 'landmarksInPixelBounds', 'waterAt', 'shorelineAt', 'interactionCatalog', 'pathSampleAtTime', 'routeSampleAtTime', 'tileRouteMotion', 'tileRouteSampleAtTime', 'interactableRoute', 'interactableRouteSampleAtTime', 'nearestReachableInteractables', 'interactionApproachesAt', 'interactionApproachesAtPixel', 'interactionOptionsAt', 'interactionOptionsAtPixel', 'interactablesInBounds', 'interactionOptionsInBounds', 'travelDurationMs'],
+    indexes: ['locationDirectory', 'pathTileIndex', 'pathStepPositionsById', 'pathStepIndex', 'pathTilesAt', 'pathTilesAtPixel', 'pathStepsAt', 'pathStepsAtPixel', 'pathStepAt', 'pathStepAtPixel', 'pathSegmentsAt', 'pathSegmentsAtPixel', 'pathSegmentsInBounds', 'pathSegmentsInPixelBounds', 'routeSteps', 'routeStepAt', 'routeStepsAt', 'routeStepsAtPixel', 'routeHitAtPixel', 'routeSegments', 'routeSegmentAt', 'routeSegmentsAt', 'routeSegmentsAtPixel', 'routeSegmentsInBounds', 'routeSegmentsInPixelBounds', 'tileRouteHit', 'tileRouteHitAtPixel', 'interactableById', 'landmarkById', 'landmarkTileIndex', 'decorationTileIndex', 'decorationsInBounds', 'decorationsInPixelBounds', 'tilesInBounds', 'tilesInPixelBounds', 'pathsInBounds', 'pathsInPixelBounds', 'pathTilesInBounds', 'pathTilesInPixelBounds', 'viewportInBounds', 'viewportInPixelBounds', 'landmarksInBounds', 'landmarksInPixelBounds', 'regionsAt', 'regionsInBounds', 'region', 'districtsAt', 'districtsInBounds', 'district', 'districtsForLandmark', 'districtsForLocation', 'locationsInBounds', 'crossingsInBounds', 'waterwayInBounds', 'farmPlotsInBounds', 'locationsWithinTravelDistance', 'waterAt', 'shorelineAt', 'interactionCatalog', 'pathSampleAtTime', 'routeSampleAtTime', 'tileRouteMotion', 'tileRouteSampleAtTime', 'interactableRoute', 'interactableRouteSampleAtTime', 'nearestReachableInteractables', 'interactionApproachesAt', 'interactionApproachesAtPixel', 'interactionOptionsAt', 'interactionOptionsAtPixel', 'interactablesInBounds', 'interactablesInPixelBounds', 'interactionOptionsInBounds', 'travelDurationMs'],
   };
 
   window.PixelMap = { tile: 16, cols, rows, tiles, tileVariants, autotileGroups, autotileMasks, renderHints, mapMeta, mapContract, mapQueries, validate, tileLegend, locationOrder, buildings, buildingById, buildingTileIndex, buildingDoorIndex, buildingAccessIndex, anchors, locationAnchorIndex, paths, pathById, pathNodeIndex, pathTileIndex, pathTilesById, pathStepsById, pathStepIndex, pathDistanceById, pathSegmentsById, pathGraph, locationPathIndex, locationRouteIndex, routeMotionByKey, crossings, interactables, landmarks, landmarkById, landmarksByTile, landmarksByKind, landmarkTileIndex, decorationTileIndex, interactionRules, activityMotion, interactionResourceByType, resourceRules, interactableIndex, interactableAccessIndex, interactableById, interactablesByLocation, interactablesByAction, interactablesByType, interactablesByLocationAndAction, interactionCatalog, terrainRules, tileMetadata, decorations, decorationIndex, decorationsByType, spawnZones, districts, districtById, districtsByTile, districtsByLandmark, farmPlots, waterway, locationDirectory, locationProfiles, regions, sandbox, activityWindows, walkableTiles, walkableIndex, interactionTiles, interactionIndex, sampleMotionAtTime, samplePathAtTime, sampleRouteAtTime };
