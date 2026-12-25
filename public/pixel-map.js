@@ -2449,6 +2449,9 @@
       const right = Math.min(cols, Math.ceil(bounds.x + bounds.w));
       const bottom = Math.min(rows, Math.ceil(bounds.y + bounds.h));
       if (left >= right || top >= bottom) return [];
+      // A whole-map request already contains every segment in canonical order;
+      // reuse that directory instead of scanning sparse rows, deduplicating, and sorting.
+      if (left === 0 && top === 0 && right === cols && bottom === rows) return allPathSegmentRecords.slice();
       let firstVisibleRecord = null;
       let visible = null;
       for (let rowIndex = lowerBoundPathRowY(occupiedPathSegmentRows, top); rowIndex < occupiedPathSegmentRows.length && occupiedPathSegmentRows[rowIndex].y < bottom; rowIndex += 1) {
