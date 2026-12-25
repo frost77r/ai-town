@@ -183,6 +183,17 @@ test('无效 JSON 与无效决策都回退到合法的本地决策', async () =>
   }
 });
 
+test('model work decisions at another location fall back instead of publishing a false workplace state', async () => {
+  const resident = town.RESIDENTS.find((item) => item.id === 'qing');
+  const own = town._getState().residents[resident.id];
+  own.location = 'market';
+  const result = await town.requestDecision(resident, own, async () => responseFor({
+    action: 'work', target_location: 'school', activity: '上课学习', thought: '正在学校上课。',
+  }));
+  assert.ok(result.modelError);
+  assert.notEqual(result.decision.action, 'work');
+  assert.notEqual(result.decision.target_location, 'school');
+});
 test('Responses API 的 output content JSON 可被解析', async () => {
   const resident = town.RESIDENTS[0];
   const result = await town.requestDecision(resident, town._getState().residents[resident.id], async () => ({
@@ -194,7 +205,6 @@ test('Responses API 的 output content JSON 可被解析', async () => {
   assert.equal(result.usage, 9);
   assert.equal(result.modelError, null);
 });
-
 test('tick 推进半小时，进入夜间时居民回家睡觉', async () => {
   const state = town._getState();
   state.gameMinutes = 21 * 60 + 30;

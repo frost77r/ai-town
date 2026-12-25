@@ -1705,6 +1705,9 @@ async function requestDecision(def, own, fetchImpl = global.fetch) {
     if (!selectedCandidate) {
       if (!validActions.has(parsed.action) || !LOCATION_IDS.has(parsed.target_location)) throw new Error('模型输出含无效行动或地点');
       selectedCandidate = candidates.find((candidate) => candidate.action === parsed.action && candidate.target_location === parsed.target_location && (!parsed.activity || candidate.activity === parsed.activity));
+      // Legacy work actions must describe the resident's actual location. Unlike
+      // move/talk, settling `work` does not move them to target_location.
+      if (parsed.action === 'work' && parsed.target_location !== own.location) throw new Error('工作地点与居民当前位置不一致');
       // Keep accepting the v1 action shape for already deployed model prompts. New
       // prompts receive candidate_id and take the strict path above; the legacy
       // shape still cannot invent a location/action and is rechecked at settlement.
