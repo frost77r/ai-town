@@ -1548,6 +1548,21 @@ test('career mastery gradually makes ordinary work more satisfying', () => {
   assert.equal(town.workMoodDeltaFor('missing-resident', own), -2);
 });
 
+test('career mastery reduces routine work hunger at bounded milestones', () => {
+  const own = town._getState().residents.mei;
+  own.skills = { gathering: 0, farming: 0, crafting: 0, trading: 0, social: 0, exploration: 0 };
+  assert.equal(town.workHungerCostFor('mei', own), 3);
+  own.skills.crafting = 49;
+  assert.equal(town.workHungerCostFor('mei', own), 3, 'the benefit starts at the same explicit mastery threshold');
+  own.skills.crafting = 50;
+  assert.equal(town.workHungerCostFor('mei', own), 2);
+  own.skills.crafting = 100;
+  assert.equal(town.workHungerCostFor('mei', own), 1, 'mastery retains a nonzero hunger cost');
+  own.skills.crafting = 1000;
+  assert.equal(town.workHungerCostFor('mei', own), 1, 'invalidly high skill cannot remove hunger costs');
+  assert.equal(town.workHungerCostFor('missing-resident', own), 3);
+});
+
 test('career mastery reduces work fatigue at bounded milestones', () => {
   const own = town._getState().residents.mei;
   own.skills = { gathering: 0, farming: 0, crafting: 0, trading: 0, social: 0, exploration: 0 };
