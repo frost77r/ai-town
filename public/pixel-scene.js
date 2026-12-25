@@ -608,7 +608,7 @@
       const swing = Math.sin(phase * 1.7);
       ctx.save();
       ctx.fillStyle = '#f3dc91';
-      if (/fish|钓|捕鱼/.test(activity)) {
+      if (/fish|钓|捕鱼|观察水流|修补渔网/.test(activity)) {
         const rodTipX = point.x + 11 + Math.round(swing * 2);
         const rodTipY = point.y - 10 - lift;
         ctx.strokeStyle = '#d8e8d2'; ctx.lineWidth = 1;
@@ -628,18 +628,18 @@
         ctx.fillStyle = '#d76f62'; ctx.fillRect(point.x + 7 + Math.round(swing), point.y - 6 - lift, 3, 3);
         ctx.fillStyle = '#7ca653'; ctx.fillRect(point.x + 8, point.y - 3 - lift, 2, 3);
         ctx.fillStyle = '#e6c875'; ctx.fillRect(point.x - 8, point.y + 3, 5, 2);
-      } else if (/craft|build|制作|合成|建造/.test(activity)) {
+      } else if (/craft|build|制作|合成|建造|修理|打磨|整理工具/.test(activity)) {
         ctx.fillStyle = '#b77b4f'; ctx.fillRect(point.x + 6, point.y - 4 - lift, 2, 8);
         ctx.fillStyle = '#d6a45d'; ctx.fillRect(point.x + 8 + Math.round(swing), point.y - 6 - lift, 5, 4);
         ctx.fillStyle = '#e4d198'; ctx.fillRect(point.x + 9 + Math.round(swing), point.y - 5 - lift, 2, 2);
-      } else if (/cook|烘焙|做饭|烹饪/.test(activity)) {
+      } else if (/cook|烘焙|做饭|烹饪|准备明日食材|招待客人|清洁烤炉|喝咖啡|尝试新品|吃点东西/.test(activity)) {
         ctx.fillStyle = '#d6a55a'; ctx.fillRect(point.x + 6, point.y - 2 - lift, 5, 4);
         ctx.fillStyle = '#fff0bd'; ctx.fillRect(point.x + 7, point.y - 5 - lift, 3, 2);
         ctx.fillStyle = '#d8e8d2'; ctx.fillRect(point.x + 10, point.y - 8 - lift, 2, 3);
-      } else if (/read|study|阅读|学习/.test(activity)) {
+      } else if (/read|study|阅读|学习|读报|整理书架|查找资料|给人推荐书|备课学习|画画做题|阅读来信/.test(activity)) {
         ctx.fillStyle = '#e7d39a'; ctx.fillRect(point.x + 4, point.y - 3 - lift, 7, 5);
         ctx.fillStyle = '#8a6a4c'; ctx.fillRect(point.x + 7, point.y - 3 - lift, 1, 5);
-      } else if (/water|浇水/.test(activity)) {
+      } else if (/water|浇水|照料花草/.test(activity)) {
         ctx.fillStyle = '#79a9b2'; ctx.fillRect(point.x + 5, point.y - 3 - lift, 5, 4);
         ctx.fillStyle = '#d0ece4'; ctx.fillRect(point.x + 10, point.y - 1 - lift, 3, 1);
         ctx.fillRect(point.x + 12, point.y + 1 - lift, 2, 1);
