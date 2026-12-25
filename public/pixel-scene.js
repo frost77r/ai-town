@@ -1160,13 +1160,15 @@
     }
     function drawDistrictPlaque(label, x, y, accent) {
       ctx.save();
-      ctx.font = '9px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      const width = Math.ceil(ctx.measureText(label).width) + 10;
-      const left = x * tile - width / 2, top = y * tile - 6;
+      ctx.font = '22px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      const width = Math.ceil(ctx.measureText(label).width) + 18;
+      const left = x * tile - width / 2, top = y * tile - 14;
       // District markers are intentionally quiet: they establish the expanded
       // map's regions without becoming another layer of clickable name tags.
-      ctx.fillStyle = '#26392dcc'; ctx.fillRect(left, top, width, 12);
-      ctx.fillStyle = accent; ctx.fillRect(left, top, 3, 12);
+      // A larger logical label stays readable after fitting the full 64×48 map,
+      // especially on narrow mobile canvases where each tile is under 7px.
+      ctx.fillStyle = '#26392dcc'; ctx.fillRect(left, top, width, 28);
+      ctx.fillStyle = accent; ctx.fillRect(left, top, 4, 28);
       ctx.fillStyle = '#f8e8b2'; ctx.fillText(label, x * tile + 1, y * tile);
       ctx.restore();
     }
