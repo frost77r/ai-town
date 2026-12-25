@@ -2919,11 +2919,11 @@
       return typeof id === 'string' ? districtById[id] || null : null;
     },
     districtsForLandmark(landmarkId) {
-      return typeof landmarkId === 'string' ? districtsByLandmark[landmarkId] || [] : [];
+      return typeof landmarkId === 'string' ? (districtsByLandmark[landmarkId] || []).slice() : [];
     },
     districtsForLocation(locationId) {
       return typeof locationId === 'string' && buildingById[locationId]
-        ? districtsByLandmark[locationId] || []
+        ? (districtsByLandmark[locationId] || []).slice()
         : [];
     },
     crossingsInBounds(bounds) {

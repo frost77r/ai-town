@@ -1,3 +1,11 @@
+## 第 24 轮 loop（2026-12-25）：地标分区查询结果隔离
+
+- 查看上一轮目录结果隔离记录、地图说明和近期提交；复核 `server.js` 中 12 个地点 ID，继续沿用 96×72 地图、12 栋建筑/anchors、54 条路径、49 个交互点和现有活动区，不重复扩图或改服务端契约。
+- 检查地图查询出口，发现 `districtsForLandmark()` 与 `districtsForLocation()` 直接返回 `districtsByLandmark` 内部索引桶。调用方若 `push`、`splice` 或清空结果，会污染后续地标/地点分区查询。本轮对有效结果返回浅拷贝；规范分区对象引用、排序及未知 ID 的空数组语义不变。
+- 仅修改 `public/pixel-map.js` 和本文档。验证 JS 语法、分区结果数组隔离、地点/地标查询一致性、`PixelMap.validate()`、`git diff --check` 与全量 `npm test`；不启动常驻服务、不 push、不改 `data/`。
+
+---
+
 ## 第 23 轮 loop（2026-12-25）：动作交互目录结果隔离
 
 - 查看第 22 轮记录、最近提交与地图实现；从 `server.js` 复核 `square`、`cafe`、`library`、`park`、`market`、`bakery`、`clinic`、`school`、`workshop`、`river`、`homes`、`townhall` 12 个地点 ID。沿用已完成的 96×72 地图、12 栋建筑/anchors、54 条路径、3 座桥、6 块菜畦、49 个交互点和 9 个活动区，不重复扩图或改服务端契约。
