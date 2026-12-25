@@ -147,7 +147,12 @@ function addGround() {
   roadShoulders.instanceMatrix.needsUpdate = true;
   roads.instanceMatrix.needsUpdate = true;
   world.add(roadShoulders, roads);
-  const forecourtMaterial = makeMaterial(0xd7c89f);
+  const forecourtColors = {
+    square: 0xb7cbb7, cafe: 0xd9b98b, library: 0xc1c9a7, park: 0x9fba8d,
+    market: 0xe0bf79, bakery: 0xd8a27d, clinic: 0xdab4a0, school: 0xe0cb91,
+    workshop: 0xb99a79, river: 0x9fc4c0, homes: 0xa6bb91, townhall: 0xc2c5a3,
+  };
+  const forecourtMaterial = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9, metalness: 0.02, vertexColors: true });
   const forecourts = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.86, 0.86, 0.035, 12), forecourtMaterial, Object.keys(locationLayout).length);
   forecourts.name = 'location-forecourts';
   Object.keys(locationLayout).forEach((id, index) => {
@@ -156,8 +161,10 @@ function addGround() {
     instanceTransform.rotation.set(0, 0, 0);
     instanceTransform.scale.set(1, 1, 1);
     instanceTransform.updateMatrix(); forecourts.setMatrixAt(index, instanceTransform.matrix);
+    forecourts.setColorAt(index, new THREE.Color(forecourtColors[id] || 0xd7c89f));
   });
   forecourts.instanceMatrix.needsUpdate = true;
+  if (forecourts.instanceColor) forecourts.instanceColor.needsUpdate = true;
   forecourts.receiveShadow = true;
   world.add(forecourts);
   // Trace the pixel map's west-bank bends and carry the channel to the eastern town edge.
