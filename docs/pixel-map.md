@@ -74,7 +74,7 @@
 `PixelMap.sandbox` 提供供后续规则/AI 使用的能力目录，不改变 `server.js` API，也不把居民锁入固定日程：
 
 - `locationProfiles` 将各地点与实际可用的 `interactables` 关联，供居民活动选择；每个地点至少映射一个对应点位（如咖啡馆外摆桌、图书归还口、诊所接待处和学校院门）。这些只是静态能力提示，不会自行改变服务器状态。
-- `pathMotionById` 按路径缓存逐格运动描述，包含总距离、规范化步骤和连续方向段；`pathMotion(id)` 返回该描述，`pathSample(id, distance)` 将距离夹在路径首尾并在相邻格之间线性插值，同时给出像素中心、方向和当前/下一步。采样结果包含 `moving`、`walkCycle`（0–1 连续步态相位）与 `walkFrame`（按 `renderHints.motion.walkFrames` 映射的循环帧）；相位由绝对路线距离和 `tileTravelMs / walkCycleMs` 推导，停止/抵达时 `moving` 为 false，步态帧回到站立帧 0，避免居民到点后仍原地踏步。采样还返回 `heading:{x,y,angle}`：它是朝向向量/弧度角；在 `turnFrom` → `turnTo` 的预转弯窗口内做归一化向量插值，直线和抵达时保持当前方向，渲染层可直接用于平滑转身而无需自行处理四方向枚举。`routeSample` 使用相同规则。场景层仍应按时间差推进距离，不要每帧累加固定步长。
+- `pathMotionById` 按路径缓存逐格运动描述，包含总距离、规范化步骤和连续方向段；`pathMotion(id)` 返回该描述，`pathSample(id, distance)` 将距离夹在路径首尾并在相邻格之间线性插值，同时给出像素中心、方向和当前/下一步。采样结果包含 `moving`、`walkCycle`（0–1 连续步态相位）与 `walkFrame`（按 `renderHints.motion.walkFrames` 映射的循环帧）；相位由绝对路线距离和 `tileTravelMs / walkCycleMs` 推导，停止/抵达时 `moving` 为 false，步态帧回到站立帧 0，避免居民到点后仍原地踏步。采样还返回 `heading:{x,y,angle}`：它是朝向向量/弧度角；在 `turnFrom` → `turnTo` 的预转弯窗口内用平滑步进函数归一化向量插值，直线和抵达时保持当前方向，渲染层可直接用于连续转身而无需自行处理四方向枚举。`routeSample` 使用相同规则。场景层仍应按时间差推进距离，不要每帧累加固定步长。
 - `items`、`tools`、`recipes`、`crops` 声明物品、工具动作、合成配方、作物季节和生长规则。
 - `activityMotion` 为每个交互动作提供非状态化的动作表现提示（姿态、循环时长、帧数、朝向与粒子效果）；`interactable.capabilities[].motion` 已绑定对应提示，`mapQueries.activitySample(action, elapsedMs)` 按单调经过时间返回循环相位/帧与表现提示，未知动作回退到 default，不修改居民/服务器状态。PixelScene 可用真实时间循环活动动作而不把居民行为写死。服务端 `duration` 仍是游戏时间，不能用渲染帧代替。
 - `economy`、`relationshipRules`、`buildingRules`、`exploration` 声明经济、好感、建造、寻路和探索能力；`seasons`、`events` 提供天气/季节和可选事件模板。
@@ -129,7 +129,13 @@
 
 本轮复核地图数据与上一轮的服务器地点契约：`PixelMap.validate()` 检查 64×48 地形/变体网格、图例、12 个地点/建筑 ID、建筑完整占地与朝外门口、33 条路线逐格相邻可走且正交、3 座完整木桥及两岸接驳、3 块菜畦操作门、25 个交互点 access 可走相邻且位于声明路径、河流中心线逐行覆盖且与水面/两岸索引一致；本轮 smoke check 返回 `{ok:true, errors:[], checked:{locations:12, buildings:12, paths:33, crossings:3, farmPlots:3, interactables:25}}`。本轮 `npm test` 通过（56 项）。
 
-## 第 8 轮 loop 记录（2026-12-24）
+## 第 22 轮 loop 记录（2026-12-25）
+
+- 复核最近提交、地图文档与 `server.js` 的 12 个地点 ID；保留既有 64×48 地图、12 个地点/建筑、33 条路径、3 座桥、25 个交互点和开放式沙盒目录，不重复扩充静态布局。
+- 将 `heading` 的转角朝向向量改为平滑步进（smoothstep）插值：路线位置与速度仍保持线性恒速，只有面向在预转弯窗口内连续缓入/缓出，减少角色在拐角处的机械突变。
+- 仅修改 `public/pixel-map.js` 与 `docs/pixel-map.md`；不改服务端行为、居民状态 API 或其他文件。
+- 验证：`PixelMap.validate()` 返回 `ok: true`；转角采样的朝向角连续变化，`npm test` 通过。
+
 
 - 先核对 `server.js` 的地点表顺序为 `square`、`cafe`、`library`、`park`、`market`、`bakery`、`clinic`、`school`、`workshop`、`river`、`homes`、`townhall`；沿用既有 64×48 俯视像素地图、12 栋地点建筑、33 条连通路径、三座木桥与 25 个交互点，没有重排既有布局或覆盖上一轮的契约收口。
 - 增强静态完整性检查：变体网格必须与地形网格等尺寸，且每个变体整数落在该地形的变体数量内；图例符号必须与地形元数据一一对应；门口朝向需与门到室外接驳格方向一致。

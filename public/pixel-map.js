@@ -465,8 +465,11 @@
     const start = directionVector(turnFrom || direction);
     const end = directionVector(turnTo || direction || turnFrom);
     const blend = turnFrom && turnTo ? Math.max(0, Math.min(1, turnBlend)) : 0;
-    const x = start.x + (end.x - start.x) * blend;
-    const y = start.y + (end.y - start.y) * blend;
+    // Ease the facing change in and out while the tile position stays linear;
+    // this avoids a robotic snap without making residents move faster at bends.
+    const easedBlend = blend * blend * (3 - 2 * blend);
+    const x = start.x + (end.x - start.x) * easedBlend;
+    const y = start.y + (end.y - start.y) * easedBlend;
     const length = Math.hypot(x, y) || 1;
     return { x: x / length, y: y / length, angle: Math.atan2(y, x) };
   };
