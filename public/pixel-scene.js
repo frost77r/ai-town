@@ -1727,8 +1727,9 @@
         }
         previous.set(resident.id, resident.location);
         if (walk) retimeMotion(walk, speed => walk.length / (0.09 * speed), currentSpeed);
+        const walkProgress = walk ? motionProgress(walk) : 1;
         let point = walk
-          ? pointAt(walk, motionProgress(walk))
+          ? pointAt(walk, walkProgress)
           : stationFor(resident);
         // Keep the camera's target on the same short landing blend that the
         // sprite uses after a route ends, rather than chasing the stale station
@@ -1741,10 +1742,11 @@
           point = sampledArrivalSample.point;
         } else if (!walk) point = visualPointFor(resident);
         let entry = drawEntryPool[entryIndex];
-        if (!entry) drawEntryPool[entryIndex] = entry = { resident: null, idKey: '', depth: 0, point: null, arrivalSample: null };
+        if (!entry) drawEntryPool[entryIndex] = entry = { resident: null, idKey: '', depth: 0, point: null, walkProgress: 1, arrivalSample: null };
         if (entry.resident !== resident) entry.idKey = String(resident.id);
         entry.resident = resident;
         entry.point = point;
+        entry.walkProgress = walkProgress;
         entry.arrival = arrival || null;
         entry.arrivalSample = sampledArrivalSample;
         entry.settling = arrival ? sampledArrivalSample?.settling ?? 0 : 1;
@@ -1755,14 +1757,14 @@
       const followedEntry = followedResident && drawOrder.find(entry => entry.resident.id === followedResident);
       followPoint = followedEntry?.point || null;
       drawOrder.sort((a, b) => a.depth - b.depth || a.idKey.localeCompare(b.idKey));
-      for (const { resident, point: orderedPoint, arrival: sampledArrival, settling: sampledSettling, arrivalSample: sampledLanding } of drawOrder) {
+      for (const { resident, point: orderedPoint, walkProgress = 1, arrival: sampledArrival, settling: sampledSettling, arrivalSample: sampledLanding } of drawOrder) {
         const old = previous.get(resident.id);
         previous.set(resident.id, resident.location);
         let point = orderedPoint || stationFor(resident);
         let direction = facing.get(resident.id) || 'down', walking = false, settling = 1;
         const walk = walks.get(resident.id);
         if (walk) {
-          const progress = motionProgress(walk);
+          const progress = walkProgress;
           // The depth-sort pass already sampled this exact walk for the current
           // frame. Reuse it for drawing and gait distance instead of repeating
           // the route binary search; speed retiming above preserves progress, so
@@ -1795,7 +1797,7 @@
           direction = arrival.direction || direction;
           if (settling >= 1) arrivals.delete(resident.id);
         }
-        const landingBlend = smoothStep(settling);
+        const landingBlend = sampledLanding?.blend ?? smoothStep(settling);
         const spritePoint = settling < 1 ? { ...point, y: point.y - (1 - landingBlend) * 2 } : point;
         // Keep the last distance-sampled gait pose through the short landing
         // brake. Resetting straight to frame 0 as soon as the route ends makes
