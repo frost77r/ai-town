@@ -1599,6 +1599,8 @@
     // The surrounding trim keeps the small color mark legible at normal zoom.
     rect(4, 12, 2, 2, p.accent);
     rect(5, 12, 1, 1, p.trim);
+    rect(10, 12, 2, 2, p.trim);
+    rect(10, 13, 1, 1, p.accent);
 
     // Outfit signatures are deliberately tiny, high-contrast pixel motifs.
     if (p.detail === 'apron') { rect(6, 13, 4, 4, p.trim); rect(6, 16, 1, 1, '#fff0c2'); }
