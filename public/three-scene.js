@@ -969,7 +969,11 @@ function updateResidentShadows(delta = 1 / 60) {
     // Keep the shadow tied to measured motion through the arrival tail; a stale
     // server-side "move" label must not keep an idle resident's shadow enlarged.
     const motionBlend = Math.max(gaitBlend, speedBlend);
-    const targetScale = def.action === 'sleep' ? 0.72 : 0.94 + motionBlend * 0.14;
+    // Reuse the same smoothed sleep pose as the body animation so the shadow
+    // settles into the sleeping footprint instead of snapping on an action label.
+    const sleepBlend = THREE.MathUtils.clamp(model.userData.sleepBlend || 0, 0, 1);
+    const movingShadowScale = 0.94 + motionBlend * 0.14;
+    const targetScale = THREE.MathUtils.lerp(movingShadowScale, 0.72, sleepBlend);
     const currentScale = model.userData.shadowScale ?? targetScale;
     const shadowScale = currentScale + (targetScale - currentScale) * shadowBlendStep;
     model.userData.shadowScale = Math.abs(shadowScale - targetScale) < 0.001 ? targetScale : shadowScale;
@@ -1186,7 +1190,7 @@ function updateResidents(delta = 1 / 60) {
   const now = visualTime;
   const paused = state?.paused === true;
   const directPosition = reduceMotion;
-  const turnBlend = directPosition || paused ? 1 : 1 - Math.exp(-Math.min(delta, 0.05) * 12);
+  const turnRateStep = Math.min(delta, 0.05);
   for (const def of state?.residents || []) {
     const model = residents.get(def.id); if (!model) continue;
     const target = setMapPoint(residentTarget, def.location);
@@ -1228,17 +1232,28 @@ function updateResidents(delta = 1 / 60) {
     const desiredX = distance > 1e-5 ? dx / distance : 0;
     const desiredZ = distance > 1e-5 ? dz / distance : 0;
     if (distance > 1e-5 && !directPosition && !paused) {
-      // Keep the travel vector exact so the resident retains cruise speed while
-      // the model's facing continues to turn with a capped angular velocity.
-      model.userData.moveDirectionX = desiredX;
-      model.userData.moveDirectionZ = desiredZ;
+      // Turn the travel vector at a bounded angular rate as well as turning the
+      // model. This keeps route changes from producing an instant sideways step.
+      const currentX = model.userData.moveDirectionX ?? desiredX;
+      const currentZ = model.userData.moveDirectionZ ?? desiredZ;
+      const currentYaw = Math.atan2(currentX, currentZ);
+      const desiredYaw = Math.atan2(desiredX, desiredZ);
+      const yawDelta = Math.atan2(Math.sin(desiredYaw - currentYaw), Math.cos(desiredYaw - currentYaw));
+      const maxTravelTurn = 8 * Math.min(delta, 0.05);
+      const travelYaw = currentYaw + THREE.MathUtils.clamp(yawDelta, -maxTravelTurn, maxTravelTurn);
+      model.userData.moveDirectionX = Math.sin(travelYaw);
+      model.userData.moveDirectionZ = Math.cos(travelYaw);
     } else if (distance > 1e-5) {
       model.userData.moveDirectionX = desiredX;
       model.userData.moveDirectionZ = desiredZ;
     }
     const moveDirectionX = model.userData.moveDirectionX ?? desiredX;
     const moveDirectionZ = model.userData.moveDirectionZ ?? desiredZ;
-    const travel = Math.min(distance, directPosition ? distance : paused ? 0 : settling ? 0 : (model.userData.moveSpeed || 0) * delta);
+    // The smoothed heading can lag behind a sharply changed target. Limit this
+    // frame's step to the distance projected along that heading so the resident
+    // cannot cross the target plane and oscillate around the arrival anchor.
+    const projectedDistance = dx * moveDirectionX + dz * moveDirectionZ;
+    const travel = Math.min(distance, Math.max(0, projectedDistance), directPosition ? distance : paused ? 0 : settling ? 0 : (model.userData.moveSpeed || 0) * delta);
     const actualSpeed = directPosition || paused || delta <= 1e-5 ? 0 : travel / delta;
     model.userData.actualMoveSpeed = actualSpeed;
     if (distance > 1e-5 && travel > 0) {
@@ -1253,9 +1268,11 @@ function updateResidents(delta = 1 / 60) {
       model.userData.moveSpeed = 0;
     }
     const walking = travel > 1e-5;
-    if (walking) {
+    if (distance > 1e-5) {
+      // Keep the body turning with the smoothed travel heading even when a
+      // sharp reversal temporarily leaves no forward projection to travel.
       model.userData.facingYaw = Math.atan2(moveDirectionX, moveDirectionZ);
-      model.userData.walkDistance = (model.userData.walkDistance || 0) + travel;
+      if (walking) model.userData.walkDistance = (model.userData.walkDistance || 0) + travel;
     } else if (!directPosition && !paused && distance <= settleDistance) {
       const anchor = activityAnchors[def.location];
       if (anchor) model.userData.facingYaw = Math.atan2(anchor[0], anchor[1]);
@@ -1263,7 +1280,10 @@ function updateResidents(delta = 1 / 60) {
     if (walking || model.userData.facingYaw !== undefined) {
       const targetYaw = model.userData.facingYaw ?? model.rotation.y;
       const yawDelta = Math.atan2(Math.sin(targetYaw - model.rotation.y), Math.cos(targetYaw - model.rotation.y));
-      model.rotation.y += yawDelta * turnBlend;
+      const maxBodyTurn = 8 * turnRateStep;
+      model.rotation.y += directPosition || paused
+        ? yawDelta
+        : THREE.MathUtils.clamp(yawDelta, -maxBodyTurn, maxBodyTurn);
     }
     const parts = model.userData.parts || {};
     const activity = def.activity;
@@ -1390,8 +1410,13 @@ function resolveClick(event) {
 }
 function render() {
   if (!renderer || !scene || document.hidden) { raf = 0; return; }
-  const delta = Math.min(Math.max(clock.getDelta(), 0), 0.05);
-  if (!state?.paused && !reduceMotion) visualTime += delta;
+  const rawDelta = Math.max(clock.getDelta(), 0);
+  // Keep physical movement bounded after a long frame, but let the shared
+  // animation clock account for all visible time. Otherwise a single 200 ms
+  // hitch makes water, idle breathing and weather drift run slow for the rest
+  // of the scene instead of resuming at the correct phase.
+  const delta = Math.min(rawDelta, 0.05);
+  if (!state?.paused && !reduceMotion) visualTime += rawDelta;
   updateLighting(delta); updateWeather(delta); updateWaterRipples(); updateResidents(delta);
   const controlsDelta = Math.max(1 / 240, delta);
   if (controls) controls.dampingFactor = 1 - (1 - cameraDampingAt60Hz) ** (controlsDelta * 60);

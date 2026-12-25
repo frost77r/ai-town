@@ -1,11 +1,15 @@
-## 第 2 轮 loop 记录（2026-12-25）
+## 第 4 轮 loop 记录（2026-12-25）
 
-- 沿用上一轮新增的任意格路线像素命中接口，不重做地图布局或已有路线功能。
-- 优化 `mapQueries.tileRouteHitAtPixel()`：路线首次命中时为该不可变 motion 建立逐格 step/segment 反向索引；后续鼠标移动只做 O(1) 当前格查询，避免每帧重复扫描整条路线。索引以 `WeakMap` 按 motion 缓存，不延长路线对象生命周期。
-- 仅修改 `public/pixel-map.js` 与本说明；未触碰 `server.js`、居民 API/状态/存档或其他文件。
-- 验证：脚本语法检查、起点/中段/终点/非路径格命中、步段引用与边界输入 smoke check，以及 `npm test`。
+- 复核上一轮提交与 `server.js` 的 12 个地点 ID；沿用既有地图布局、建筑、路网、交互点及路线查询，不重复静态地图工作。
+- 新增 `mapQueries.pathStepAtPixel(pathId, px, py)`，从 Canvas 像素位置直接取得指定路径的规范逐格记录。
+- 更新 `mapContract.indexes`；本轮只修改 `public/pixel-map.js` 和本说明，不改服务端、居民行为/API、存档或其他模块。
+- 验证：语法检查、像素中心/边界/无效输入 smoke check、地图契约与 `npm test`。
 
-`tileRouteHitAtPixel(from,to,px,py,options)` 的结果契约不变：无效像素为 `null`，有效地图格但路线不可用为 `motion:null` 且空 `steps` / `segments`，可用路线返回原始 `motion` 与规范 step/segment 引用数组。segment 索引覆盖其水平/垂直逐格范围；路线步与段若共享同一格，均会保留。缓存只针对路线对象，且结果不修改地图、路线或居民状态。
+`pathStepAtPixel()` 按 `tileAtPixel()` 的 16px 格和半开边界处理；路径经过命中格时返回规范 step 记录（含 index、previous、next 与进出方向），否则返回 `null`。越界/无效像素或未知路径也返回 `null`，不复制路线记录、不修改地图或居民状态。
+
+---
+
+## 第 3 轮 loop 记录（2026-12-25）
 
 
 - 复核近期地图提交、地图契约文档和 `server.js` 的 12 个地点 ID；保留既有 64×48 地图、建筑、路线、交互点与时间驱动移动，不重做已完成布局。

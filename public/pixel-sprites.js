@@ -21,9 +21,30 @@
     '林梅': 'mei', '陈峻': 'jun', '苏安': 'an', '周博': 'bo', '唐晴': 'qing', '许琳': 'lin',
     '吴薇': 'wei', '赵涛': 'tao', '叶悦': 'yue', '何可': 'ke', '白宁': 'ning', '顾墨': 'mo'
   };
+  // Keep the rich object palette as the public source of truth, while exposing
+  // non-enumerable tuple slots for the scene's tiny legacy side-view fallback.
+  // That fallback reads [0]/[1] (shirt/hair); without these aliases a side-facing
+  // resident could lose both colors even though drawResident itself was correct.
+  Object.keys(residentPalette).forEach((id) => {
+    const palette = residentPalette[id];
+    // The page normally loads this file once, but hot reloaders and test harnesses
+    // may evaluate it more than once. Do not try to redefine the non-configurable
+    // compatibility slots on a palette object that survived the previous load.
+    if (!Object.prototype.hasOwnProperty.call(palette, 0)) {
+      Object.defineProperty(palette, 0, { value: palette.shirt, enumerable: false });
+    }
+    if (!Object.prototype.hasOwnProperty.call(palette, 1)) {
+      Object.defineProperty(palette, 1, { value: palette.hair, enumerable: false });
+    }
+  });
   const fallback = residentPalette.mei;
   const dark = '#332c2b';
   const contour = '#4a3b38';
+  // Labels and bubbles can be measured every animation frame for all residents.
+  // Reuse the Unicode grapheme segmenter instead of reconstructing it per draw.
+  const textSegmenter = typeof Intl !== 'undefined' && typeof Intl.Segmenter === 'function'
+    ? new Intl.Segmenter(undefined, { granularity: 'grapheme' })
+    : null;
 
   function spriteScale(value) {
     const scale = Number(value);
@@ -44,7 +65,7 @@
     // cyclic or malformed objects to recurse indefinitely.
     const level = Number(depth) || 0;
     if (level >= 4) return '';
-    const fields = ['activity', 'action', 'subActivity', 'currentActivity', 'key', 'type', 'name', 'label', 'text', 'value', 'id'];
+    const fields = ['activity', 'action', 'subActivity', 'currentActivity', 'activityKey', 'actionKey', 'activityType', 'actionType', 'key', 'type', 'name', 'label', 'text', 'value', 'id'];
     for (const field of fields) {
       const candidate = value[field];
       if (candidate == null || candidate === '') continue;
@@ -1153,7 +1174,9 @@
     // entire third of the gait cycle. Sleep and meditation remain continuously
     // closed; this tiny transition window is only a facial accent on a walk.
     const blink = !stopped && Math.abs(phase - 2) < 0.12;
-    const d = transition ? (transition.blend >= 1 ? transition.to : transition.from) : normalizeDirection(dir);
+    const d = transition
+      ? (transition.blend >= 1 ? transition.to : transition.from)
+      : normalizeDirection(dir);
     const activity = activityFor(r);
     const actionPhase = activityPhaseFor(r, phase);
     const carriedItem = carriedItemFor(r);
@@ -1497,13 +1520,9 @@
 
   function textUnits(value) {
     const text = String(value == null ? '' : value);
-    // Avoid cutting a bubble/name through emoji sequences or combining marks
-    // where the runtime supports grapheme segmentation. Older Canvas runtimes
-    // retain the code-point-safe fallback instead of splitting UTF-16 pairs.
-    if (typeof Intl !== 'undefined' && typeof Intl.Segmenter === 'function') {
-      const segmenter = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
-      return Array.from(segmenter.segment(text), part => part.segment);
-    }
+    // Avoid cutting bubbles/names through emoji sequences or combining marks
+    // where supported. Segmenter construction is shared across every draw call.
+    if (textSegmenter) return Array.from(textSegmenter.segment(text), part => part.segment);
     return Array.from(text);
   }
 
