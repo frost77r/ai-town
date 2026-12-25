@@ -48,7 +48,7 @@ document.querySelector('#modal').addEventListener('click',e=>{if(e.target.matche
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(raf)cancelAnimationFrame(raf);raf=0}else{if(data)api('/api/state').then(s=>{data=s;walkers.clear();render()}).catch(()=>{});ensureLoop()}});matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change',e=>{reduceMotion=e.matches;if(reduceMotion)walkers.clear();if(data)renderMap()});let pixelSceneCleanup=null;
 renderMap=function(){
  const map=document.querySelector('#map');placeById=new Map(data.locations.map(l=>[l.id,l]));
- const places=document.querySelector('#places'),people=document.querySelector('#map-residents');
+ const places=document.querySelector('#places');
  // Canvas is the visual map; location controls remain mounted between state
  // polls so keyboard focus and screen-reader context are not reset every 2.5s.
  const locations=data.locations||[];
