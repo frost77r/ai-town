@@ -3226,16 +3226,36 @@
     function drawBuildingMotion(now) {
       const seconds = reduceMotion ? 0 : now / 1000;
       ctx.save();
+      const raining = String(state?.weather || '') === '雨';
       for (const item of map.buildings || []) {
-        if (!['bakery', 'homes'].includes(String(item.id))) continue;
-        const x = item.x * tile + item.w * tile - 7, y = item.y * tile - 8;
-        for (let puff = 0; puff < 3; puff += 1) {
-          const cycle = (seconds * .22 + puff * .31 + item.x * .07) % 1;
-          const drift = Math.sin(seconds * .45 + puff) * 2;
-          ctx.globalAlpha = (1 - cycle) * .28;
-          ctx.fillStyle = '#f0e4c5';
-          ctx.fillRect(Math.round(x + drift + cycle * 4), Math.round(y - cycle * 12 - puff * 2), 2 + (puff % 2), 2);
+        const id = String(item.id || '');
+        if (['bakery', 'homes'].includes(id)) {
+          const x = item.x * tile + item.w * tile - 7, y = item.y * tile - 8;
+          for (let puff = 0; puff < 3; puff += 1) {
+            const cycle = (seconds * .22 + puff * .31 + item.x * .07) % 1;
+            const drift = Math.sin(seconds * .45 + puff) * 2;
+            ctx.globalAlpha = (1 - cycle) * .28;
+            ctx.fillStyle = '#f0e4c5';
+            ctx.fillRect(Math.round(x + drift + cycle * 4), Math.round(y - cycle * 12 - puff * 2), 2 + (puff % 2), 2);
+          }
         }
+        if (!raining || !['cafe', 'library', 'market', 'bakery', 'clinic', 'school', 'workshop', 'townhall', 'homes'].includes(id)) continue;
+        // Rain gathers at two stable eave points and falls in short, staggered
+        // cycles. Keep the drops on the building's front edge so this weather
+        // response never becomes stray road clutter or covers a resident.
+        const edgeY = (item.y + item.h) * tile - 2;
+        const dripPoints = [item.x * tile + Math.max(4, item.w * tile * .28), item.x * tile + item.w * tile - Math.max(4, item.w * tile * .28)];
+        dripPoints.forEach((dripX, index) => {
+          const cycle = (seconds * 1.35 + index * .47 + item.x * .13 + item.y * .07) % 1;
+          const fall = cycle * 5;
+          ctx.globalAlpha = Math.sin(cycle * Math.PI) * .72;
+          ctx.fillStyle = '#b8d9d3';
+          ctx.fillRect(Math.round(dripX), Math.round(edgeY + fall), 1, 2);
+          if (cycle > .82) {
+            ctx.globalAlpha = (cycle - .82) * 1.5;
+            ctx.fillRect(Math.round(dripX - 1), edgeY + 4, 3, 1);
+          }
+        });
       }
       ctx.restore();
     }
