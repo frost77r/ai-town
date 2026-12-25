@@ -8,23 +8,31 @@
   const rows = 72;
   const legacyCols = 64;
   const legacyRows = 48;
-  const tiles = Array.from({ length: rows }, (_, y) => Array.from({ length: cols }, (_, x) => {
-    const n = (x * 17 + y * 31 + x * y * 7) % 29;
-    return n === 0 || n === 7 ? 'G' : n === 3 ? 'f' : 'g';
-  }));
-  // A 1.5× expansion in each axis (2.25× total area) keeps the hand-authored
-  // village coordinates stable while adding woodland and a broad eastern shore.
-  const expandedTiles = Array.from({ length: rows }, (_, y) => Array.from({ length: cols }, (_, x) => {
-    const sx = Math.floor(x * legacyCols / cols);
-    const sy = Math.floor(y * legacyRows / rows);
-    return tiles[sy][sx];
-  }));
-  for (let y = 0; y < rows; y += 1) tiles[y] = expandedTiles[y];
-  // Expand static source features into the new margin: west forest and east
-  // meadow remain open-ended and do not interfere with authored routes.
+  // Deterministic ground variation uses broad patches plus fine texture. The
+  // former 64×48-to-96×72 nearest-neighbor stretch duplicated tile bands and
+  // made the expanded margins feel enlarged rather than newly explored.
+  const hashTile = (x, y, salt = 0) => {
+    let value = Math.imul(x + 1 + salt * 131, 374761393) + Math.imul(y + 1 + salt * 17, 668265263);
+    value = Math.imul(value ^ (value >>> 13), 1274126177);
+    return ((value ^ (value >>> 16)) >>> 0) / 4294967296;
+  };
+  const groundFor = (x, y) => {
+    const broad = hashTile(Math.floor(x / 5), Math.floor(y / 4), 1);
+    const detail = hashTile(x, y, 2);
+    const isWoodland = (x < 14 && y > 40) || (x > 63 && y > 12) || (x > 48 && y > 53);
+    const isMeadow = y < 10 || (x > 67 && y < 20) || (x < 10 && y < 30);
+    const deepGrassChance = isWoodland ? 0.36 : isMeadow ? 0.26 : 0.18;
+    const flowerChance = isWoodland ? 0.075 : isMeadow ? 0.09 : 0.035;
+    if (detail < flowerChance && broad > 0.32) return 'f';
+    if (broad < deepGrassChance || (broad < deepGrassChance + 0.2 && detail < 0.2)) return 'G';
+    return 'g';
+  };
+  const tiles = Array.from({ length: rows }, (_, y) => Array.from({ length: cols }, (_, x) => groundFor(x, y)));
+  // Woodland edges and the eastern open meadow get extra clumps, while later
+  // authored paths, buildings, water, and props retain precedence over ground.
   for (let y = 0; y < rows; y += 1) for (let x = 0; x < cols; x += 1) {
-    if (x < 12 && ((x * 13 + y * 7) % 11 === 0)) tiles[y][x] = (x + y) % 3 === 0 ? 'T' : 'G';
-    if (x >= 84 && ((x * 5 + y * 17) % 19 === 0)) tiles[y][x] = 'f';
+    if (x < 12 && y > 40 && hashTile(x, y, 3) < 0.16) tiles[y][x] = 'T';
+    if (x >= 84 && hashTile(x, y, 4) < 0.1) tiles[y][x] = 'f';
   }
   const put = (x, y, tile) => { if (x >= 0 && y >= 0 && x < cols && y < rows) tiles[y][x] = tile; };
   const patch = (x, y, w, h, tile) => {
