@@ -1292,6 +1292,21 @@ test('crafting repairs a broken tool without requiring a second inventory slot',
   assert.equal(state.events[0].type, 'craft');
   assert.deepEqual(state.events[0].repaired, ['hoe']);
 });
+
+test('crafting does not create a second usable copy of a tool', () => {
+  const state = town._getState();
+  const own = state.residents.jun;
+  own.location = 'workshop';
+  own.inventory = { hoe: 1, wood: 2, stone: 2 };
+  own.toolDurability = { hoe: 40 };
+  own.inventoryCapacity = 24;
+  const before = { inventory: { ...own.inventory }, durability: { ...own.toolDurability }, events: state.events.length };
+  assert.equal(town.craftItem('jun', 'hoe'), false);
+  assert.deepEqual(own.inventory, before.inventory);
+  assert.deepEqual(own.toolDurability, before.durability);
+  assert.equal(state.events.length, before.events);
+});
+
 test('crafting travel keeps a reachable repair opportunity when the tool already occupies the only slot', () => {
   const state = town._getState();
   const own = state.residents.mei;

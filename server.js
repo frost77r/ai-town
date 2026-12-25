@@ -469,9 +469,13 @@ function craftOutputPlan(own, output) {
     .filter(([itemId, count]) => TOOL_DURABILITY[itemId] && count === 1
       && inventory[itemId] > 0 && !hasSnapshotUsableTool(own, itemId))
     .map(([itemId]) => itemId));
+  const duplicateTools = new Set(Object.entries(output || {})
+    .filter(([itemId, count]) => TOOL_DURABILITY[itemId] && count === 1
+      && inventory[itemId] > 0 && hasSnapshotUsableTool(own, itemId))
+    .map(([itemId]) => itemId));
   const additions = Object.fromEntries(Object.entries(output || {})
     .filter(([itemId]) => !repairedTools.has(itemId)));
-  return { repairedTools, additions, canFit: canAddItems(inventory, additions, own?.inventoryCapacity) };
+  return { repairedTools, duplicateTools, additions, canFit: duplicateTools.size === 0 && canAddItems(inventory, additions, own?.inventoryCapacity) };
 }
 function craftItem(residentId, recipeId) {
   const own = state.residents[residentId];
