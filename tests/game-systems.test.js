@@ -1931,3 +1931,47 @@ test('weather-aware fishing settlement rejects catch above forecast capacity ato
   assert.equal(town.collectResource('tao', 'river-fish', 3), true);
   assert.equal(state.resources['river-fish'].remaining, 1);
 });
+
+test('farming proficiency increases mature crop yield without changing seed cost', () => {
+  const state = town._getState();
+  const own = state.residents.ning;
+  const plot = state.farmland[0];
+  own.location = 'park'; own.inventory = {}; own.inventoryCapacity = 24;
+  plot.soil = 'tilled'; plot.cropId = 'turnip'; plot.growth = town.CROPS.turnip.days; plot.ready = true;
+
+  own.skills = { gathering: 0, farming: 0, crafting: 0, trading: 0, social: 0, exploration: 0 };
+  assert.equal(town.cropYieldFor(own, 'turnip'), 2);
+  assert.equal(town.harvestPlot('ning', plot.id), true);
+  assert.equal(own.inventory.turnip, 2);
+
+  plot.cropId = 'turnip'; plot.growth = town.CROPS.turnip.days; plot.ready = true;
+  own.inventory = {};
+  own.skills.farming = 50;
+  assert.equal(town.cropYieldFor(own, 'turnip'), 3);
+  assert.equal(town.harvestPlot('ning', plot.id), true);
+  assert.equal(own.inventory.turnip, 3);
+
+  plot.cropId = 'turnip'; plot.growth = town.CROPS.turnip.days; plot.ready = true;
+  own.inventory = {};
+  own.skills.farming = 100;
+  assert.equal(town.cropYieldFor(own, 'turnip'), 4);
+  assert.equal(town.harvestPlot('ning', plot.id), true);
+  assert.equal(own.inventory.turnip, 4);
+});
+
+test('farming yield bonus is included in candidate capacity checks', () => {
+  const state = town._getState();
+  const own = state.residents.ning;
+  const def = town.RESIDENTS.find((resident) => resident.id === 'ning');
+  own.location = 'park'; own.inventory = { turnip: 97 }; own.inventoryCapacity = 1;
+  own.skills = { gathering: 0, farming: 100, crafting: 0, trading: 0, social: 0, exploration: 0 };
+  const plot = state.farmland[0];
+  plot.soil = 'tilled'; plot.cropId = 'turnip'; plot.growth = town.CROPS.turnip.days; plot.ready = true;
+  const decision = town.fallbackDecision(def, own, {
+    gameMinutes: 12 * 60, day: state.day, weather: '晴', seed: 'farming-yield-capacity',
+    world: state, residents: town.RESIDENTS, snapshot: state.residents,
+  });
+  assert.ok(!decision.candidates.some((candidate) => candidate.activity === `harvest:${plot.id}`));
+  assert.equal(town.harvestPlot('ning', plot.id), false, 'settlement keeps the same bonus-aware capacity check');
+  assert.equal(own.inventory.turnip, 97);
+});
