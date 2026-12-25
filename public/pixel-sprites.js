@@ -797,6 +797,16 @@
     } else if (activity === 'watering') {
       mark(14 + side * (1.2 + wave), 13 + (1 - wave) * 2, '#bfe8ee', 1, .3 + wave * .5);
       mark(12 + side * (2 + wave), 15 + wave, '#78c7db', 1, .25 + wave * .4);
+    } else if (activity === 'digging') {
+      // Let the soil response continue beyond the hand-held hoe: a pair of
+      // phase-driven flecks briefly lifts from the furrow and follows the same
+      // alternating sweep, keeping the impact readable at small scale.
+      const hoeSweep = Math.sin(cycle * Math.PI / 2) * 1.4;
+      const soilKick = Math.pow(Math.max(0, Math.sin(cycle * Math.PI / 2)), 2);
+      const soilDrift = hoeSweep * 0.5;
+      mark(14 + side * 2 + soilDrift, 15 - soilKick * 1.2, '#d8b75f', 1, .24 + soilKick * .5);
+      mark(15 + side * 3 + soilDrift, 14 - soilKick * .8, '#9b6b48', 1, .16 + soilKick * .42);
+      mark(10 + soilDrift, 16, '#76513b', 1, .22 + soilKick * .25);
     } else if (activity === 'cooking') {
       mark(6 + wave * 3, 10 - wave * 2, '#f2d17b', 1, .3 + wave * .45);
       mark(9 - wave * 2, 7 - wave * 2, '#f2d17b', 1, .2 + wave * .35);
