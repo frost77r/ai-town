@@ -1133,6 +1133,57 @@
           ctx.globalAlpha /= ((1 - splash) * canTilt) || 1;
         }
         ctx.fillStyle = '#d0ece4'; ctx.fillRect(point.x + 10, point.y + 3, 2, 1);
+      } else if (/^plant:|播种|种植/.test(activity)) {
+        // Planting has its own slower, deliberate loop rather than reusing the
+        // broad farming prop: prepare a furrow, lower one seed, then pat the
+        // soil. The seed arc and hand reach share one time-based cycle.
+        const plantCycle = (elapsed / 2550 + residentPhase(resident.id)) % 1;
+        const reach = Math.max(0, Math.sin(plantCycle * Math.PI * 2 - Math.PI / 2));
+        const seedDrop = Math.max(0, 1 - Math.abs(plantCycle - .56) / .13);
+        const seedX = point.x + 10 - seedDrop * 3;
+        const seedY = point.y + 6 - seedDrop * 7;
+        ctx.fillStyle = '#60472f';
+        ctx.fillRect(point.x - 8, point.y + 6, 13, 2);
+        ctx.fillStyle = '#8e6b43';
+        ctx.fillRect(point.x - 5, point.y + 5, 7, 1);
+        ctx.fillStyle = '#b77b4f';
+        ctx.fillRect(point.x + 5 + reach * 2, point.y - 1 - reach * 2, 2, 7);
+        ctx.fillStyle = '#d8c07c';
+        ctx.fillRect(point.x + 7 + reach * 2, point.y + 2 - reach * 2, 2, 2);
+        if (plantCycle > .43 && plantCycle < .72) {
+          ctx.fillStyle = '#f0d886';
+          ctx.fillRect(seedX, seedY, 2, 2);
+          ctx.fillStyle = '#d5b965';
+          ctx.fillRect(seedX + 2, seedY + 1, 1, 1);
+        }
+        if (!reduceMotion && plantCycle > .7 && plantCycle < .83) {
+          const settle = (plantCycle - .7) / .13;
+          ctx.globalAlpha *= 1 - settle;
+          ctx.fillStyle = '#cdb47a';
+          ctx.fillRect(point.x - 2, point.y + 3 - settle * 3, 1, 1);
+          ctx.fillRect(point.x + 2, point.y + 4 - settle * 4, 1, 1);
+          ctx.globalAlpha /= 1 - settle || 1;
+        }
+      } else if (/^till:|翻土|松土/.test(activity)) {
+        const tillCycle = (elapsed / 1900 + residentPhase(resident.id)) % 1;
+        const strike = Math.max(0, 1 - Math.abs(tillCycle - .62) / .14);
+        const toolX = point.x + 8 + Math.sin(tillCycle * Math.PI * 2) * 2;
+        const toolY = point.y - 5 + strike * 5;
+        ctx.fillStyle = '#745238';
+        ctx.fillRect(point.x - 8, point.y + 5, 14, 3);
+        ctx.fillStyle = '#b77b4f';
+        ctx.fillRect(point.x + 5, point.y - 2, 2, 7);
+        ctx.strokeStyle = '#a67a4c'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(point.x + 6, point.y - 1); ctx.lineTo(toolX, toolY); ctx.stroke();
+        ctx.fillStyle = '#d1d6bf';
+        ctx.fillRect(toolX - 2, toolY - 1, 5, 2);
+        if (!reduceMotion && strike > .25) {
+          ctx.globalAlpha *= strike * .8;
+          ctx.fillStyle = '#cfad78';
+          ctx.fillRect(point.x + 7, point.y + 4, 2, 1);
+          ctx.fillRect(point.x + 10, point.y + 6, 1, 1);
+          ctx.globalAlpha /= strike * .8 || 1;
+        }
       } else if (/plant|farm|种|浇|harvest|收/.test(activity)) {
         ctx.fillStyle = '#86b95c'; ctx.fillRect(point.x + 6, point.y - 4 - lift, 2, 5);
         ctx.fillStyle = '#d9bd6e'; ctx.fillRect(point.x + 4, point.y - 1, 6, 2);
