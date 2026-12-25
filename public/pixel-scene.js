@@ -1456,15 +1456,22 @@
       const label = document.querySelector('#map-zoom-label');
       if (label) label.textContent = `视野 ${Math.round(value * 100)}%`;
     }
+    function setMapActionStatus(message) {
+      const status = document.querySelector('#map-action-status');
+      if (!status) return;
+      status.textContent = message;
+      clearTimeout(setMapActionStatus.timer);
+      setMapActionStatus.timer = setTimeout(() => { status.textContent = ''; }, 2200);
+    }
     function resetCamera() {
       autoFollow = false; followedResident = null; panInertia = null;
       aimZoom = zoom = START_ZOOM; aimCamX = camX = 0; aimCamY = camY = 0;
-      clampCamera(); updateZoomLabel(); draw(); scheduleFrame();
+      clampCamera(); updateZoomLabel(); setMapActionStatus('已重置地图视角'); draw(); scheduleFrame();
     }
     function zoomBy(factor) {
       aimZoom = clamp(aimZoom * factor, .75, 2.5);
       if (reduceMotion) { zoom = aimZoom; camX = aimCamX; camY = aimCamY; }
-      clampCamera(); updateZoomLabel(); draw(); scheduleFrame();
+      clampCamera(); updateZoomLabel(); setMapActionStatus(`地图缩放至 ${Math.round(aimZoom * 100)}%`); draw(); scheduleFrame();
     }
     function residentPoint(resident) {
       const walk = walks.get(resident.id);
@@ -1472,7 +1479,7 @@
     }
     function locateResident() {
       const residents = state?.residents || [];
-      if (!residents.length) return false;
+      if (!residents.length) { setMapActionStatus('暂无可定位居民'); return false; }
       // Repeated presses walk through every awake resident instead of trapping
       // the locator on the first entry in the API's stable list.
       const awake = residents.filter(item => item.action !== 'sleep');
@@ -1488,6 +1495,7 @@
       aimCamX = (cols * tile / 2 - point.x) * followScale;
       aimCamY = (rows * tile / 2 - point.y) * followScale;
       clampCamera(); draw(); scheduleFrame();
+      setMapActionStatus(`正在定位：${resident.name || '居民'}`);
       return true;
     }
     const hitResident = (worldX, worldY) => {
