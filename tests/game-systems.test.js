@@ -1509,6 +1509,35 @@ test('exploration candidates are visible in the public state and local decisions
   assert.deepEqual(view.exploration.history, state.exploration);
 });
 
+test('skill proficiency shortens action duration at bounded mastery steps', () => {
+  const own = town._getState().residents.mei;
+  own.skills = { gathering: 0, farming: 0, crafting: 0, trading: 0, social: 0, exploration: 0 };
+  assert.equal(town.activityDescriptor(own, 'work', 'gather:park-wood:1').durationMinutes, 30);
+  own.skills.gathering = 50;
+  assert.equal(town.activityDescriptor(own, 'work', 'gather:park-wood:1').durationMinutes, 27);
+  own.skills.gathering = 100;
+  assert.equal(town.activityDescriptor(own, 'work', 'gather:park-wood:1').durationMinutes, 24);
+  assert.equal(town.activityDescriptor(own, 'work', '休闲放松').durationMinutes, 30, 'non-system actions keep their established duration');
+  own.skills.crafting = 100;
+  own.location = 'workshop'; own.inventory = { wood: 3, fiber: 2 }; own.energy = 80;
+  const crafted = town.executeSystemActivity('mei', 'craft:wooden_rod');
+  assert.equal(crafted.durationMinutes, 48, 'successful settlement reports the skill-adjusted duration');
+});
+
+test('local candidate and settlement durations use the same skill adjustment', () => {
+  const state = town._getState();
+  const own = state.residents.mei;
+  own.location = 'park'; own.energy = 80; own.inventory = {}; own.inventoryCapacity = 24;
+  own.skills = { gathering: 100, farming: 0, crafting: 0, trading: 0, social: 0, exploration: 0 };
+  state.resources['park-wood'].remaining = 4;
+  const decision = town.fallbackDecision(town.RESIDENTS.find((resident) => resident.id === 'mei'), own, {
+    gameMinutes: 12 * 60, day: state.day, weather: '晴', seed: 'skill-duration-candidate', world: state, residents: town.RESIDENTS, snapshot: state.residents,
+  });
+  const gather = decision.candidates.find((candidate) => candidate.activity === 'gather:park-wood:1');
+  assert.equal(gather.durationMinutes, town.activityDescriptor(own, gather.action, gather.activity).durationMinutes);
+  assert.equal(gather.durationMinutes, 24);
+});
+
 test('system action energy costs scale with workload and skill proficiency', () => {
   const state = town._getState();
   const own = state.residents.mei;

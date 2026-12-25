@@ -1227,12 +1227,21 @@ function activityDurationMinutes(action, activity = '') {
   const perItem = { gather: 10, harvest: 10, water: 5, till: 5, plant: 5, sell: 5, buy: 5, gift: 0 }[kind] || 0;
   return base + Math.max(0, quantity) * perItem;
 }
+function skillAdjustedDuration(own, action, activity) {
+  const base = activityDurationMinutes(action, activity);
+  const skill = skillForActivity(action, activity);
+  if (!skill) return base;
+  const proficiency = Math.max(0, Math.min(100, Number(own?.skills?.[skill]) || 0));
+  // Skilled residents work more efficiently, but each activity retains a
+  // meaningful minimum duration and the effect is capped at twenty percent.
+  return Math.max(5, Math.ceil(base * (1 - Math.floor(proficiency / 50) * 0.1)));
+}
 function activityDescriptor(own, action, activity) {
   const category = activityCategory(action, activity);
   const match = /^(gather|explore|craft|harvest|water|till|plant|sell|buy|gift|eat):(.+?)(?::(.+))?$/.exec(activity || '');
   const energyCost = match ? systemActionEnergyCost(own, match[1], match[2], match[3]) : null;
   return {
-    durationMinutes: activityDurationMinutes(action, activity),
+    durationMinutes: skillAdjustedDuration(own, action, activity),
     energyCost: Number.isFinite(energyCost) ? energyCost : null,
     category,
   };
@@ -1282,7 +1291,7 @@ function executeSystemActivity(residentId, activity) {
   else if (kind === 'gift') { item = second; ok = giveGift(residentId, first, second); }
   if (!ok) return null;
   const message = `${getResident(residentId).name}完成${activityLabel(activity, 'work')}。`;
-  return { energyCost, durationMinutes: activityDurationMinutes('work', activity), category: activityCategory('work', activity), item, message };
+  return { energyCost, durationMinutes: skillAdjustedDuration(own, 'work', activity), category: activityCategory('work', activity), item, message };
 }
 function fallbackDecision(def, own, context = {}) {
   const mins = (context.gameMinutes ?? state.gameMinutes) % 1440;
@@ -2084,4 +2093,4 @@ if (require.main === module) {
   process.on('SIGINT', shutdown);
   process.on('SIGTERM', shutdown);
 }
-module.exports = { RESIDENTS, LOCATIONS, ITEMS, CROPS, RECIPES, RESOURCE_DEFINITIONS, resourceCapacityForSeason, resourceCapacityForWeather, resourceAvailableAmount, resourceAvailable, cropYieldFor, fishingRodUsesFor, gatheringYieldFor, recipeOutputFor, EXPLORATION_DEFINITIONS, explorationReward, seasonForDay, weatherForDay, giftRelationshipDelta, relationshipStage, activityCategory, activityLabel, activityNarrative, cleanNarrativeText, cleanNarrativeForContext, narrativeContextFits, addEvent, goalMatchesActivity, goalProgressFor, dialogueFor, schedulePhaseFor, collectResource, exploreLocation, tillPlot, tillPlots, plantPlot, plantPlots, waterPlot, waterPlots, harvestPlot, harvestPlots, craftItem, sellItem, buyItem, giveGift, participateInEvent, advanceWorldDay, settleWorkWage, executeSystemActivity, fallbackDecision, createServer, requestDecision, runTick, snapshot, generateDailyReport, _getState() { return state; } };
+module.exports = { RESIDENTS, LOCATIONS, ITEMS, CROPS, RECIPES, RESOURCE_DEFINITIONS, resourceCapacityForSeason, resourceCapacityForWeather, resourceAvailableAmount, resourceAvailable, cropYieldFor, fishingRodUsesFor, gatheringYieldFor, recipeOutputFor, EXPLORATION_DEFINITIONS, explorationReward, seasonForDay, weatherForDay, giftRelationshipDelta, relationshipStage, activityCategory, activityLabel, activityNarrative, cleanNarrativeText, cleanNarrativeForContext, narrativeContextFits, addEvent, goalMatchesActivity, goalProgressFor, dialogueFor, schedulePhaseFor, activityDurationMinutes, skillAdjustedDuration, activityDescriptor, collectResource, exploreLocation, tillPlot, tillPlots, plantPlot, plantPlots, waterPlot, waterPlots, harvestPlot, harvestPlots, craftItem, sellItem, buyItem, giveGift, participateInEvent, advanceWorldDay, settleWorkWage, executeSystemActivity, fallbackDecision, createServer, requestDecision, runTick, snapshot, generateDailyReport, _getState() { return state; } };
