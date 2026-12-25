@@ -2617,6 +2617,46 @@
       ctx.restore();
     }
 
+    function drawHomeBirdFeeders(now) {
+      if (!gardenBeds.length) return;
+      const seconds = reduceMotion ? 0 : now / 1000;
+      const hour = Number(String(state?.gameTime || '12:00').split(':')[0]) || 0;
+      const daylight = hour >= 6 && hour < 19;
+      const night = tone(state?.gameTime, now).starAlpha;
+      ctx.save();
+      for (const spot of gardenBeds) {
+        const left = spot.x * tile, top = spot.y * tile;
+        const phase = (seconds * .18 + spot.phase / (Math.PI * 2)) % 1;
+        // A compact pole feeder sits at the far corner of the same yard cell as
+        // the rain barrel, keeping the little visitor away from the road edge.
+        ctx.fillStyle = '#624a36';
+        ctx.fillRect(left + 1, top + 3, 1, 4);
+        ctx.fillStyle = '#92724b';
+        ctx.fillRect(left, top + 2, 6, 3);
+        ctx.fillStyle = '#c5a36a';
+        ctx.fillRect(left + 1, top + 2, 4, 1);
+        ctx.fillStyle = '#594331';
+        ctx.fillRect(left + 1, top + 5, 4, 1);
+        if (daylight && phase > .52 && phase < .82) {
+          const arrive = Math.min(1, (phase - .52) / .08, (.82 - phase) / .08);
+          const bob = reduceMotion ? 0 : Math.round(Math.sin(seconds * 7 + spot.phase) * arrive);
+          const birdX = left + 1;
+          const birdY = top + 1 + bob;
+          ctx.globalAlpha = Math.max(.4, 1 - night * .5);
+          ctx.fillStyle = '#3d493e';
+          ctx.fillRect(birdX, birdY + 1, 4, 3);
+          ctx.fillStyle = '#b87548';
+          ctx.fillRect(birdX + 1, birdY, 2, 2);
+          ctx.fillStyle = '#e3c783';
+          ctx.fillRect(birdX + 3, birdY + 1, 2, 1);
+          ctx.fillStyle = '#f0dba6';
+          ctx.fillRect(birdX + 1, birdY + 1, 1, 1);
+          ctx.globalAlpha = 1;
+        }
+      }
+      ctx.restore();
+    }
+
     function drawBuildingMotion(now) {
       const seconds = reduceMotion ? 0 : now / 1000;
       ctx.save();
@@ -3073,6 +3113,7 @@
       drawClotheslines(elapsed);
       drawHomeRainBarrels(elapsed);
       drawHomeWindChimes(elapsed);
+      drawHomeBirdFeeders(elapsed);
       drawBuildingMotion(elapsed);
       drawTownEvents(elapsed);
       drawResourceBadges();
