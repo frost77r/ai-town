@@ -243,6 +243,39 @@ test('save migration validates public event history and strips forged payload fi
     people: ['mei'], location: 'park', at: '2026-12-24T09:00:00.000Z',
   }, 'invalid optional item identifiers and out-of-range amounts are omitted');
 });
+test('save migration preserves valid daily-goal events and strips forged goal payloads', async () => {
+  const state = town._getState();
+  state.day = 2;
+  state.tick = 12;
+  state.events = [
+    {
+      id: 'goal-complete', tick: 10, day: 2, time: '13:00', type: 'goal',
+      text: '林梅完成今日目标「完成一项工作进度」，获得5枚金币并振作了一些。',
+      people: ['mei'], location: 'bakery', at: '2026-12-25T13:00:00.000Z',
+      goal: '从事面包师工作', reward: { coins: 5, mood: 4 }, extra: 'drop',
+    },
+    {
+      id: 'forged-goal', tick: 11, day: 2, time: '13:30', type: 'goal',
+      text: '伪造目标事件', people: ['mei'], location: 'bakery', at: '2026-12-25T13:30:00.000Z',
+      goal: 42, reward: { coins: -1 },
+    },
+  ];
+  fs.writeFileSync(path.join(tempDir, 'state.json'), JSON.stringify(state));
+  const closed = once(server, 'close'); server.close(); await closed;
+  server = town.createServer({ dataDir: tempDir, budget: 0 });
+  server.listen(0, '127.0.0.1'); await once(server, 'listening');
+
+  assert.deepEqual(town._getState().events, [{
+    id: 'goal-complete', tick: 10, day: 2, time: '13:00', type: 'goal',
+    text: '林梅完成今日目标「完成一项工作进度」，获得5枚金币并振作了一些。',
+    people: ['mei'], location: 'bakery', at: '2026-12-25T13:00:00.000Z',
+    goal: '从事面包师工作', reward: { coins: 5, mood: 4 },
+  }, {
+    id: 'forged-goal', tick: 11, day: 2, time: '13:30', type: 'goal', text: '伪造目标事件',
+    people: ['mei'], location: 'bakery', at: '2026-12-25T13:30:00.000Z',
+  }]);
+});
+
 test('save migration validates active resident events against the current day and definition', async () => {
   const state = town._getState();
   state.residents.mei.activeEvent = { id: 'unknown-event', day: state.day, location: 'moon', participated: 'yes' };
@@ -1191,6 +1224,29 @@ test('bundled crop watering spends one watering-can durability per plot atomical
   assert.equal(plots[2].wateredDay, state.day - 1);
   assert.equal(town.executeSystemActivity('ning', 'water:plot-2,plot-3'), null, 'a stale bundle fails as a whole');
   assert.equal(plots[2].wateredDay, state.day - 1);
+});
+test('bundled crop watering rejects stale or invalid plots atomically', () => {
+  const state = town._getState();
+  const own = state.residents.ning;
+  own.location = 'park';
+  own.inventory = { watering_can: 1 };
+  own.toolDurability = { watering_can: 4 };
+  const [waterable, ready, empty] = state.farmland.slice(0, 3);
+  waterable.soil = 'tilled'; waterable.cropId = 'turnip'; waterable.ready = false; waterable.wateredDay = state.day - 1;
+  ready.soil = 'tilled'; ready.cropId = 'turnip'; ready.ready = true; ready.growth = town.CROPS.turnip.days; ready.wateredDay = state.day - 1;
+  empty.soil = 'tilled'; empty.cropId = null; empty.ready = false; empty.wateredDay = null;
+
+  assert.equal(town.waterPlots('ning', [waterable.id, ready.id]), false, 'a mature plot rejects the complete batch');
+  assert.equal(waterable.wateredDay, state.day - 1);
+  assert.equal(own.toolDurability.watering_can, 4);
+  assert.equal(town.waterPlots('ning', [waterable.id, empty.id]), false, 'an empty plot rejects the complete batch');
+  assert.equal(waterable.wateredDay, state.day - 1);
+  assert.equal(own.toolDurability.watering_can, 4);
+  assert.equal(town.waterPlots('ning', [waterable.id]), true);
+  assert.equal(waterable.wateredDay, state.day);
+  assert.equal(own.toolDurability.watering_can, 3);
+  assert.equal(town.waterPlots('ning', [waterable.id]), false, 'the same plot cannot be watered twice in one day');
+  assert.equal(own.toolDurability.watering_can, 3);
 });
 test('farming proficiency conserves hoe and watering-can durability for grouped plots', () => {
   const state = town._getState();
