@@ -1054,10 +1054,33 @@
           ctx.globalAlpha /= 1 - pickup || 1;
         }
       } else if (/gather|forage|采集|采摘/.test(activity)) {
-        ctx.fillStyle = '#9b6a48'; ctx.fillRect(point.x + 5, point.y - 2 - lift, 2, 7);
-        ctx.fillStyle = '#d76f62'; ctx.fillRect(point.x + 7 + Math.round(swing), point.y - 6 - lift, 3, 3);
-        ctx.fillStyle = '#7ca653'; ctx.fillRect(point.x + 8, point.y - 3 - lift, 2, 3);
-        ctx.fillStyle = '#e6c875'; ctx.fillRect(point.x - 8, point.y + 3, 5, 2);
+        // Foraging alternates between a low reach and a small pouching motion;
+        // the picked berry travels in a short arc on the same continuous cycle.
+        // This makes gathering read differently from the larger crop-harvest loop.
+        const gatherCycle = (elapsed / 2250 + residentPhase(resident.id)) % 1;
+        const reach = Math.max(0, Math.sin(gatherCycle * Math.PI * 2 - Math.PI / 2));
+        const collect = Math.max(0, 1 - Math.abs(gatherCycle - .72) / .16);
+        const berryX = point.x + 11 - collect * 4;
+        const berryY = point.y - 4 - Math.sin(collect * Math.PI) * 4;
+        ctx.fillStyle = '#9b6a48';
+        ctx.fillRect(point.x + 5, point.y - 2 - reach * 2 - lift * .4, 2, 7);
+        ctx.fillStyle = '#d76f62';
+        ctx.fillRect(point.x + 7 + reach * 3, point.y - 6 - reach * 2 - lift * .4, 3, 3);
+        ctx.fillStyle = '#7ca653';
+        ctx.fillRect(point.x + 8 + reach * 3, point.y - 3 - reach * 2 - lift * .4, 2, 3);
+        // A leaf-and-berry patch stays visible beside the resident as the hand
+        // reaches in, then one berry arcs toward the pouch during the gather beat.
+        ctx.fillStyle = '#6d9b51';
+        ctx.fillRect(point.x - 8, point.y + 3, 5, 2);
+        ctx.fillRect(point.x - 6, point.y + 1, 2, 3);
+        ctx.fillStyle = '#e6c875';
+        ctx.fillRect(point.x - 8, point.y + 2, 2, 2);
+        if (!reduceMotion && collect > 0) {
+          ctx.fillStyle = '#d76f62';
+          ctx.fillRect(berryX, berryY, 2, 2);
+          ctx.fillStyle = '#dce8a1';
+          ctx.fillRect(berryX, berryY - 1, 1, 1);
+        }
       } else if (/craft|build|制作|合成|建造|修理|打磨|整理工具/.test(activity)) {
         ctx.fillStyle = '#b77b4f'; ctx.fillRect(point.x + 6, point.y - 4 - lift, 2, 8);
         ctx.fillStyle = '#d6a45d'; ctx.fillRect(point.x + 8 + Math.round(swing), point.y - 6 - lift, 5, 4);
