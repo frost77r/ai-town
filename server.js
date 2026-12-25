@@ -1973,10 +1973,7 @@ async function runTick(fetchImpl = global.fetch) {
       if (!speakers.length) continue;
       const speaker = speakers[0];
       const settledDecision = results.find((x) => x.def.id === speaker.id)?.decision;
-      if (settledDecision?.action === 'talk' && RESIDENT_IDS.has(settledDecision.target_resident)) {
-        const explicitListener = present.find((r) => r.id === settledDecision.target_resident);
-        if (explicitListener && explicitListener.id !== speaker.id) continue;
-      }
+      if (settledDecision?.action === 'talk') continue;
       const listener = present.find((r) => r.id !== speaker.id);
       if (!listener) continue;
       const line = state.residents[speaker.id].recentSpeech?.at(-1) || '';
