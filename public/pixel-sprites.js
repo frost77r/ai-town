@@ -1697,9 +1697,11 @@
     if (p.style === 'bob') { rect(4, 4, 2, 2, p.hairLight); rect(10, 4, 2, 2, p.hair); }
     // Back-facing and profile silhouettes also get a highlight, so hair identity
     // remains visible from every direction rather than becoming a flat block.
-    if (d === 'up') { rect(5, 3, 2, 1, p.hairLight); rect(9, 5, 2, 1, p.hairLight); }
-    else if (d !== 'down') rect(6, 3, 2, 1, p.hairLight);
-    else rect(6, 2, 2, 1, p.hairLight);
+    // Let that highlight lag by a fraction of the same hair motion as the loose
+    // locks: even cropped cuts get a quiet, readable response to gait and breath.
+    if (d === 'up') { rect(5 + hairDrift * 0.35, 3, 2, 1, p.hairLight); rect(9 - hairDrift * 0.35, 5, 2, 1, p.hairLight); }
+    else if (d !== 'down') rect(6 + hairDrift * 0.4, 3, 2, 1, p.hairLight);
+    else rect(6 + hairDrift * 0.4, 2, 2, 1, p.hairLight);
 
     // A tiny personal hair ornament sits inside the head silhouette, so the
     // resident's identity remains visible from the front, back, and profile.
