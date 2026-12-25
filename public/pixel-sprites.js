@@ -926,6 +926,9 @@
       if (/生病|不适|受伤|疼痛|病|sick|ill|hurt|injured/.test(text)) return 'unwell';
       if (/生气|愤怒|恼火|angry|mad|annoyed/.test(text)) return 'angry';
       if (/惊讶|吃惊|震惊|surpris|amazed|astonished/.test(text)) return 'surprised';
+      if (/好奇|疑惑|困惑|curious|confused|wondering|questioning/.test(text)) return 'curious';
+      if (/喜欢|喜爱|亲切|心动|loving|affectionate|fond|heartfelt/.test(text)) return 'affectionate';
+      if (/专注|认真|投入|focused|concentrated|attentive/.test(text)) return 'focused';
     }
     // Keep the renderer tolerant when the state adapter nests condition fields
     // below its generic state/behavior snapshot instead of flattening them.
@@ -937,6 +940,9 @@
       if (/生病|不适|受伤|疼痛|病|sick|ill|hurt|injured/.test(text)) return 'unwell';
       if (/生气|愤怒|恼火|angry|mad|annoyed/.test(text)) return 'angry';
       if (/惊讶|吃惊|震惊|surpris|amazed|astonished/.test(text)) return 'surprised';
+      if (/好奇|疑惑|困惑|curious|confused|wondering|questioning/.test(text)) return 'curious';
+      if (/喜欢|喜爱|亲切|心动|loving|affectionate|fond|heartfelt/.test(text)) return 'affectionate';
+      if (/专注|认真|投入|focused|concentrated|attentive/.test(text)) return 'focused';
     }
     return '';
   }
@@ -956,30 +962,43 @@
       rect(5, 0, 1, 2, '#e87570'); rect(10, -2, 1, 2, '#e87570'); rect(6, -1, 1, 1, '#e87570');
     } else if (mood === 'surprised') {
       rect(7, -3, 2, 2, '#fff0c2'); rect(7, -2, 2, 1, '#f3d66b');
+    } else if (mood === 'curious') {
+      rect(12, -3, 3, 1, '#f3d66b'); rect(13, -2, 1, 2, '#f3d66b'); rect(13, 1, 1, 1, '#fff0c2');
+    } else if (mood === 'affectionate') {
+      rect(6, -3, 1, 1, '#e87570'); rect(8, -3, 1, 1, '#e87570'); rect(6, -2, 3, 1, '#e87570'); rect(7, -1, 1, 1, '#e87570');
+    } else if (mood === 'focused') {
+      rect(12, 1, 1, 1, '#f3d66b'); rect(14, 1, 1, 1, '#fff0c2'); rect(13, 0, 1, 1, '#f3d66b');
     }
+  }
+
+  function firstBlendValue(source, fields) {
+    if (!source || typeof source !== 'object') return null;
+    for (const field of fields) {
+      const value = source[field];
+      // A blank adapter field is missing metadata. Continue to the next alias so
+      // a stale movementBlend/activityBlend does not hide a valid fallback field.
+      if (value != null && value !== '') return value;
+    }
+    return null;
   }
 
   function movementBlendFor(r) {
     if (!r || typeof r !== 'object') return 1;
     // Movement owners may provide a smoothed stop/start envelope. Keep this
     // optional and caller-driven so the sprite never adds its own clock.
-    let value = r.movementBlend != null ? r.movementBlend
-      : r.gaitBlend != null ? r.gaitBlend
-        : r.walkBlend;
+    let value = firstBlendValue(r, ['movementBlend', 'gaitBlend', 'walkBlend']);
     // State snapshots sometimes keep movement transition metadata alongside the
     // activity, just like the other renderer adapters. Read only known nodes so
     // a stale snapshot cannot turn this into an arbitrary object walk.
-    if (value == null || value === '') {
+    if (value == null) {
       for (const field of ['state', 'behavior', 'currentState', 'statusState']) {
         const state = r[field];
         if (!state || typeof state !== 'object') continue;
-        value = state.movementBlend != null ? state.movementBlend
-          : state.gaitBlend != null ? state.gaitBlend
-            : state.walkBlend;
-        if (value != null && value !== '') break;
+        value = firstBlendValue(state, ['movementBlend', 'gaitBlend', 'walkBlend']);
+        if (value != null) break;
       }
     }
-    if (value == null || value === '') return 1;
+    if (value == null) return 1;
     const blend = Number(value);
     if (!Number.isFinite(blend)) return 1;
     // Treat the adapter value as a normalized envelope, then ease its edges so
@@ -993,21 +1012,16 @@
     // Activity owners may expose a normalized transition envelope while a
     // resident arrives, finishes a task, or switches to a new task. Keep this
     // optional and caller-driven; the sprite must not invent a timer.
-    const direct = r.activityBlend != null ? r.activityBlend
-      : r.actionBlend != null ? r.actionBlend
-        : r.workBlend;
-    let value = direct;
-    if (value == null || value === '') {
+    let value = firstBlendValue(r, ['activityBlend', 'actionBlend', 'workBlend']);
+    if (value == null) {
       for (const field of ['state', 'behavior', 'currentState', 'statusState']) {
         const state = r[field];
         if (!state || typeof state !== 'object') continue;
-        value = state.activityBlend != null ? state.activityBlend
-          : state.actionBlend != null ? state.actionBlend
-            : state.workBlend;
-        if (value != null && value !== '') break;
+        value = firstBlendValue(state, ['activityBlend', 'actionBlend', 'workBlend']);
+        if (value != null) break;
       }
     }
-    if (value == null || value === '') {
+    if (value == null) {
       value = nestedActivityBlend(
         r.activity || r.subActivity || r.currentActivity || r.action || r.activityState || r.currentAction || r.task,
         0
@@ -1017,18 +1031,20 @@
     const blend = Number(value);
     if (!Number.isFinite(blend)) return 1;
     const t = Math.max(0, Math.min(1, blend));
-    return t * t * (3 - 2 * t);
+    return t * t * (3 - t * 2);
   }
 
   function itemBlendFor(r, activityBlend) {
     if (!r || typeof r !== 'object') return activityBlend;
-    let value = r.carriedItemBlend != null ? r.carriedItemBlend : r.itemBlend;
-    if (value == null || value === '') {
+    // Prefer the item-specific envelope, but skip blank aliases so a partially
+    // migrated snapshot can still use its valid itemBlend fallback.
+    let value = firstBlendValue(r, ['carriedItemBlend', 'itemBlend']);
+    if (value == null) {
       for (const field of ['state', 'behavior', 'currentState', 'statusState']) {
         const state = r[field];
         if (!state || typeof state !== 'object') continue;
-        value = state.carriedItemBlend != null ? state.carriedItemBlend : state.itemBlend;
-        if (value != null && value !== '') break;
+        value = firstBlendValue(state, ['carriedItemBlend', 'itemBlend']);
+        if (value != null) break;
       }
     }
     // Preserve the original activity-synchronized fade unless the caller
