@@ -53,6 +53,10 @@
   road(57, 15, 58, 15, 2);
   road(7, 25, 5, 23, 2); put(5, 23, 'r'); road(5, 23, 4, 21, 2); road(5, 23, 4, 25, 2); road(18, 30, 18, 39, 2);
   road(40, 12, 40, 17, 2);
+  // Northwest woodland pocket: a narrow footpath links this quiet exploration
+  // clearing to the main north lane; tree clusters stay clear of both tiles.
+  road(6, 6, 6, 8, 1);
+  for (const [x, y] of [[1, 1], [3, 1], [5, 1], [1, 3], [4, 3], [2, 5], [5, 5], [1, 7], [3, 7]]) put(x, y, 'T');
 
   const buildings = [
     { id: 'square', name: '广场亭与公告屋', x: 10, y: 10, w: 5, h: 4, roof: '#c96a4b', wall: '#ead49a', door: { x: 12, y: 13, color: '#70452e' }, entry: { x: 12, y: 13, access: { x: 12, y: 14 } }, sign: '公告', signColor: '#fff0b8', windowColor: '#8bb8bd', trim: '#8e4938', windows: [{ x: 10, y: 12 }, { x: 14, y: 12 }] },
@@ -149,6 +153,7 @@
     { id: 'river-lookout-link', nodes: [[35, 12], [40, 12], [40, 17]] },
     { id: 'orchard-herbs-link', nodes: [[49, 28], [57, 28], [57, 27]] },
     { id: 'quarry-link', nodes: [[35, 8], [37, 8], [37, 5], [37, 4]] },
+    { id: 'north-woodland-link', nodes: [[7, 8], [6, 8], [6, 6]] },
     { id: 'west-bank-fishing', nodes: [[35, 12], [40, 12], [40, 16]] },
     { id: 'east-orchard', nodes: [[47, 12], [57, 12], [57, 10], [57, 15]] },
     { id: 'east-bank-fishing', nodes: [[48, 28], [50, 28]] },
