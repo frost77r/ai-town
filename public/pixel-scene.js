@@ -1197,10 +1197,10 @@
         ctx.restore();
       }
       const bubbleBoxes = [];
+      const bubbleNow = Date.now();
       for (const { resident, point } of actors) {
         const bubble = bubbles.get(resident.id);
-        const now = Date.now();
-        if (!bubble || bubble.until <= now) { if (bubble) bubbles.delete(resident.id); continue; }
+        if (!bubble || bubble.until <= bubbleNow) { if (bubble) bubbles.delete(resident.id); continue; }
         // Several residents can speak from one destination on the same tick.
         // Nudge nearby bubbles into free lanes rather than painting them on top
         // of one another; the resident and the actual dialogue stay unchanged.
