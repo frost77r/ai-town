@@ -1731,6 +1731,21 @@
         let point = walk
           ? pointAt(walk, walkProgress)
           : stationFor(resident);
+        // Promote a completed route before sorting so the first arrival sample
+        // drives depth order, drawing, and camera follow in the same frame.
+        if (walk && walkProgress >= 1) {
+          arrivals.set(resident.id, {
+            start: elapsed,
+            duration: 220 / currentSpeed,
+            speed: currentSpeed,
+            direction: point.dir || facing.get(resident.id) || 'down',
+            from: { x: point.x, y: point.y },
+            to: stationFor(resident),
+            frame: Math.floor(((walk.distanceOffset || 0) + walk.length) / 5) % 4,
+          });
+          walks.delete(resident.id);
+          walk = null;
+        }
         // Keep the camera's target on the same short landing blend that the
         // sprite uses after a route ends, rather than chasing the stale station
         // point for one extra arrival transition.
