@@ -1092,9 +1092,18 @@
   // Cache fallback routes by their immutable tile endpoints. PixelScene may ask
   // for the same arbitrary route every animation frame; rebuilding A* there
   // would make rendering cost grow with map distance instead of elapsed time.
-  // The cache key includes the only route-affecting option, while the returned
-  // motion object remains the canonical read-only route description.
+  // Bound the cache because pointer-driven endpoint pairs can otherwise grow
+  // toward every possible map-tile combination during a long session.
   const tileRouteMotionCache = Object.create(null);
+  const tileRouteMotionCacheLimit = 2048;
+  const cacheTileRouteMotion = (key, motion) => {
+    if (!Object.prototype.hasOwnProperty.call(tileRouteMotionCache, key)
+      && Object.keys(tileRouteMotionCache).length >= tileRouteMotionCacheLimit) {
+      delete tileRouteMotionCache[Object.keys(tileRouteMotionCache)[0]];
+    }
+    tileRouteMotionCache[key] = motion;
+    return motion;
+  };
   const tileRouteCacheKey = (from, to, allowInteraction) =>
     `${from.x},${from.y}>${to.x},${to.y}:${allowInteraction ? 'interaction' : 'walkable'}`;
 
@@ -1115,13 +1124,13 @@
       && (Boolean(walkableIndex[`${x},${y}`])
         || (endpoint && allowInteraction && Boolean(interactionIndex[`${x},${y}`])));
     if (!canStand(from.x, from.y, true) || !canStand(to.x, to.y, true)) {
-      tileRouteMotionCache[cacheKey] = null;
+      cacheTileRouteMotion(cacheKey, null);
       return null;
     }
     if (startKey === goalKey) {
       const point = walkableIndex[startKey] || interactionIndex[startKey];
       const motion = { id: `tile:${startKey}:${goalKey}`, from: { ...from }, to: { ...to }, distance: 0, steps: [{ ...point, pathId: null, step: 0 }], segments: [] };
-      tileRouteMotionCache[cacheKey] = motion;
+      cacheTileRouteMotion(cacheKey, motion);
       return motion;
     }
     const neighbors = [[0, -1], [1, 0], [0, 1], [-1, 0]];
@@ -1155,7 +1164,7 @@
       // Keep failed searches in the same negative cache as invalid endpoints;
       // hover/drag callers can otherwise repeat the full A* scan forever for a
       // blocked island or a bridge-less cross-river target.
-      tileRouteMotionCache[cacheKey] = null;
+      cacheTileRouteMotion(cacheKey, null);
       return null;
     }
     const keys = [];
@@ -1174,7 +1183,7 @@
       segments: buildRouteSegments(steps),
       cost: bestCost.get(goalKey),
     };
-    tileRouteMotionCache[cacheKey] = motion;
+    cacheTileRouteMotion(cacheKey, motion);
     return motion;
   };
   const tileRouteSampleAtTime = (from, to, elapsedMs, options = {}) => {
