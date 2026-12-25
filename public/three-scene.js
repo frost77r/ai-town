@@ -189,6 +189,27 @@ function addGround() {
   if (forecourts.instanceColor) forecourts.instanceColor.needsUpdate = true;
   forecourts.receiveShadow = true;
   world.add(forecourts);
+  const entryThresholdMaterial = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.86, metalness: 0.02, vertexColors: true });
+  const entryThresholds = new THREE.InstancedMesh(new THREE.BoxGeometry(0.52, 0.025, 0.24), entryThresholdMaterial, Object.keys(locationLayout).length);
+  entryThresholds.name = 'location-entry-thresholds';
+  Object.keys(locationLayout).forEach((id, index) => {
+    const point = scenePoint(id);
+    const [anchorX, anchorZ] = activityAnchors[id] || [0, 0];
+    const anchorLength = Math.hypot(anchorX, anchorZ) || 1;
+    const directionX = anchorX / anchorLength;
+    const directionZ = anchorZ / anchorLength;
+    instanceTransform.position.set(point.x + directionX * 0.58, 0.025, point.z + directionZ * 0.58);
+    instanceTransform.rotation.set(0, Math.atan2(directionX, directionZ), 0);
+    instanceTransform.scale.set(1, 1, 1);
+    instanceTransform.updateMatrix();
+    entryThresholds.setMatrixAt(index, instanceTransform.matrix);
+    const thresholdColor = new THREE.Color(forecourtColors[id] || 0xd7c89f).multiplyScalar(0.82);
+    entryThresholds.setColorAt(index, thresholdColor);
+  });
+  entryThresholds.instanceMatrix.needsUpdate = true;
+  if (entryThresholds.instanceColor) entryThresholds.instanceColor.needsUpdate = true;
+  entryThresholds.receiveShadow = true;
+  world.add(entryThresholds);
   // Trace the pixel map's west-bank bends and carry the channel to the eastern town edge.
   const riverGeometry = new THREE.BufferGeometry();
   const riverRows = [
