@@ -14,6 +14,14 @@
 
 本轮 smoke check 使用的地图像素 viewport 应覆盖完整 16×16 地块（地标的 tile 边界是半开区间），例如桥起点 `(39,11)` 的像素矩形为 `{x:39*16,y:11*16,width:16,height:16}`。
 
+## 第 17 轮 loop 记录（2026-12-25）
+- 在 landmark 目录旁新增覆盖其完整占地的 `landmarkTileIndex`，并让视口查询从可见格索引收集候选地标，避免每次相机移动都遍历整份地标目录；重叠地标按原目录顺序返回且只返回一次。
+- `landmarksInPixelBounds(px, py, width, height, scale, options)` 现在支持透传 `kind(s)` / `tag(s)` 筛选，与 tile-space 查询一致。
+- 只修改 `public/pixel-map.js` 与 `docs/pixel-map.md`；没有改布局、服务端/API、居民状态或其他模块。
+- 验证：语法检查、地标视口筛选/footprint 边界 smoke check 与 `npm test`。
+
+`landmarkTileIndex` 以 `"x,y"` 为键，索引每个地标 footprint 覆盖的格子；普通地标占其标记格，桥与田块占完整 bounds。`landmarksInBounds(bounds, options)` 对半开 tile 矩形裁剪并基于格索引去重候选，再做精确 footprint 相交判断；返回顺序与 `landmarks` 声明顺序一致。`landmarksInPixelBounds()` 将像素坐标/缩放换算为格视口，并可接收相同的 `kind`、`kinds`、`tag`、`tags` 选项。边界只相切时不算命中，部分进入视口的桥/田块仍会返回。
+
 # 2D 像素地图数据
 
 ## 第 14 轮 loop 记录（2026-12-25）
