@@ -1613,12 +1613,26 @@
     ctx.restore();
   }
 
-  function textUnits(value) {
+  function textUnits(value, limit) {
     const text = String(value == null ? '' : value);
-    // Avoid cutting bubbles/names through emoji sequences or combining marks
-    // where supported. Segmenter construction is shared across every draw call.
-    if (textSegmenter) return Array.from(textSegmenter.segment(text), part => part.segment);
-    return Array.from(text);
+    const units = [];
+    const maxUnits = Number.isFinite(Number(limit)) ? Math.max(0, Math.floor(Number(limit))) : Infinity;
+    // Bubble input can come from live resident dialogue. Read only enough
+    // graphemes to decide whether truncation is needed instead of allocating a
+    // second array proportional to an arbitrarily long message.
+    if (textSegmenter) {
+      for (const part of textSegmenter.segment(text)) {
+        if (units.length >= maxUnits) break;
+        units.push(part.segment);
+      }
+      return units;
+    }
+    // Old runtimes retain code-point-safe truncation, bounded by the same cap.
+    for (const unit of text) {
+      if (units.length >= maxUnits) break;
+      units.push(unit);
+    }
+    return units;
   }
 
   function measureTextSafe(ctx, text) {
@@ -1637,8 +1651,10 @@
   }
 
   function fitText(ctx, value, maxWidth, maxChars) {
-    const units = textUnits(value);
     const limit = Math.max(1, Math.floor(Number(maxChars) || 0));
+    // One extra unit is enough to detect overflow; never materialize the entire
+    // source string as a grapheme array just to fit a tiny speech balloon.
+    const units = textUnits(value, limit + 1);
     const wasLimited = units.length > limit;
     // Count the ellipsis inside the public character limit. The previous
     // take-then-append approach could turn a 20-grapheme bubble into 21, which
