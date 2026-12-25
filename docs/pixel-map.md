@@ -1,4 +1,12 @@
-## 第 18 轮 loop（2026-12-25）：活动区点查询隔离索引数组
+## 第 19 轮 loop（2026-12-25）：活动区像素视口查询
+
+- 阅读第 18 轮提交、地图文档与当前实现，复核 `server.js` 的 12 个地点 ID 仍为 `square`、`cafe`、`library`、`park`、`market`、`bakery`、`clinic`、`school`、`workshop`、`river`、`homes`、`townhall`；沿用 96×72 地图、12 个建筑/anchors、54 条路径和 9 个活动区，不重复扩图或改服务端契约。
+- 为 Canvas 交互层补齐活动区的像素坐标入口：新增 `activityZonesAtPixel(px, py)` 与 `activityZonesInPixelBounds(px, py, width, height, scale)`，统一复用 16px tile 与缩放换算；单点命中返回 tile 信息和活动区列表，非法像素返回 `null`，视口查询保持半开范围、越界裁剪和声明顺序。
+- `activityZonesAt(x, y)` 继续返回索引桶浅拷贝，新增接口不暴露可变索引；将两个查询写入 `mapContract.indexes`，不改变活动区定义、居民行为、寻路或 `server.js` API。
+- 仅修改 `public/pixel-map.js` 和本文档。验证 JS 语法、`PixelMap.validate()`、像素/格子查询对照、结果隔离、`git diff --check` 和全量 `npm test`；不启动常驻服务、不 push、不改 `data/`。
+
+---
+
 
 - 阅读第 17 轮提交、地图文档与近期变更，复核 `server.js` 的 12 个地点 ID 仍为 `square`、`cafe`、`library`、`park`、`market`、`bakery`、`clinic`、`school`、`workshop`、`river`、`homes`、`townhall`；沿用 96×72 地图、12 个建筑/anchors、54 条路径和 9 个活动区，不重复扩图或改服务端契约。
 - `activityZonesAt(x, y)` 之前把内部 tile 索引桶原数组直接交给调用方，调用方对结果 `push`、`splice` 或清空会篡改后续点查询，且可能破坏 `validate()` 的索引成员/顺序检查。本轮仅返回桶的浅拷贝，保持活动区对象引用与声明顺序不变，同时隔离数组结构；越界/非法坐标仍返回空数组。
