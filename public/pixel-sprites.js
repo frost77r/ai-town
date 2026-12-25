@@ -1644,7 +1644,8 @@
     const offsetY = Number.isFinite(offsetYValue) ? offsetYValue : 0;
     if (alpha <= 0) return;
     ctx.save();
-    ctx.globalAlpha *= alpha;
+    const inheritedAlpha = Number(ctx.globalAlpha);
+    ctx.globalAlpha = (Number.isFinite(inheritedAlpha) ? inheritedAlpha : 1) * alpha;
     ctx.font = '10px sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
