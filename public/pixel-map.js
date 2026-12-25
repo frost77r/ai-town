@@ -490,6 +490,10 @@
     if (typeof from !== 'string' || typeof to !== 'string' || !from || !to || !mapQueries.inBounds(x, y)) return [];
     return routeStepIndex[`${from}:${to}`]?.[`${x},${y}`] || [];
   };
+  const routeStepsAtPixel = (from, to, px, py) => {
+    const hit = mapQueries.tileAtPixel(px, py);
+    return hit ? routeStepsAt(from, to, hit.x, hit.y) : [];
+  };
   // Keep composed-route segment records addressable as well as step records. A
   // scene can use this index to draw/interpolate one straight run or restore a
   // resident's current run without scanning every step on long cross-town paths.
@@ -528,6 +532,10 @@
   const routeSegmentsAt = (from, to, x, y) => {
     if (typeof from !== 'string' || typeof to !== 'string' || !from || !to || !mapQueries.inBounds(x, y)) return [];
     return routeSegmentIndex[`${from}:${to}`]?.[`${x},${y}`] || [];
+  };
+  const routeSegmentsAtPixel = (from, to, px, py) => {
+    const hit = mapQueries.tileAtPixel(px, py);
+    return hit ? routeSegmentsAt(from, to, hit.x, hit.y) : [];
   };
   const routeMotion = (from, to) => routeMotionByKey[`${from}:${to}`] || null;
   // Sample either a single path or a composed location route with the same
@@ -1922,9 +1930,11 @@
     routeSteps(from, to) { return routeStepByKey[`${from}:${to}`] || []; },
     routeStepAt(from, to, index) { return routeStepAt(from, to, index); },
     routeStepsAt(from, to, x, y) { return routeStepsAt(from, to, x, y); },
+    routeStepsAtPixel(from, to, px, py) { return routeStepsAtPixel(from, to, px, py); },
     routeSegments(from, to) { return routeSegmentByKey[`${from}:${to}`] || []; },
     routeSegmentAt(from, to, index) { return routeSegmentAt(from, to, index); },
     routeSegmentsAt(from, to, x, y) { return routeSegmentsAt(from, to, x, y); },
+    routeSegmentsAtPixel(from, to, px, py) { return routeSegmentsAtPixel(from, to, px, py); },
     pathSteps(id) { return pathStepsById[id] || []; },
     pathMotion(id) { return pathMotionById[id] || null; },
     pathSample(id, distance) {
@@ -2299,7 +2309,7 @@
       residentAnchorsAreOutdoor: true,
       sandboxChoicesAreOpenEnded: true,
     },
-    indexes: ['locationDirectory', 'pathTileIndex', 'pathStepIndex', 'pathTilesAt', 'pathTilesAtPixel', 'pathStepsAt', 'pathStepsAtPixel', 'pathStepAt', 'routeSteps', 'routeStepAt', 'routeStepsAt', 'routeSegments', 'routeSegmentAt', 'routeSegmentsAt', 'interactableById', 'landmarkById', 'landmarkTileIndex', 'decorationTileIndex', 'decorationsInBounds', 'decorationsInPixelBounds', 'tilesInBounds', 'tilesInPixelBounds', 'pathsInBounds', 'pathsInPixelBounds', 'pathTilesInBounds', 'pathTilesInPixelBounds', 'viewportInBounds', 'viewportInPixelBounds', 'landmarksInBounds', 'landmarksInPixelBounds', 'waterAt', 'shorelineAt', 'interactionCatalog', 'pathSampleAtTime', 'routeSampleAtTime', 'tileRouteMotion', 'tileRouteSampleAtTime', 'interactableRoute', 'interactableRouteSampleAtTime', 'nearestReachableInteractables', 'interactionApproachesAt', 'interactionApproachesAtPixel', 'interactionOptionsAt', 'interactionOptionsAtPixel', 'interactablesInBounds', 'interactionOptionsInBounds', 'travelDurationMs'],
+    indexes: ['locationDirectory', 'pathTileIndex', 'pathStepIndex', 'pathTilesAt', 'pathTilesAtPixel', 'pathStepsAt', 'pathStepsAtPixel', 'pathStepAt', 'routeSteps', 'routeStepAt', 'routeStepsAt', 'routeStepsAtPixel', 'routeSegments', 'routeSegmentAt', 'routeSegmentsAt', 'routeSegmentsAtPixel', 'interactableById', 'landmarkById', 'landmarkTileIndex', 'decorationTileIndex', 'decorationsInBounds', 'decorationsInPixelBounds', 'tilesInBounds', 'tilesInPixelBounds', 'pathsInBounds', 'pathsInPixelBounds', 'pathTilesInBounds', 'pathTilesInPixelBounds', 'viewportInBounds', 'viewportInPixelBounds', 'landmarksInBounds', 'landmarksInPixelBounds', 'waterAt', 'shorelineAt', 'interactionCatalog', 'pathSampleAtTime', 'routeSampleAtTime', 'tileRouteMotion', 'tileRouteSampleAtTime', 'interactableRoute', 'interactableRouteSampleAtTime', 'nearestReachableInteractables', 'interactionApproachesAt', 'interactionApproachesAtPixel', 'interactionOptionsAt', 'interactionOptionsAtPixel', 'interactablesInBounds', 'interactionOptionsInBounds', 'travelDurationMs'],
   };
 
   window.PixelMap = { tile: 16, cols, rows, tiles, tileVariants, autotileGroups, autotileMasks, renderHints, mapMeta, mapContract, mapQueries, validate, tileLegend, locationOrder, buildings, buildingById, buildingTileIndex, buildingDoorIndex, buildingAccessIndex, anchors, locationAnchorIndex, paths, pathById, pathNodeIndex, pathTileIndex, pathTilesById, pathStepsById, pathStepIndex, pathDistanceById, pathSegmentsById, pathGraph, locationPathIndex, locationRouteIndex, routeMotionByKey, crossings, interactables, landmarks, landmarkById, landmarksByTile, landmarksByKind, landmarkTileIndex, decorationTileIndex, interactionRules, activityMotion, interactionResourceByType, resourceRules, interactableIndex, interactableAccessIndex, interactableById, interactablesByLocation, interactablesByAction, interactablesByType, interactablesByLocationAndAction, interactionCatalog, terrainRules, tileMetadata, decorations, decorationIndex, decorationsByType, spawnZones, districts, districtById, districtsByTile, districtsByLandmark, farmPlots, waterway, locationDirectory, locationProfiles, regions, sandbox, activityWindows, walkableTiles, walkableIndex, interactionTiles, interactionIndex, sampleMotionAtTime, samplePathAtTime, sampleRouteAtTime };

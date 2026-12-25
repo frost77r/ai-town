@@ -1,12 +1,11 @@
-## 第 6 轮 loop 记录（2026-12-25）
+## 第 7 轮 loop 记录（2026-12-25）
 
-- 先复核最近提交、地图说明和 `server.js` 的 12 个地点 ID；沿用已完成的 64×48 地图、12 栋建筑、路网、桥梁、交互点和恒速移动契约，不重复改动静态布局。
-- 新增组合地点路线的逐段索引：`mapQueries.routeSegments(from,to)`、`routeSegmentAt(from,to,index)`、`routeSegmentsAt(from,to,x,y)`，让场景层可以直接恢复一条连续直线路段及其前后段，减少长路线按帧扫描逐格数据。
+- 先核对最近提交、地图说明及 `server.js` 的 12 个地点 ID；保持既有 64×48 地图、建筑、交互点和路线数据不变。
+- 为组合地点路线新增直接像素命中：`mapQueries.routeStepsAtPixel(from,to,px,py)` / `routeSegmentsAtPixel(from,to,px,py)`，让 Canvas 点击或居民的像素位置可直接解析当前路线步/连续路段，无需调用方重复换算 tile 坐标。
 - 更新 `mapContract.indexes`；本轮仅修改 `public/pixel-map.js` 与 `docs/pixel-map.md`，不改 `server.js`、居民决策/API、存档或其他模块。
-- 验证：语法检查、组合路线段首尾/中途/非法输入 smoke check、地图契约与 `npm test`。
+- 验证：语法检查、完整路线像素中心/边界/无效输入 smoke check、地图契约与 `npm test`。
 
-`routeSegments(from,to)` 返回地点间完整组合路线的规范段记录；每项含 `{routeId,index,segment,from,to,previous,next}`，其中 `segment` 复用 `routeMotion().segments` 的 `{pathId,from,to,direction,startIndex,endIndex,distance}`。`routeSegmentAt()` 按非负整数段序号返回记录，`routeSegmentsAt()` 返回包含指定地图格的所有段记录（路段端点重合时可能返回前后两段，数组形态保留未来重叠路线兼容性）。无效地点、不可达路线、越界坐标或非法序号返回 `[]` / `null`；所有结果复用只读路线对象，不改变地图或居民状态。
-
+两种像素查询先复用 `tileAtPixel()` 的地图像素坐标规则，再调用对应格查询；返回规范索引数组（含 `routeStepsAt` 的步记录或 `routeSegmentsAt` 的段记录），越界/无效像素、无效地点或该路线未经过该格时返回 `[]`。像素点按 16px tile 划分，右/下边界为半开区间；查询不复制或修改路线、地图或居民状态。
 
 - 先复核 `git log`、本说明和 `server.js` 的 12 个地点 ID；沿用已完成的 64×48 地图、12 栋建筑、路网、桥梁、交互点和时间驱动移动，不重复改动静态布局。
 - 新增组合地点路线的逐格查询：`mapQueries.routeSteps(from,to)`、`routeStepAt(from,to,index)`、`routeStepsAt(from,to,x,y)`，让场景层恢复跨路段路线的索引、相邻格与转向信息，和既有 `routeSampleAtTime()` 使用相同的 canonical steps。
