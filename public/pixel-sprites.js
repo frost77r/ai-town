@@ -125,7 +125,12 @@
 
   function paletteFor(r) {
     if (r && typeof r === 'object') {
-      const ids = [r.id, r.residentId, r.name].map(residentKey).filter(Boolean);
+      // Resident snapshots can be live adapters rather than plain objects. A stale
+      // identity getter should fall through to the next identity/default palette,
+      // not abort the render loop before the sprite can be drawn.
+      const ids = ['id', 'residentId', 'name']
+        .map((field) => residentKey(safeOption(r, field)))
+        .filter(Boolean);
       for (const id of ids) {
         if (Object.prototype.hasOwnProperty.call(residentPalette, id)) return residentPalette[id];
         if (Object.prototype.hasOwnProperty.call(byName, id) && residentPalette[byName[id]]) return residentPalette[byName[id]];
@@ -268,11 +273,11 @@
       return '';
     };
     for (const field of fields) {
-      const value = unwrap(r[field], 0);
+      const value = unwrap(safeOption(r, field), 0);
       if (value) return normalizeActivity(value);
     }
     for (const field of ['state', 'behavior', 'currentState', 'statusState']) {
-      const value = unwrap(r[field], 0);
+      const value = unwrap(safeOption(r, field), 0);
       if (value) return normalizeActivity(value);
     }
     return '';
@@ -292,8 +297,9 @@
     if (!r || typeof r !== 'object') return loopPhase(gaitPhase);
     const directFields = ['activityFrame', 'actionFrame', 'animationFrame'];
     for (const field of directFields) {
-      if (r[field] == null || r[field] === '') continue;
-      const frame = finiteNumber(r[field], NaN);
+      const value = safeOption(r, field);
+      if (value == null || value === '') continue;
+      const frame = finiteNumber(value, NaN);
       if (Number.isFinite(frame)) return loopPhase(frame);
     }
     // Activity adapters sometimes keep the phase alongside the structured
@@ -307,7 +313,7 @@
     // Keep phase metadata aligned when the adapter stores both the activity and
     // its frame inside a generic state node (the same fallback as activityFor).
     for (const field of ['state', 'behavior', 'currentState', 'statusState']) {
-      const stateFrame = nestedActivityFrame(r[field], 0);
+      const stateFrame = nestedActivityFrame(safeOption(r, field), 0);
       if (stateFrame != null) return loopPhase(stateFrame);
     }
     return loopPhase(gaitPhase);
@@ -648,16 +654,17 @@
       return null;
     };
     for (const field of fields) {
-      const value = unwrap(resident[field], 0);
+      const rawValue = safeOption(resident, field);
+      const value = unwrap(rawValue, 0);
       if (value) return value;
     }
     // State adapters commonly keep the currently held item beside activity in a
     // snapshot. Read only the known state nodes; never walk arbitrary inventory data.
     for (const field of ['state', 'behavior', 'currentState', 'statusState']) {
-      const state = resident[field];
+      const state = safeOption(resident, field);
       if (!state || typeof state !== 'object') continue;
       for (const itemField of fields) {
-        const value = unwrap(state[itemField], 0);
+        const value = unwrap(safeOption(state, itemField), 0);
         if (value) return value;
       }
     }
