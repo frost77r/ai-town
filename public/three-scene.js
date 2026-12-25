@@ -878,9 +878,11 @@ function render() {
   if (controls) controls.dampingFactor = 1 - (1 - cameraDampingAt60Hz) ** (controlsDelta * 60);
   const controlsChanged = controls?.update(controlsDelta) || false;
   projectOverlays(); renderer.render(scene, camera);
-  raf = state?.paused || reduceMotion
-    ? (controlsChanged ? requestAnimationFrame(render) : 0)
-    : requestAnimationFrame(render);
+  // Do not keep a 60fps loop alive while the API state is still loading; camera
+  // damping and direct input can still request another frame when needed.
+  raf = state && !state.paused && !reduceMotion
+    ? requestAnimationFrame(render)
+    : (controlsChanged ? requestAnimationFrame(render) : 0);
 }
 function resetCamera() {
   if (!camera || !controls) return;
