@@ -490,25 +490,67 @@
       const waterArc = (1 - Math.cos(cycle * Math.PI / 2)) * 1.5;
       mark(far, 12, 2, 1, '#78c7db'); mark(far + side, 11 + waterArc, 1, 1, '#bfe8ee');
     } else if (activity === 'chopping') {
-      const brace = hand - side * (2 + rhythm[4] * 1.5);
-      mark(hand, 6 - toolLift, 1, 9, wood); mark(hand - side, 5 - toolLift, 4, 2, metal);
-      mark(hand + side * 3, 7 - toolLift, 1, 2, metal);
-      // The offhand grip follows the eased lift so each worker's brace remains
-      // readable without a pose pop at the activity-loop seam.
-      mark(brace, 11 - toolLift * 0.45, 2, 3, p.shirt);
-      mark(brace + side, 12 - toolLift * 0.45, 2, 1, p.skin);
+      const gripY = 10 - toolLift * 0.7;
+      const toolImpactPulse = Math.pow((1 + Math.cos(rhythmPhase)) / 2, 2);
+      const toolLean = swing * 0.72 + side * toolImpactPulse * 0.12;
+      const toolMark = (x, y, w, h, color) => mark(x + (y - gripY) * toolLean, y, w, h, color);
+      toolMark(hand, 6 - toolLift, 1, 9, wood); toolMark(hand - side, 5 - toolLift, 4, 2, metal);
+      toolMark(hand + side * 3, 7 - toolLift, 1, 2, metal);
+      // Keep the impact glint attached to the axe head's tilted edge, rather
+      // than adding another free-floating spark. Its pulse matches the rebound.
+      ctx.save();
+      ctx.globalAlpha *= 0.18 + toolImpactPulse * 0.62;
+      toolMark(hand + side * 2, 5 - toolLift, 1, 1, '#fff0c2');
+      ctx.restore();
+      // A narrow lit edge tracks the same tilted shaft, making the handle read
+      // as one swinging object rather than a set of independently bobbing pixels.
+      toolMark(hand + 1, 8 - toolLift, 1, 5, '#a77a52');
+      toolMark(hand - side, 5 - toolLift, 2, 1, '#f0e3c0');
+      // Both palms now sit on the visible shaft at separate heights. Keep the
+      // lower wrist close enough to read as a two-handed grip, but avoid the
+      // old detached brace below the tool; personal grip spacing remains subtle.
+      toolMark(hand - 1, gripY, 3, 2, p.shirt);
+      toolMark(hand + side * (1 + rhythm[4] * 0.35), gripY + 1, 2, 1, p.skin);
+      toolMark(hand - 1, gripY + 3, 3, 2, p.shirt);
+      toolMark(hand + side * (1 + rhythm[4] * 0.35), gripY + 4, 2, 1, p.skin);
     } else if (activity === 'cooking') {
       mark(5, 14, 6, 3, '#6c5142'); mark(4, 13, 8, 1, metal);
       mark(6, 12 - leftBeat * 1.2, 1, 1, '#f2d17b'); mark(9, 11 + rightBeat * 1.2, 1, 2, '#f2d17b');
     } else if (activity === 'reading') {
       mark(4, 11, 4, 4, '#e7d7a4'); mark(8, 12, 4, 3, '#e7d7a4');
       mark(7, 12, 1, 3, '#735647'); mark(10, 13, 1, 1, '#735647');
+      // A page corner travels across the open book on the same continuous
+      // resident-specific loop. The paired highlight/shade swap sides smoothly
+      // at the turn, so the book reads as being handled rather than static.
+      const pageTurn = (1 - Math.cos(rhythmPhase)) / 2;
+      const pageX = 5 + pageTurn * 5;
+      ctx.save();
+      ctx.globalAlpha *= 0.32 + Math.sin(rhythmPhase) * 0.18;
+      mark(pageX, 11.5, 1, 2, '#fff4cf');
+      ctx.restore();
+      ctx.save();
+      ctx.globalAlpha *= 0.24 + (1 - pageTurn) * 0.24;
+      mark(10 - pageTurn * 3, 14, 1, 1, '#b69d70');
+      ctx.restore();
     } else if (activity === 'mining') {
-      const brace = hand - side * (2 + rhythm[4] * 1.5);
-      mark(hand, 8 - toolLift, 1, 8, wood); mark(hand - side, 7 - toolLift, 5, 2, metal);
-      mark(hand + side * 3, 9 - toolLift, 2, 1, metal);
-      mark(brace, 12 - toolLift * 0.45, 2, 3, p.shirt);
-      mark(brace + side, 13 - toolLift * 0.45, 2, 1, p.skin);
+      const gripY = 11 - toolLift * 0.7;
+      const toolImpactPulse = Math.pow((1 + Math.cos(rhythmPhase)) / 2, 2);
+      const toolLean = swing * 0.68 + side * toolImpactPulse * 0.1;
+      const toolMark = (x, y, w, h, color) => mark(x + (y - gripY) * toolLean, y, w, h, color);
+      toolMark(hand, 8 - toolLift, 1, 8, wood); toolMark(hand - side, 7 - toolLift, 5, 2, metal);
+      // A brief edge glint lands on the pick head with its impact rebound,
+      // reinforcing contact without adding particles or a detached icon.
+      ctx.save();
+      ctx.globalAlpha *= 0.16 + toolImpactPulse * 0.58;
+      toolMark(hand + side, 7 - toolLift, 1, 1, '#fff0c2');
+      ctx.restore();
+      toolMark(hand + side * 3, 9 - toolLift, 2, 1, metal);
+      // Keep both hands on the handle as the pick rises and falls; two vertically
+      // separated grip points read clearly without adding a floating side brace.
+      toolMark(hand - 1, gripY, 3, 2, p.shirt);
+      toolMark(hand + side * (1 + rhythm[4] * 0.35), gripY + 1, 2, 1, p.skin);
+      toolMark(hand - 1, gripY + 3, 3, 2, p.shirt);
+      toolMark(hand + side * (1 + rhythm[4] * 0.35), gripY + 4, 2, 1, p.skin);
     } else if (activity === 'building' || activity === 'crafting') {
       mark(hand, 10 - actionLift, 1, 7, wood); mark(hand - side, 9 - actionLift, 4, 2, prop);
       mark(hand + side * 2, 12, 2, 2, '#d7b475');
@@ -1028,8 +1070,15 @@
       mark(13 + side * (2.2 + wave * 1.5), 13.5 - wave, '#78c7db', 1, .28 + wave * .4);
     } else if (activity === 'chopping' || activity === 'mining') {
       const lift = (1 - Math.cos(cycle * Math.PI / 2)) * 1.5;
-      mark(14 + side * (1.2 + wave), 5 + lift, '#f4d66f', 1, .25 + wave * .55);
-      mark(15 + side * (2 + wave), 7 + lift * .7, '#e8d8b8', 1, .2 + wave * .45);
+      const impact = Math.pow((1 + Math.cos(cycle * Math.PI / 2)) / 2, 2);
+      const arc = Math.sin(cycle * Math.PI / 2);
+      // Chip sparks fan with the same alternating tool arc, then settle back
+      // to their exact starting pixels at the four-beat loop seam.
+      const arcX = arc * side * 0.8;
+      mark(14 + side * (1.2 + wave) + arcX, 5 + lift, '#f4d66f', 1, .2 + wave * .42);
+      mark(15 + side * (2 + wave) + arcX * 1.35, 7 + lift * .7 - impact * 0.6, '#e8d8b8', 1, .14 + wave * .36);
+      mark(13 + side * (1 + wave) - arcX * 0.45, 8 + lift * 0.45, activity === 'chopping' ? '#b88655' : '#91a8a0', 1, .12 + impact * .38);
+      mark(15 + side * (2.5 + wave) + arcX, 4 + lift * 0.5, '#fff0c2', 1, .1 + impact * .32);
     } else if (activity === 'watering') {
       mark(14 + side * (1.2 + wave), 13 + (1 - wave) * 2, '#bfe8ee', 1, .3 + wave * .5);
       mark(12 + side * (2 + wave), 15 + wave, '#78c7db', 1, .25 + wave * .4);
@@ -1512,10 +1561,12 @@
       : groundWorkActivity ? (1 - Math.cos(actionCycle * Math.PI * 2)) * 0.38
         : seatedActivity ? Math.sin(actionCycle * Math.PI * 2) * 0.18 : 0) * activityBlend;
     // Heavy tools dip on the downstroke, when the tool returns to its low
-    // position at the activity-loop seam. A rounded periodic pulse keeps the
-    // strike weighted while matching pose and velocity across phase 4 -> 0.
+    // position at the activity-loop seam. Use the same resident-specific phase
+    // offset as the hands and tool head so the torso/shadow rebound lands on the
+    // visible impact, while preserving a rounded periodic pulse at phase 4 -> 0.
+    const toolRhythm = activityRhythms[p.walkStyle] || [0, 1, 1, 0];
     const toolImpact = (activity === 'chopping' || activity === 'mining')
-      ? Math.pow((1 + Math.cos(actionCycle * Math.PI * 2)) / 2, 2) * 0.32 * activityBlend : 0;
+      ? Math.pow((1 + Math.cos(actionCycle * Math.PI * 2 + toolRhythm[0])) / 2, 2) * 0.32 * activityBlend : 0;
     // Stationary work gets a smooth, full-cycle reach/return in the arms. Using
     // the same periodic envelope as the torso sway gives matching pose and
     // velocity at the activity-loop seam (phase 4 -> 0), avoiding a tiny wrist
