@@ -1331,9 +1331,16 @@
         let activeWalk = walks.get(resident.id);
         const currentSpeed = [1, 2, 4].includes(Number(state?.speed)) ? Number(state.speed) : 1;
         if (activeWalk && activeWalk.speed !== currentSpeed) {
+          // A speed toggle changes the time scale, not the resident's route.
+          // Rebuilding from the current point restarted the arrival-braking
+          // curve, which could briefly accelerate a resident near a stop and
+          // also needlessly reassemble a cached cross-district path. Retiming
+          // the same walk at its current progress preserves position and the
+          // braking phase while applying the new speed immediately.
           const progress = clamp((elapsed - activeWalk.start) / activeWalk.duration, 0, 1);
-          beginMove(resident, old || resident.location, activeWalk.destination, pointAt(activeWalk, progress), activeWalk, progress);
-          activeWalk = walks.get(resident.id);
+          activeWalk.duration = Math.max(1, activeWalk.length / (0.09 * currentSpeed));
+          activeWalk.start = elapsed - progress * activeWalk.duration;
+          activeWalk.speed = currentSpeed;
         }
         if (old && old !== resident.location) {
           if (activeWalk) {
