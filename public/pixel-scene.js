@@ -1599,7 +1599,15 @@
           if (!['g', 'G'].includes(code) || isHomeLand(shadowX, shadowY)
             || nearBuilding(shadowX, shadowY) || nearAnchor(shadowX, shadowY)
             || isRoad(shadowX + .5, shadowY + .5)) continue;
-          ctx.fillRect(shadowX * tile + 1, shadowY * tile + 11, tile - 2, 2);
+          const left = shadowX * tile, top = shadowY * tile;
+          // Break the cast mark into a soft, stepped canopy silhouette instead
+          // of a single hard bar. All pixels stay inside the same grass cell.
+          ctx.globalAlpha = alpha * .5;
+          ctx.fillRect(left + 3, top + 9, tile - 6, 2);
+          ctx.globalAlpha = alpha;
+          ctx.fillRect(left + 1, top + 11, tile - 4, 2);
+          ctx.globalAlpha = alpha * .38;
+          ctx.fillRect(left + 5, top + 13, tile - 8, 1);
         }
       }
       ctx.restore();
