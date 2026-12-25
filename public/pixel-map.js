@@ -2868,7 +2868,7 @@
       return regions.find((region) => region.id === id) || null;
     },
     activityZonesAt(x, y) {
-      return mapQueries.inBounds(x, y) ? (activityZonesByTile[`${x},${y}`] || []) : [];
+      return mapQueries.inBounds(x, y) ? (activityZonesByTile[`${x},${y}`] || []).slice() : [];
     },
     activityZonesInBounds(bounds) {
       if (!bounds || ![bounds.x, bounds.y, bounds.w, bounds.h].every(Number.isFinite) || bounds.w <= 0 || bounds.h <= 0) return [];
