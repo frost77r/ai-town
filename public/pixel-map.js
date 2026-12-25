@@ -2453,9 +2453,12 @@
       }
     }
     const activityZoneIds = new Set();
+    let activityZoneIndexEntries = 0;
     for (const zone of activityZones) {
+      if (typeof zone.id !== 'string' || !zone.id.trim()) add('activity zone has an invalid id');
       if (activityZoneIds.has(zone.id)) add(`duplicate activity zone ${zone.id}`);
       activityZoneIds.add(zone.id);
+      if (activityZoneById[zone.id] !== zone) add(`activity zone ${zone.id} is missing from its ID index`);
       const bounds = zone.bounds;
       const boundsValid = bounds && Number.isInteger(bounds.x) && Number.isInteger(bounds.y)
         && Number.isInteger(bounds.w) && Number.isInteger(bounds.h)
@@ -2465,9 +2468,9 @@
       if (!boundsValid) add(`activity zone ${zone.id} has invalid bounds`);
       if (typeof zone.name !== 'string' || !zone.name.trim() || typeof zone.kind !== 'string' || !zone.kind.trim()
         || typeof zone.ambience !== 'string' || !zone.ambience.trim() || !Array.isArray(zone.activities)
-        || zone.activities.some((activity) => typeof activity !== 'string' || !activity.trim())
+        || !zone.activities.length || zone.activities.some((activity) => typeof activity !== 'string' || !activity.trim())
         || !Number.isInteger(zone.capacity) || zone.capacity < 1) add(`activity zone ${zone.id} has incomplete metadata`);
-      const ids = zone.interactables || [];
+      const ids = Array.isArray(zone.interactables) ? zone.interactables : [];
       if (!Array.isArray(zone.interactables) || new Set(ids).size !== ids.length) add(`activity zone ${zone.id} has invalid interactables`);
       for (const id of ids) {
         const item = interactableById[id];
@@ -2485,7 +2488,25 @@
         }
       }
     }
-    return { ok: errors.length === 0, errors, checked: { locations: locationIds.length, buildings: buildings.length, paths: paths.length, crossings: crossings.length, farmPlots: farmPlots.length, interactables: interactables.length, regions: regions.length, activityZones: activityZones.length } };
+    for (const [key, indexedZones] of Object.entries(activityZonesByTile)) {
+      const [x, y] = key.split(',').map(Number);
+      if (!inBounds(x, y) || !Array.isArray(indexedZones)) {
+        add(`activity zone tile index has invalid entry ${key}`);
+        continue;
+      }
+      const seen = new Set();
+      for (const zone of indexedZones) {
+        activityZoneIndexEntries += 1;
+        if (!activityZoneIds.has(zone.id) || activityZoneById[zone.id] !== zone) add(`activity zone tile index ${key} references unknown zone`);
+        if (seen.has(zone.id)) add(`activity zone tile index ${key} contains duplicate zone ${zone.id}`);
+        seen.add(zone.id);
+        const bounds = zone.bounds;
+        if (!bounds || x < bounds.x || y < bounds.y || x >= bounds.x + bounds.w || y >= bounds.y + bounds.h) {
+          add(`activity zone ${zone.id} has extraneous tile index ${key}`);
+        }
+      }
+    }
+    return { ok: errors.length === 0, errors, checked: { locations: locationIds.length, buildings: buildings.length, paths: paths.length, crossings: crossings.length, farmPlots: farmPlots.length, interactables: interactables.length, regions: regions.length, activityZones: activityZones.length, activityZoneIndexEntries } };
   };
   const tileInfoAt = (x, y) => {
     const tile = tiles[y][x];
