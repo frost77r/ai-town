@@ -937,7 +937,30 @@
       ctx.fillRect(x + 3, y + 5, w - 6, 1);
       // Distinct roof silhouettes keep the major civic and commercial places
       // recognizable at the default zoom, even before their small badges read.
-      if (id === 'cafe') {
+      if (id === 'square') {
+        // The compact plaza pavilion gets a civic red-tile ridge and a small
+        // noticeboard silhouette, distinct from the larger town hall below.
+        ctx.fillStyle = '#a64f3f';
+        ctx.fillRect(x + 3, y + 7, w - 6, 2);
+        ctx.fillStyle = '#f0d18a';
+        ctx.fillRect(x + Math.floor(w / 2) - 3, y + 2, 6, 4);
+        ctx.fillStyle = '#74503a';
+        ctx.fillRect(x + Math.floor(w / 2) - 2, y + 3, 4, 2);
+      } else if (id === 'park') {
+        // Layered green eaves make the park pavilion read as an open shelter.
+        ctx.fillStyle = '#88a966';
+        ctx.fillRect(x + 3, y + 7, w - 6, 2);
+        ctx.fillStyle = '#527346';
+        ctx.fillRect(x + 5, y + 9, w - 10, 1);
+      } else if (id === 'river') {
+        // A blue-grey roof with a simple ripple mark identifies the fishing hut.
+        ctx.fillStyle = '#78aeb0';
+        ctx.fillRect(x + 3, y + 6, w - 6, 2);
+        ctx.fillStyle = '#d6eee0';
+        ctx.fillRect(x + Math.floor(w / 2) - 7, y + 3, 4, 1);
+        ctx.fillRect(x + Math.floor(w / 2) - 3, y + 4, 4, 1);
+        ctx.fillRect(x + Math.floor(w / 2) + 1, y + 3, 4, 1);
+      } else if (id === 'cafe') {
         ctx.fillStyle = '#d9b47b';
         ctx.fillRect(x + 2, y + 7, w - 4, 2);
         ctx.fillStyle = '#b75d50';
