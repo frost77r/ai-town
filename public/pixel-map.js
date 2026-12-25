@@ -2210,6 +2210,10 @@
         && inBounds(bounds.x, bounds.y)
         && inBounds(bounds.x + bounds.w - 1, bounds.y + bounds.h - 1);
       if (!boundsValid) add(`region ${region.id} has invalid bounds`);
+      if (typeof region.name !== 'string' || !region.name.trim() || typeof region.terrain !== 'string' || !region.terrain.trim()
+        || typeof region.ambience !== 'string' || !region.ambience.trim() || !Array.isArray(region.forage)) {
+        add(`region ${region.id} has incomplete discovery metadata`);
+      }
       const ids = region.interactables || [];
       if (new Set(ids).size !== ids.length) add(`region ${region.id} contains duplicate interactables`);
       for (const id of ids) {
@@ -2446,6 +2450,26 @@
     },
     locationAt(x, y) {
       return locationAnchorIndex[`${x},${y}`] || [];
+    },
+    // Regions intentionally overlap: broad travel districts contain focused
+    // clearings. Return every matching region in authoring order rather than
+    // forcing callers to guess which scale of region they need.
+    regionsAt(x, y) {
+      if (!mapQueries.inBounds(x, y)) return [];
+      return regions.filter((region) => {
+        const bounds = region.bounds;
+        return x >= bounds.x && x < bounds.x + bounds.w && y >= bounds.y && y < bounds.y + bounds.h;
+      });
+    },
+    regionsInBounds(bounds) {
+      if (!bounds || ![bounds.x, bounds.y, bounds.w, bounds.h].every(Number.isFinite) || bounds.w <= 0 || bounds.h <= 0) return [];
+      return regions.filter((region) => region.bounds.x < bounds.x + bounds.w
+        && region.bounds.x + region.bounds.w > bounds.x
+        && region.bounds.y < bounds.y + bounds.h
+        && region.bounds.y + region.bounds.h > bounds.y);
+    },
+    region(id) {
+      return regions.find((region) => region.id === id) || null;
     },
     landmarksOfKind(kind) {
       return landmarksByKind[kind] || [];
