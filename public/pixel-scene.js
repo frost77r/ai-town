@@ -1477,6 +1477,15 @@
         let point = pos(resident.location);
         const walk = walks.get(resident.id);
         if (walk) point = pointAt(walk, clamp((elapsed - walk.start) / walk.duration, 0, 1));
+        else {
+          // Match the short arrival settle offset used by draw(): during the
+          // final idle crossfade, the sprite eases down onto its ground point.
+          const arrival = arrivals.get(resident.id);
+          if (arrival) {
+            const settling = clamp((elapsed - arrival.start) / arrivalEaseMs, 0, 1);
+            if (settling < 1) point = { ...point, y: point.y - (1 - settling) * 2 };
+          }
+        }
         const dx = (worldX - point.x) / (tile * .75), dy = (worldY - point.y) / tile;
         const distance = dx * dx + dy * dy;
         const depth = point.y;
