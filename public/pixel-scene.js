@@ -1067,6 +1067,35 @@
       }
       ctx.restore();
     }
+    function drawLampMoths(now) {
+      if (reduceMotion || !lampTiles.length) return;
+      const night = tone(state?.gameTime, now).starAlpha;
+      if (night < 0.03) return;
+      const seconds = now / 1000;
+      ctx.save();
+      for (let index = 0; index < lampTiles.length; index += 1) {
+        const lamp = lampTiles[index];
+        // A pair of tiny moths circles each lit path lamp at different radii and
+        // phases. Their compact orbits keep them distinct from free-drifting
+        // fireflies and make the streetlight pools feel inhabited after dusk.
+        for (let moth = 0; moth < 2; moth += 1) {
+          const phase = seconds * (moth ? 0.82 : 1.17) + index * 2.13 + moth * Math.PI;
+          const radiusX = moth ? 8 : 5;
+          const radiusY = moth ? 4 : 7;
+          const px = Math.round(lamp.x * tile + Math.cos(phase) * radiusX);
+          const py = Math.round(lamp.y * tile - 7 + Math.sin(phase * 1.23) * radiusY);
+          const flutter = Math.sin(phase * 3.1 + moth) > 0.25 ? 1 : 0;
+          ctx.globalAlpha = night * (0.22 + (Math.sin(phase * 1.7) + 1) * 0.16);
+          ctx.fillStyle = index % 2 ? '#f4e6b2' : '#e8d69a';
+          ctx.fillRect(px - 1, py, 3, 1);
+          if (flutter) {
+            ctx.fillRect(px - 2, py - 1, 1, 1);
+            ctx.fillRect(px + 2, py - 1, 1, 1);
+          }
+        }
+      }
+      ctx.restore();
+    }
     function eventFor(id) {
       const events = state?.events || [];
       if (events !== eventLookupSource) {
@@ -2516,6 +2545,7 @@
       drawWoodlandFireflies(now);
       drawWoodlandButterflies(now);
       drawStreetLights(state.gameTime, now);
+      drawLampMoths(now);
       drawBuildingMotion(elapsed);
       drawTownEvents(elapsed);
       drawResourceBadges();
