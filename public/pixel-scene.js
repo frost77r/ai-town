@@ -1054,14 +1054,18 @@
       }
     }
     function drawResidentSprite(resident, point, direction, frame) {
-      if (charactersReady && characters && characterColumns > 0 && characterRows > 0) {
-        const id = String(resident.id || '');
-        const seed = [...id].reduce((sum, char) => sum * 31 + char.charCodeAt(0), 7) >>> 0;
-        const group = spriteSeeds.get(id) || (spriteGroups.length ? spriteGroups[seed % spriteGroups.length] : null);
+      const id = String(resident.id || '');
+      const seed = [...id].reduce((sum, char) => sum * 31 + char.charCodeAt(0), 7) >>> 0;
+      const group = spriteSeeds.get(id) || (spriteGroups.length ? spriteGroups[seed % spriteGroups.length] : null);
+      // A loaded atlas is not necessarily usable: a changed/partial Kenney sheet
+      // can contain no complete 4x4 gait blocks. Do not sample an arbitrary atlas
+      // cell in that case (it may be transparent or a prop); use the procedural
+      // sprite fallback instead so an asset hiccup never makes residents vanish.
+      if (charactersReady && characters && characterColumns > 0 && characterRows > 0 && group) {
         const gait = ((frame % 4) + 4) % 4;
         const rowOffset = { down: 0, left: 1, right: 2, up: 3 }[direction] ?? 0;
-        const row = group ? group.y + rowOffset : seed % characterRows;
-        const column = group ? group.x + gait : seed % characterColumns;
+        const row = group.y + rowOffset;
+        const column = group.x + gait;
         const sourceX = column * 17, sourceY = row * 17;
         // Four distance-synchronised poses keep the feet moving with the route
         // instead of applying an unrelated frame-rate-driven bob.
