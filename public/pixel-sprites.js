@@ -616,6 +616,8 @@
     if (/鱼|fish/.test(item)) kind = 'fish';
     else if (/蘑菇|菌菇|mushroom|fungus/.test(item)) { kind = 'produce'; variant = 'mushroom'; }
     else if (/浆果|莓果|berry|berries/.test(item)) { kind = 'produce'; variant = 'berry'; }
+    else if (/豆荚|四季豆|豆角|green\s*beans?|\bbeans?\b/.test(item)) { kind = 'produce'; variant = 'beans'; }
+    else if (/韧草|fiber|fibre/.test(item)) { kind = 'produce'; variant = 'fiber'; }
     else if (/香草|药草|herb|mint/.test(item)) { kind = 'produce'; variant = 'herb'; }
     else if (/种子|seed/.test(item)) { kind = 'produce'; variant = 'seed'; }
     else if (/花|flower|blossom/.test(item)) { kind = 'produce'; variant = 'flower'; }
@@ -702,6 +704,12 @@
       } else if (variant === 'berry') {
         rect(x + 1, y + 1, 2, 2, '#9b526d'); rect(x + 3, y + 2, 2, 2, '#bf6478');
         rect(x + 2, y, 2, 1, '#78a85e'); rect(x + 1, y + 2, 1, 1, '#eaa1a5');
+      } else if (variant === 'beans') {
+        rect(x + 1, y + 1, 4, 1, '#78a85e'); rect(x, y + 2, 5, 1, '#9ac477');
+        rect(x + 1, y + 3, 4, 1, '#66894d'); rect(x + 2, y, 1, 1, '#d5b16e');
+      } else if (variant === 'fiber') {
+        rect(x + 2, y, 1, 5, '#6f9a57'); rect(x, y + 1, 2, 3, '#8db96b');
+        rect(x + 3, y + 1, 2, 3, '#a3c77a'); rect(x + 1, y + 4, 3, 1, '#5d834b');
       } else if (variant === 'herb') {
         rect(x + 2, y + 1, 1, 4, '#5f8e4d'); rect(x, y + 1, 2, 2, '#8fbb72');
         rect(x + 3, y, 2, 2, '#a5ca7c');
