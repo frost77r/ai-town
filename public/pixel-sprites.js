@@ -1579,6 +1579,38 @@
         ctx.globalAlpha = dustAlpha * amount * 0.26;
         ctx.fillStyle = '#f0dfb1';
         ctx.fillRect(x + (x < -1 ? -1 : 1) - 8, -2, 1, 1);
+
+        // The landing point also leaves a tiny personal ground mark. These are
+        // intentionally different from the shoe's toe/heel highlights above:
+        // each motif sits behind the planted foot and is visible only at contact.
+        ctx.globalAlpha = dustAlpha * amount * 0.34;
+        ctx.fillStyle = p.trim;
+        const markX = x;
+        if (p.walkStyle === 'soft') {
+          ctx.fillRect(markX, -3, 1, 1); ctx.fillStyle = p.accent; ctx.fillRect(markX + 1, -2, 1, 1);
+        } else if (p.walkStyle === 'measured') {
+          ctx.fillRect(markX - 1, -2, 1, 1); ctx.fillRect(markX + 1, -2, 1, 1);
+        } else if (p.walkStyle === 'floating') {
+          ctx.fillRect(markX, -4, 1, 1); ctx.fillStyle = p.accent; ctx.fillRect(markX - 1, -2, 1, 1); ctx.fillRect(markX + 1, -2, 1, 1);
+        } else if (p.walkStyle === 'grounded') {
+          ctx.fillRect(markX - 1, -1, 3, 1); ctx.fillStyle = p.accent; ctx.fillRect(markX, -2, 1, 1);
+        } else if (p.walkStyle === 'bright') {
+          ctx.fillRect(markX, -3, 1, 1); ctx.fillRect(markX - 1, -2, 1, 1); ctx.fillRect(markX + 1, -2, 1, 1); ctx.fillStyle = p.accent; ctx.fillRect(markX, -1, 1, 1);
+        } else if (p.walkStyle === 'steady') {
+          ctx.fillRect(markX, -3, 1, 2); ctx.fillStyle = p.accent; ctx.fillRect(markX - 1, -2, 1, 1);
+        } else if (p.walkStyle === 'lively') {
+          ctx.fillRect(markX - 1, -3, 1, 1); ctx.fillRect(markX + 1, -3, 1, 1); ctx.fillStyle = p.accent; ctx.fillRect(markX, -2, 1, 1);
+        } else if (p.walkStyle === 'wide') {
+          ctx.fillRect(markX - 2, -2, 1, 1); ctx.fillRect(markX + 2, -2, 1, 1); ctx.fillStyle = p.accent; ctx.fillRect(markX, -1, 1, 1);
+        } else if (p.walkStyle === 'light') {
+          ctx.fillRect(markX, -3, 1, 1); ctx.fillStyle = p.accent; ctx.fillRect(markX - 1, -2, 1, 1); ctx.fillRect(markX + 1, -2, 1, 1);
+        } else if (p.walkStyle === 'brisk') {
+          ctx.fillRect(markX - 1, -3, 1, 1); ctx.fillRect(markX, -2, 1, 1); ctx.fillRect(markX + 1, -1, 1, 1);
+        } else if (p.walkStyle === 'careful') {
+          ctx.fillRect(markX, -3, 1, 1); ctx.fillStyle = p.accent; ctx.fillRect(markX - 1, -2, 1, 1); ctx.fillRect(markX + 1, -2, 1, 1);
+        } else {
+          ctx.fillRect(markX - 1, -2, 3, 1); ctx.fillStyle = p.accent; ctx.fillRect(markX, -3, 1, 1);
+        }
       };
       dust(-7, leftContact);
       dust(7, rightContact);
