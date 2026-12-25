@@ -1562,6 +1562,15 @@
     if (p.style === 'bob' || p.style === 'long') rect(2, 6 + hairDrift, 2, 5, p.hair);
     if (p.style === 'long') rect(12, 6 - hairDrift, 2, 5, p.hair);
     if (p.style === 'pony') rect(12, 4 + hairDrift, 2, 4, p.hair);
+    // Loose ends get a style-specific gait response so long cuts, curls, and
+    // tied hair feel like different silhouettes in motion, not just recolors.
+    // `hairDrift` comes from the same interpolated gait envelope as the limbs.
+    if (p.style === 'pony') { rect(13 + hairDrift * 0.35, 7 + hairDrift, 2, 3, p.hair); rect(14 + hairDrift * 0.35, 8 + hairDrift, 1, 1, p.hairLight); }
+    if (p.style === 'long') { rect(2, 10 + hairDrift, 1, 2, p.hairLight); rect(13, 10 - hairDrift, 1, 2, p.hair); }
+    if (p.style === 'bob') { rect(2, 10 + hairDrift, 1, 1, p.hairLight); rect(13, 10 - hairDrift, 1, 1, p.hair); }
+    if (p.style === 'curl') { rect(2, 7 + hairDrift, 2, 2, p.hair); rect(12, 7 - hairDrift, 2, 2, p.hairLight); }
+    if (p.style === 'fluff') { rect(2, 5 + hairDrift, 2, 2, p.hairLight); rect(12, 5 - hairDrift, 2, 2, p.hair); }
+    if (p.style === 'wave') { rect(2, 5 + hairDrift, 1, 2, p.hair); rect(12, 6 - hairDrift, 2, 2, p.hairLight); }
     if (p.style === 'bob') { rect(3, 8 + hairDrift, 2, 3, p.hairLight); rect(11, 8 - hairDrift, 2, 3, p.hair); }
     if (p.style === 'long') { rect(2, 9 + hairDrift, 2, 3, p.hairLight); rect(12, 9 - hairDrift, 2, 3, p.hairLight); }
     // Give the simpler cuts a silhouette cue too; these details remain visible
