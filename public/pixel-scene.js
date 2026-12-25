@@ -1713,6 +1713,45 @@
         }
       }
     }
+    function drawResourceBadges() {
+      const resources = state?.resources;
+      if (!resources || typeof resources !== 'object') return;
+      // Server-owned resource counts change while the map art stays cached. Draw
+      // small live counters in world space at each resource region's anchor so
+      // gathering progress is visible without invalidating the terrain bitmap.
+      const iconFor = id => id.includes('wood') ? '木' : id.includes('fiber') ? '纤'
+        : id.includes('berry') ? '果' : id.includes('fish') ? '鱼'
+          : id.includes('stone') ? '石' : id.includes('ore') ? '矿' : '物';
+      const groups = new Map();
+      for (const [id, resource] of Object.entries(resources)) {
+        const location = String(id).split('-')[0];
+        const anchor = anchors[location];
+        const remaining = Number(resource?.remaining);
+        if (!anchor || !Number.isFinite(remaining)) continue;
+        if (!groups.has(location)) groups.set(location, []);
+        groups.get(location).push({ id, remaining: Math.max(0, remaining) });
+      }
+      ctx.save();
+      ctx.font = '8px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      for (const [location, entries] of groups) {
+        const anchor = anchors[location];
+        const centerX = anchor.x * tile, centerY = anchor.y * tile - 20;
+        const visible = entries.slice(0, 3);
+        visible.forEach((entry, index) => {
+          const text = `${iconFor(entry.id)}${entry.remaining}`;
+          const width = 21;
+          const x = centerX + (index - (visible.length - 1) / 2) * (width + 2);
+          ctx.globalAlpha = entry.remaining > 0 ? .88 : .56;
+          ctx.fillStyle = entry.remaining > 0 ? '#304b37e8' : '#514b42e8';
+          ctx.fillRect(x - width / 2, centerY - 6, width, 12);
+          ctx.strokeStyle = entry.remaining > 0 ? '#b5d28a' : '#a49a83';
+          ctx.lineWidth = 1; ctx.strokeRect(x - width / 2 + .5, centerY - 5.5, width - 1, 11);
+          ctx.fillStyle = entry.remaining > 0 ? '#f3edc7' : '#d2cbb8';
+          ctx.fillText(text, x, centerY, width - 2);
+        });
+      }
+      ctx.restore();
+    }
     function drawDistrictPlaque(label, x, y, accent, occupied = []) {
       // Keep district text in screen space: the map can fit all 64×48 tiles at
       // a small scale, but labels should remain readable at the overview zoom.
@@ -2177,6 +2216,7 @@
       drawStreetLights(state.gameTime, now);
       drawBuildingMotion(elapsed);
       drawTownEvents(elapsed);
+      drawResourceBadges();
       const actors = [];
       // Start any newly observed route before the depth/shadow pass. Previously
       // the shadow pass sampled the new location once, then the actor pass began
