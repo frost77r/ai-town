@@ -3527,8 +3527,10 @@
     // internal index key format. An unknown place/action is intentionally empty
     // so AI choice code can treat it as an unavailable option.
     interactablesFor(locationId, action = null) {
-      if (action == null) return interactablesByLocation[locationId] || [];
-      return interactablesByLocationAndAction[`${locationId}:${action}`] || [];
+      const items = action == null
+        ? interactablesByLocation[locationId]
+        : interactablesByLocationAndAction[`${locationId}:${action}`];
+      return items ? items.slice() : [];
     },
     actionsAt(x, y, mode = 'access') {
       const index = mode === 'access' ? actionsByAccessTile : actionsByTargetTile;

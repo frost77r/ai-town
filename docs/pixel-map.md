@@ -1,4 +1,11 @@
-## 第 21 轮 loop（2026-12-25）：交互点查询返回数组隔离
+## 第 22 轮 loop（2026-12-25）：地点交互目录返回数组隔离
+
+- 先阅读第 21 轮记录、最新提交与地图契约，核对 `server.js` 的 12 个地点 ID 仍为 `square`、`cafe`、`library`、`park`、`market`、`bakery`、`clinic`、`school`、`workshop`、`river`、`homes`、`townhall`；沿用已完成的 96×72 地图、12 栋建筑/anchors、54 条路径、3 座木桥、6 块菜畦、49 个交互点和 9 个活动区，不重复扩图或改服务端契约。
+- `mapQueries.interactablesFor(locationId, action)` 之前直接返回地点/地点动作索引桶，调用方可通过 `push`、`splice` 或清空结果污染后续地点目录查询。本轮统一返回数组浅拷贝；未知地点/动作仍返回空数组，交互项对象引用、声明顺序和动作筛选语义保持不变。
+- 仅修改 `public/pixel-map.js` 和本文档。验证 JS 语法、地点目录查询结果数组隔离、`PixelMap.validate()`、`git diff --check` 与全量 `npm test`；不启动常驻服务、不 push、不改 `data/`。
+
+---
+
 
 - 先阅读第 20 轮工作记录、近期提交和地图契约；核对 `server.js` 与地图仍对应 `square`、`cafe`、`library`、`park`、`market`、`bakery`、`clinic`、`school`、`workshop`、`river`、`homes`、`townhall`，沿用 96×72 地图、12 栋建筑/anchors、54 条路径与 9 个活动区，不重复已完成的扩图和地图装饰。
 - `interactablesAt(x, y, mode)` 之前把目标/接驳索引桶的原数组直接返回，调用方可通过 `push`、`splice` 等操作污染后续查询及内部地图目录。现在返回桶浅拷贝，保持规范交互项引用、顺序、target/access 选择规则和无命中空数组语义不变；同步检查第 20 轮的像素活动区查询边界行为与整图契约。
