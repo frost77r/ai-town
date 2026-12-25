@@ -2561,6 +2561,19 @@
         ctx.fillStyle = '#4a3b30'; ctx.fillRect(left + 3, top + 9, 10, 1);
         ctx.fillStyle = damp ? '#86b8bd' : '#ad875a';
         ctx.fillRect(left + 5, top + 6, 6, 1);
+        if (damp) {
+          // Show a restrained catch-and-overflow cycle only in rain; keep the
+          // drops inside this yard cell so they never read as road puddles.
+          const dripPhase = (seconds * .8 + spot.phase) % 1;
+          ctx.fillStyle = '#a4d3d5';
+          ctx.globalAlpha = .35 + .5 * Math.sin(dripPhase * Math.PI);
+          ctx.fillRect(left + 11, top + 7 + Math.floor(dripPhase * 4), 1, 2);
+          ctx.globalAlpha = 1;
+          if (dripPhase > .72) {
+            ctx.fillStyle = '#7baeb3';
+            ctx.fillRect(left + 10, top + 12, 2, 1);
+          }
+        }
         const leaf = season === 'winter' ? '#708779' : season === 'autumn' ? '#a66c43' : '#5c8b4b';
         const lift = reduceMotion ? 0 : Math.round(Math.sin(seconds * .75 + spot.phase) * .5);
         ctx.fillStyle = leaf;
