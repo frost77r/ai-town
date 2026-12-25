@@ -611,6 +611,47 @@ test('连续重复的外部决策由本地规则打破，且正常决策仍被�
   assert.notEqual(own.activity, '反复打磨同一件木器', 'an exact activity/location repeat should fall back to a varied local choice');
   assert.equal(own.location, 'workshop');
 });
+
+test('公开居民状态把内部行动编码转成人话并保留调试编码', async () => {
+  const state = town._getState();
+  const mei = state.residents.mei;
+  mei.location = 'market';
+  mei.action = 'work';
+  mei.activity = 'buy:bean_seed:1';
+  mei.lastAction = { day: state.day, tick: state.tick, action: 'work', activity: 'gift:jun:meal', location: 'market', durationMinutes: 15, energyCost: 2, category: 'social' };
+  const view = town.snapshot();
+  const resident = view.residents.find((entry) => entry.id === 'mei');
+  assert.equal(resident.activity, '购买豆种（1份）');
+  assert.equal(resident.activityCode, 'buy:bean_seed:1');
+  assert.equal(resident.lastAction.activity, '准备送给陈峻的礼物');
+  assert.equal(resident.lastAction.activityCode, 'gift:jun:meal');
+});
+
+test('结算模型行动时过滤内部指令台词并生成可读内心想法', async () => {
+  await closeServer();
+  server = town.createServer({ dataDir: tempDir, budget: 100000, useModelDecisions: true, fetch: async () => responseFor({ action: 'work', target_location: 'market', activity: 'buy:bean_seed:1', say: 'buy:bean_seed:1', thought: 'gift:jun:meal' }) });
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  baseUrl = `http://127.0.0.1:${server.address().port}`;
+  const state = town._getState();
+  const own = state.residents.mei;
+  own.location = 'market'; own.coins = 100; own.inventory = {};
+  state.market.inventory.bean_seed = 2;
+  await town.runTick(async () => responseFor({ action: 'work', target_location: 'market', activity: 'buy:bean_seed:1', say: 'buy:bean_seed:1', thought: 'gift:jun:meal' }));
+  assert.doesNotMatch(own.thought, /buy:|gift:/);
+  assert.equal(own.recentSpeech.length, 0);
+});
+
+test('状态文案与实际行动地点保持一致', async () => {
+  const state = town._getState();
+  const qing = state.residents.qing;
+  qing.location = 'school'; qing.action = 'work'; qing.activity = '上课';
+  const resident = town.snapshot().residents.find((entry) => entry.id === 'qing');
+  assert.equal(resident.currentLocation, '学校');
+  assert.equal(resident.activity, '上课');
+  assert.notEqual(resident.currentLocation, '市场');
+});
+
 test('对话关系更新只影响快照中同地点的真实对象', async () => {
   const state = town._getState();
   const mei = town.RESIDENTS.find((resident) => resident.id === 'mei');

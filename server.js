@@ -917,15 +917,32 @@ function weightedPick(items, seed) {
   for (const item of items) { cursor -= item.weight; if (cursor <= 0) return item; }
   return items.at(-1);
 }
-function updateStatus(own, action) {
+function cleanNarrativeText(value, maxLength = 240) {
+  if (typeof value !== 'string') return '';
+  const text = value.trim().slice(0, maxLength);
+  // Action encodings are for the decision protocol and event audit only; never
+  // let them become resident-facing speech or thoughts.
+  return /^(?:gather|explore|craft|harvest|water|till|plant|sell|buy|gift|eat):/i.test(text) ? '' : text;
+}
+function speechForSettledDecision(def, decision, own) {
+  if (decision.action !== 'talk' || !RESIDENT_IDS.has(decision.target_resident)) return '';
+  const target = state.residents[decision.target_resident];
+  if (!target || target.location !== own.location) return '';
+  return cleanNarrativeText(decision.say);
+}
+function updateStatus(own, action, activity = '') {
   if (own.energy < 25) return '疲惫';
   if (own.hunger > 70) return '饥饿';
-  if (own.social > 70) return '想找人聊聊';
-  if (own.mood < 35) return '低落';
-  if (action === 'work') return '专注';
-  if (action === 'talk') return '愉快';
+  if (own.social > 70 && activityCategory(action, activity) !== 'social') return '想找人聊聊';
+  if (own.mood < 35 && activityCategory(action, activity) !== 'rest') return '低落';
   if (action === 'sleep') return '熟睡';
-  return '平稳';
+  const category = activityCategory(action, activity);
+  const activeLabels = {
+    gather: '采集中', farming: '照料农田', craft: '制作中', trade: '交易中',
+    social: action === 'talk' ? '聊天中' : '送礼中', explore: '探索中', needs: '进食中',
+    travel: '赶路中', work: '专注', rest: '放松中',
+  };
+  return activeLabels[category] || (action === 'talk' ? '愉快' : '平稳');
 }
 function sleepActivity(def, day, tick) {
   const activities = ['深睡', '做梦', '翻身休息', '浅睡'];
@@ -1191,7 +1208,7 @@ function executeSystemActivity(residentId, activity) {
   else if (kind === 'buy') { const amount = second ? Number(second) : 1; ok = Number.isInteger(amount) && amount > 0 && buyItem(residentId, first, amount); item = first; }
   else if (kind === 'gift') { item = second; ok = giveGift(residentId, first, second); }
   if (!ok) return null;
-  const message = `${getResident(residentId).name}完成${activity}。`;
+  const message = `${getResident(residentId).name}完成${activityLabel(activity, 'work')}。`;
   return { energyCost, durationMinutes: activityDurationMinutes('work', activity), category: activityCategory('work', activity), item, message };
 }
 function fallbackDecision(def, own, context = {}) {
@@ -1555,7 +1572,7 @@ function fallbackDecision(def, own, context = {}) {
   const greetings = ['最近镇上挺热闹的', '这天气让人想起小时候', '你今天过得怎么样', '刚才遇到一件有趣的小事', '改天一起去走走吧', '我发现了一处新风景', '忙完之后想歇一会儿', '今天学到了一点新东西', '路上碰到熟人了', '我正想找人聊聊', '你觉得这里最近有变化吗', '有空的话一起喝杯茶', '我今天心情还不错', '刚才看到一只小猫', '最近有没有读到好书', '我想试试新的做法', '这条路今天很安静', '你看起来有点忙', '我记得你上次说过这件事', '下周镇上应该更热闹', '今天的阳光刚刚好', '我刚从街那头过来', '附近好像多了些新面孔', '做完手头的事就轻松了', '刚才有人提起你了', '我喜欢这样的慢节奏', '有空来我工作的地方看看', '今天遇到不少熟人', '这阵子大家都挺努力', '我正想听听你的意见', '晚些时候天气会变吗', '每一天都有点新发现'];
   const topics = ['广场的公告好像更新了', '河边风有点大', '咖啡馆今天闻起来很香', '市场上来了新鲜食材', '图书馆有本书挺有意思', '公园里的花开得不错', '街坊们都在忙自己的事', '今天的安排比想象中顺利', '天气转凉记得多穿一点', '下次可以一起去看看', '最近大家精神都不错', '这会儿正适合慢慢聊', '早上路过时看见了新摊位', '附近的孩子玩得很开心', '镇上的小路该修整一下了', '我发现了一个安静的角落', '新做的点心大家都喜欢', '今天工作时碰到个难题', '最近几天雨水不算多', '晚上可以早点回家休息', '这附近的树长高了不少', '有人把长椅擦得很干净', '今天学到的东西挺实用', '我想起小时候的一件事', '大家互相帮忙真不错', '最近的事情终于有了进展', '河面上今天有几只水鸟', '我准备换个方法试试', '街角的灯已经修好了', '下次集市一定会更热闹', '这本书让我想到很多事', '今天做的活比预想中顺手'];
   const say = selected.action === 'talk' && other ? dialogueFor(def, other, own, selected, { ...context, day, weather }) : '';
-  const thought = selected.activity === '吃点东西' ? '肚子有点饿，先找点吃的。' : selected.activity === '找人聊天' ? '想和熟人聊聊近况。' : `${selected.activity}，${weather}天也有自己的节奏。`;
+  const thought = selected.activity === '吃点东西' ? '肚子有点饿，先找点吃的。' : selected.activity === '找人聊天' ? '想和熟人聊聊近况。' : `${activityLabel(selected.activity, selected.action)}，${weather}天也有自己的节奏。`;
   return { action: selected.action, target_location: selected.target_location, say, thought, target_resident: other?.id || null, activity: selected.activity, durationMinutes: selected.durationMinutes, energyCost: selected.energyCost, category: activityCategory(selected.action, selected.activity), goal: goal.text, goalActivity: goal.activity, candidates: available.map((candidate) => ({ id: actionCandidateId(candidate), action: candidate.action, target_location: candidate.target_location, activity: candidate.activity, durationMinutes: candidate.durationMinutes, energyCost: candidate.energyCost, category: activityCategory(candidate.action, candidate.activity) })) };
 }
 
@@ -1774,7 +1791,7 @@ async function runTick(fetchImpl = global.fetch) {
         energyCost: systemResult?.energyCost ?? chosenDescriptor.energyCost,
         category: activityCategory(d.action, d.activity || d.action),
       };
-      own.action = d.action; own.activity = d.activity || d.action; own.thought = d.thought;
+      own.action = d.action; own.activity = d.activity || d.action; own.thought = cleanNarrativeText(d.thought, 160) || `${activityLabel(own.activity, own.action)}，${state.weather}天也有自己的节奏。`;
       own.goal = d.goal || own.goal; own.goalActivity = d.goalActivity || own.goalActivity;
       if (goalMatchesActivity(own.goalActivity, d)) own.goalProgress = clamp((own.goalProgress ?? 0) + 1);
       own.energy = needClamp((own.energy ?? 75) + (systemResult ? 0 : (d.action === 'sleep' ? 5 : d.action === 'rest' ? 5 : d.action === 'work' ? -6 : -3)) + ((55 - (own.energy ?? 75)) * 0.025), needCeiling(def.id));
@@ -1783,7 +1800,7 @@ async function runTick(fetchImpl = global.fetch) {
       own.social = needClamp((own.social ?? 35) + (d.action === 'talk' ? -18 : ['sleep', 'rest'].includes(d.action) ? 1 : 2) + (((own.social ?? 35) < 42 ? 42 : 0) - (own.social ?? 35)) * 0.035, needCeiling(def.id));
       const moodDelta = (d.action === 'talk' ? 2 : d.action === 'work' ? -2 : d.action === 'rest' ? 1 : 0) + (d.action === 'rest' && state.weather === '晴' ? 1 : 0) - (state.weather === '雨' && d.action === 'move' ? 1 : 0);
       own.mood = clamp((own.mood ?? 60) + (55 - (own.mood ?? 60)) * 0.06 + moodDelta);
-      own.status = updateStatus(own, d.action);
+      own.status = updateStatus(own, d.action, d.activity || d.action);
       own.recentActivities ||= [];
       own.recentActivities.push({ day: state.day, tick: state.tick, location: own.location, activity: own.activity });
       own.recentActivities = own.recentActivities.slice(-8);
@@ -1797,17 +1814,18 @@ async function runTick(fetchImpl = global.fetch) {
           own.lastMoveEventTick = state.tick;
         }
       }
-      if (d.say) {
+      const settledSpeech = speechForSettledDecision(def, d, own);
+      if (settledSpeech) {
         own.recentSpeech ||= [];
-        if (!own.recentSpeech.slice(-8).includes(d.say)) {
-          own.recentSpeech.push(d.say); own.recentSpeech = own.recentSpeech.slice(-8);
+        if (!own.recentSpeech.slice(-8).includes(settledSpeech)) {
+          own.recentSpeech.push(settledSpeech); own.recentSpeech = own.recentSpeech.slice(-8);
           own.speechHistory ||= [];
-          own.speechHistory.push(d.say); own.speechHistory = own.speechHistory.slice(-120);
+          own.speechHistory.push(settledSpeech); own.speechHistory = own.speechHistory.slice(-120);
           state.recentDialogue ||= [];
-          state.recentDialogue.push({ day: state.day, tick: state.tick, location: own.location, speaker: def.id, target: d.target_resident || null, text: d.say });
+          state.recentDialogue.push({ day: state.day, tick: state.tick, location: own.location, speaker: def.id, target: d.target_resident || null, text: settledSpeech });
           state.recentDialogue = state.recentDialogue.slice(-60);
-          addMemory(def.id, { type: 'speech', text: d.say, source: def.id });
-          addEvent('speech', `${def.name}：「${d.say}」`, [def.id], own.location);
+          addMemory(def.id, { type: 'speech', text: settledSpeech, source: def.id });
+          addEvent('speech', `${def.name}：「${settledSpeech}」`, [def.id], own.location);
         }
       }
       if (d.action === 'talk' && d.target_resident && state.residents[d.target_resident] && decisionSnapshot[d.target_resident]?.location === own.location) {
@@ -1833,7 +1851,7 @@ async function runTick(fetchImpl = global.fetch) {
         other.relationshipHistory = other.relationshipHistory.slice(-40);
         addMemory(def.id, { type: 'relationship', text: `和${getResident(d.target_resident)?.name || '镇民'}聊过近况，关系更熟悉了。`, source: d.target_resident });
         addMemory(d.target_resident, { type: 'relationship', text: `和${def.name}聊过近况，关系更熟悉了。`, source: def.id });
-        const speech = d.say || `${getResident(d.target_resident)?.name || '镇民'}，聊聊近况吧。`;
+        const speech = speechForSettledDecision(def, d, own) || `${getResident(d.target_resident)?.name || '镇民'}，聊聊近况吧。`;
         addMemory(def.id, { type: 'speech', text: speech, source: def.id });
         addMemory(d.target_resident, { type: 'conversation', text: `${def.name}说：「${speech}」`, source: def.id });
         addEvent('conversation', `${def.name}对${getResident(d.target_resident)?.name || '镇民'}说：「${speech}」`, [def.id, d.target_resident], own.location, { relationshipProgress: own.relationshipProgress[d.target_resident] });
@@ -1868,8 +1886,23 @@ async function runTick(fetchImpl = global.fetch) {
   } catch (err) { lastError = err.message; console.error('Tick失败:', err); }
   finally { ticking = false; }
 }
+function publicResidentSnapshot(def, own) {
+  const activityCode = typeof own.activity === 'string' ? own.activity : '';
+  const lastAction = own.lastAction && typeof own.lastAction === 'object'
+    ? { ...own.lastAction, activityCode: own.lastAction.activity, activity: activityLabel(own.lastAction.activity, own.lastAction.action) }
+    : own.lastAction;
+  return {
+    ...def,
+    ...own,
+    activityCode,
+    activity: activityLabel(activityCode, own.action),
+    lastAction,
+    skills: normalizeSkills(own.skills, defaultSkills(def)),
+    currentLocation: LOCATIONS.find((l) => l.id === own.location)?.name || '未知',
+  };
+}
 function snapshot() {
-  return { version: state.version, tick: state.tick, gameTime: dateLabel(), day: state.day, season: state.season || seasonForDay(state.day), weather: state.weather, resources: state.resources, farmland: state.farmland, exploration: { spots: EXPLORATION_DEFINITIONS.map(({ id, location, text }) => ({ id, location, text })), history: state.exploration }, market: state.market, paused: state.paused, speed: state.speed, budget: { used: state.daily.tokens, limit: DAILY_TOKEN_BUDGET, calls: state.daily.calls, pausedByBudget: state.daily.pausedByBudget }, residents: RESIDENTS.map((r) => ({ ...r, ...state.residents[r.id], skills: normalizeSkills(state.residents[r.id].skills, defaultSkills(r)), currentLocation: LOCATIONS.find((l) => l.id === state.residents[r.id].location)?.name || '未知' })), locations: LOCATIONS, events: state.events.slice(0, 100), reports: state.reports, error: lastError, tickMs: TICK_MS, models: MODELS };
+  return { version: state.version, tick: state.tick, gameTime: dateLabel(), day: state.day, season: state.season || seasonForDay(state.day), weather: state.weather, resources: state.resources, farmland: state.farmland, exploration: { spots: EXPLORATION_DEFINITIONS.map(({ id, location, text }) => ({ id, location, text })), history: state.exploration }, market: state.market, paused: state.paused, speed: state.speed, budget: { used: state.daily.tokens, limit: DAILY_TOKEN_BUDGET, calls: state.daily.calls, pausedByBudget: state.daily.pausedByBudget }, residents: RESIDENTS.map((r) => publicResidentSnapshot(r, state.residents[r.id])), locations: LOCATIONS, events: state.events.slice(0, 100), reports: state.reports, error: lastError, tickMs: TICK_MS, models: MODELS };
 }
 function sendJson(res, status, value) { const text = JSON.stringify(value); res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Content-Length': Buffer.byteLength(text), 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }); res.end(text); }
 function safeStaticPath(urlPath) { let decoded; try { decoded = decodeURIComponent(urlPath.split('?')[0]); } catch { return null; } const rel = decoded === '/' ? 'index.html' : decoded.replace(/^\/+/, ''); const file = path.resolve(ROOT, 'public', rel); return file.startsWith(path.resolve(ROOT, 'public') + path.sep) ? file : null; }
