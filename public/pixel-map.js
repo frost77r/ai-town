@@ -449,6 +449,57 @@
     }
   }
   const routeMotion = (from, to) => routeMotionByKey[`${from}:${to}`] || null;
+  // Sample either a single path or a composed location route with the same
+  // contract. Besides position and heading, expose the local turn so a scene
+  // can blend facing/leg animation at corners without guessing from a rounded
+  // tile coordinate. Distance stays linear: callers can add arrival easing
+  // without making movement speed frame-rate dependent.
+  const directionBetween = (from, to) => {
+    if (!from || !to || (from.x === to.x && from.y === to.y)) return null;
+    return to.x < from.x ? 'left' : to.x > from.x ? 'right' : to.y < from.y ? 'up' : 'down';
+  };
+  const sampleMotion = (motion, id, distance) => {
+    if (!motion || !motion.steps.length || !Number.isFinite(distance)) return null;
+    const clamped = Math.max(0, Math.min(motion.distance, distance));
+    const stepIndex = Math.min(Math.floor(clamped), motion.steps.length - 1);
+    const nextIndex = Math.min(stepIndex + 1, motion.steps.length - 1);
+    const current = motion.steps[stepIndex];
+    const next = motion.steps[nextIndex];
+    const fraction = nextIndex === stepIndex ? 0 : clamped - stepIndex;
+    const x = current.x + (next.x - current.x) * fraction;
+    const y = current.y + (next.y - current.y) * fraction;
+    const direction = directionBetween(current, next) || directionBetween(motion.steps[stepIndex - 1], current);
+    const incoming = directionBetween(motion.steps[stepIndex - 1], current);
+    const outgoing = directionBetween(current, motion.steps[stepIndex + 1]);
+    const turning = Boolean(incoming && outgoing && incoming !== outgoing);
+    return {
+      id,
+      distance: clamped,
+      distanceRemaining: motion.distance - clamped,
+      totalDistance: motion.distance,
+      progress: motion.distance > 0 ? clamped / motion.distance : 1,
+      stepIndex,
+      nextIndex,
+      fraction,
+      x,
+      y,
+      pixelX: (x + 0.5) * 16,
+      pixelY: (y + 0.5) * 16,
+      direction,
+      incoming,
+      outgoing: outgoing || direction,
+      turning,
+      atStart: clamped <= 0,
+      atEnd: clamped >= motion.distance,
+      current,
+      next,
+    };
+  };
+  const sampleRoute = (from, to, distance) => {
+    const motion = routeMotion(from, to);
+    const sample = sampleMotion(motion, `${from}:${to}`, distance);
+    return sample ? { ...sample, from: motion.from, to: motion.to, pathId: sample.current.pathId, pathIds: motion.pathIds } : null;
+  };
   const crossings = [
     { id: 'north-wood-bridge', name: '北木桥', bounds: { x: 39, y: 11, w: 9, h: 3 }, west: { x: 38, y: 12 }, east: { x: 48, y: 12 }, path: 'river-crossing-north' },
     { id: 'village-wood-bridge', name: '村中木桥', bounds: { x: 39, y: 20, w: 9, h: 3 }, west: { x: 38, y: 21 }, east: { x: 48, y: 21 }, path: 'river-crossing-middle' },
@@ -1355,73 +1406,11 @@
     pathMotion(id) { return pathMotionById[id] || null; },
     pathSample(id, distance) {
       const motion = pathMotionById[id];
-      if (!motion || !motion.steps.length || !Number.isFinite(distance)) return null;
-      const clamped = Math.max(0, Math.min(motion.distance, distance));
-      const stepIndex = Math.min(Math.floor(clamped), motion.steps.length - 1);
-      const nextIndex = Math.min(stepIndex + 1, motion.steps.length - 1);
-      const from = motion.steps[stepIndex];
-      const to = motion.steps[nextIndex];
-      const fraction = nextIndex === stepIndex ? 0 : clamped - stepIndex;
-      const x = from.x + (to.x - from.x) * fraction;
-      const y = from.y + (to.y - from.y) * fraction;
-      const direction = nextIndex === stepIndex
-        ? (stepIndex > 0
-          ? (from.x < motion.steps[stepIndex - 1].x ? 'left' : from.x > motion.steps[stepIndex - 1].x ? 'right' : from.y < motion.steps[stepIndex - 1].y ? 'up' : 'down')
-          : null)
-        : (to.x < from.x ? 'left' : to.x > from.x ? 'right' : to.y < from.y ? 'up' : 'down');
-      return {
-        id,
-        distance: clamped,
-        totalDistance: motion.distance,
-        stepIndex,
-        nextIndex,
-        fraction,
-        x,
-        y,
-        pixelX: (x + 0.5) * 16,
-        pixelY: (y + 0.5) * 16,
-        direction,
-        from,
-        to,
-      };
+      const sample = sampleMotion(motion, id, distance);
+      return sample ? { ...sample, pathId: id } : null;
     },
     routeMotion(from, to) { return routeMotion(from, to); },
-    routeSample(from, to, distance) {
-      const motion = routeMotion(from, to);
-      if (!motion || !motion.steps.length || !Number.isFinite(distance)) return null;
-      const clamped = Math.max(0, Math.min(motion.distance, distance));
-      const stepIndex = Math.min(Math.floor(clamped), motion.steps.length - 1);
-      const nextIndex = Math.min(stepIndex + 1, motion.steps.length - 1);
-      const current = motion.steps[stepIndex];
-      const next = motion.steps[nextIndex];
-      const fraction = nextIndex === stepIndex ? 0 : clamped - stepIndex;
-      const x = current.x + (next.x - current.x) * fraction;
-      const y = current.y + (next.y - current.y) * fraction;
-      const direction = nextIndex === stepIndex
-        ? (stepIndex > 0
-          ? (current.x < motion.steps[stepIndex - 1].x ? 'left' : current.x > motion.steps[stepIndex - 1].x ? 'right' : current.y < motion.steps[stepIndex - 1].y ? 'up' : 'down')
-          : null)
-        : (next.x < current.x ? 'left' : next.x > current.x ? 'right' : next.y < current.y ? 'up' : 'down');
-      return {
-        id: `${from}:${to}`,
-        from: motion.from,
-        to: motion.to,
-        distance: clamped,
-        totalDistance: motion.distance,
-        stepIndex,
-        nextIndex,
-        fraction,
-        x,
-        y,
-        pixelX: (x + 0.5) * 16,
-        pixelY: (y + 0.5) * 16,
-        direction,
-        current,
-        next,
-        pathId: current.pathId,
-        pathIds: motion.pathIds,
-      };
-    },
+    routeSample(from, to, distance) { return sampleRoute(from, to, distance); },
     waterAt(x, y) { return waterway.tileIndex[`${x},${y}`] || null; },
     shorelineAt(x, y) { return waterway.shorelineIndex[`${x},${y}`] || null; },
     interactablesAt(x, y, mode = 'target') {
