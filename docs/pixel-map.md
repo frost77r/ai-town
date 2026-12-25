@@ -74,6 +74,7 @@
 `PixelMap.sandbox` 提供供后续规则/AI 使用的能力目录，不改变 `server.js` API，也不把居民锁入固定日程：
 
 - `locationProfiles` 将各地点与实际可用的 `interactables` 关联，供居民活动选择；每个地点至少映射一个对应点位（如咖啡馆外摆桌、图书归还口、诊所接待处和学校院门）。这些只是静态能力提示，不会自行改变服务器状态。
+- `pathMotionById` 按路径缓存逐格运动描述，包含总距离、规范化步骤和连续方向段；`pathMotion(id)` 返回该描述，`pathSample(id, distance)` 将距离夹在路径首尾并在相邻格之间线性插值，同时给出像素中心、方向和当前/下一步，场景层可用时间差乘恒定速度驱动，不按帧跳格。
 - `items`、`tools`、`recipes`、`crops` 声明物品、工具动作、合成配方、作物季节和生长规则。
 - `economy`、`relationshipRules`、`buildingRules`、`exploration` 声明经济、好感、建造、寻路和探索能力；`seasons`、`events` 提供天气/季节和可选事件模板。
 - `rules` 提供时间、交互距离、资源再生、能量消耗和天气修正等默认值。
@@ -86,7 +87,7 @@
 
 `mapContract` 是可供其他前端模块读取的轻量契约摘要：包含尺寸、12 个地点 ID、地形符号、桥-only 过河、建筑门格保持实体等保证，以及常用索引名称。它不复制地图状态，适合场景初始化时做兼容检查。
 
-`mapQueries` 提供不改变数据的安全查询：`tileAt(x,y)` 越界返回 `null`；`inBounds(x,y)` 判断格坐标，`tileAtPixel(px,py)` 将像素坐标反查为 `{x,y,tile}`，`tileCenter(x,y)` 返回格中心像素；`tileInfo(x,y)` 一次返回格子的字符、变体、自动拼接组/掩码、图块元数据、装饰、建筑和地标引用；`buildingAt(x,y)`、`pathsAt(x,y)`、`landmarksAt(x,y)` 分别做建筑占地、路径覆盖和地标反查，`locationAt(x,y)` 反查该格的地点 anchor；`isWalkable(x,y,allowInteraction)` 按 `terrainRules` 判断可走格（可选将耕地/作物作为交互格）；`location(id)`、`route(from,to)`、`pathSteps(id)` 返回地点目录、建议路线或逐格路径；`waterAt(x,y)` 与 `shorelineAt(x,y)` 直接反查河水/西东岸坐标；`interactablesAt(x,y,'access'|'target')` 反查操作站立格或资源格；`interactablesFor(locationId, action?)` 按地点和可选动作筛选点位；`actionsAt(x,y,mode)` 返回某格去重后的可用动作；`locationActions(locationId)` 汇总地点动作；`isInteractable(x,y,action?,mode)` 判断某格是否有交互点或动作；`decorationsAt(type)` 按 `tree`、`fence`、`flower`、`lamp`、`mineral` 取装饰；`interactionOptions(action,locationId?)` 返回可用的交互点/能力对，`activityWindowsAt(hour)` 返回当前小时的开放节奏提示。查询结果沿用原对象引用，未知 ID 返回 `null` 或空数组，Canvas/输入层无需重复边界判断。
+`mapQueries` 提供不改变数据的安全查询：`tileAt(x,y)` 越界返回 `null`；`inBounds(x,y)` 判断格坐标，`tileAtPixel(px,py)` 将像素坐标反查为 `{x,y,tile}`，`tileCenter(x,y)` 返回格中心像素；`tileInfo(x,y)` 一次返回格子的字符、变体、自动拼接组/掩码、图块元数据、装饰、建筑和地标引用；`buildingAt(x,y)`、`pathsAt(x,y)`、`landmarksAt(x,y)` 分别做建筑占地、路径覆盖和地标反查，`locationAt(x,y)` 反查该格的地点 anchor；`isWalkable(x,y,allowInteraction)` 按 `terrainRules` 判断可走格（可选将耕地/作物作为交互格）；`location(id)`、`route(from,to)`、`pathSteps(id)`、`pathMotion(id)` 返回地点目录、建议路线、逐格路径或连续运动描述；`pathSample(id,distance)` 按路径距离（格）做边界夹取和相邻步插值，返回当前/下一步、比例、方向和像素中心坐标，适合恒速 `requestAnimationFrame` 移动；`waterAt(x,y)` 与 `shorelineAt(x,y)` 直接反查河水/西东岸坐标；`interactablesAt(x,y,'access'|'target')` 反查操作站立格或资源格；`interactablesFor(locationId, action?)` 按地点和可选动作筛选点位；`actionsAt(x,y,mode)` 返回某格去重后的可用动作；`locationActions(locationId)` 汇总地点动作；`isInteractable(x,y,action?,mode)` 判断某格是否有交互点或动作；`decorationsAt(type)` 按 `tree`、`fence`、`flower`、`lamp`、`mineral` 取装饰；`interactionOptions(action,locationId?)` 返回可用的交互点/能力对，`activityWindowsAt(hour)` 返回当前小时的开放节奏提示。查询结果沿用原对象引用，未知 ID 返回 `null` 或空数组，Canvas/输入层无需重复边界判断。
 
 `validate()` 还会比较这 12 个 ID 与服务端地点表的固定顺序，并检查网格/变体网格尺寸、每格变体范围、图例与图块元数据符号一致、anchor/建筑 ID 精确对齐、建筑完整占地与门外接驳、门口朝向指向室外、显式路线正交且逐格相邻可走、三座桥的完整桥面及其路径覆盖两岸、河流中心线逐行覆盖且与水面/两岸索引一致、菜畦操作门、交互点 access 相邻可走且位于所声明路径以及地点引用有效。它不会在加载时自动运行或修改地图；结果形如 `{ok,errors,checked}`，开发期或自动化 smoke test 可用 `errors` 定位地图契约回归，运行时不应把该检查当作服务器存档/状态校验。
 
@@ -170,5 +171,12 @@
 - 增强地图查询层的坐标转换与地点反查：`inBounds`、`tileAtPixel`、`tileCenter`、`location`、`locationAt`，方便 Canvas 命中测试、地点高亮、建筑入口定位与居民出生点选择。
 - 本轮仅修改 `public/pixel-map.js` 与 `docs/pixel-map.md`；不改 `server.js`、行为 API、居民/存档状态或其他文件。
 - 验证：`PixelMap.validate()` 返回 `ok: true`，地点 12 / 建筑 12 / 路径 33 / 桥 3 / 田块 3 / 交互点 25；`npm test` 通过。
+
+## 第 9 轮 loop 记录（2026-12-25）
+
+- 先核对近期提交、地图文档和 `server.js` 的地点表；沿用现有 64×48 地图、12 个地点/建筑、33 条路径、3 座木桥和 25 个交互点，不重复改布局与地点契约。
+- 新增 `pathMotionById`、`pathMotion(id)` 与 `pathSample(id,distance)`，为平滑移动层提供路径总距离、缓存步骤/方向段、夹取后的连续格坐标和像素中心坐标，渲染器可使用时间差实现恒速插值。
+- 本轮只改 `public/pixel-map.js` 与 `docs/pixel-map.md`；未改 `server.js`、居民/存档状态或其他文件。
+- 验证：地图 smoke check 返回 `ok: true`，地点 12 / 建筑 12 / 路径 33 / 桥 3 / 田块 3 / 交互点 25；路径采样检查覆盖路径首尾、方向和夹取；`npm test` 56/56 通过。
 
 历史审计文档记录了 3D 资产阶段，不代表当前方向；主视图按已定版的 2D Canvas 像素地图契约演进。旧 Three.js 资产不属于本轮修改范围。

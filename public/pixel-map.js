@@ -284,6 +284,20 @@
     }
   }
 
+  // Keep a compact motion descriptor beside the traversal indexes. `pathPoint`
+  // samples these canonical steps at normalized progress, so a renderer can
+  // interpolate at a constant tile speed without rebuilding a route per frame.
+  const pathMotionById = Object.create(null);
+  for (const path of paths) {
+    const steps = pathStepsById[path.id] || [];
+    pathMotionById[path.id] = {
+      id: path.id,
+      distance: pathDistanceById[path.id] || 0,
+      steps,
+      segments: pathSegmentsById[path.id] || [],
+    };
+  }
+
   // Build a compact path-to-path graph from shared walkable tiles. Each edge
   // retains all junction coordinates so a navigator can route between named
   // paths without rescanning the expanded coordinate index.
@@ -1245,6 +1259,39 @@
     },
     route(from, to) { return locationRouteIndex[from]?.[to] ?? null; },
     pathSteps(id) { return pathStepsById[id] || []; },
+    pathMotion(id) { return pathMotionById[id] || null; },
+    pathSample(id, distance) {
+      const motion = pathMotionById[id];
+      if (!motion || !motion.steps.length || !Number.isFinite(distance)) return null;
+      const clamped = Math.max(0, Math.min(motion.distance, distance));
+      const stepIndex = Math.min(Math.floor(clamped), motion.steps.length - 1);
+      const nextIndex = Math.min(stepIndex + 1, motion.steps.length - 1);
+      const from = motion.steps[stepIndex];
+      const to = motion.steps[nextIndex];
+      const fraction = nextIndex === stepIndex ? 0 : clamped - stepIndex;
+      const x = from.x + (to.x - from.x) * fraction;
+      const y = from.y + (to.y - from.y) * fraction;
+      const direction = nextIndex === stepIndex
+        ? (stepIndex > 0
+          ? (from.x < motion.steps[stepIndex - 1].x ? 'left' : from.x > motion.steps[stepIndex - 1].x ? 'right' : from.y < motion.steps[stepIndex - 1].y ? 'up' : 'down')
+          : null)
+        : (to.x < from.x ? 'left' : to.x > from.x ? 'right' : to.y < from.y ? 'up' : 'down');
+      return {
+        id,
+        distance: clamped,
+        totalDistance: motion.distance,
+        stepIndex,
+        nextIndex,
+        fraction,
+        x,
+        y,
+        pixelX: (x + 0.5) * 16,
+        pixelY: (y + 0.5) * 16,
+        direction,
+        from,
+        to,
+      };
+    },
     waterAt(x, y) { return waterway.tileIndex[`${x},${y}`] || null; },
     shorelineAt(x, y) { return waterway.shorelineIndex[`${x},${y}`] || null; },
     interactablesAt(x, y, mode = 'target') {
