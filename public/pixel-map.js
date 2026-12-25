@@ -1862,6 +1862,15 @@
     { id: 'eastern-wilds', name: '东境林野', bounds: { x: 63, y: 10, w: 33, h: 45 }, terrain: 'forest-meadow', forage: ['wild-herb', 'wild-berry', 'stone'], ambience: 'rustling' },
     { id: 'west-foothills', name: '西麓林塘', bounds: { x: 0, y: 41, w: 29, h: 30 }, terrain: 'woodland-pond', forage: ['wild-herb', 'wild-berry', 'stone'], ambience: 'quiet' },
     { id: 'southern-grove', name: '南境林间湖', bounds: { x: 49, y: 53, w: 47, h: 19 }, terrain: 'lake-forest', forage: ['wild-herb', 'reed', 'wild-berry'], ambience: 'quiet' },
+    // Focused subregions let sandbox consumers discover the recently added
+    // clearings directly while broad regions above continue to describe travel.
+    { id: 'north-picnic-meadow', name: '北风野餐草坪', bounds: { x: 8, y: 2, w: 5, h: 4 }, terrain: 'flower-meadow', forage: ['spring-flower'], ambience: 'social' },
+    { id: 'north-ridge-overlook', name: '北岭眺望台', bounds: { x: 68, y: 2, w: 13, h: 11 }, terrain: 'high-meadow', forage: ['wild-herb'], ambience: 'open' },
+    { id: 'east-apiary-clearing', name: '东境花蜜园', bounds: { x: 86, y: 11, w: 8, h: 6 }, terrain: 'flower-meadow', forage: ['wild-herb', 'wild-berry'], ambience: 'buzzing' },
+    { id: 'west-forest-campsite', name: '西麓林间营地', bounds: { x: 0, y: 54, w: 6, h: 6 }, terrain: 'woodland-clearing', forage: ['wild-berry'], ambience: 'quiet' },
+    { id: 'west-fern-hollow', name: '西麓蕨石幽谷', bounds: { x: 15, y: 56, w: 6, h: 4 }, terrain: 'fern-grove', forage: ['wild-herb'], ambience: 'quiet' },
+    { id: 'south-lake-boardwalk', name: '芦苇湖栈台', bounds: { x: 69, y: 54, w: 4, h: 6 }, terrain: 'waterside-meadow', forage: ['reed'], ambience: 'flowing' },
+    { id: 'hidden-spring', name: '苔石泉', bounds: { x: 78, y: 64, w: 8, h: 7 }, terrain: 'spring-grove', forage: ['river-herb'], ambience: 'still' },
   ];
   const items = [
     { id: 'wild-herb', name: '野香草', category: 'forage', seasons: ['spring', 'summer', 'autumn'], value: 12, stack: 20 },
