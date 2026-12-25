@@ -820,11 +820,21 @@
       const lights = lampTiles.length ? lampTiles.map(({ x, y }) => [x, y]) : fallbackLights;
       ctx.save();
       for (const [x, y] of lights) {
+        const centerX = x * tile, centerY = y * tile;
+        // Build a stepped pool beneath each lamp before drawing its post. The
+        // nested pixel rectangles keep the glow crisp and let the dusk ramp
+        // read as light reaching the path, not just a bright fixture pixel.
+        ctx.globalAlpha = dusk * .055;
+        ctx.fillStyle = '#ffd66f'; ctx.fillRect(centerX - 15, centerY - 5, 30, 12);
+        ctx.globalAlpha = dusk * .085;
+        ctx.fillRect(centerX - 11, centerY - 3, 22, 9);
+        ctx.globalAlpha = dusk * .12;
+        ctx.fillRect(centerX - 7, centerY - 1, 14, 6);
         ctx.globalAlpha = dusk * .85;
-        ctx.fillStyle = '#594733'; ctx.fillRect(x * tile, y * tile - 8, 2, 10);
-        ctx.fillStyle = '#edc96c'; ctx.fillRect(x * tile - 2, y * tile - 10, 6, 3);
+        ctx.fillStyle = '#594733'; ctx.fillRect(centerX, centerY - 8, 2, 10);
+        ctx.fillStyle = '#edc96c'; ctx.fillRect(centerX - 2, centerY - 10, 6, 3);
         ctx.globalAlpha = dusk * .13;
-        ctx.fillStyle = '#ffd66f'; ctx.fillRect(x * tile - 7, y * tile - 15, 16, 14);
+        ctx.fillStyle = '#ffd66f'; ctx.fillRect(centerX - 7, centerY - 15, 16, 14);
       }
       ctx.restore();
     }
