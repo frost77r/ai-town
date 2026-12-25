@@ -227,3 +227,11 @@
 - 仅修改 `public/app.js` 与本记录，未改服务端、Three.js 场景或模拟状态，未启动服务。
 
 **验证：**已运行 `node --check public/app.js`、`node --check public/three-scene.js`、`npm test`（78 项通过）、`git diff --check`；未做真实浏览器/设备截图验证。
+
+## 第 83 轮 Canvas 天气粒子与昼夜相位连续（2026-12-25）
+
+- 兼容 Canvas 地图补齐平滑的雨雪粒子层：天气切换时整体透明度、雨雪形态和速度按帧时间过渡，转晴自然收尾，不再因 2.5 秒轮询瞬间出现或消失。
+- Canvas 昼夜相位标签改为跟随插值后的视觉分钟更新，避免服务端时间跨越时页面背景和地图样式先跳变、地图环境后过渡；暂停、减少动态效果仍直接同步目标状态。
+- 粒子绘制复用固定数量与视觉时钟，不改变服务端天气、居民路线、状态或 API；仅修改 `public/app.js` 与本动画记录，未启动常驻服务。
+
+**验证：**已运行 `node --check public/app.js`、`node --check public/three-scene.js`、`npm test`（78 项通过）、`git diff --check`；未做真实浏览器/设备截图验证。

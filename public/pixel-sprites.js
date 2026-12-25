@@ -962,6 +962,10 @@
     // a 60fps renderer does not need its own timer or frame-step animation.
     const working = ['fishing', 'planting', 'watering', 'chopping', 'mining', 'cooking', 'building', 'crafting', 'harvesting', 'gathering', 'collecting', 'repairing', 'cleaning', 'sewing', 'animalCare'].includes(activity);
     const workReach = working ? actionSwing * 0.7 : 0;
+    // Stationary tasks shift weight between the feet in a small, full-cycle
+    // sway. Keep it activity-phase-driven so the silhouette settles exactly at
+    // the same place at every loop boundary, with no renderer-owned clock.
+    const workLean = working ? Math.sin(actionCycle * Math.PI * 2) * 0.22 : 0;
     // Let the contact shadow breathe with the stride instead of leaving a
     // perfectly static oval under a moving body. The small range keeps feet
     // grounded while making the gait read continuously between logical frames.
@@ -1014,7 +1018,7 @@
 
     // Local character canvas: 16x20 logical pixels, anchored at the feet.
     // Walking uses distinct stride and passing poses in every direction.
-    ctx.translate(0, bob + activityBob);
+    ctx.translate(workLean, bob + activityBob);
     const rect = (x, y, w, h, color) => { ctx.fillStyle = color; ctx.fillRect(x - 8, y - 20, w, h); };
     const outlineRect = (x, y, w, h) => rect(x, y, w, h, contour);
     const leg = seated ? 0 : gait + activitySway;

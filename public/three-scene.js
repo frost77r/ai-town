@@ -507,6 +507,23 @@ function addProps() {
     instanceTransform.position.set(x, 0.04, bridgeCenter.z); instanceTransform.rotation.set(0, 0, 0); instanceTransform.scale.set(1, 1, 1); instanceTransform.updateMatrix(); landings.setMatrixAt(index, instanceTransform.matrix);
   });
   landings.instanceMatrix.needsUpdate = true; world.add(landings);
+  const landingBoardMaterial = makeMaterial(0xa87348);
+  const landingBoards = new THREE.InstancedMesh(new THREE.BoxGeometry(1.02, 0.035, 0.16), landingBoardMaterial, 8);
+  landingBoards.name = 'bridge-landing-boards';
+  let landingBoardIndex = 0;
+  for (const x of [bridgeCenter.x - 3.45, bridgeCenter.x + 3.45]) {
+    for (let board = 0; board < 4; board++) {
+      instanceTransform.position.set(x, 0.102, bridgeCenter.z - 0.48 + board * 0.32);
+      instanceTransform.rotation.set(0, 0, 0);
+      instanceTransform.scale.set(1, 1, 1);
+      instanceTransform.updateMatrix();
+      landingBoards.setMatrixAt(landingBoardIndex++, instanceTransform.matrix);
+    }
+  }
+  landingBoards.instanceMatrix.needsUpdate = true;
+  landingBoards.castShadow = true;
+  landingBoards.receiveShadow = true;
+  world.add(landingBoards);
   const reedMaterial = makeMaterial(0x71885a);
   const reeds = new THREE.InstancedMesh(new THREE.ConeGeometry(0.11, 0.76, 5), reedMaterial, 15);
   reeds.name = 'riverbank-reeds';
@@ -564,7 +581,27 @@ function addProps() {
   shorelineEdges.instanceMatrix.needsUpdate = true;
   shorelineEdges.receiveShadow = true;
   shorelineShallows.instanceMatrix.needsUpdate = true;
-  world.add(shorelineEdges, shorelineShallows);
+  const shorelineGrassPositions = [
+    [14.85, -13.0], [14.55, -10.5], [14.8, -7.7], [14.65, -5.0],
+    [14.9, -2.2], [14.55, 0.55], [14.75, 3.15], [14.65, 5.85],
+    [14.85, 8.35], [14.6, 10.8], [14.9, 13.2], [15.05, 14.65],
+  ];
+  const shorelineGrassMaterial = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.92, vertexColors: true });
+  const shorelineGrass = new THREE.InstancedMesh(new THREE.ConeGeometry(0.06, 0.34, 4), shorelineGrassMaterial, shorelineGrassPositions.length);
+  shorelineGrass.name = 'riverbank-grass-tufts';
+  const grassColors = [0x6c9258, 0x789d5b, 0x5e8551, 0x83a761];
+  shorelineGrassPositions.forEach(([x, z], index) => {
+    instanceTransform.position.set(x, 0.18, z);
+    instanceTransform.rotation.set(0, (index % 3) * 0.34, (index % 2 ? -1 : 1) * 0.1);
+    instanceTransform.scale.set(0.8 + (index % 3) * 0.12, 0.85 + (index % 4) * 0.08, 0.8 + (index % 2) * 0.1);
+    instanceTransform.updateMatrix();
+    shorelineGrass.setMatrixAt(index, instanceTransform.matrix);
+    shorelineGrass.setColorAt(index, new THREE.Color(grassColors[index % grassColors.length]));
+  });
+  shorelineGrass.instanceMatrix.needsUpdate = true;
+  shorelineGrass.instanceColor.needsUpdate = true;
+  shorelineGrass.castShadow = true;
+  world.add(shorelineEdges, shorelineShallows, shorelineGrass);
 }
 function setSceneStatus(text, error = false) {
   const status = document.querySelector('#scene-status'); if (!status) return;
