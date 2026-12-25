@@ -1939,6 +1939,10 @@
       const speed = simulationSpeed(state);
       const maxFrameDelta = Math.min(100, (tile * .75) / (0.09 * speed));
       const rawDelta = last ? Math.max(0, now - last) : 0; last = now;
+      // Camera gestures and easing run on wall time even while the world is
+      // paused. Simulation time can be sliced or frozen independently without
+      // leaving a paused camera halfway through its transition.
+      const cameraDelta = Math.min(rawDelta, 100);
       pendingFrameDelta = Math.min(1000, pendingFrameDelta + rawDelta);
       const delta = Math.min(pendingFrameDelta, maxFrameDelta);
       pendingFrameDelta -= delta;
@@ -1948,7 +1952,7 @@
       } else pendingFrameDelta = 0;
       if (!drag && !reduceMotion) {
         if (panInertia) {
-          const seconds = delta / 1000;
+          const seconds = cameraDelta / 1000;
           // Integrate the exponentially decaying drag velocity over this whole
           // interval instead of applying the starting velocity for every ms.
           // This is frame-rate independent and prevents a delayed frame from
@@ -1973,7 +1977,7 @@
         const followSpeed = followedWalk?.speed || followedArrival?.speed || 1;
         const followingMotion = autoFollow && Boolean(followedWalk || followedArrival);
         const cameraEase = followingMotion ? Math.max(28, 55 / Math.sqrt(followSpeed)) : 85;
-        const blend = 1 - Math.exp(-delta / cameraEase);
+        const blend = 1 - Math.exp(-cameraDelta / cameraEase);
         zoom += (aimZoom - zoom) * blend;
         camX += (aimCamX - camX) * blend;
         camY += (aimCamY - camY) * blend;
