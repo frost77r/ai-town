@@ -226,6 +226,19 @@
         }
       }
     }
+    const woodlandBerryShrubs = [];
+    if (isModernMap) {
+      // Low berry shrubs add a distinct woodland understory silhouette; these
+      // are scenery only and stay clear of trails, trees, buildings, and anchors.
+      for (const [x, y] of [[1, 1], [5, 3], [10, 8], [3, 9], [12, 6]]) {
+        const code = canonicalTile(map.tiles?.[y]?.[x]);
+        if (['G', 'f', 'g'].includes(code) && !isRoad(x + .5, y + .5)
+          && !nearAnchor(x + .5, y + .5) && !nearBuilding(x + .5, y + .5)
+          && !treeTiles.some(tree => Math.hypot(tree.x - x, tree.y - y) < 1.1)) {
+          woodlandBerryShrubs.push({ x, y, phase: (x * 1.7 + y * 2.2) % (Math.PI * 2), variant: (x * 3 + y) % 3 });
+        }
+      }
+    }
     for (let y = 0; y < rows; y += 1) for (let x = 0; x < cols; x += 1) {
       const rawCode = map.tiles?.[y]?.[x];
       const code = canonicalTile(rawCode);
@@ -1078,6 +1091,43 @@
         }
         ctx.fillStyle = winter ? '#9a9b76' : '#8ba56a';
         ctx.fillRect(x + 7, y + 4, 2, 2);
+      }
+      ctx.restore();
+    }
+
+    function drawWoodlandBerryShrubs(now) {
+      if (!woodlandBerryShrubs.length) return;
+      const season = String(state?.season || 'spring').toLowerCase();
+      const winter = season === 'winter' || season === 'snow';
+      const dormant = season === 'winter' || season === 'snow';
+      const seconds = reduceMotion ? 0 : now / 1000;
+      const night = tone(state?.gameTime, now).starAlpha;
+      const foliage = dormant ? ['#626b55', '#697257', '#5c6952']
+        : season === 'autumn' ? ['#76553c', '#866044', '#6f543d']
+          : ['#52734b', '#5e7b4c', '#4d704d'];
+      const berryColors = ['#b75558', '#d6a24e', '#7866a1'];
+      ctx.save();
+      for (const shrub of woodlandBerryShrubs) {
+        const x = shrub.x * tile, y = shrub.y * tile;
+        const sway = Math.round(Math.sin(seconds * .48 + shrub.phase) * 0.6);
+        ctx.globalAlpha = (winter ? .48 : .78) - night * .18;
+        ctx.fillStyle = foliage[shrub.variant];
+        // Dappled multi-height canopy reads differently from the upright fern
+        // fans and compact two-cap woodland fungi.
+        ctx.fillRect(x + 4, y + 8 + sway, 8, 4);
+        ctx.fillRect(x + 6, y + 5 + sway, 5, 4);
+        ctx.fillRect(x + 3, y + 9 + sway, 3, 2);
+        ctx.fillRect(x + 10, y + 9 + sway, 3, 2);
+        ctx.fillStyle = '#354b39';
+        ctx.fillRect(x + 5, y + 12, 2, 2);
+        ctx.fillRect(x + 10, y + 12, 2, 2);
+        if (!dormant && (season !== 'summer' || shrub.variant !== 2)) {
+          ctx.fillStyle = berryColors[(shrub.variant + (season === 'autumn' ? 1 : 0)) % berryColors.length];
+          ctx.fillRect(x + 5 + shrub.variant % 2, y + 8 + sway, 2, 2);
+          ctx.fillRect(x + 10 - shrub.variant % 2, y + 10 + sway, 2, 2);
+          ctx.fillStyle = '#e2c98f';
+          ctx.fillRect(x + 7, y + 6 + sway, 1, 1);
+        }
       }
       ctx.restore();
     }
@@ -3213,6 +3263,7 @@
       drawDaytimeBirds(now);
       drawWoodlandFungi(elapsed);
       drawWoodlandFerns(elapsed);
+      drawWoodlandBerryShrubs(elapsed);
       drawWoodlandFireflies(now);
       drawWoodlandButterflies(now);
       drawStreetLights(state.gameTime, now);
