@@ -777,12 +777,22 @@
       ctx.globalAlpha = .7;
       ctx.fillStyle = '#d0e3c2';
       for (const mark of shoreMarks) {
-        const wave = Math.round(Math.sin(seconds * 1.8 + mark.phase));
+        // Crossfade between pixel rows instead of rounding the wave position;
+        // the foam keeps a steady brightness while its one-pixel drift stays smooth.
+        const wave = Math.sin(seconds * 1.8 + mark.phase);
+        const waveOffset = wave + 1;
+        const waveStep = Math.floor(waveOffset), waveBlend = waveOffset - waveStep;
         const left = mark.x * tile, top = mark.y * tile;
-        if (mark.side === 'left') ctx.fillRect(left + 1, top + 4 + wave, 2, 8);
-        else if (mark.side === 'right') ctx.fillRect(left + tile - 3, top + 4 + wave, 2, 8);
-        else if (mark.side === 'top') ctx.fillRect(left + 4 + wave, top + 1, 8, 2);
-        else ctx.fillRect(left + 4 + wave, top + tile - 3, 8, 2);
+        const drawFoam = (offset, alpha) => {
+          if (alpha <= 0.001) return;
+          ctx.globalAlpha = .7 * alpha;
+          if (mark.side === 'left') ctx.fillRect(left + 1, top + 3 + offset, 2, 8);
+          else if (mark.side === 'right') ctx.fillRect(left + tile - 3, top + 3 + offset, 2, 8);
+          else if (mark.side === 'top') ctx.fillRect(left + 3 + offset, top + 1, 8, 2);
+          else ctx.fillRect(left + 3 + offset, top + tile - 3, 8, 2);
+        };
+        drawFoam(waveStep, 1 - waveBlend);
+        drawFoam(Math.min(2, waveStep + 1), waveBlend);
       }
       ctx.restore();
     }
