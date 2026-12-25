@@ -720,6 +720,19 @@ function addProps() {
     instanceTransform.position.set(x, 0.18, z); instanceTransform.rotation.set(0, 0, 0); instanceTransform.scale.set(1.5 * scale, 0.62 * scale, 0.8 * scale); instanceTransform.updateMatrix(); stones.setMatrixAt(index, instanceTransform.matrix);
   });
   stones.instanceMatrix.needsUpdate = true; world.add(stones);
+  const shorelinePebbleMaterial = makeMaterial(0xa29b80, 0.98);
+  const shorelinePebbles = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(0.3, 0), shorelinePebbleMaterial, 6);
+  shorelinePebbles.name = 'riverbank-shoreline-pebbles';
+  [[15.15, -13.1, 0.76], [14.95, -7.2, 0.62], [15.05, -0.2, 0.72], [15.0, 8.8, 0.68], [15.3, 12.4, 0.58], [15.15, 14.6, 0.64]].forEach(([x, z, scale], index) => {
+    instanceTransform.position.set(x, 0.035, z);
+    instanceTransform.rotation.set(0, index * 0.43, 0);
+    instanceTransform.scale.set(1.25 * scale, 0.22 * scale, 0.76 * scale);
+    instanceTransform.updateMatrix();
+    shorelinePebbles.setMatrixAt(index, instanceTransform.matrix);
+  });
+  shorelinePebbles.instanceMatrix.needsUpdate = true;
+  shorelinePebbles.receiveShadow = true;
+  world.add(shorelinePebbles);
   const shorelineMaterial = makeMaterial(0x6f684f);
   const shorelineEdges = new THREE.InstancedMesh(new THREE.BoxGeometry(0.34, 0.045, 1), shorelineMaterial, 6);
   shorelineEdges.name = 'riverbank-shoreline-edges';
