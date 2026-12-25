@@ -357,8 +357,9 @@
       // Tilling uses a broad hoe sweep and a small soil clod, distinct from
       // planting's seed placement while sharing the caller-driven work phase.
       const hoeSweep = Math.sin(cycle * Math.PI / 2) * 1.4;
+      const soilKick = (1 - Math.cos(cycle * Math.PI)) * 0.5;
       mark(hand, 9 - hoeSweep, 1, 7, wood); mark(hand - side, 8 - hoeSweep, 5, 1, metal);
-      mark(hand + side * 3, 14 + Math.abs(hoeSweep) * .35, 2, 1, '#9b6b48');
+      mark(hand + side * 3 + hoeSweep * 0.35, 14 - soilKick, 2, 1, '#9b6b48');
     } else if (activity === 'watering') {
       mark(hand, 11, 4, 3, metal); mark(hand + side * 2, 10, 2, 1, metal);
       const waterArc = (1 - Math.cos(cycle * Math.PI / 2)) * 1.5;
