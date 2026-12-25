@@ -891,6 +891,27 @@ test('model output cannot replace a daily goal or claim progress for an invented
   assert.equal(resident.goalProgress, 0, 'model-authored goal must not self-validate progress');
 });
 
+test('settled concrete workplace work records career-adjusted duration', async () => {
+  await closeServer();
+  server = town.createServer({ dataDir: tempDir, budget: 0 });
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  baseUrl = `http://127.0.0.1:${server.address().port}`;
+  const state = town._getState();
+  const resident = state.residents.mei;
+  resident.location = 'bakery';
+  resident.skills.crafting = 100;
+  resident.energy = 80;
+  resident.recentActivities = [];
+  state.gameMinutes = 10 * 60;
+  await town.runTick();
+  assert.equal(resident.location, 'bakery');
+  assert.equal(resident.action, 'work');
+  assert.ok(['从事面包师工作', '烤面包', '准备明日食材', '招待客人', '清洁烤炉'].includes(resident.lastAction.activity));
+  assert.equal(resident.lastAction.durationMinutes, 24);
+  assert.equal(resident.activityLog.at(-1).activity, resident.lastAction.activity);
+});
+
 test('状态文案与实际行动地点保持一致', async () => {
   const state = town._getState();
   const qing = state.residents.qing;
