@@ -97,6 +97,15 @@
     return Number.isFinite(scale) && scale > 0 ? scale : 1;
   }
 
+  function outlineFor(palette) {
+    // Keep the silhouette darker than the resident's hair while letting each
+    // character retain a subtly personal edge color instead of a shared brown.
+    const value = Number.parseInt(String(palette.hair).slice(1), 16);
+    if (!Number.isFinite(value)) return contour;
+    const channel = (shift) => Math.max(20, ((value >> shift) & 255) - 26);
+    return `rgb(${channel(16)},${channel(8)},${channel(0)})`;
+  }
+
   function residentKey(value) {
     return typeof value === 'string' ? value.trim() : value;
   }
@@ -1446,7 +1455,8 @@
     // contact shadow during the crouch.
     ctx.translate(workLean, bob + activityBob + toolImpact);
     const rect = (x, y, w, h, color) => { ctx.fillStyle = color; ctx.fillRect(x - 8, y - 20, w, h); };
-    const outlineRect = (x, y, w, h) => rect(x, y, w, h, contour);
+    const outlineColor = outlineFor(p);
+    const outlineRect = (x, y, w, h) => rect(x, y, w, h, outlineColor);
     const leg = (gait + activitySway) * movingLegFactor;
     const footLeg = leg + passStep;
     const arm = seated ? 0 : (-gait + workReach - activitySway * 0.5) * movingLegFactor;
