@@ -525,16 +525,22 @@ function addProps() {
   const lampHeads = new THREE.InstancedMesh(new THREE.BoxGeometry(0.52, 0.38, 0.52), streetlampMaterial, lampPositions.length);
   const lampCaps = new THREE.InstancedMesh(new THREE.BoxGeometry(0.64, 0.08, 0.64), lampMetal, lampPositions.length);
   const lampBases = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.2, 0.23, 0.08, 8), lampMetal, lampPositions.length);
+  const lampFootingMaterial = makeMaterial(0xb6aa8c, 0.96);
+  const lampFootings = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.38, 0.42, 0.035, 8), lampFootingMaterial, lampPositions.length);
+  lampFootings.name = 'streetlamp-stone-footings';
   lampPoles.name = 'streetlamp-poles'; lampHeads.name = 'streetlamp-heads'; lampCaps.name = 'streetlamp-caps'; lampBases.name = 'streetlamp-bases';
   lampPositions.forEach(([x, z], index) => {
+    instanceTransform.position.set(x, 0.018, z); instanceTransform.rotation.set(0, 0, 0); instanceTransform.scale.set(1, 1, 1); instanceTransform.updateMatrix(); lampFootings.setMatrixAt(index, instanceTransform.matrix);
     for (const [mesh, y] of [[lampPoles, 1.65], [lampHeads, 3.38], [lampCaps, 3.59], [lampBases, 0.04]]) {
       instanceTransform.position.set(x, y, z); instanceTransform.rotation.set(0, 0, 0); instanceTransform.scale.set(1, 1, 1); instanceTransform.updateMatrix(); mesh.setMatrixAt(index, instanceTransform.matrix);
     }
   });
+  lampFootings.instanceMatrix.needsUpdate = true;
+  lampFootings.receiveShadow = true;
   lampPoles.instanceMatrix.needsUpdate = true; lampHeads.instanceMatrix.needsUpdate = true; lampCaps.instanceMatrix.needsUpdate = true; lampBases.instanceMatrix.needsUpdate = true;
   lampPoles.castShadow = lampHeads.castShadow = lampCaps.castShadow = lampBases.castShadow = true;
   lampBases.receiveShadow = true;
-  world.add(lampPoles, lampHeads, lampCaps, lampBases);
+  world.add(lampFootings, lampPoles, lampHeads, lampCaps, lampBases);
   lampPositions.forEach(([x, z], index) => {
     const lampLight = new THREE.PointLight(0xffc36b, 0, 5.4, 2);
     lampLight.position.set(x, 2.75, z);
