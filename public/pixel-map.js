@@ -1865,6 +1865,8 @@
   const interactablesByType = Object.create(null);
   const interactablesByLocationAndAction = Object.create(null);
   const actionsByLocation = Object.create(null);
+  const actionsByTargetTile = Object.create(null);
+  const actionsByAccessTile = Object.create(null);
   const interactablesByTargetRow = Array.from({ length: rows }, () => []);
   const interactablesByAccessRow = Array.from({ length: rows }, () => []);
   const addToIndex = (index, key, item) => {
@@ -1878,11 +1880,19 @@
     interactableById[item.id] = item;
     addToIndex(interactableIndex, `${item.x},${item.y}`, item);
     addToIndex(interactableAccessIndex, `${item.access.x},${item.access.y}`, item);
+    const targetKey = `${item.x},${item.y}`;
+    const accessKey = `${item.access.x},${item.access.y}`;
+    let targetActions = actionsByTargetTile[targetKey];
+    if (!targetActions) actionsByTargetTile[targetKey] = targetActions = new Set();
+    let accessActions = actionsByAccessTile[accessKey];
+    if (!accessActions) actionsByAccessTile[accessKey] = accessActions = new Set();
     addToIndex(interactablesByLocation, item.location, item);
     addToIndex(interactablesByType, item.type, item);
     let locationActionSet = actionsByLocation[item.location];
     if (!locationActionSet) actionsByLocation[item.location] = locationActionSet = new Set();
     for (const action of item.actions) {
+      targetActions.add(action);
+      accessActions.add(action);
       locationActionSet.add(action);
       addToIndex(interactablesByAction, action, item);
       addToIndex(interactablesByLocationAndAction, `${item.location}:${action}`, item);
@@ -3291,10 +3301,9 @@
       return interactablesByLocationAndAction[`${locationId}:${action}`] || [];
     },
     actionsAt(x, y, mode = 'access') {
-      const items = mapQueries.interactablesAt(x, y, mode);
-      const actions = new Set();
-      for (const item of items) for (const action of item.actions) actions.add(action);
-      return [...actions];
+      const index = mode === 'access' ? actionsByAccessTile : actionsByTargetTile;
+      const actions = index[`${x},${y}`];
+      return actions ? [...actions] : [];
     },
     locationActions(locationId) {
       const actions = actionsByLocation[locationId];
