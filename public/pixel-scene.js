@@ -954,10 +954,9 @@
         // The short impact flash lands at the downswing, while the fragments
         // travel on smooth arcs and fade out before the next mining beat.
         if (!reduceMotion) {
-          // Derive the impact from the same swing oscillator as the pickaxe.
-          // The arc starts at the downswing crest instead of drifting against
-          // the tool over time, so impact, flash, and chips remain one beat.
-          const beat = (phase * 1.7 + Math.PI / 2) % (Math.PI * 2);
+          // Start the impact at the positive swing crest, where the pickaxe
+          // reaches its forward-most position; fragments then trail the follow-through.
+          const beat = (phase * 1.7 - Math.PI / 2 + Math.PI * 2) % (Math.PI * 2);
           const impactLife = beat / (Math.PI * 2);
           if (impactLife < .58) {
             const flight = impactLife / .58;
