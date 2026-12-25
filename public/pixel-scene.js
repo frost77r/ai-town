@@ -1663,9 +1663,22 @@
       if (Math.abs(edgeX - screenX) + Math.abs(edgeY - screenY) > 12) {
         const leaderEnd = { x: edgeX, y: edgeY };
         const blocked = (a, b, rect) => {
-          const left = Math.min(a.x, b.x), right = Math.max(a.x, b.x);
-          const top = Math.min(a.y, b.y), bottom = Math.max(a.y, b.y);
-          return left < rect.right && right > rect.left && top < rect.bottom && bottom > rect.top;
+          // A diagonal segment can have a bounding box that overlaps an
+          // obstacle even when the actual leader stays clear. Clip the segment
+          // against the rectangle instead of treating every such box overlap
+          // as a collision; touching an overlay edge remains conservatively
+          // blocked to keep the one-pixel stroke off controls and plaques.
+          let enter = 0, leave = 1;
+          const dx = b.x - a.x, dy = b.y - a.y;
+          const clip = (p, q) => {
+            if (p === 0) return q >= 0;
+            const t = q / p;
+            if (p < 0) enter = Math.max(enter, t);
+            else leave = Math.min(leave, t);
+            return enter <= leave;
+          };
+          return clip(-dx, a.x - rect.left) && clip(dx, rect.right - a.x)
+            && clip(-dy, a.y - rect.top) && clip(dy, rect.bottom - a.y);
         };
         const obstacles = occupied.slice(0, -1);
         const routes = [
