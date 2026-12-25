@@ -1111,7 +1111,7 @@
         const impact = Math.max(0, 1 - Math.abs(chopCycle - .56) / .13);
         const axeX = point.x + 7 + windup * 4;
         const axeY = point.y - 5 - lift + windup * 2 - impact * 2;
-        const trunkX = point.x + 13;
+        const trunkX = point.x + 13 + Math.sin(impact * Math.PI) * impact * 1.25;
         const trunkY = point.y + 1;
         ctx.fillStyle = '#b77b4f'; ctx.fillRect(point.x + 5, point.y - 4, 2, 7);
         ctx.fillStyle = '#d8e2c0'; ctx.fillRect(axeX, axeY, 3, 2);
@@ -1119,7 +1119,6 @@
         // A small fresh notch and three curved, fading chips make the strike
         // legible without covering the resident or introducing random bursts.
         if (impact > 0) {
-          const fade = 1 - impact;
           ctx.globalAlpha *= .7 + impact * .3;
           ctx.fillStyle = '#e6c878';
           ctx.fillRect(trunkX, trunkY + 4, 2, 1);
@@ -1129,7 +1128,10 @@
             const side = chip === 1 ? -1 : 1;
             const chipX = trunkX + 1 + side * progress * (2 + chip);
             const chipY = trunkY + 4 - Math.sin(progress * Math.PI) * (2 + chip % 2) + (chip === 2 ? 1 : 0);
+            const alpha = ctx.globalAlpha;
+            ctx.globalAlpha = alpha * (1 - progress * .55);
             ctx.fillRect(chipX, chipY, 1, 1);
+            ctx.globalAlpha = alpha;
           }
           ctx.globalAlpha /= .7 + impact * .3;
         }
