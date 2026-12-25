@@ -1318,28 +1318,44 @@
     const sample = sampleMotionAtTime(motion, motion?.id, elapsedMs, options.startDistance || 0);
     return sample ? { ...sample, from: motion.from, to: motion.to, pathId: null, pathIds: [] } : null;
   };
-  // Resolve a pixel hit against the canonical arbitrary-tile route cache. This
-  // is useful for pointer inspection and for restoring a resident's route
-  // progress without asking callers to convert pixels or scan route steps.
+  // Pixel inspection can run for every pointer move. Index each immutable route
+  // once so subsequent tile hits do not rescan every step and segment.
+  const tileRouteHitIndexes = new WeakMap();
   const tileRouteHitAtPixel = (from, to, px, py, options = {}) => {
     const hit = mapQueries.tileAtPixel(px, py);
     if (!hit) return null;
     const motion = tileRouteMotion(from, to, options);
     if (!motion) return { ...hit, motion: null, steps: [], segments: [] };
-    const steps = [];
-    for (let index = 0; index < motion.steps.length; index += 1) {
-      const step = motion.steps[index];
-      if (step.x === hit.x && step.y === hit.y) {
-        steps.push({ routeId: motion.id, index, step, previous: motion.steps[index - 1] || null, next: motion.steps[index + 1] || null });
+    let index = tileRouteHitIndexes.get(motion);
+    if (!index) {
+      index = Object.create(null);
+      const append = (key, type, value) => {
+        if (!index[key]) index[key] = { steps: [], segments: [] };
+        index[key][type].push(value);
+      };
+      for (let routeIndex = 0; routeIndex < motion.steps.length; routeIndex += 1) {
+        const step = motion.steps[routeIndex];
+        append(`${step.x},${step.y}`, 'steps', {
+          routeId: motion.id,
+          index: routeIndex,
+          step,
+          previous: motion.steps[routeIndex - 1] || null,
+          next: motion.steps[routeIndex + 1] || null,
+        });
       }
+      for (const segment of motion.segments) {
+        const start = motion.steps[segment.startIndex];
+        const end = motion.steps[segment.endIndex];
+        for (let x = Math.min(start.x, end.x); x <= Math.max(start.x, end.x); x += 1) {
+          for (let y = Math.min(start.y, end.y); y <= Math.max(start.y, end.y); y += 1) {
+            append(`${x},${y}`, 'segments', segment);
+          }
+        }
+      }
+      tileRouteHitIndexes.set(motion, index);
     }
-    const segments = motion.segments.filter((segment) => {
-      const fromStep = motion.steps[segment.startIndex];
-      const toStep = motion.steps[segment.endIndex];
-      return hit.x >= Math.min(fromStep.x, toStep.x) && hit.x <= Math.max(fromStep.x, toStep.x)
-        && hit.y >= Math.min(fromStep.y, toStep.y) && hit.y <= Math.max(fromStep.y, toStep.y);
-    });
-    return { ...hit, motion, steps, segments };
+    const routeHit = index[`${hit.x},${hit.y}`];
+    return { ...hit, motion, steps: routeHit?.steps || [], segments: routeHit?.segments || [] };
   };
 
   // Resolve a route to an interaction stand tile without making callers copy
