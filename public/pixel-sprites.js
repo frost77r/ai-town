@@ -943,6 +943,32 @@
     return t * t * (3 - 2 * t);
   }
 
+  function activityBlendFor(r) {
+    if (!r || typeof r !== 'object') return 1;
+    // Activity owners may expose a normalized transition envelope while a
+    // resident arrives, finishes a task, or switches to a new task. Keep this
+    // optional and caller-driven; the sprite must not invent a timer.
+    const direct = r.activityBlend != null ? r.activityBlend
+      : r.actionBlend != null ? r.actionBlend
+        : r.workBlend;
+    let value = direct;
+    if (value == null || value === '') {
+      for (const field of ['state', 'behavior', 'currentState', 'statusState']) {
+        const state = r[field];
+        if (!state || typeof state !== 'object') continue;
+        value = state.activityBlend != null ? state.activityBlend
+          : state.actionBlend != null ? state.actionBlend
+            : state.workBlend;
+        if (value != null && value !== '') break;
+      }
+    }
+    if (value == null || value === '') return 1;
+    const blend = Number(value);
+    if (!Number.isFinite(blend)) return 1;
+    const t = Math.max(0, Math.min(1, blend));
+    return t * t * (3 - 2 * t);
+  }
+
   function normalizeDirection(value, depth) {
     const level = Number(depth) || 0;
     // Some state adapters expose a direction record instead of the bare
@@ -997,6 +1023,7 @@
     const actionPhase = activityPhaseFor(r, phase);
     const carriedItem = carriedItemFor(r);
     const mood = moodFor(r);
+    const activityBlend = activityBlendFor(r);
     const actionSwing = Math.sin(loopPhase(actionPhase) * Math.PI / 2);
     const actionCycle = loopPhase(actionPhase) / 4;
     // A smooth center-of-mass loop gives stationary expressive activities a
@@ -1027,10 +1054,11 @@
     // the same place at every loop boundary, with no renderer-owned clock.
     const workLean = working ? Math.sin(actionCycle * Math.PI * 2) * 0.22 : 0;
     // The middle beat is a passing pose rather than a duplicate standing pose.
-    // A half-cycle sine narrows the stance smoothly at phase 2, then returns to
-    // the canonical foot anchors at the loop boundary. This keeps all four
-    // directions readable at small scale without snapping a leg between frames.
-    const passStep = seated ? 0 : Math.sin(phase * Math.PI / 4) * movementBlend * 0.65;
+    // Use a raised cosine instead of a half-cycle sine: it narrows the stance at
+    // phase 2 while both position and velocity return to the same value at the
+    // 0/4 loop seam. This avoids a tiny foot-speed reversal when a distance
+    // phase wraps from 3.99 back to 0.
+    const passStep = seated ? 0 : (1 - Math.cos(phase * Math.PI / 2)) * movementBlend * 0.325;
     // Let the contact shadow breathe with the stride instead of leaving a
     // perfectly static oval under a moving body. The small range keeps feet
     // grounded while making the gait read continuously between logical frames.
@@ -1303,9 +1331,12 @@
     // repeated adapter walks, this keeps pose, carried props, and effects on
     // the same activity if a live state bridge updates during rendering.
     drawMoodCue(mood, rect);
+    ctx.save();
+    ctx.globalAlpha *= activityBlend;
     drawActionPose(ctx, activity, d, actionPhase, p, rect);
-    drawCarriedItem(ctx, r, d, rect, phase, carriedItem, movementBlend);
     drawActionEffects(ctx, activity, d, actionPhase, rect);
+    ctx.restore();
+    drawCarriedItem(ctx, r, d, rect, phase, carriedItem, movementBlend);
     ctx.restore();
     ctx.restore();
   }
