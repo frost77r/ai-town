@@ -664,8 +664,14 @@
         const x = fountain.x * tile, y = fountain.y * tile - 4;
         const pulse = reduceMotion ? 0 : Math.sin(seconds * 3.2) * .5 + .5;
         ctx.save();
-        ctx.fillStyle = '#7b8173'; ctx.fillRect(x - 13, y - 3, 26, 12);
-        ctx.fillStyle = '#bfc3a1'; ctx.fillRect(x - 10, y - 1, 20, 7);
+        // Ground the square fountain with a compact stepped stone plinth and
+        // offset contact shadow. Keep the footprint within its existing basin.
+        ctx.fillStyle = '#354735'; ctx.globalAlpha = .2; ctx.fillRect(x - 14, y + 8, 28, 3);
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = '#6c7166'; ctx.fillRect(x - 14, y - 4, 28, 13);
+        ctx.fillStyle = '#a3a58d'; ctx.fillRect(x - 12, y - 3, 24, 10);
+        ctx.fillStyle = '#d3d0ad'; ctx.fillRect(x - 9, y - 2, 18, 1);
+        ctx.fillStyle = '#777d70'; ctx.fillRect(x - 11, y + 6, 22, 2);
         ctx.fillStyle = '#75b6b5'; ctx.fillRect(x - 7, y + 1, 14, 3);
         ctx.fillStyle = '#d5eee0';
         ctx.fillRect(x - 1, y - 8 - Math.round(pulse * 2), 2, 5);
