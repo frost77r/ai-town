@@ -733,7 +733,7 @@
       }
       ctx.restore();
     }
-    function drawActivityVisual(resident, point, walking, forcedActivity = null, forcedAction = null) {
+    function drawActivityVisual(resident, point, walking, forcedActivity = null, forcedAction = null, direction = 'down') {
       if (walking) return;
       const action = forcedAction || activityKey(resident.action);
       const activity = forcedActivity || activityKey(resident.activity || action);
@@ -742,6 +742,16 @@
       const lift = Math.round(pulse * 2);
       const swing = Math.sin(phase * 1.7);
       ctx.save();
+      // Action props are authored from the resident's right hand. Mirror the
+      // complete prop pass for left-facing residents so fishing rods, tools and
+      // held items stay on the visible leading side instead of pointing behind
+      // the character. This keeps the motion phase untouched and therefore does
+      // not introduce a direction-dependent speed or timing jump.
+      if (direction === 'left') {
+        ctx.translate(point.x, 0);
+        ctx.scale(-1, 1);
+        ctx.translate(-point.x, 0);
+      }
       ctx.fillStyle = '#f3dc91';
       if (/fish|钓|捕鱼|观察水流|修补渔网/.test(activity)) {
         const rodTipX = point.x + 11 + Math.round(swing * 2);
@@ -1240,7 +1250,7 @@
           ctx.restore();
         } else drawResidentSprite(resident, spritePoint, direction, frame);
         facing.set(resident.id, direction);
-        drawActivityVisual(resident, spritePoint, walking);
+        drawActivityVisual(resident, spritePoint, walking, null, null, direction);
         drawResidentFocus(resident, spritePoint, walking);
         actors.push({ resident, point: spritePoint });
       }
