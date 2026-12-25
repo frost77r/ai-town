@@ -430,7 +430,9 @@
       // Keep a constant cruise speed for most of the route, then brake smoothly
       // into the destination. The landing curve has a unit slope at cruise entry
       // and reaches zero velocity at arrival, without a startup speed wobble.
-      const cruise = 0.88;
+      // Reserve only the final 6% of distance for braking so long cross-town
+      // walks keep a convincing cruise speed while still arriving at zero speed.
+      const cruise = 0.94;
       if (progress <= cruise) return progress;
       const tail = (progress - cruise) / (1 - cruise);
       return cruise + (1 - cruise) * (tail + tail * tail - tail * tail * tail);
