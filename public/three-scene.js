@@ -1094,13 +1094,12 @@ function updateWeather(delta = 1 / 60) {
   particles.material.opacity = 0.8 * weatherOpacity;
   if (!particles.visible || state.paused || reduceMotion) return;
   const positions = particles.geometry.attributes.position;
-  const frameDelta = Math.min(delta, 0.05);
   const snowBlend = weatherSnowBlend;
   const fallSpeed = THREE.MathUtils.lerp(5.2, 1.2, snowBlend);
   // Accumulate the fall phase independently from the style blend so rain-to-snow
   // transitions change speed without re-evaluating every particle from a new
   // absolute slope and making the whole layer jump.
-  weatherElapsed = (weatherElapsed + frameDelta * fallSpeed) % 12;
+  weatherElapsed = (weatherElapsed + Math.max(delta, 0) * fallSpeed) % 12;
   for (let i = 0; i < positions.count; i++) {
     const offset = i * 3;
     const drift = Math.sin(visualTime * 0.7 + i) * 0.3 * snowBlend;
@@ -1550,6 +1549,6 @@ function onVisibilityChange() {
 document.addEventListener('visibilitychange', onVisibilityChange);
 window.addEventListener('pagehide', () => { if (raf) cancelAnimationFrame(raf); raf = 0; });
 window.addEventListener('pageshow', onVisibilityChange);
-window.TownScene = { update(nextState) { state = nextState; if (ready) { loadStateAssets(); if (!state.paused && !raf && !document.hidden) render(); else if (state.paused && raf) { cancelAnimationFrame(raf); raf = 0; render(); } } }, init };
+window.TownScene = { update(nextState) { if (state?.paused && !nextState?.paused) clock?.getDelta(); state = nextState; if (ready) { loadStateAssets(); if (!state.paused && !raf && !document.hidden) render(); else if (state.paused && raf) { cancelAnimationFrame(raf); raf = 0; render(); } } }, init };
 window.addEventListener('town-state', (event) => window.TownScene.update(event.detail));
 init();
