@@ -2161,7 +2161,7 @@ async function runTick(fetchImpl = global.fetch) {
       own.action = d.action; own.activity = d.activity || d.action;
       const readableThought = cleanNarrativeForContext(d.thought, 160, state.weather, state.gameMinutes);
       const settledNarrative = narrativeFitsSettledLocation(readableThought, own.location) ? readableThought : '';
-      own.thought = settledNarrative && (result.modelUsed || narrativeIsFresh(settledNarrative, own))
+      own.thought = settledNarrative && narrativeIsFresh(settledNarrative, own)
         ? settledNarrative
         : freshActivityNarrative(def, own, d.action, d.activity || d.action, state.weather, state.day, state.tick);
       // Goals are server-owned daily state, not model-authored action fields. Keeping

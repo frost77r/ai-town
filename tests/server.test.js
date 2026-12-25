@@ -940,7 +940,27 @@ test('resident narrative rejects a named location that conflicts with the settle
   assert.equal(town.narrativeFitsSettledLocation('', 'square'), false);
 });
 
-test('model narrative naming a different place falls back to the settled activity', async () => {
+test('模型内心文案也避开居民最近已经看过的同一句', async () => {
+  await closeServer();
+  server = town.createServer({ dataDir: tempDir, budget: 100000, useModelDecisions: true, fetch: async () => responseFor({
+    action: 'work', target_location: 'market', activity: '整理摊位', thought: '今天把手头的事情稳稳做好。',
+  }) });
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  baseUrl = `http://127.0.0.1:${server.address().port}`;
+  const state = town._getState();
+  const resident = state.residents.qing;
+  resident.location = 'market';
+  resident.energy = 80;
+  resident.hunger = 20;
+  resident.thought = '今天把手头的事情稳稳做好。';
+  resident.memory = [{ type: 'thought', text: resident.thought }];
+  state.gameMinutes = 12 * 60;
+  await town.runTick(async () => responseFor({ action: 'work', target_location: 'market', activity: '整理摊位', thought: resident.thought }));
+  assert.notEqual(resident.thought, '今天把手头的事情稳稳做好。');
+});
+
+test('resident narrative naming a different place falls back to the settled activity', async () => {
   await closeServer();
   server = town.createServer({ dataDir: tempDir, budget: 100000, useModelDecisions: true, fetch: async () => responseFor({
     action: 'work', target_location: 'market', activity: '整理摊位', thought: '我在学校准备今天的课程。',
