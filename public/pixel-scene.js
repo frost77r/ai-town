@@ -1046,6 +1046,32 @@
           }
         }
       }
+      // Sparse bank reeds and pebbles soften the transition between grass and
+      // river. Restrict them to ordinary grass beside water, keeping crossings,
+      // roads, destinations, and all collision/interaction tiles unchanged.
+      for (let y = 1; y < rows - 1; y += 1) {
+        for (let x = 1; x < cols - 1; x += 1) {
+          const code = canonicalTile(map.tiles?.[y]?.[x]);
+          if (!['g', 'G'].includes(code) || isHomeLand(x, y) || nearBuilding(x, y)
+            || nearAnchor(x, y) || isRoad(x + .5, y + .5)) continue;
+          const bank = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => canonicalTile(map.tiles?.[y + dy]?.[x + dx]) === 'W');
+          const seed = (x * 37 + y * 61 + x * y * 3) % 17;
+          if (!bank || seed > 2) continue;
+          const left = x * tile, top = y * tile;
+          if (seed === 0) {
+            ctx.fillStyle = '#547443';
+            ctx.fillRect(left + 5, top + 6, 1, 6);
+            ctx.fillStyle = '#829a55';
+            ctx.fillRect(left + 3, top + 5, 2, 1);
+            ctx.fillRect(left + 6, top + 3, 1, 3);
+          } else {
+            ctx.fillStyle = seed === 1 ? '#b9aa7c' : '#8f9b78';
+            ctx.fillRect(left + 6, top + 10, 3, 2);
+            ctx.fillStyle = '#d2c69a';
+            ctx.fillRect(left + 7, top + 10, 1, 1);
+          }
+        }
+      }
       for (let i = 0; i < 12; i += 1) {
         const x = (i * 19 + 3) % cols, y = (i * 11 + 8) % rows;
         const code = canonicalTile(map.tiles?.[y]?.[x]);
