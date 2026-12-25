@@ -2359,13 +2359,17 @@
       const right = Math.min(cols, Math.ceil(bounds.x + bounds.w));
       const bottom = Math.min(rows, Math.ceil(bounds.y + bounds.h));
       if (left >= right || top >= bottom) return [];
-      const visiblePaths = new Set();
+      const visiblePaths = new Map();
       for (let y = top; y < bottom; y += 1) {
         for (let x = left; x < right; x += 1) {
-          for (const entry of pathTileIndex[`${x},${y}`] || []) visiblePaths.add(entry.pathId);
+          for (const entry of pathTileIndex[`${x},${y}`] || []) {
+            if (!visiblePaths.has(entry.pathId)) visiblePaths.set(entry.pathId, entry);
+          }
         }
       }
-      return paths.filter((path) => visiblePaths.has(path.id));
+      return [...visiblePaths.values()]
+        .sort((a, b) => pathTileOrder.get(a) - pathTileOrder.get(b))
+        .map((entry) => entry.path);
     },
     pathsInPixelBounds(px, py, width, height, scale = 1) {
       if (![px, py, width, height, scale].every(Number.isFinite) || width <= 0 || height <= 0 || scale <= 0) return [];
