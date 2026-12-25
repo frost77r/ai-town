@@ -1444,11 +1444,16 @@
       && worldY <= (item.y + item.h + 1) * tile);
     const hitPlace = (worldX, worldY) => Object.entries(anchors).find(([, point]) => Math.abs(worldX - point.x * tile) <= tile * 1.5
       && Math.abs(worldY - point.y * tile) <= tile * 1.5);
-    const worldPoint = event => {
+    const canvasPoint = event => {
       const rect = canvas.getBoundingClientRect();
+      return { x: (event.clientX - rect.left) * width / Math.max(1, rect.width),
+        y: (event.clientY - rect.top) * height / Math.max(1, rect.height) };
+    };
+    const worldPoint = event => {
+      const { x, y } = canvasPoint(event);
       const scale = Math.min(width / (cols * tile), height / (rows * tile)) * zoom;
-      return { x: (event.clientX - rect.left - width / 2 - camX) / scale + cols * tile / 2,
-        y: (event.clientY - rect.top - height / 2 - camY) / scale + rows * tile / 2 };
+      return { x: (x - width / 2 - camX) / scale + cols * tile / 2,
+        y: (y - height / 2 - camY) / scale + rows * tile / 2 };
     };
     const down = event => {
       if (event.target.closest?.('button')) return;
@@ -1514,10 +1519,11 @@
     };
     const wheel = event => {
       event.preventDefault();
+      const pointer = canvasPoint(event);
       const base = Math.min(width / (cols * tile), height / (rows * tile));
       const old = base * aimZoom, nextZoom = clamp(aimZoom * Math.exp(-event.deltaY * .0012), .75, 2.5), next = base * nextZoom;
-      const worldX = (event.offsetX - width / 2 - aimCamX) / old, worldY = (event.offsetY - height / 2 - aimCamY) / old;
-      aimZoom = nextZoom; aimCamX = event.offsetX - width / 2 - worldX * next; aimCamY = event.offsetY - height / 2 - worldY * next;
+      const worldX = (pointer.x - width / 2 - aimCamX) / old, worldY = (pointer.y - height / 2 - aimCamY) / old;
+      aimZoom = nextZoom; aimCamX = pointer.x - width / 2 - worldX * next; aimCamY = pointer.y - height / 2 - worldY * next;
       if (reduceMotion) { zoom = aimZoom; camX = aimCamX; camY = aimCamY; }
       clampCamera(); draw(); scheduleFrame();
     };
