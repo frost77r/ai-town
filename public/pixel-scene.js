@@ -383,7 +383,13 @@
       const destinationTile = { x: Math.floor(destination.x / tile), y: Math.floor(destination.y / tile) };
       const tileMotion = map.tileRouteMotion?.(startTile, destinationTile);
       if (tileMotion?.steps?.length) {
-        return appendStationApproach([startPoint, ...tileMotion.steps.map(step => ({ x: (step.x + .5) * tile, y: (step.y + .5) * tile })), destination]
+        const startTileCenter = { x: (startTile.x + .5) * tile, y: (startTile.y + .5) * tile };
+        return appendStationApproach([startPoint,
+          ...(startPoint.x !== startTileCenter.x && startPoint.y !== startTileCenter.y
+            ? [{ x: startTileCenter.x, y: startPoint.y }] : []),
+          startTileCenter,
+          ...tileMotion.steps.slice(1).map(step => ({ x: (step.x + .5) * tile, y: (step.y + .5) * tile })),
+          destination]
           .filter((point, index, all) => !index || point.x !== all[index - 1].x || point.y !== all[index - 1].y), resident);
       }
       // Legacy maps have no tile navigator. Keep the old landmark fallback, but
@@ -452,6 +458,7 @@
       arrivals.delete(resident.id);
       turns.delete(resident.id);
       travelKeys.set(resident.id, to);
+      if (!startPoint || !Number.isFinite(startPoint.x) || !Number.isFinite(startPoint.y)) startPoint = null;
       if (!startPoint) {
         const prior = lastVisualPoints.get(resident.id);
         if (prior?.location === from) startPoint = prior;
