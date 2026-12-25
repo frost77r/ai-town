@@ -122,6 +122,7 @@
   road(20, 60, 20, 63, 2); road(20, 63, 11, 63, 2);
   road(20, 60, 20, 55, 2); road(20, 55, 26, 55, 2);
   road(7, 52, 10, 52, 2); road(10, 52, 10, 45, 2); road(10, 45, 5, 45, 2); road(5, 45, 5, 47, 2);
+  road(10, 52, 11, 52, 2); road(88, 19, 89, 19, 2); road(54, 60, 54, 59, 2);
   for (const [x, y, w, h] of [[0, 42, 6, 16], [8, 43, 5, 6], [22, 42, 7, 8], [9, 62, 14, 8]]) {
     patch(x, y, w, h, 'G');
     for (let yy = y + 1; yy < y + h - 1; yy += 2) for (let xx = x + 1; xx < x + w - 1; xx += 3) {
@@ -1206,6 +1207,9 @@
     { id: 'west-meadow-herbs', type: 'gathering', name: '西麓草甸花草', x: 12, y: 64, access: { x: 11, y: 64 }, location: 'park', actions: ['gather', 'plant'] },
     { id: 'south-grove-wood', type: 'tree', name: '南林木材点', x: 52, y: 64, access: { x: 53, y: 64 }, location: 'park', actions: ['gather', 'chop'] },
     { id: 'south-grove-herbs', type: 'gathering', name: '南林野花', x: 74, y: 63, access: { x: 74, y: 64 }, location: 'park', actions: ['gather', 'plant'] },
+    { id: 'west-forest-berries', type: 'gathering', name: '西林浆果丛', x: 11, y: 52, access: { x: 10, y: 52 }, location: 'park', actions: ['gather', 'inspect'] },
+    { id: 'east-wild-flowers', type: 'gathering', name: '东境野花地', x: 88, y: 18, access: { x: 88, y: 19 }, location: 'park', actions: ['gather', 'observe'] },
+    { id: 'south-lake-reeds', type: 'gathering', name: '芦苇湖岸采集点', x: 54, y: 59, access: { x: 54, y: 60 }, location: 'river', actions: ['gather', 'inspect'] },
   ];
   const interactablePaths = {
     'town-noticeboard': 'square-doorstep',
@@ -1244,6 +1248,9 @@
     'west-meadow-herbs': 'west-meadow-herbs-link',
     'south-grove-wood': 'south-wilds-trail',
     'south-grove-herbs': 'south-clearing-loop',
+    'west-forest-berries': 'west-forest-loop',
+    'east-wild-flowers': 'east-wilds-trail',
+    'south-lake-reeds': 'south-wilds-trail',
   };
   for (const item of interactables) item.path = interactablePaths[item.id];
   for (const item of interactables) {
