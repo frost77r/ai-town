@@ -316,6 +316,28 @@ test('save migration bounds market stock and rebuilds invalid or unknown quotes'
   assert.equal(market.priceDay, 12);
   assert.equal(market.resetDay, 12, 'future reset markers cannot block future daily restocks');
 });
+test('save migration bounds resource respawn markers and removes unknown nodes', async () => {
+  const state = town._getState();
+  state.day = 12;
+  state.resources = {
+    'park-wood': { remaining: 0, nextDay: 999999 },
+    'park-fiber': { remaining: 2, nextDay: 0 },
+    'river-fish': { remaining: 1, nextDay: 13.5 },
+    'ghost-node': { remaining: 0, nextDay: 1 },
+  };
+  fs.writeFileSync(path.join(tempDir, 'state.json'), JSON.stringify(state));
+  const closed = once(server, 'close'); server.close(); await closed;
+  server = town.createServer({ dataDir: tempDir, budget: 0 });
+  server.listen(0, '127.0.0.1'); await once(server, 'listening');
+
+  const resources = town._getState().resources;
+  assert.equal(Object.hasOwn(resources, 'ghost-node'), false);
+  assert.deepEqual(resources['park-wood'], { remaining: 0, nextDay: 14 }, 'future markers are bounded to a safe respawn window');
+  assert.deepEqual(resources['park-fiber'], { remaining: 2, nextDay: 13 }, 'invalid markers use the node respawn date');
+  assert.deepEqual(resources['river-fish'], { remaining: 1, nextDay: 13 }, 'non-integer markers cannot enter runtime state');
+  assert.ok(Object.keys(resources).every((id) => town.RESOURCE_DEFINITIONS.some((node) => node.id === id)));
+});
+
 test('resource collection is location-, tool-, capacity- and stock-checked atomically', () => {
   const state = town._getState(); const own = state.residents.mei;
   own.location = 'park'; own.inventory = {}; own.inventoryCapacity = 1;

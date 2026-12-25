@@ -434,11 +434,21 @@ function normalizeWorldState(saved, defaults) {
     pausedByBudget: typeof saved.daily.pausedByBudget === 'boolean' ? saved.daily.pausedByBudget : defaults.daily.pausedByBudget,
   };
   saved.season = seasonForDay(saved.day);
-  saved.resources = saved.resources && typeof saved.resources === 'object' && !Array.isArray(saved.resources) ? saved.resources : defaults.resources;
-  for (const node of RESOURCE_DEFINITIONS) {
-    const entry = saved.resources[node.id];
-    saved.resources[node.id] = { remaining: Number.isInteger(entry?.remaining) ? Math.max(0, Math.min(node.capacity, entry.remaining)) : node.capacity, nextDay: Number.isInteger(entry?.nextDay) ? entry.nextDay : 1 };
-  }
+  const resourceSource = saved.resources && typeof saved.resources === 'object' && !Array.isArray(saved.resources) ? saved.resources : {};
+  // Resource respawn markers are part of the save contract. Keep only known
+  // nodes and a bounded, safe date so a corrupt future marker cannot make a
+  // depleted node unavailable forever (or leak arbitrary keys through /state).
+  saved.resources = Object.fromEntries(RESOURCE_DEFINITIONS.map((node) => {
+    const entry = resourceSource[node.id];
+    const remaining = Number.isSafeInteger(entry?.remaining)
+      ? Math.max(0, Math.min(node.capacity, entry.remaining))
+      : node.capacity;
+    const latestValidRespawn = saved.day + node.respawn;
+    const nextDay = Number.isSafeInteger(entry?.nextDay) && entry.nextDay >= saved.day && entry.nextDay <= latestValidRespawn
+      ? entry.nextDay
+      : (remaining < node.capacity ? latestValidRespawn : saved.day);
+    return [node.id, { remaining, nextDay }];
+  }));
   saved.farmland = Array.isArray(saved.farmland) && saved.farmland.length ? saved.farmland.slice(0, 24) : defaults.farmland;
   const usedPlotIds = new Set();
   saved.farmland = saved.farmland.map((plot, index) => {
