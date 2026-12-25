@@ -1773,6 +1773,21 @@
     const inBounds = (x, y) => Number.isInteger(x) && Number.isInteger(y) && x >= 0 && y >= 0 && x < cols && y < rows;
     const coordKey = (point) => point && `${point.x},${point.y}`;
     const add = (message) => { if (!errors.includes(message)) errors.push(message); };
+    const labelHints = renderHints.labels;
+    if (!labelHints?.building || labelHints.building.anchor !== 'above-roof'
+      || !Number.isFinite(labelHints.building.fontPx) || labelHints.building.fontPx < 12
+      || typeof labelHints.building.background !== 'string' || !labelHints.building.background.includes('rgba')) {
+      add('building labels must be readable, backed, and placed above roofs');
+    }
+    if (!labelHints?.resident || labelHints.resident.content !== 'name-only'
+      || !Number.isFinite(labelHints.resident.fontPx) || labelHints.resident.fontPx < 11) {
+      add('resident labels must use readable name-only content');
+    }
+    if (labelHints?.residentGoal?.visibility !== 'selected-only') add('resident goal labels must be selected-only');
+    if (labelHints?.collision?.strategy !== 'vertical-stack' || !Number.isFinite(labelHints.collision.gapPx)
+      || labelHints.collision.gapPx < 3 || !Number.isInteger(labelHints.collision.searchStepPx)
+      || labelHints.collision.searchStepPx <= 0 || !Number.isInteger(labelHints.collision.maxSearchSteps)
+      || labelHints.collision.maxSearchSteps < 1) add('label collision hints must define a bounded vertical stack');
     if (tiles.length !== rows || tiles.some((row) => !Array.isArray(row) || row.length !== cols)) add('tile grid dimensions do not match map dimensions');
     if (tileVariants.length !== rows || tileVariants.some((row) => !Array.isArray(row) || row.length !== cols)) add('tile variant grid dimensions do not match map dimensions');
     if (autotileMasks.length !== rows || autotileMasks.some((row) => !Array.isArray(row) || row.length !== cols)) add('autotile mask grid dimensions do not match map dimensions');
