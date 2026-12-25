@@ -447,6 +447,19 @@ function addProps() {
   world.add(parkPath);
   const wood = makeMaterial(0x805a39); const iron = makeMaterial(0x4a514d);
   const benchPositions = [[-12.2, 0.2], [-10.4, 1.0], [-1.4, 2.2]];
+  const benchGroundMaterial = makeMaterial(0x81795d, 0.98);
+  const benchGrounding = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.92, 0.92, 0.022, 8), benchGroundMaterial, benchPositions.length);
+  benchGrounding.name = 'park-bench-grounding-pads';
+  benchPositions.forEach(([x, z], index) => {
+    instanceTransform.position.set(x, 0.012, z);
+    instanceTransform.rotation.set(0, index % 2 ? 0.12 : -0.08, 0);
+    instanceTransform.scale.set(1.2, 1, 0.52);
+    instanceTransform.updateMatrix();
+    benchGrounding.setMatrixAt(index, instanceTransform.matrix);
+  });
+  benchGrounding.instanceMatrix.needsUpdate = true;
+  benchGrounding.receiveShadow = true;
+  world.add(benchGrounding);
   const benchSeat = new THREE.InstancedMesh(new THREE.BoxGeometry(1.8, 0.16, 0.56), wood, benchPositions.length);
   const benchBack = new THREE.InstancedMesh(new THREE.BoxGeometry(1.8, 0.58, 0.14), wood, benchPositions.length);
   const benchLegs = new THREE.InstancedMesh(new THREE.BoxGeometry(1.42, 0.56, 0.12), iron, benchPositions.length);
