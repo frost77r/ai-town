@@ -1082,9 +1082,9 @@ function updateWeather(delta = 1 / 60) {
     particles.material.size = weatherTargetSize;
   } else {
     const targetOpacity = isPrecipitating ? 1 : 0;
-    weatherOpacity += (targetOpacity - weatherOpacity) * (1 - Math.exp(-Math.min(delta, 0.05) * 2.8));
+    weatherOpacity += (targetOpacity - weatherOpacity) * (1 - Math.exp(-Math.max(delta, 0) * 2.8));
     if (Math.abs(targetOpacity - weatherOpacity) < 0.002) weatherOpacity = targetOpacity;
-    const styleBlend = 1 - Math.exp(-Math.min(delta, 0.05) * 8);
+    const styleBlend = 1 - Math.exp(-Math.max(delta, 0) * 8);
     weatherSnowBlend += (weatherSnowTarget - weatherSnowBlend) * styleBlend;
     if (Math.abs(weatherSnowTarget - weatherSnowBlend) < 0.002) weatherSnowBlend = weatherSnowTarget;
     particles.material.color.lerp(weatherTargetColor, styleBlend);
