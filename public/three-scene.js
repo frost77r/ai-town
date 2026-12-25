@@ -214,6 +214,24 @@ function addWaterRipples() {
   ripples.instanceColor.needsUpdate = true;
   waterRipples.add(ripples);
   world.add(waterRipples);
+  const waterHighlightMaterial = new THREE.MeshBasicMaterial({ color: 0xd5f5df, transparent: true, opacity: 0.26, depthWrite: false, toneMapped: false });
+  const waterHighlights = new THREE.InstancedMesh(new THREE.BoxGeometry(0.72, 0.014, 0.045), waterHighlightMaterial, 11);
+  waterHighlights.name = 'river-water-glints';
+  waterHighlights.frustumCulled = false;
+  const highlightPositions = [
+    [18.2, -12.0], [19.7, -9.6], [17.7, -7.2], [20.0, -4.5],
+    [18.4, -1.1], [19.8, 1.0], [17.9, 4.9], [20.2, 7.4],
+    [18.3, 10.4], [19.7, 13.1], [18.8, 14.7],
+  ];
+  highlightPositions.forEach(([x, z], index) => {
+    instanceTransform.position.set(x, 0.018, z);
+    instanceTransform.rotation.set(0, (index % 3 - 1) * 0.06, 0);
+    instanceTransform.scale.set(0.7 + (index % 4) * 0.16, 1, 0.8 + (index % 2) * 0.25);
+    instanceTransform.updateMatrix();
+    waterHighlights.setMatrixAt(index, instanceTransform.matrix);
+  });
+  waterHighlights.instanceMatrix.needsUpdate = true;
+  world.add(waterHighlights);
 }
 function updateWaterRipples() {
   if (!waterRipples.visible || !clock || state?.paused || reduceMotion) return;
