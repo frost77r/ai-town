@@ -1,4 +1,13 @@
-## 第 29 轮 loop（2026-12-25）：视口地图包补齐地点与分区
+## 第 30 轮 loop（2026-12-25）：视口地点目录补足门口呈现元数据
+
+- 先查看近期 git log、地图文档与 `server.js` 的 12 个地点 ID；沿用第 29 轮 96×72 地图、12 个建筑/anchors、54 条路径、49 个交互点与 14 个分区。
+- 第 29 轮已将地点和分区目录并入视口包，但地点条目仅给建筑边界与 anchor，门口外接格、门朝向和地点标签样式仍需调用方再次查询建筑原始表。扩展 `locationsInBounds()` 每项，返回门口/接驳坐标、朝向和标签样式副本，视口 consumer 可直接画门口指示与可读地点标签。
+- 保持字段既有语义与目录顺序；新坐标/样式均为副本，避免调用方改写地图定义。非法/越界处理、地图、地形、服务端与居民行为保持不变。
+- 只修改 `public/pixel-map.js` 和本文档；验证语法、地点视口结果/副本隔离及全量 `npm test`，不启动常驻服务、不 push、不改 `data/`。
+
+---
+
+
 
 - 先检查近期提交、地图说明和 `server.js` 的地点 ID；沿用第 28 轮视口内地点目录以及现有 96×72 地图、12 个地点、54 条路径、49 个交互点和 14 个分区。
 - 发现 `viewportInBounds(bounds)` 已汇总 tiles、paths、landmarks、decorations 与 interactables，却遗漏新支持的 `locationsInBounds` 和分区空间目录，面板仍需对每帧视口做额外查询。本轮将地点建筑目录和分区边界查询合并进视口结果，复用已裁剪的半开矩形，供 minimap/视口 overlay 一次取得完整空间包。
@@ -73,7 +82,7 @@
 
 当前主地图为 **96×72 格**（每格 16px，1536×1152px），是原 64×48 格的 2.25 倍面积。地图保留服务端的 12 个地点 ID、12 栋建筑、门外土路接驳和 12 个 anchors，并覆盖中央村绿地、商业街、镇心广场、公共服务与学堂区、社区农田、河谷、河东果园与住宅区、河东共享菜园、东境林野、南境林间湖及西麓林塘。当前静态目录有 **54 条路径**、3 座主河木桥、6 块菜畦和 **49 个交互点**。第 20 轮补齐地点能力清单，让所有交互点都能从所属地点 profile 查到，并将地点 profile 和探索子区引用纳入地图契约检查。
 
-`PixelMap.validate()` 是地图侧契约自检，当前应返回 `{ok:true, errors:[]}`。`mapQueries.regionsAt(x, y)` / `regionsInBounds(bounds)` / `region(id)` 查询重叠的探索区域；`districtsAt(x, y)` / `districtsInBounds(bounds)` / `district(id)` 查询更大尺度的地图分区；`districtsForLocation(locationId)` 与 `locationsWithinTravelDistance(locationId, maxTiles)` 支持地点反查和路网步行距离检索，空间检索按地图声明顺序稳定返回。`viewportInBounds(bounds)` 除 tiles、paths、landmarks、decorations、interactables 外，也返回裁剪视口中的 `locations` 建筑目录和 `districts` 分区目录，避免调用方为同一视口重复做空间查询。交互点、资源再生、工具/天气/季节限制、居民决策和存档仍由 `server.js` 负责；地图数据只提供可达目标格、接驳格、推荐路径和沙盒能力提示。
+`PixelMap.validate()` 是地图侧契约自检，当前应返回 `{ok:true, errors:[]}`。`mapQueries.regionsAt(x, y)` / `regionsInBounds(bounds)` / `region(id)` 查询重叠的探索区域；`districtsAt(x, y)` / `districtsInBounds(bounds)` / `district(id)` 查询更大尺度的地图分区；`districtsForLocation(locationId)` 与 `locationsWithinTravelDistance(locationId, maxTiles)` 支持地点反查和路网步行距离检索，空间检索按地图声明顺序稳定返回。`viewportInBounds(bounds)` 除 tiles、paths、landmarks、decorations 与 interactables 外，也返回裁剪视口中的 `locations` 建筑目录和 `districts` 分区目录；每个 location 条目包含 `bounds`、`anchor`、`entry`（门、接驳格、朝向）和 `label` 的独立副本，可直接用于视口建筑/门口/标签绘制，避免重复查目录或暴露可变地图定义。交互点、资源再生、工具/天气/季节限制、居民决策和存档仍由 `server.js` 负责；地图数据只提供可达目标格、接驳格、推荐路径和沙盒能力提示。
 
 ---
 

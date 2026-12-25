@@ -2553,6 +2553,12 @@
           name: building.name,
           bounds: { x: building.x, y: building.y, w: building.w, h: building.h },
           anchor: { ...anchors[building.id] },
+          entry: {
+            door: { ...building.door },
+            access: { ...building.entry.access },
+            facing: building.entry.facing,
+          },
+          label: { ...building.label },
         }));
     },
     locationsWithinTravelDistance(locationId, maxTiles = Infinity) {
