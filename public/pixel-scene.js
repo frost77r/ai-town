@@ -1234,6 +1234,30 @@
       } else {
         ctx.fillRect(x + w / 2 - 4, y + h - 11, 8, 11);
       }
+      // Short foundation blocks and a tiny door glint give each façade a grounded
+      // masonry rhythm. Keep them inside the existing footprint and leave the
+      // metadata-defined entrance visually clear; these pixels do not affect hits.
+      ctx.save();
+      ctx.globalAlpha = .42;
+      ctx.fillStyle = '#765a43';
+      const baseY = y + h - 4;
+      const doorLeft = doorData ? doorData.x * tile : x + w / 2 - 4;
+      const doorRight = doorData ? doorLeft + tile : doorLeft + 8;
+      for (let blockX = x + 3; blockX < x + w - 3; blockX += 12) {
+        const blockWidth = Math.min(7, x + w - 3 - blockX);
+        if (blockX + blockWidth > doorLeft - 1 && blockX < doorRight + 1) continue;
+        ctx.fillRect(blockX, baseY, blockWidth, 2);
+      }
+      ctx.globalAlpha = .65;
+      ctx.fillStyle = '#f2d795';
+      if (doorData) {
+        ctx.fillRect(doorLeft + 2, doorData.y * tile + 1, tile - 4, 1);
+        ctx.fillRect(doorLeft + 11, doorData.y * tile + 7, 1, 1);
+      } else {
+        ctx.fillRect(doorLeft + 2, y + h - 10, 4, 1);
+        ctx.fillRect(doorLeft + 6, y + h - 7, 1, 1);
+      }
+      ctx.restore();
       // Small, location-specific silhouettes keep the town readable at a glance.
       // These are deliberately blocky accents, not external image assets.
       if (id === 'bakery') {
