@@ -1042,9 +1042,33 @@
         ctx.fillStyle = '#e7d39a'; ctx.fillRect(point.x + 4, point.y - 3 - lift, 7, 5);
         ctx.fillStyle = '#8a6a4c'; ctx.fillRect(point.x + 7, point.y - 3 - lift, 1, 5);
       } else if (/water|浇水|照料花草/.test(activity)) {
-        ctx.fillStyle = '#79a9b2'; ctx.fillRect(point.x + 5, point.y - 3 - lift, 5, 4);
-        ctx.fillStyle = '#d0ece4'; ctx.fillRect(point.x + 10, point.y - 1 - lift, 3, 1);
-        ctx.fillRect(point.x + 12, point.y + 1 - lift, 2, 1);
+        const pourCycle = (elapsed / 1650 + residentPhase(resident.id)) % 1;
+        const pour = Math.sin(pourCycle * Math.PI * 2);
+        const canTilt = Math.max(0, pour);
+        const streamX = point.x + 12 + canTilt * 2;
+        const streamY = point.y + 4 + canTilt * 2;
+        ctx.fillStyle = '#79a9b2';
+        ctx.save();
+        ctx.translate(point.x + 8, point.y - 2 - lift);
+        ctx.rotate(-.18 - canTilt * .22);
+        ctx.fillRect(-3, -2, 6, 5);
+        ctx.fillStyle = '#d0ece4'; ctx.fillRect(2, -1, 2, 1);
+        ctx.restore();
+        if (!reduceMotion && canTilt > .12) {
+          const dropPhase = (pourCycle * 2.6) % 1;
+          const dropY = point.y + dropPhase * 5;
+          const dropX = streamX + Math.sin(dropPhase * Math.PI * 2) * .6;
+          ctx.globalAlpha *= Math.min(1, canTilt * 1.7) * (1 - dropPhase * .24);
+          ctx.fillStyle = '#bce9e2';
+          ctx.fillRect(dropX, dropY, 1, 2);
+          ctx.globalAlpha /= Math.min(1, canTilt * 1.7) * (1 - dropPhase * .24) || 1;
+          const splash = (pourCycle * 1.3) % 1;
+          ctx.globalAlpha *= (1 - splash) * canTilt;
+          ctx.strokeStyle = '#bce9e2'; ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.ellipse(point.x + 9, point.y + 6, 1 + splash * 3, .6 + splash * .8, 0, 0, Math.PI * 2); ctx.stroke();
+          ctx.globalAlpha /= ((1 - splash) * canTilt) || 1;
+        }
+        ctx.fillStyle = '#d0ece4'; ctx.fillRect(point.x + 10, point.y + 3, 2, 1);
       } else if (/plant|farm|种|浇|harvest|收/.test(activity)) {
         ctx.fillStyle = '#86b95c'; ctx.fillRect(point.x + 6, point.y - 4 - lift, 2, 5);
         ctx.fillStyle = '#d9bd6e'; ctx.fillRect(point.x + 4, point.y - 1, 6, 2);
