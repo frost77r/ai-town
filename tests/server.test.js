@@ -912,6 +912,21 @@ test('settled concrete workplace work records career-adjusted duration', async (
   assert.equal(resident.activityLog.at(-1).activity, resident.lastAction.activity);
 });
 
+test('narrative time filters use narrow clock bands instead of allowing stale dayparts', () => {
+  const fits = (text, hour) => town.narrativeContextFits(text, '晴', hour * 60);
+  assert.equal(fits('上午继续处理手头的工作。', 10), true);
+  assert.equal(fits('午后稍作休息再出发。', 10), false);
+  assert.equal(fits('午餐之前把安排确认好。', 11), true);
+  assert.equal(fits('午餐之前把安排确认好。', 12), false);
+  assert.equal(fits('下午继续整理工作。', 14), true);
+  assert.equal(fits('傍晚去广场走走。', 17), true);
+  assert.equal(fits('夕阳下慢慢回家。', 18), false);
+  assert.equal(fits('夜色里收拾工具。', 20), true);
+  assert.equal(fits('深夜终于安静下来。', 20), false);
+  assert.equal(fits('深夜终于安静下来。', 22), true);
+  assert.equal(fits('傍晚还没到就出门。', 22), false);
+});
+
 test('状态文案与实际行动地点保持一致', async () => {
   const state = town._getState();
   const qing = state.residents.qing;
