@@ -666,6 +666,14 @@
       const value = clamp(progress, 0, 1);
       return value * value * (3 - 2 * value);
     }
+    function retimeMotion(motion, durationForSpeed, speed) {
+      if (!motion || motion.speed === speed) return;
+      const priorDuration = motion.duration || 1;
+      const progress = clamp((elapsed - motion.start) / priorDuration, 0, 1);
+      motion.duration = Math.max(1, durationForSpeed(speed));
+      motion.start = elapsed - progress * motion.duration;
+      motion.speed = speed;
+    }
     function arrivalSample(arrival) {
       const settling = clamp((elapsed - arrival.start) / (arrival.duration || 220), 0, 1);
       const blend = smoothStep(settling);
@@ -1715,16 +1723,7 @@
           walk = walks.get(resident.id);
         }
         previous.set(resident.id, resident.location);
-        if (walk && walk.speed !== currentSpeed) {
-          // Retiming before sampling keeps depth sorting, drawing, and gait on
-          // the same position during the first frame after a speed toggle.
-          // The route and progress remain unchanged; only the clock scale is
-          // updated, including the arrival-braking tail.
-          const progress = clamp((elapsed - walk.start) / walk.duration, 0, 1);
-          walk.duration = Math.max(1, walk.length / (0.09 * currentSpeed));
-          walk.start = elapsed - progress * walk.duration;
-          walk.speed = currentSpeed;
-        }
+        if (walk) retimeMotion(walk, speed => walk.length / (0.09 * speed), currentSpeed);
         let point = walk
           ? pointAt(walk, clamp((elapsed - walk.start) / walk.duration, 0, 1))
           : stationFor(resident);
@@ -1734,12 +1733,7 @@
         const arrival = !walk && arrivals.get(resident.id);
         let sampledArrivalSample = null;
         if (arrival) {
-          if (arrival.speed !== currentSpeed) {
-            const progress = clamp((elapsed - arrival.start) / (arrival.duration || 220), 0, 1);
-            arrival.duration = 220 / currentSpeed;
-            arrival.start = elapsed - progress * arrival.duration;
-            arrival.speed = currentSpeed;
-          }
+          retimeMotion(arrival, speed => 220 / speed, currentSpeed);
           sampledArrivalSample = arrivalSample(arrival);
           point = sampledArrivalSample.point;
         } else if (!walk) point = visualPointFor(resident);
