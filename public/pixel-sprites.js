@@ -1475,19 +1475,11 @@
       pixelEllipse(.35, highlightWidth, highlightDepth);
     }
 
-    // Local character canvas: 16x20 logical pixels, anchored at the feet.
-    // Walking uses distinct stride and passing poses in every direction.
-    // Keep the foot contact layer on the original anchor. Grounded work lowers
-    // only the upper body below, rather than translating shoes away from the
-    // contact shadow during the crouch.
-    ctx.translate(workLean, bob + activityBob + toolImpact - idleBreath);
-    const rect = (x, y, w, h, color) => { ctx.fillStyle = color; ctx.fillRect(x - 8, y - 20, w, h); };
-    const outlineColor = outlineFor(p);
-    const outlineRect = (x, y, w, h) => rect(x, y, w, h, outlineColor);
     // A pair of low-contrast dust pixels trails the planted foot at each
-    // alternating contact. The periodic envelopes fade continuously between
-    // impacts and vanish with the movement blend, so no renderer clock or
-    // frame-rate-dependent particle state is needed.
+    // alternating contact. Draw them in the foot-anchor space, after the shadow
+    // but before body offsets, so crouching, bobbing, and tool impacts never lift
+    // ground feedback away from the terrain. The periodic envelopes fade with
+    // movement and require no renderer clock or frame-rate-dependent particles.
     if (!activity && movementBlend > 0.001) {
       const contact = (center) => {
         const distance = Math.abs(phase - center);
@@ -1497,17 +1489,29 @@
       const leftContact = contact(1), rightContact = contact(3);
       const dustAlpha = typeof ctx.globalAlpha === 'number' && Number.isFinite(ctx.globalAlpha)
         ? Math.max(0, Math.min(1, ctx.globalAlpha)) : 1;
-      const dust = (side, amount) => {
+      const dust = (x, amount) => {
         if (amount <= 0) return;
-        ctx.globalAlpha = dustAlpha * amount * 0.34;
-        rect(side * 7, 19, 1, 1, '#d9c79a');
-        ctx.globalAlpha = dustAlpha * amount * 0.2;
-        rect(side * 8, 18, 1, 1, '#f0dfb1');
+        ctx.globalAlpha = dustAlpha * amount * 0.42;
+        ctx.fillStyle = '#d9c79a';
+        ctx.fillRect(x - 8, -1, 1, 1);
+        ctx.globalAlpha = dustAlpha * amount * 0.26;
+        ctx.fillStyle = '#f0dfb1';
+        ctx.fillRect(x + (x < -1 ? -1 : 1) - 8, -2, 1, 1);
       };
-      dust(-1, leftContact);
-      dust(1, rightContact);
+      dust(-7, leftContact);
+      dust(7, rightContact);
       ctx.globalAlpha = dustAlpha;
     }
+
+    // Local character canvas: 16x20 logical pixels, anchored at the feet.
+    // Walking uses distinct stride and passing poses in every direction.
+    // Keep the foot contact layer on the original anchor. Grounded work lowers
+    // only the upper body below, rather than translating shoes away from the
+    // contact shadow during the crouch.
+    ctx.translate(workLean, bob + activityBob + toolImpact - idleBreath);
+    const rect = (x, y, w, h, color) => { ctx.fillStyle = color; ctx.fillRect(x - 8, y - 20, w, h); };
+    const outlineColor = outlineFor(p);
+    const outlineRect = (x, y, w, h) => rect(x, y, w, h, outlineColor);
     const leg = (gait + activitySway) * movingLegFactor;
     const footLeg = leg + passStep;
     const arm = seated ? 0 : (-gait + workReach - activitySway * 0.5) * movingLegFactor;
