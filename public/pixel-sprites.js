@@ -1335,6 +1335,7 @@
     const phase = Number.isFinite(rawFrame) ? ((rawFrame % 4) + 4) % 4 : 0;
     const movementBlend = movementBlendFor(r);
     const idlePhase = idlePhaseFor(r);
+    const activity = activityFor(r);
     // A restrained breathing loop keeps stopped residents from looking like
     // static cutouts. It vanishes while moving or doing an activity pose.
     // A fully eased stop should be visually identical to the canonical standing
@@ -1355,12 +1356,16 @@
     // Idle blink is centered on the caller's 4→0 phase seam. Measure circular
     // distance so wrapping the phase does not create an extra open-eye frame.
     const idleBlinkDistance = Math.min(idlePhase, 4 - idlePhase);
-    const idleBlink = !activity && stopped && idleBlinkDistance < 0.16;
-    const blink = (!stopped && Math.abs(phase - 2) < 0.12) || idleBlink;
+    const idleBlinkWindow = 0.20;
+    const idleBlinkAmount = !activity && stopped
+      ? Math.max(0, 1 - idleBlinkDistance / idleBlinkWindow)
+      : 0;
+    const walkBlink = !stopped && Math.abs(phase - 2) < 0.12;
+    const blink = walkBlink || idleBlinkAmount > 0;
+    const blinkAmount = walkBlink ? 1 : idleBlinkAmount;
     const d = transition
       ? (transition.blend >= 1 ? transition.to : transition.from)
       : normalizeDirection(dir);
-    const activity = activityFor(r);
     const idleBreath = Math.sin(idlePhase * Math.PI / 2) * (1 - movementBlend) * (activity ? 0 : 0.12);
     const actionPhase = activityPhaseFor(r, phase);
     const carriedItem = carriedItemFor(r);
@@ -1468,6 +1473,34 @@
       pixelEllipse(1, shadowWidth, shadowDepth);
       ctx.fillStyle = 'rgba(37,48,34,.18)';
       pixelEllipse(.35, highlightWidth, highlightDepth);
+    }
+
+    // A pair of low-contrast dust pixels trails the planted foot at each
+    // alternating contact. Draw them in the foot-anchor space, after the shadow
+    // but before body offsets, so crouching, bobbing, and tool impacts never lift
+    // ground feedback away from the terrain. The periodic envelopes fade with
+    // movement and require no renderer clock or frame-rate-dependent particles.
+    if (!activity && movementBlend > 0.001) {
+      const contact = (center) => {
+        const distance = Math.abs(phase - center);
+        const wrappedDistance = Math.min(distance, 4 - distance);
+        return Math.max(0, 1 - wrappedDistance / 0.42) * movementBlend;
+      };
+      const leftContact = contact(1), rightContact = contact(3);
+      const dustAlpha = typeof ctx.globalAlpha === 'number' && Number.isFinite(ctx.globalAlpha)
+        ? Math.max(0, Math.min(1, ctx.globalAlpha)) : 1;
+      const dust = (x, amount) => {
+        if (amount <= 0) return;
+        ctx.globalAlpha = dustAlpha * amount * 0.42;
+        ctx.fillStyle = '#d9c79a';
+        ctx.fillRect(x - 8, -1, 1, 1);
+        ctx.globalAlpha = dustAlpha * amount * 0.26;
+        ctx.fillStyle = '#f0dfb1';
+        ctx.fillRect(x + (x < -1 ? -1 : 1) - 8, -2, 1, 1);
+      };
+      dust(-7, leftContact);
+      dust(7, rightContact);
+      ctx.globalAlpha = dustAlpha;
     }
 
     // Local character canvas: 16x20 logical pixels, anchored at the feet.
@@ -1579,7 +1612,20 @@
           // Quiet poses close the eyes so sleep and meditation read differently
           // from a resident who is merely standing still.
           rect(5, 6, 2, 1, dark); rect(9, 6, 2, 1, dark);
-        } else if (blink) { rect(5, 6, 2, 1, dark); rect(9, 6, 2, 1, dark); }
+        } else if (blink) {
+          if (walkBlink) {
+            rect(5, 6, 2, 1, dark); rect(9, 6, 2, 1, dark);
+          } else {
+            // Crossfade open eyes into the closed-eye line so fractional caller
+            // phases never jump between two differently sized pixel shapes.
+            const eyeAlpha = Number.isFinite(ctx.globalAlpha) ? ctx.globalAlpha : 1;
+            ctx.globalAlpha = eyeAlpha * (1 - idleBlinkAmount);
+            rect(5, 6, 1, 1, p.eye || dark); rect(10, 6, 1, 1, p.eye || dark);
+            ctx.globalAlpha = eyeAlpha * idleBlinkAmount;
+            rect(5, 6, 2, 1, dark); rect(9, 6, 2, 1, dark);
+            ctx.globalAlpha = eyeAlpha;
+          }
+        }
         else { rect(5, 6, 1, 1, p.eye || dark); rect(10, 6, 1, 1, p.eye || dark); }
         rect(7, 8, 2, 1, '#b66f68');
         // A small directional skin-light pass gives the face a readable plane at
