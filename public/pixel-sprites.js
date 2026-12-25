@@ -667,6 +667,7 @@
     else if (/棉花|棉絮|cotton/.test(item)) { kind = 'fabric'; variant = 'cotton'; }
     else if (/陶器|陶杯|陶罐|陶碗|陶土|制陶|陶艺|pottery|ceramic|clay\s*(?:pot|cup|bowl)?/.test(item)) { kind = 'pottery'; variant = /杯|cup/.test(item) ? 'cup' : /碗|bowl/.test(item) ? 'bowl' : 'pot'; }
     else if (/面包|bread/.test(item)) { kind = 'food'; variant = 'bread'; }
+    else if (/家常餐|套餐|熟食|meal/.test(item)) { kind = 'food'; variant = 'meal'; }
     else if (/蜂蜜|奶酪|cheese|honey/.test(item)) { kind = 'food'; variant = 'jar'; }
     else if (/鸡蛋|鸭蛋|egg/.test(item)) { kind = 'food'; variant = 'egg'; }
     else if (/牛奶|羊奶|奶瓶|milk/.test(item)) { kind = 'food'; variant = 'milk'; }
@@ -840,6 +841,12 @@
       } else if (variant === 'milk') {
         rect(x + 1, y + 1, 4, 4, '#e9f1e8'); rect(x + 2, y, 2, 1, '#c7d8df');
         rect(x + 2, y + 2, 2, 1, '#78c7db'); rect(x + 2, y + 4, 2, 1, '#fffdf4');
+      } else if (variant === 'meal') {
+        // A compact bowl with a warm center makes the town's crafted meal ID
+        // distinct from bread, fruit, and the generic food fallback.
+        rect(x, y + 2, 6, 2, '#b9784c'); rect(x + 1, y + 1, 4, 2, '#e8d39b');
+        rect(x + 2, y, 2, 2, '#78a85e'); rect(x + 3, y + 2, 1, 1, '#d86d55');
+        rect(x + 1, y + 4, 4, 1, '#8d5941');
       } else {
         rect(x, y + 2, 5, 2, '#e7d7a4'); rect(x + 1, y, 3, 2, variant === 'bread' ? '#cf8a4e' : '#e58b62'); rect(x + 2, y - 1, 1, 1, '#78a85e');
       }
