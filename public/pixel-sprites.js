@@ -87,7 +87,7 @@
     serve: 'socializing', serving: 'socializing', host: 'socializing', hospitality: 'socializing', teach: 'reading', teaching: 'reading', lesson: 'reading', lecture: 'reading',
     organize: 'cleaning', organizing: 'cleaning', tidy: 'cleaning', tidying: 'cleaning',
     bake: 'cooking', baking: 'cooking', sunbathe: 'resting', sunbathing: 'resting',
-    feed: 'animalCare', tend: 'animalCare', 'animal care': 'animalCare', animals: 'animalCare', 'care animals': 'animalCare', sew: 'sewing', stitch: 'sewing',
+    feed: 'animalCare', tend: 'animalCare', animalcare: 'animalCare', 'animal care': 'animalCare', animals: 'animalCare', 'care animals': 'animalCare', sew: 'sewing', stitch: 'sewing',
     socialize: 'socializing', social: 'socializing', chat: 'socializing',
     music: 'playing', play: 'playing', perform: 'playing', singing: 'playing',
     'playing music': 'playing', 'play music': 'playing', 'practice music': 'playing',
@@ -347,7 +347,7 @@
       mark(10 - leftBeat, 12 + breath, 4, 2, p.shirt);
       mark(1, 15 + pulse, 4, 1, '#78c7db');
       mark(11, 14 + (1 - pulse), 4, 1, '#78c7db');
-    } else if (activity === 'farming' || activity === 'planting') {
+    } else if (activity === 'planting') {
       mark(hand, 10, 2, 6, wood); mark(hand - side, 9, 4, 1, metal);
       mark(hand, 15, 1, 2, green); mark(hand + side * 2, 14, 2, 1, green);
     } else if (activity === 'watering') {
