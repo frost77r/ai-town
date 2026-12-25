@@ -62,6 +62,7 @@
     const reduceMotionQuery = window.matchMedia?.('(prefers-reduced-motion: reduce)');
     let reduceMotion = !!reduceMotionQuery?.matches;
     let autoFollow = true, followedResident = null, selectedResident = null, lastLocatedResident = null;
+    let hoverHit = null;
     const previous = new Map(), walks = new Map(), arrivals = new Map(), facing = new Map(), turns = new Map(), bubbles = new Map();
     let lastEvents = new Set(), lastBubbleEvents = null, lastBubbleTick = null, eventLookupSource = null, eventLookup = new Map(), tileset = null, atlasReady = false, characters = null, charactersReady = false;
     const atlasCells = [], spriteGroups = [];
@@ -1649,6 +1650,7 @@
         drawResidentFocus(resident, spritePoint, walking);
         actors.push({ resident, point: spritePoint });
       }
+      drawHoverTarget();
       const lighting = tone(state.gameTime, now); // visual clock is eased across state polls
       if (lighting.alpha) { ctx.fillStyle = lighting.color; ctx.globalAlpha = lighting.alpha; ctx.fillRect(0, 0, cols * tile, rows * tile); ctx.globalAlpha = 1; } // preserve the continuous day/night wash
       drawFireflies(now);
@@ -1837,6 +1839,60 @@
     };
     const hitPlace = (worldX, worldY) => Object.entries(anchors).find(([, point]) => Math.abs(worldX - point.x * tile) <= tile * 1.5
       && Math.abs(worldY - point.y * tile) <= tile * 1.5);
+    function drawHoverTarget() {
+      if (!hoverHit || drag) return;
+      let point = hoverHit.point;
+      let label = hoverHit.label;
+      ctx.save();
+      ctx.globalAlpha = .82;
+      ctx.strokeStyle = '#ffe29a';
+      ctx.fillStyle = '#263a2dcc';
+      ctx.lineWidth = 1;
+      if (hoverHit.type === 'resident') {
+        const resident = (state?.residents || []).find(item => item.id === hoverHit.id);
+        if (!resident) { ctx.restore(); return; }
+        point = residentPoint(resident);
+        label = resident.name || '居民';
+        ctx.beginPath(); ctx.ellipse(point.x, point.y + 3, 9, 11, 0, 0, Math.PI * 2); ctx.stroke();
+      } else if (hoverHit.type === 'building') {
+        const buildingData = (map.buildings || []).find(item => item.id === hoverHit.id);
+        if (!buildingData) { ctx.restore(); return; }
+        point = { x: (buildingData.x + buildingData.w / 2) * tile, y: (buildingData.y + buildingData.h / 2) * tile };
+        label = buildingData.name || '地点';
+        ctx.strokeRect(buildingData.x * tile - 2, buildingData.y * tile - 3, buildingData.w * tile + 4, buildingData.h * tile + 6);
+      } else if (hoverHit.type === 'place') {
+        const anchor = anchors[hoverHit.id];
+        if (!anchor) { ctx.restore(); return; }
+        point = { x: anchor.x * tile, y: anchor.y * tile };
+        label = placeNames[hoverHit.id] || hoverHit.id;
+        ctx.beginPath(); ctx.arc(point.x, point.y, 11, 0, Math.PI * 2); ctx.stroke();
+      }
+      if (point && label) {
+        ctx.font = '9px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        const width = Math.min(116, Math.max(34, Math.ceil(ctx.measureText(label).width) + 10));
+        const top = point.y - (hoverHit.type === 'resident' ? 24 : 18);
+        ctx.fillStyle = '#263a2de8'; ctx.fillRect(point.x - width / 2, top - 6, width, 12);
+        ctx.strokeStyle = '#f1d47c'; ctx.strokeRect(point.x - width / 2 + .5, top - 5.5, width - 1, 11);
+        ctx.fillStyle = '#fff2b5'; ctx.fillText(label, point.x, top);
+      }
+      ctx.restore();
+    }
+    const updateHover = event => {
+      const { x: worldX, y: worldY } = worldPoint(event);
+      const resident = hitResident(worldX, worldY);
+      if (resident) {
+        hoverHit = { type: 'resident', id: resident.id };
+        return resident;
+      }
+      const building = hitBuilding(worldX, worldY);
+      if (building) {
+        hoverHit = { type: 'building', id: building.id };
+        return building;
+      }
+      const place = hitPlace(worldX, worldY);
+      hoverHit = place ? { type: 'place', id: place[0] } : null;
+      return place;
+    };
     const canvasPoint = event => {
       const rect = canvas.getBoundingClientRect();
       return { x: (event.clientX - rect.left) * width / Math.max(1, rect.width),
@@ -1855,14 +1911,16 @@
       // map appear to ignore the original pointer until it is released.
       if (event.button !== 0 || event.isPrimary === false) return;
       autoFollow = false; panInertia = null;
+      hoverHit = null;
       canvas.style.cursor = 'grabbing';
       drag = { x: event.clientX, y: event.clientY, cx: camX, cy: camY, id: event.pointerId, moved: false, lastX: event.clientX, lastY: event.clientY, lastTime: performance.now(), vx: 0, vy: 0 };
       canvas.setPointerCapture?.(event.pointerId);
     };
     const move = event => {
       if (drag?.id !== event.pointerId) {
-        const { x, y } = worldPoint(event);
-        canvas.style.cursor = hitResident(x, y) || hitBuilding(x, y) || hitPlace(x, y) ? 'pointer' : 'grab';
+        const hit = updateHover(event);
+        canvas.style.cursor = hit ? 'pointer' : 'grab';
+        draw();
         return;
       }
       const now = performance.now(), dx = event.clientX - drag.x, dy = event.clientY - drag.y;
@@ -1951,7 +2009,8 @@
       setMapActionStatus(key === '+' || key === '=' ? `地图缩放至 ${Math.round(aimZoom * 100)}%` : key === '-' || key === '_' ? `地图缩放至 ${Math.round(aimZoom * 100)}%` : '地图视角已移动');
       draw(); scheduleFrame();
     };
-    canvas.addEventListener('pointerdown', down); canvas.addEventListener('pointermove', move); canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', cancel); canvas.addEventListener('lostpointercapture', lostCapture); window.addEventListener('blur', blur); canvas.addEventListener('click', click); canvas.addEventListener('wheel', wheel, { passive: false }); canvas.addEventListener('keydown', keydown);
+    const leave = () => { if (drag) return; if (!hoverHit) return; hoverHit = null; canvas.style.cursor = 'grab'; draw(); };
+    canvas.addEventListener('pointerdown', down); canvas.addEventListener('pointermove', move); canvas.addEventListener('pointerleave', leave); canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', cancel); canvas.addEventListener('lostpointercapture', lostCapture); window.addEventListener('blur', blur); canvas.addEventListener('click', click); canvas.addEventListener('wheel', wheel, { passive: false }); canvas.addEventListener('keydown', keydown);
     const resetButton = document.querySelector('#map-reset');
     const zoomOutButton = document.querySelector('#map-zoom-out');
     const locateButton = document.querySelector('#map-locate');
@@ -1972,7 +2031,7 @@
     if (reduceMotionQuery?.addEventListener) reduceMotionQuery.addEventListener('change', motionChanged);
     document.addEventListener('visibilitychange', resumeFrame);
     canvas.__pixelSceneRefresh = refresh;
-    const cleanup = () => { disposed = true; cancelAnimationFrame(raf); resizeObserver?.disconnect(); window.removeEventListener('resize', resize); document.removeEventListener('visibilitychange', resumeFrame); resetButton?.removeEventListener('click', resetCamera); zoomOutButton?.removeEventListener('click', zoomOut); locateButton?.removeEventListener('click', locate); zoomInButton?.removeEventListener('click', zoomIn); if (reduceMotionQuery?.removeEventListener) reduceMotionQuery.removeEventListener('change', motionChanged); canvas.removeEventListener('pointerdown', down); canvas.removeEventListener('pointermove', move); canvas.removeEventListener('pointerup', up); canvas.removeEventListener('pointercancel', cancel); canvas.removeEventListener('lostpointercapture', lostCapture); window.removeEventListener('blur', blur); canvas.removeEventListener('click', click); canvas.removeEventListener('wheel', wheel); canvas.removeEventListener('keydown', keydown); delete canvas.__pixelSceneRefresh; if (canvas.__pixelSceneCleanup === cleanup) delete canvas.__pixelSceneCleanup; };
+    const cleanup = () => { disposed = true; cancelAnimationFrame(raf); resizeObserver?.disconnect(); window.removeEventListener('resize', resize); document.removeEventListener('visibilitychange', resumeFrame); resetButton?.removeEventListener('click', resetCamera); zoomOutButton?.removeEventListener('click', zoomOut); locateButton?.removeEventListener('click', locate); zoomInButton?.removeEventListener('click', zoomIn); if (reduceMotionQuery?.removeEventListener) reduceMotionQuery.removeEventListener('change', motionChanged); canvas.removeEventListener('pointerdown', down); canvas.removeEventListener('pointermove', move); canvas.removeEventListener('pointerleave', leave); canvas.removeEventListener('pointerup', up); canvas.removeEventListener('pointercancel', cancel); canvas.removeEventListener('lostpointercapture', lostCapture); window.removeEventListener('blur', blur); canvas.removeEventListener('click', click); canvas.removeEventListener('wheel', wheel); canvas.removeEventListener('keydown', keydown); delete canvas.__pixelSceneRefresh; if (canvas.__pixelSceneCleanup === cleanup) delete canvas.__pixelSceneCleanup; };
     canvas.__pixelSceneCleanup = cleanup;
     return cleanup;
   }
