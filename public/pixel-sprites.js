@@ -530,6 +530,15 @@
     else if (/玉米|corn/.test(item)) { kind = 'produce'; variant = 'corn'; }
     else if (/萝卜|turnip/.test(item)) { kind = 'produce'; variant = 'turnip'; }
     else if (/茶叶|茶包|tea/.test(item)) { kind = 'produce'; variant = 'tea'; }
+    else if (/南瓜|pumpkin/.test(item)) { kind = 'produce'; variant = 'pumpkin'; }
+    else if (/葡萄|grape/.test(item)) { kind = 'produce'; variant = 'grape'; }
+    else if (/桃子|桃|peach/.test(item)) { kind = 'produce'; variant = 'peach'; }
+    else if (/洋葱|onion/.test(item)) { kind = 'produce'; variant = 'onion'; }
+    else if (/生菜|莴苣|lettuce/.test(item)) { kind = 'produce'; variant = 'lettuce'; }
+    else if (/茄子|eggplant|aubergine/.test(item)) { kind = 'produce'; variant = 'eggplant'; }
+    else if (/黄瓜|cucumber/.test(item)) { kind = 'produce'; variant = 'cucumber'; }
+    else if (/辣椒|chili|pepper/.test(item)) { kind = 'produce'; variant = 'pepper'; }
+    else if (/柠檬|lemon/.test(item)) { kind = 'produce'; variant = 'lemon'; }
     else if (/木板|plank|板材/.test(item)) { kind = 'wood'; variant = 'plank'; }
     else if (/木|柴|wood|log/.test(item)) kind = 'wood';
     else if (/书|信|book|note/.test(item)) kind = 'book';
@@ -605,6 +614,26 @@
         rect(x + 1, y + 1, 4, 3, '#eee2d1'); rect(x + 2, y + 4, 2, 1, '#ad7f9d'); rect(x + 2, y, 2, 1, '#78a85e');
       } else if (variant === 'tea') {
         rect(x + 1, y + 1, 4, 4, '#a9c77a'); rect(x + 2, y, 2, 2, '#d6e0a2'); rect(x + 2, y + 2, 1, 2, '#6e9855');
+      } else if (variant === 'pumpkin') {
+        rect(x + 1, y + 1, 4, 4, '#df8b43'); rect(x + 2, y, 2, 1, '#e8a354');
+        rect(x + 2, y + 1, 1, 4, '#f2bf70'); rect(x + 2, y, 2, 1, '#66894d');
+      } else if (variant === 'grape') {
+        rect(x + 1, y, 3, 2, '#71558e'); rect(x, y + 2, 3, 2, '#8b659c'); rect(x + 3, y + 2, 2, 2, '#684f83');
+        rect(x + 2, y - 1, 2, 1, '#78a85e');
+      } else if (variant === 'peach') {
+        rect(x + 1, y + 1, 4, 3, '#e99178'); rect(x + 2, y, 2, 2, '#f2b08e'); rect(x + 2, y, 1, 1, '#76513b');
+      } else if (variant === 'onion') {
+        rect(x + 1, y + 1, 4, 3, '#b58caf'); rect(x + 2, y, 2, 2, '#d7bbd1'); rect(x + 2, y + 4, 2, 1, '#8b6b88');
+      } else if (variant === 'lettuce') {
+        rect(x + 1, y + 1, 4, 4, '#78a85e'); rect(x, y + 2, 2, 2, '#9cc879'); rect(x + 2, y, 3, 2, '#b5d48c');
+      } else if (variant === 'eggplant') {
+        rect(x + 1, y + 1, 4, 3, '#71558e'); rect(x + 3, y + 3, 2, 2, '#5d4779'); rect(x + 1, y, 3, 1, '#78a85e');
+      } else if (variant === 'cucumber') {
+        rect(x + 1, y + 1, 4, 4, '#59875c'); rect(x + 2, y, 2, 1, '#83ad68'); rect(x + 2, y + 2, 2, 1, '#9abf76');
+      } else if (variant === 'pepper') {
+        rect(x + 1, y + 1, 4, 3, '#d85f4e'); rect(x + 2, y, 2, 1, '#78a85e'); rect(x + 2, y + 4, 2, 1, '#bd5148');
+      } else if (variant === 'lemon') {
+        rect(x + 1, y + 1, 4, 3, '#e9d15c'); rect(x, y + 2, 1, 1, '#f2df7d'); rect(x + 5, y + 2, 1, 1, '#d5bc4b'); rect(x + 2, y, 2, 1, '#78a85e');
       } else {
         rect(x + 1, y, 3, 3, '#e8bf62'); rect(x + 2, y - 1, 2, 1, '#78a85e');
       }
@@ -855,6 +884,12 @@
     const rawFrame = Number(frame);
     const phase = Number.isFinite(rawFrame) ? ((rawFrame % 4) + 4) % 4 : 0;
     const movementBlend = movementBlendFor(r);
+    // A fully eased stop should be visually identical to the canonical standing
+    // frame, even if the caller's distance phase is still at a walking beat. This
+    // prevents a stopped resident from briefly blinking on frame 2 while the
+    // limbs have already settled; independent activity animation remains driven
+    // by its own action phase below.
+    const stopped = movementBlend <= 0.001;
     // Four-step gait: phase 0 rests, 1/3 are opposing strides, and 2 is
     // the passing pose. Fractional phases are intentionally preserved so a
     // distance-driven caller can blend the body and limbs without frame pops.
@@ -864,7 +899,7 @@
     // a one-pixel snap when a walk phase crosses an integer boundary.
     const stepLift = -gait;
     const bob = -(1 - Math.cos(phase * Math.PI / 2)) / 2 * movementBlend;
-    const pose = Math.trunc(phase);
+    const pose = stopped ? 0 : Math.trunc(phase);
     const d = normalizeDirection(dir);
     const activity = activityFor(r);
     const actionPhase = activityPhaseFor(r, phase);
@@ -1076,6 +1111,20 @@
       rect(6, 12, 1, 2, '#d8c39a'); rect(9, 12, 1, 2, '#d8c39a');
     } else if (p.detail === 'hat') {
       rect(6, 12, 4, 1, '#d6e3ad'); rect(7, 14, 2, 1, p.trim);
+    }
+    // Give the rear view its own clothing construction instead of leaving every
+    // resident with the same flat shirt panel. These marks stay within the torso
+    // and echo each resident's front-facing signature without pretending to be a
+    // second copy of the front accessory.
+    if (d === 'up') {
+      if (p.detail === 'apron') { rect(5, 11, 1, 3, p.trim); rect(10, 11, 1, 3, p.trim); rect(6, 14, 4, 1, p.trim); }
+      else if (p.detail === 'vest') { rect(6, 12, 4, 1, p.trim); rect(7, 13, 1, 2, '#f0d39c'); }
+      else if (p.detail === 'satchel') { rect(5, 11, 1, 4, p.trim); rect(10, 11, 1, 3, p.trim); rect(6, 14, 4, 1, '#eee0bd'); }
+      else if (p.detail === 'scarf') { rect(5, 10, 6, 2, p.trim); rect(6, 12, 4, 1, '#fff0c2'); }
+      else if (p.detail === 'collar') { rect(5, 10, 2, 2, '#fff1c7'); rect(9, 10, 2, 2, '#fff1c7'); rect(7, 12, 2, 1, p.trim); }
+      else if (p.detail === 'brooch') { rect(6, 11, 4, 1, p.trim); rect(7, 12, 2, 1, '#f4d66f'); }
+      else if (p.detail === 'toolbelt') { rect(5, 15, 6, 1, p.trim); rect(7, 14, 2, 1, '#d8c39a'); }
+      else if (p.detail === 'hat') { rect(6, 10, 4, 1, '#d6e3ad'); rect(5, 11, 6, 1, p.trim); }
     }
     // A shared pair of tiny sleeve pixels gives the shirt a finished edge;
     // resident-specific trim color keeps the cue consistent with each palette.

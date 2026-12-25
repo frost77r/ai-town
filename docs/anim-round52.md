@@ -70,6 +70,11 @@
 
 **验证：**`node --check public/app.js`、`node --check public/three-scene.js`、`npm test`（78 项通过）、`git diff --check`。未做真实浏览器/设备截图验证。
 
+## 第 62 轮 Canvas 云朵循环边界淡入淡出（2026-12-25）
+
+- 云朵横向循环经过画布左右边界时按边缘距离淡出/淡入，避免从右侧离场后立刻在左侧出现造成明显跳闪；云朵速度、间距、昼夜颜色与减少动态效果行为不变。
+- 仅修改 `public/app.js` 与本动画记录，未改服务端、Three.js 场景或模拟/API，未启动常驻服务。
+
 **验证：**`node --check public/app.js`、`node --check public/three-scene.js`、`npm test`（78 项通过）、`git diff --check`。未做真实浏览器/设备截图验证。
 
 ## 第 63 轮 Canvas 云层边缘淡化曲线（2026-12-25）
@@ -78,3 +83,18 @@
 - 仅修改 `public/app.js` 与本记录，未改服务端、Three.js 场景或模拟/API，未启动常驻服务。
 
 **验证：**`node --check public/app.js`、`node --check public/three-scene.js`、`npm test`、`git diff --check`。未做真实浏览器/设备截图验证。
+
+## 第 64 轮 Three.js 居民影子动作过渡（2026-12-25）
+
+- 居民从行走、休息或睡眠等动作切换时，地面影子的尺寸不再跟随服务端状态瞬间跳变；按帧时间平滑追随目标尺寸，避免动作切换时脚下影子突缩突放。
+- 暂停或减少动态效果仍直接同步目标影子尺寸；移动位置、昼夜阴影更新、居民模型和交互行为保持不变。
+- 仅修改 `public/three-scene.js` 与本动画记录，未改服务端、模拟/API 或 Canvas 兼容地图，未启动常驻服务。
+
+**验证：**待运行 `node --check public/three-scene.js`、`node --check public/app.js`、`npm test`、`git diff --check`；未做真实浏览器/设备截图验证。
+
+## 第 65 轮 Three.js 居民抵达微位移收尾（2026-12-25）
+
+- 将居民移动到达时的微小收敛距离由 2.5cm 降至 0.6cm，减少路径末端因直接贴合目标点产生的可见小跳动；继续使用原有减速和帧率无关移动逻辑，不更改巡航速度、路线、步态或状态/API。
+- 仅修改 `public/three-scene.js` 与本动画记录，未改服务端或 Canvas 兼容地图，未启动常驻服务。
+
+**验证：**`node --check public/three-scene.js`、`node --check public/app.js`、`npm test`（78 项通过）、`git diff --check`。未做真实浏览器/设备截图验证。

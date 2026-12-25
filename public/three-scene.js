@@ -474,13 +474,17 @@ function addResidentShadows() {
     hideResidentShadowSlot(index);
   }
 }
-function updateResidentShadows() {
+function updateResidentShadows(delta = 1 / 60) {
   if (!residentShadowMesh) return;
+  const shadowBlendStep = reduceMotion || state?.paused ? 1 : 1 - Math.exp(-Math.min(delta, 0.05) * 10);
   for (const def of state?.residents || []) {
     const model = residents.get(def.id);
     if (!model) continue;
-    const scale = def.action === 'move' ? 1.08 : def.action === 'sleep' ? 0.72 : 0.94;
-    updateResidentShadowSlot(def.id, model, scale);
+    const targetScale = def.action === 'move' ? 1.08 : def.action === 'sleep' ? 0.72 : 0.94;
+    const currentScale = model.userData.shadowScale ?? targetScale;
+    const shadowScale = currentScale + (targetScale - currentScale) * shadowBlendStep;
+    model.userData.shadowScale = Math.abs(shadowScale - targetScale) < 0.001 ? targetScale : shadowScale;
+    updateResidentShadowSlot(def.id, model, model.userData.shadowScale);
   }
 }
 function flushResidentShadows() {
@@ -697,7 +701,7 @@ function updateResidents(delta = 1 / 60) {
     const brakingDistance = cruiseSpeed * arrivalEaseTime;
     const arrivalRatio = THREE.MathUtils.clamp(distance / brakingDistance, 0, 1);
     const desiredSpeed = cruiseSpeed * THREE.MathUtils.smoothstep(arrivalRatio, 0, 1);
-    const settleDistance = 0.025;
+    const settleDistance = 0.006;
     const settling = !directPosition && !paused && distance <= settleDistance;
     if (directPosition || paused || settling) model.userData.moveSpeed = 0;
     else model.userData.moveSpeed = (model.userData.moveSpeed || 0)
@@ -765,7 +769,7 @@ function updateResidents(delta = 1 / 60) {
         - 0.04 * restBlend - 0.08 * sleepBlend;
     }
   }
-  updateResidentShadows();
+  updateResidentShadows(delta);
   flushResidentShadows();
 }
 function projectOverlays() {
