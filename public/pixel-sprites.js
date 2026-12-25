@@ -560,6 +560,8 @@
     else if (/水|药|瓶|drink|potion/.test(item)) kind = 'bottle';
     else if (/篮|筐|basket/.test(item)) kind = 'basket';
     else if (/针|线|缝|needle|thread/.test(item)) kind = 'sewing';
+    else if (/布料|织物|羊毛|棉花|布匹|fabric|cloth|wool|cotton|textile/.test(item)) kind = 'fabric';
+    else if (/陶器|陶杯|陶罐|陶碗|pottery|ceramic|clay pot/.test(item)) kind = 'pottery';
     else if (/面包|bread/.test(item)) { kind = 'food'; variant = 'bread'; }
     else if (/蜂蜜|奶酪|cheese|honey/.test(item)) { kind = 'food'; variant = 'jar'; }
     else if (/鸡蛋|鸭蛋|egg/.test(item)) { kind = 'food'; variant = 'egg'; }
@@ -681,6 +683,15 @@
       rect(x, y + 1, 5, 3, '#b88655'); rect(x + 1, y, 3, 1, '#80563b'); rect(x + 1, y + 2, 1, 1, '#e8bf62'); rect(x + 3, y + 2, 1, 1, '#78a85e');
     } else if (kind === 'sewing') {
       rect(x, y + 1, 5, 3, '#b48bc3'); rect(x + 2, y, 1, 3, '#c9d0b5'); rect(x + 3, y, 2, 1, '#e87570');
+    } else if (kind === 'fabric') {
+      // Folded cloth reads separately from the needle/thread sewing kit.
+      rect(x, y + 2, 5, 3, '#b48bc3'); rect(x + 1, y + 1, 5, 3, '#d7c1d9');
+      rect(x + 2, y + 2, 3, 1, '#f0dcec'); rect(x + 4, y + 1, 2, 1, '#9c78a8');
+    } else if (kind === 'pottery') {
+      // A glazed vessel silhouette distinguishes crafted ceramics from bottles.
+      rect(x + 1, y, 4, 1, '#d9b88b'); rect(x, y + 1, 6, 3, '#bd8268');
+      rect(x + 1, y + 4, 4, 1, '#a96958'); rect(x + 1, y + 2, 1, 1, '#e8c5a0');
+      rect(x + 4, y + 1, 1, 2, '#e0aa85');
     } else if (kind === 'food') {
       if (variant === 'egg') {
         rect(x + 1, y + 1, 4, 4, '#efe5cb'); rect(x + 2, y, 2, 1, '#fff7df');
