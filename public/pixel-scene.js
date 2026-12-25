@@ -952,6 +952,29 @@
       ctx.fillStyle = '#ffffff'; ctx.globalAlpha = .13; ctx.fillRect(x, y + 2, w, 1); ctx.globalAlpha = 1;
       ctx.fillStyle = '#734a3b'; ctx.fillRect(x - 2, y + 7, w + 4, 2);
       ctx.fillStyle = '#6b4939'; ctx.fillRect(x - 1, y + 9, w + 2, 2);
+      // Subtle staggered wall courses keep the broad modern-map façades from
+      // reading as flat color blocks. They stay inside the existing wall band,
+      // sit beneath windows and the door, and never alter building hit targets.
+      const facadeSeed = [...id].reduce((sum, char) => (sum * 17 + char.charCodeAt(0)) % 19, 3);
+      ctx.save();
+      ctx.globalAlpha = .16;
+      ctx.fillStyle = '#795d45';
+      for (let courseY = 17 + facadeSeed % 4; courseY < h - 7; courseY += 9) {
+        ctx.fillRect(x + 4, y + courseY, Math.max(0, w - 8), 1);
+        const joint = 7 + (facadeSeed + courseY) % 11;
+        ctx.globalAlpha = .11;
+        for (let jointX = x + joint; jointX < x + w - 4; jointX += 14) {
+          ctx.fillRect(jointX, y + courseY + 1, 1, 3);
+        }
+        ctx.globalAlpha = .16;
+      }
+      ctx.restore();
+      // A two-pixel doorstep catches the light at the entry without spilling
+      // into the adjacent route or changing the metadata-defined door position.
+      const stepX = doorData ? doorData.x * tile : x + w / 2 - 4;
+      const stepY = doorData ? doorData.y * tile + tile : y + h;
+      ctx.fillStyle = '#b18e62'; ctx.fillRect(stepX - 2, stepY - 1, tile + 4, 2);
+      ctx.fillStyle = '#e2c88e'; ctx.fillRect(stepX, stepY - 1, tile, 1);
       const windowTiles = Array.isArray(buildingData.windows) && buildingData.windows.length
         ? buildingData.windows
         : [{ x: buildingData.x + 1, y: buildingData.y + 1 }, { x: buildingData.x + buildingData.w - 2, y: buildingData.y + 1 }];
