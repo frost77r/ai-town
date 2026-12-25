@@ -982,6 +982,24 @@
         ctx.fillRect(Math.round(x + 7), y - 3, 18, 3);
         ctx.fillRect(Math.round(x + 18), y - 5, 12, 5);
       }
+      // A few distant bird silhouettes add a separate sky-depth cue. Keep them
+      // tiny, slow, and above the main town landmarks; reduced motion freezes
+      // their drift without changing any map entities or interaction geometry.
+      const hour = ((smoothClock(now) % 1440) + 1440) % 1440 / 60;
+      const daylight = hour >= 6 && hour < 19 ? 1 : 0;
+      if (daylight) {
+        ctx.globalAlpha = .22;
+        ctx.fillStyle = '#465b49';
+        for (let i = 0; i < 3; i += 1) {
+          const travel = reduceMotion ? i * 37 : seconds * (5 + i * .7) + i * 97;
+          const x = (travel % (cols * tile + 24)) - 12;
+          const y = 28 + i * 13 + Math.sin(seconds * .35 + i * 2) * (reduceMotion ? 0 : 2);
+          const px = Math.round(x), py = Math.round(y);
+          ctx.fillRect(px, py, 3, 1);
+          ctx.fillRect(px + 3, py + 1, 2, 1);
+          ctx.fillRect(px + 5, py, 3, 1);
+        }
+      }
       ctx.restore();
 
       const fountain = anchors.square;
