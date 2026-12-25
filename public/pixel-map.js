@@ -1318,6 +1318,45 @@
     const sample = sampleMotionAtTime(motion, motion?.id, elapsedMs, options.startDistance || 0);
     return sample ? { ...sample, from: motion.from, to: motion.to, pathId: null, pathIds: [] } : null;
   };
+  // Pixel inspection can run for every pointer move. Index each immutable route
+  // once so subsequent tile hits do not rescan every step and segment.
+  const tileRouteHitIndexes = new WeakMap();
+  const tileRouteHitAtPixel = (from, to, px, py, options = {}) => {
+    const hit = mapQueries.tileAtPixel(px, py);
+    if (!hit) return null;
+    const motion = tileRouteMotion(from, to, options);
+    if (!motion) return { ...hit, motion: null, steps: [], segments: [] };
+    let index = tileRouteHitIndexes.get(motion);
+    if (!index) {
+      index = Object.create(null);
+      const append = (key, type, value) => {
+        if (!index[key]) index[key] = { steps: [], segments: [] };
+        index[key][type].push(value);
+      };
+      for (let routeIndex = 0; routeIndex < motion.steps.length; routeIndex += 1) {
+        const step = motion.steps[routeIndex];
+        append(`${step.x},${step.y}`, 'steps', {
+          routeId: motion.id,
+          index: routeIndex,
+          step,
+          previous: motion.steps[routeIndex - 1] || null,
+          next: motion.steps[routeIndex + 1] || null,
+        });
+      }
+      for (const segment of motion.segments) {
+        const start = motion.steps[segment.startIndex];
+        const end = motion.steps[segment.endIndex];
+        for (let x = Math.min(start.x, end.x); x <= Math.max(start.x, end.x); x += 1) {
+          for (let y = Math.min(start.y, end.y); y <= Math.max(start.y, end.y); y += 1) {
+            append(`${x},${y}`, 'segments', segment);
+          }
+        }
+      }
+      tileRouteHitIndexes.set(motion, index);
+    }
+    const routeHit = index[`${hit.x},${hit.y}`];
+    return { ...hit, motion, steps: routeHit?.steps || [], segments: routeHit?.segments || [] };
+  };
 
   // Resolve a route to an interaction stand tile without making callers copy
   // the access-coordinate convention. This deliberately uses the same bounded
@@ -1959,6 +1998,7 @@
     routeMotion(from, to) { return routeMotion(from, to); },
     routeSample(from, to, distance) { return sampleRoute(from, to, distance); },
     tileRouteMotion(from, to, options = {}) { return tileRouteMotion(from, to, options); },
+    tileRouteHitAtPixel(from, to, px, py, options = {}) { return tileRouteHitAtPixel(from, to, px, py, options); },
     tileRouteSampleAtTime(from, to, elapsedMs, options = {}) {
       return tileRouteSampleAtTime(from, to, elapsedMs, options);
     },
@@ -2322,7 +2362,7 @@
       residentAnchorsAreOutdoor: true,
       sandboxChoicesAreOpenEnded: true,
     },
-    indexes: ['locationDirectory', 'pathTileIndex', 'pathStepIndex', 'pathTilesAt', 'pathTilesAtPixel', 'pathStepsAt', 'pathStepsAtPixel', 'pathStepAt', 'routeSteps', 'routeStepAt', 'routeStepsAt', 'routeStepsAtPixel', 'routeHitAtPixel', 'routeSegments', 'routeSegmentAt', 'routeSegmentsAt', 'routeSegmentsAtPixel', 'interactableById', 'landmarkById', 'landmarkTileIndex', 'decorationTileIndex', 'decorationsInBounds', 'decorationsInPixelBounds', 'tilesInBounds', 'tilesInPixelBounds', 'pathsInBounds', 'pathsInPixelBounds', 'pathTilesInBounds', 'pathTilesInPixelBounds', 'viewportInBounds', 'viewportInPixelBounds', 'landmarksInBounds', 'landmarksInPixelBounds', 'waterAt', 'shorelineAt', 'interactionCatalog', 'pathSampleAtTime', 'routeSampleAtTime', 'tileRouteMotion', 'tileRouteSampleAtTime', 'interactableRoute', 'interactableRouteSampleAtTime', 'nearestReachableInteractables', 'interactionApproachesAt', 'interactionApproachesAtPixel', 'interactionOptionsAt', 'interactionOptionsAtPixel', 'interactablesInBounds', 'interactionOptionsInBounds', 'travelDurationMs'],
+    indexes: ['locationDirectory', 'pathTileIndex', 'pathStepIndex', 'pathTilesAt', 'pathTilesAtPixel', 'pathStepsAt', 'pathStepsAtPixel', 'pathStepAt', 'routeSteps', 'routeStepAt', 'routeStepsAt', 'routeStepsAtPixel', 'routeHitAtPixel', 'routeSegments', 'routeSegmentAt', 'routeSegmentsAt', 'routeSegmentsAtPixel', 'interactableById', 'landmarkById', 'landmarkTileIndex', 'decorationTileIndex', 'decorationsInBounds', 'decorationsInPixelBounds', 'tilesInBounds', 'tilesInPixelBounds', 'pathsInBounds', 'pathsInPixelBounds', 'pathTilesInBounds', 'pathTilesInPixelBounds', 'viewportInBounds', 'viewportInPixelBounds', 'landmarksInBounds', 'landmarksInPixelBounds', 'waterAt', 'shorelineAt', 'interactionCatalog', 'pathSampleAtTime', 'routeSampleAtTime', 'tileRouteMotion', 'tileRouteSampleAtTime', 'tileRouteHitAtPixel', 'interactableRoute', 'interactableRouteSampleAtTime', 'nearestReachableInteractables', 'interactionApproachesAt', 'interactionApproachesAtPixel', 'interactionOptionsAt', 'interactionOptionsAtPixel', 'interactablesInBounds', 'interactionOptionsInBounds', 'travelDurationMs'],
   };
 
   window.PixelMap = { tile: 16, cols, rows, tiles, tileVariants, autotileGroups, autotileMasks, renderHints, mapMeta, mapContract, mapQueries, validate, tileLegend, locationOrder, buildings, buildingById, buildingTileIndex, buildingDoorIndex, buildingAccessIndex, anchors, locationAnchorIndex, paths, pathById, pathNodeIndex, pathTileIndex, pathTilesById, pathStepsById, pathStepIndex, pathDistanceById, pathSegmentsById, pathGraph, locationPathIndex, locationRouteIndex, routeMotionByKey, crossings, interactables, landmarks, landmarkById, landmarksByTile, landmarksByKind, landmarkTileIndex, decorationTileIndex, interactionRules, activityMotion, interactionResourceByType, resourceRules, interactableIndex, interactableAccessIndex, interactableById, interactablesByLocation, interactablesByAction, interactablesByType, interactablesByLocationAndAction, interactionCatalog, terrainRules, tileMetadata, decorations, decorationIndex, decorationsByType, spawnZones, districts, districtById, districtsByTile, districtsByLandmark, farmPlots, waterway, locationDirectory, locationProfiles, regions, sandbox, activityWindows, walkableTiles, walkableIndex, interactionTiles, interactionIndex, sampleMotionAtTime, samplePathAtTime, sampleRouteAtTime };

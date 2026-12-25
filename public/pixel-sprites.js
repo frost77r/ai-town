@@ -521,7 +521,7 @@
     // Item adapters may wrap a payload (for example { item: { id: 'fish' } })
     // or expose a display-only id/name beside the object. Keep this renderer
     // tolerant of those shapes without traversing inventories.
-    for (const field of ['itemType', 'kind', 'slug', 'code', 'resource', 'product', 'material', 'name', 'itemName', 'displayName', 'type', 'label', 'key', 'value', 'id', 'itemId', 'item', 'heldItem', 'holdingItem', 'carryingItem', 'heldObject', 'inventoryItem', 'currentItem']) {
+    for (const field of ['itemType', 'kind', 'slug', 'code', 'resource', 'product', 'material', 'name', 'itemName', 'displayName', 'itemId', 'type', 'label', 'key', 'value', 'item', 'heldItem', 'holdingItem', 'carryingItem', 'heldObject', 'inventoryItem', 'currentItem', 'id']) {
       const candidate = value[field];
       if (candidate == null || candidate === '') continue;
       const text = typeof candidate === 'object'
