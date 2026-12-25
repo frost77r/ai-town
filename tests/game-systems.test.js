@@ -214,6 +214,27 @@ test('save migration validates active resident events against the current day an
 });
 
 
+test('save migration clamps relationship scores and progress to known residents', async () => {
+  const state = town._getState();
+  state.residents.mei.relationships = { jun: '好友', ghost: '老友' };
+  state.residents.mei.relationshipScores = { jun: 145, an: -12, bo: '99', ghost: 100 };
+  state.residents.mei.relationshipProgress = { jun: 140, an: -4, bo: 'bad', ghost: 88 };
+  fs.writeFileSync(path.join(tempDir, 'state.json'), JSON.stringify(state));
+  const closed = once(server, 'close'); server.close(); await closed;
+  server = town.createServer({ dataDir: tempDir, budget: 0 });
+  server.listen(0, '127.0.0.1'); await once(server, 'listening');
+
+  const resident = town._getState().residents.mei;
+  assert.equal(resident.relationshipScores.jun, 100);
+  assert.equal(resident.relationshipScores.an, 0);
+  assert.equal(resident.relationshipScores.bo, 25, 'malformed scores fall back to a bounded neutral value');
+  assert.equal(Object.hasOwn(resident.relationshipScores, 'ghost'), false);
+  assert.equal(resident.relationshipProgress.jun, 100);
+  assert.equal(resident.relationshipProgress.an, 0);
+  assert.equal(resident.relationshipProgress.bo, 0);
+  assert.equal(Object.hasOwn(resident.relationshipProgress, 'ghost'), false);
+});
+
 test('resource collection is location-, tool-, capacity- and stock-checked atomically', () => {
   const state = town._getState(); const own = state.residents.mei;
   own.location = 'park'; own.inventory = {}; own.inventoryCapacity = 1;
