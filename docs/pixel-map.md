@@ -503,3 +503,13 @@
 `nearestReachableInteractables(from, options)` 的每个结果带有 `access`（居民到达后站立格）、`target`（设施/资源格）、`facing`（从站立格朝向目标格）及路线对象，不必重新解析交互点坐标。查询只返回可达静态候选，不挑选居民行为，也不写入状态。
 
 验证：`PixelMap.validate()` 返回 `ok: true`，可达交互候选的坐标、朝向与路线一致；`npm test` 通过。
+
+
+## 第 3 轮 loop 记录（2026-12-25）
+
+- 检查近期提交、地图文档与 `server.js` 地点表；确认十二个地点 ID 与既有建筑/anchor 一致，沿用现有布局和路线索引。
+- 收紧 `pathSegmentsInBounds()` 的结果顺序：按路径声明次序、路径内段序返回，避免 Set 插入顺序随视口扫描方向变化；结果继续复用规范 segment record。
+- 仅修改 `public/pixel-map.js` 与 `docs/pixel-map.md`；不改服务端、居民行为/API、存档或其他文件。
+- 验证：`node --check public/pixel-map.js` 与 `npm test`（156/156 通过）。
+
+`pathSegmentsInBounds(bounds)` 对半开格视口收集相交的连续路线段，每段至多返回一次；排序稳定遵循 `paths` 与每条路径的遍历次序。`pathSegmentsInPixelBounds(px,py,width,height,scale)` 以 `tile * scale` 换算并复用格视口查询；无效尺寸、缩放或完全越界输入返回空数组。两者只读索引并返回原记录引用，不修改地图状态。

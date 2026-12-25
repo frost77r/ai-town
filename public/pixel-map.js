@@ -1959,13 +1959,8 @@
           for (const record of pathSegmentIndex[`${x},${y}`] || []) visible.add(record);
         }
       }
-      const result = [];
-      for (const path of paths) {
-        for (const record of pathSegmentRecordsById[path.id] || []) {
-          if (visible.has(record)) result.push(record);
-        }
-      }
-      return result;
+      const pathOrder = new Map(paths.map((path, index) => [path.id, index]));
+      return [...visible].sort((a, b) => pathOrder.get(a.pathId) - pathOrder.get(b.pathId) || a.index - b.index);
     },
     pathSegmentsInPixelBounds(px, py, width, height, scale = 1) {
       if (![px, py, width, height, scale].every(Number.isFinite) || width <= 0 || height <= 0 || scale <= 0) return [];
