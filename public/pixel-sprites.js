@@ -1624,7 +1624,7 @@
     // renderer clock or a discontinuity at the 0/4 phase seam.
     const hairFollowThrough = Math.sin(phase * Math.PI) * movementBlend * 0.22;
     const hairRecovery = Math.sin(phase * Math.PI * 2) * movementBlend * 0.09;
-    const hairDrift = gait * 0.3 + hairFollowThrough + hairRecovery + (activitySway * 0.45 + workReach * 0.22) * hairResponse;
+    const hairDrift = gait * 0.3 + hairFollowThrough + hairRecovery + (activitySway * 0.45 + workReach * 0.22) * hairResponse + idleBreath * hairResponse * 0.7;
     // Loose accessories share the movement envelope rather than staying pasted to
     // the torso. Keep the sway subtle so a walking bag/scarf follows the same
     // continuous gait without changing the resident's foot anchor.
