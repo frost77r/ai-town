@@ -1729,7 +1729,11 @@
         const walk = walks.get(resident.id);
         if (walk) {
           const progress = clamp((elapsed - walk.start) / walk.duration, 0, 1);
-          const at = pointAt(walk, progress);
+          // The depth-sort pass already sampled this exact walk for the current
+          // frame. Reuse it for drawing and gait distance instead of repeating
+          // the route binary search; speed retiming above preserves progress, so
+          // the cached point remains valid across a 1x/2x/4x toggle.
+          const at = orderedPoint || pointAt(walk, progress);
           point = at; direction = at.dir; walking = progress < 1;
           if (!walking) {
             const speed = [1, 2, 4].includes(Number(state?.speed)) ? Number(state.speed) : 1;
