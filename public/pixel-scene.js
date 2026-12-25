@@ -841,6 +841,30 @@
       }
       ctx.restore();
     }
+    function drawMorningDew(now) {
+      if (reduceMotion || !flowerTiles.length) return;
+      const hour = ((smoothClock(now) % 1440) + 1440) % 1440 / 60;
+      // Dew catches light only as the sun clears the horizon, then fades away
+      // before it competes with daytime activity or evening lamp highlights.
+      const dawn = clamp(1 - Math.abs(hour - 7) / 2.4, 0, 1);
+      if (dawn <= 0.01 || ['雨', '雪', '雾'].includes(String(state?.weather || ''))) return;
+      const seconds = now / 1000;
+      ctx.save();
+      for (let index = 0; index < flowerTiles.length; index += 3) {
+        const { x, y, variant } = flowerTiles[index];
+        const pulse = (Math.sin(seconds * 1.7 + x * 1.31 + y * 0.83) + 1) * 0.5;
+        if (pulse < 0.42) continue;
+        const px = x * tile + 4 + (variant * 3) % 9;
+        const py = y * tile + 5 + (variant * 5) % 8;
+        ctx.globalAlpha = dawn * (pulse - 0.35) * 0.42;
+        ctx.fillStyle = '#e5f6d1';
+        ctx.fillRect(px, py, 2, 1);
+        ctx.globalAlpha *= 0.8;
+        ctx.fillStyle = '#fff5cc';
+        ctx.fillRect(px, py, 1, 1);
+      }
+      ctx.restore();
+    }
     function drawWoodlandFireflies(now) {
       if (reduceMotion || !woodlandFireflies.length) return;
       const seconds = now / 1000;
@@ -2538,6 +2562,7 @@
       drawFarmAnimation(elapsed);
       drawFarmlandState();
       drawFlowerMotion(elapsed);
+      drawMorningDew(now);
       drawTreeMotion(elapsed);
       drawWindowGlow(state.gameTime, now);
       drawAmbient(elapsed);
