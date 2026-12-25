@@ -1786,7 +1786,8 @@
           direction = arrival.direction || direction;
           if (settling >= 1) arrivals.delete(resident.id);
         }
-        const spritePoint = settling < 1 ? { ...point, y: point.y - (1 - settling) * 2 } : point;
+        const landingBlend = settling * settling * (3 - 2 * settling);
+        const spritePoint = settling < 1 ? { ...point, y: point.y - (1 - landingBlend) * 2 } : point;
         // Keep the last distance-sampled gait pose through the short landing
         // brake. Resetting straight to frame 0 as soon as the route ends makes
         // the feet pop while the body is still settling into the station.
@@ -1823,7 +1824,7 @@
           // Match the pose crossfade to the eased landing position. Linear alpha
           // changes are most noticeable at the exact frames when the sprite is
           // braking into and settling at the station.
-          const arrivalBlend = settling * settling * (3 - 2 * settling);
+          const arrivalBlend = landingBlend;
           ctx.save(); ctx.globalAlpha = 1 - arrivalBlend;
           drawResidentSprite(resident, spritePoint, direction, arrival.frame);
           ctx.globalAlpha = arrivalBlend;
