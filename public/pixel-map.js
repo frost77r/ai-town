@@ -1,6 +1,6 @@
 'use strict';
 
-// 64 × 48 tile map. Legend: g grass, G meadow, f flowers, t tilled soil,
+// 96 × 72 tile map. Legend: g grass, G meadow, f flowers, t tilled soil,
 // c crop, r packed dirt road, w river, b bridge, F fence, T tree, m mineral rock,
 // l lamp, p plaza stone, h building footprint. Coordinates are tile units.
 (() => {
