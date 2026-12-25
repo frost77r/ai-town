@@ -1320,8 +1320,32 @@
           ctx.globalAlpha /= glint || 1;
         }
       } else if (/talk|chat|聊|conversation|接待居民|和邻居闲聊|找人聊天/.test(activity) || action === 'talk') {
-        ctx.fillStyle = '#fff1b8'; ctx.fillRect(point.x + 5, point.y - 12 - lift, 2, 2);
-        ctx.fillRect(point.x + 9, point.y - 15 - lift, 2, 2);
+        // Conversation gets a soft turn-taking rhythm: the resident leans in,
+        // listens, then gestures while a pair of tiny speech marks trade places.
+        // All offsets come from the shared clock and stable resident phase, so
+        // refreshes never restart the exchange or create frame-rate drift.
+        const talkCycle = (elapsed / 2400 + residentPhase(resident.id)) % 1;
+        const listen = Math.max(0, 1 - Math.abs(talkCycle - .27) / .23);
+        const speak = Math.max(0, 1 - Math.abs(talkCycle - .73) / .22);
+        const nod = Math.sin(talkCycle * Math.PI * 2) * .65;
+        const gesture = speak * Math.sin(talkCycle * Math.PI * 4) * 1.5;
+        ctx.fillStyle = '#fff1b8';
+        ctx.fillRect(point.x + 5, point.y - 12 - lift - nod, 2, 2);
+        ctx.fillRect(point.x + 9, point.y - 15 - lift + gesture, 2, 2);
+        if (!reduceMotion) {
+          const mark = (offset, strength, color) => {
+            if (strength <= .01) return;
+            const drift = Math.sin(talkCycle * Math.PI * 2 + offset) * 1.5;
+            const alpha = ctx.globalAlpha;
+            ctx.globalAlpha = alpha * strength;
+            ctx.fillStyle = color;
+            ctx.fillRect(point.x + 12 + offset * 2 + drift, point.y - 13 - strength * 3, 2, 2);
+            ctx.fillRect(point.x + 14 + offset * 2 + drift, point.y - 15 - strength * 3, 1, 1);
+            ctx.globalAlpha = alpha;
+          };
+          mark(0, speak, '#f8e6a2');
+          mark(1, listen, '#c9ddce');
+        }
       } else if (/clinic|medical|诊|药品|医学笔记|健康巡访/.test(activity)) {
         ctx.fillStyle = '#f2eee0'; ctx.fillRect(point.x + 5, point.y - 6 - lift, 8, 8);
         ctx.fillStyle = '#c9575b'; ctx.fillRect(point.x + 8, point.y - 4 - lift, 2, 5);
