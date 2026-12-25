@@ -166,7 +166,7 @@
       return [start, ...points.map(mapPoint), finish]
         .filter((point, index, all) => !index || point.x !== all[index - 1].x || point.y !== all[index - 1].y);
     };
-    const waterMarks = [], shoreMarks = [], bankPebbles = [], waterweedMarks = [], farmTiles = [], tilledTiles = [], cropTiles = [], flowerTiles = [], treeTiles = [], lampTiles = [], lampReflections = [], dewMarks = [], fireflyMarks = [], rainPuddleMarks = [], mistMarks = [];
+    const waterMarks = [], shoreMarks = [], bankPebbles = [], waterweedMarks = [], farmTiles = [], tilledTiles = [], cropTiles = [], flowerTiles = [], treeTiles = [], lampTiles = [], lampReflections = [], dewMarks = [], grassBreezeMarks = [], fireflyMarks = [], rainPuddleMarks = [], mistMarks = [];
     for (let y = 0; y < rows; y += 1) for (let x = 0; x < cols; x += 1) {
       const rawCode = map.tiles?.[y]?.[x];
       const code = canonicalTile(rawCode);
@@ -174,6 +174,13 @@
       if (['g', 'G'].includes(code) && !isHomeLand(x, y) && !nearBuilding(x, y)
         && !nearAnchor(x, y) && !isRoad(x + .5, y + .5) && (x * 31 + y * 19 + x * y * 7) % 41 === 0) {
         dewMarks.push({ x, y, side: (x + y) % 2 });
+      }
+      // A small number of clear meadow tiles get a wind-swept grass tuft;
+      // isolate these from paths and landmarks so the animation stays decorative.
+      if (['g', 'G'].includes(code) && !isHomeLand(x, y) && !nearBuilding(x, y)
+        && !nearAnchor(x, y) && !isRoad(x + .5, y + .5)
+        && (x * 23 + y * 41 + x * y * 3) % 53 === 0) {
+        grassBreezeMarks.push({ x, y, phase: (x * 7 + y * 13) % 17 });
       }
       if (code === 'W' && !isHomeLand(x, y) && (x * 7 + y * 11) % 5 <= 1) {
         waterMarks.push({ x, y, offset: (x * 2 + y) % 4, row: (x + y) % 8, color: (x + y) % 3 ? '#a7d9ca' : '#c1e4d0', glint: (x * 5 + y * 3) % 4 === 0 });
@@ -787,6 +794,25 @@
         else if (mark.side === 'right') ctx.fillRect(left + tile - 4, top + 4 + wave, 2, 8);
         else if (mark.side === 'top') ctx.fillRect(left + 4 + wave, top + 2, 8, 2);
         else ctx.fillRect(left + 4 + wave, top + tile - 4, 8, 2);
+      }
+      ctx.restore();
+    }
+    function drawGrassBreeze(now = elapsed) {
+      if (!grassBreezeMarks.length) return;
+      ctx.save();
+      for (const mark of grassBreezeMarks) {
+        const sway = reduceMotion ? 0 : Math.round(Math.sin(now / 720 + mark.phase) * 1.2);
+        const x = mark.x * tile, y = mark.y * tile;
+        ctx.globalAlpha = .68;
+        ctx.fillStyle = '#557a4b';
+        ctx.fillRect(x + 5, y + 9, 1, 4);
+        ctx.fillRect(x + 8, y + 10, 1, 3);
+        ctx.fillStyle = '#92a965';
+        ctx.fillRect(x + 4 + sway, y + 8, 3, 1);
+        ctx.fillRect(x + 7 + sway, y + 9, 3, 1);
+        ctx.globalAlpha = .42;
+        ctx.fillStyle = '#c5c887';
+        ctx.fillRect(x + 6 + sway, y + 7, 1, 1);
       }
       ctx.restore();
     }
@@ -2163,6 +2189,7 @@
       drawMorningMist(elapsed);
       drawFireflies(elapsed);
       drawWater(elapsed);
+      drawGrassBreeze(elapsed);
       drawFlowerLayer(elapsed);
       drawFarmAnimation(elapsed);
       drawTreeMotion(elapsed);
