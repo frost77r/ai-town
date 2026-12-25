@@ -2151,10 +2151,8 @@
           if (settling >= 1) arrivals.delete(resident.id);
         }
         const spritePoint = settling < 1 ? { ...point, y: point.y - (1 - settling) * 2 } : point;
-        // The sprite gets a tiny upward arrival settle, but its contact shadow
-        // stays on the unshifted ground anchor so the feet appear to lift above
-        // the ground instead of carrying their shadow with them.
-        drawResidentGrounding(resident, point, walking, elapsed);
+        // The shared grounding pass above keeps every contact mark under all
+        // resident sprites; do not redraw it here while interleaving actors.
         const frame = walking ? (((walk.distanceOffset || 0) + (point.distance || 0)) / gaitFrameDistance) % walkFrames : 0;
         const priorDirection = facing.get(resident.id) || direction;
         let turn = turns.get(resident.id);
