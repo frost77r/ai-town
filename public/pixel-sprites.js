@@ -362,7 +362,10 @@
       // itself remains visible between impacts. Keep both curves periodic so
       // fractional activity frames never pop at the loop seam.
       const soilKick = Math.pow(Math.max(0, Math.sin(cycle * Math.PI / 2)), 2);
-      const soilDrift = Math.sin(cycle * Math.PI / 2) * 0.7;
+      // Soil flecks follow the hoe's alternating sweep, rather than drifting in
+      // one screen direction on both downstrokes. The shared periodic arc keeps
+      // the furrow and impact particles aligned without a loop-seam snap.
+      const soilDrift = hoeSweep * 0.5;
       mark(hand + side * 2 + soilDrift, 15, 3, 1, '#76513b');
       mark(hand + side * 3 + soilDrift, 14, 2, 1, '#9b6b48');
       mark(hand, 9 - hoeSweep, 1, 7, wood); mark(hand - side, 8 - hoeSweep, 5, 1, metal);
