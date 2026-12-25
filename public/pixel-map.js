@@ -360,6 +360,20 @@
     { id: 'north-meadow-picnic-spur', nodes: [[10, 8], [10, 5]] },
     { id: 'east-garden-loop', nodes: [[68, 35], [69, 35], [69, 40], [68, 40], [67, 40], [66, 40], [65, 40], [65, 42], [65, 44]] },
   ];
+  // Restore route surface after decorative terrain/lamps/flowers are painted;
+  // bridge and plaza tiles retain their special materials.
+  for (const path of paths) for (let index = 0; index < path.nodes.length - 1; index += 1) {
+    const [x1, y1] = path.nodes[index];
+    const [x2, y2] = path.nodes[index + 1];
+    const dx = Math.sign(x2 - x1);
+    const dy = Math.sign(y2 - y1);
+    const distance = Math.abs(x2 - x1) + Math.abs(y2 - y1);
+    for (let step = 0; step <= distance; step += 1) {
+      const x = x1 + dx * step;
+      const y = y1 + dy * step;
+      if (tiles[y][x] !== 'b' && tiles[y][x] !== 'p') put(x, y, 'r');
+    }
+  }
   const buildingById = Object.create(null);
   const buildingTileIndex = Object.create(null);
   const buildingDoorIndex = Object.create(null);
@@ -2257,6 +2271,7 @@
       for (let i = 0; i < steps.length; i += 1) {
         const step = steps[i];
         if (!inBounds(step.x, step.y) || !mapQueries.isWalkable(step.x, step.y)) add(`path ${path.id} crosses blocked tile ${step.x},${step.y}`);
+        if (!['r', 'b', 'p'].includes(tiles[step.y]?.[step.x])) add(`path ${path.id} has non-road surface at ${step.x},${step.y}`);
         if (i > 0 && Math.abs(step.x - steps[i - 1].x) + Math.abs(step.y - steps[i - 1].y) !== 1) add(`path ${path.id} has a non-adjacent traversal step`);
       }
     }
