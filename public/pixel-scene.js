@@ -181,7 +181,7 @@
       return [start, ...points.map(mapPoint), finish]
         .filter((point, index, all) => !index || point.x !== all[index - 1].x || point.y !== all[index - 1].y);
     };
-    const waterMarks = [], currentMarks = [], shoreMarks = [], farmTiles = [], cropTiles = [], flowerTiles = [], treeTiles = [], lampTiles = [];
+    const waterMarks = [], currentMarks = [], shoreMarks = [], riverFish = [], farmTiles = [], cropTiles = [], flowerTiles = [], treeTiles = [], lampTiles = [];
     const woodlandFireflies = isModernMap ? [
       { x: 0.7, y: 2.4, phase: 0.2 }, { x: 2.4, y: 6.2, phase: 1.7 },
       { x: 4.6, y: 2.8, phase: 3.1 }, { x: 3.7, y: 5.1, phase: 4.4 },
@@ -201,6 +201,9 @@
       }
       if (code === 'W' && !isHomeLand(x, y) && (x * 7 + y * 11) % 5 <= 1) {
         waterMarks.push({ x, y, offset: (x * 2 + y) % 4, row: (x + y) % 8, color: (x + y) % 3 ? '#a7d9ca' : '#c1e4d0' });
+      }
+      if (code === 'W' && !isHomeLand(x, y) && x > 6 && x < cols - 5 && (x * 17 + y * 29) % 47 === 0) {
+        riverFish.push({ x, y, phase: (x * 3 + y * 5) % 19 });
       }
       if (code === 'W' && !isHomeLand(x, y)) {
         const edges = [[-1, 0, 'left'], [1, 0, 'right'], [0, -1, 'top'], [0, 1, 'bottom']];
@@ -608,9 +611,26 @@
         else ctx.fillRect(left + 4 + wave, top + tile - 3, 8, 2);
       }
       const moonlight = tone(state?.gameTime, now).starAlpha;
-      // Add a second, wider reflection band alongside the pinprick glints.
-      // Its tile-local drift and gentle opacity pulse suggest moonlight broken
-      // by the current, while keeping every pixel safely inside its water cell.
+      // Tiny fish silhouettes turn occasional deep-water tiles into quiet signs
+      // of life; their looping movement stays within each water cell and fades
+      // in under moonlight so it never reads as a daytime resource marker.
+      if (moonlight > 0.02) {
+        ctx.save();
+        for (const fish of riverFish) {
+          const phase = seconds * 0.62 + fish.phase;
+          const shift = Math.sin(phase) * 2;
+          const left = Math.round(fish.x * tile + 4 + shift);
+          const top = fish.y * tile + 6 + Math.round(Math.sin(phase * 0.7));
+          ctx.globalAlpha = moonlight * (0.16 + (Math.sin(phase * 0.8) + 1) * 0.08);
+          ctx.fillStyle = '#d3e5ce';
+          ctx.fillRect(left + 2, top, 4, 1);
+          ctx.fillRect(left + 1, top + 1, 1, 1);
+          ctx.fillRect(left + 6, top + 1, 1, 1);
+          ctx.fillRect(left + 3, top - 1, 1, 1);
+          ctx.fillRect(left + 3, top + 1, 1, 1);
+        }
+        ctx.restore();
+      }
       if (moonlight > 0.01) {
         for (let index = 2; index < waterMarks.length; index += 11) {
           const mark = waterMarks[index];
