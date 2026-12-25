@@ -849,6 +849,19 @@
           const y = (i * 71 + seconds * 234) % (rows * tile);
           ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 2, y + 5); ctx.stroke();
         }
+        // A few soft impact pixels make rain read against the river as well as
+        // against the sky-colored streaks. Fixed water marks keep splashes out
+        // of paths, entrances, and resident hit targets.
+        ctx.fillStyle = 'rgba(218, 240, 232, .56)';
+        for (let i = 0; i < waterMarks.length; i += 7) {
+          const mark = waterMarks[i];
+          const cycle = (seconds * 1.8 + mark.offset * .23 + i * .071) % 1;
+          if (cycle > .22) continue;
+          const x = mark.x * tile + 8, y = mark.y * tile + 8;
+          const width = cycle < .1 ? 3 : 5;
+          ctx.fillRect(Math.round(x - width / 2), Math.round(y), width, 1);
+          if (cycle < .055) ctx.fillRect(Math.round(x), Math.round(y - 1), 1, 1);
+        }
       } else {
         ctx.fillStyle = 'rgba(255, 250, 224, .78)';
         for (let i = 0; i < 42; i += 1) {
