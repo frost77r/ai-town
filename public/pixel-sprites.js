@@ -1162,6 +1162,23 @@
     return null;
   }
 
+  function idlePhaseFor(r) {
+    if (!r || typeof r !== 'object') return 0;
+    // Idle breathing is caller-phased, just like gait and activity animation;
+    // accept the existing compact aliases at the resident or known state nodes.
+    let value = firstBlendValue(r, idleFrameFields);
+    if (value == null) {
+      for (const field of stateAdapterFields) {
+        const state = safeOption(r, field);
+        if (!state || typeof state !== 'object') continue;
+        value = firstBlendValue(state, idleFrameFields);
+        if (value != null) break;
+      }
+    }
+    const phase = finiteNumber(value, 0);
+    return ((phase % 4) + 4) % 4;
+  }
+
   function movementBlendFor(r) {
     if (!r || typeof r !== 'object') return 1;
     // Movement owners may provide a smoothed stop/start envelope. Keep this
@@ -1317,6 +1334,9 @@
     const rawFrame = finiteNumber(frame, NaN);
     const phase = Number.isFinite(rawFrame) ? ((rawFrame % 4) + 4) % 4 : 0;
     const movementBlend = movementBlendFor(r);
+    const idlePhase = idlePhaseFor(r);
+    // A restrained breathing loop keeps stopped residents from looking like
+    // static cutouts. It vanishes while moving or doing an activity pose.
     // A fully eased stop should be visually identical to the canonical standing
     // frame, even if the caller's distance phase is still at a walking beat. This
     // prevents a stopped resident from briefly blinking on frame 2 while the
@@ -1340,6 +1360,7 @@
       ? (transition.blend >= 1 ? transition.to : transition.from)
       : normalizeDirection(dir);
     const activity = activityFor(r);
+    const idleBreath = Math.sin(idlePhase * Math.PI / 2) * (1 - movementBlend) * (activity ? 0 : 0.12);
     const actionPhase = activityPhaseFor(r, phase);
     const carriedItem = carriedItemFor(r);
     const mood = moodFor(r);
@@ -1453,7 +1474,7 @@
     // Keep the foot contact layer on the original anchor. Grounded work lowers
     // only the upper body below, rather than translating shoes away from the
     // contact shadow during the crouch.
-    ctx.translate(workLean, bob + activityBob + toolImpact);
+    ctx.translate(workLean, bob + activityBob + toolImpact - idleBreath);
     const rect = (x, y, w, h, color) => { ctx.fillStyle = color; ctx.fillRect(x - 8, y - 20, w, h); };
     const outlineColor = outlineFor(p);
     const outlineRect = (x, y, w, h) => rect(x, y, w, h, outlineColor);
