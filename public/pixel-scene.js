@@ -68,6 +68,7 @@
     const travelRetryAt = new Map();
     const travelRetryAttempts = new Map();
     const routeCache = new Map();
+    let followPoint = null;
     const stationCandidatesCache = new Map(), stationAssignments = new Map(), lastVisualPoints = new Map(), stalledTravelPoints = new Map();
     let lastEvents = new Set(), lastBubbleEvents = null, lastBubbleTick = null, eventLookupSource = null, eventLookup = new Map(), tileset = null, atlasReady = false, characters = null, charactersReady = false;
     const atlasCells = [], spriteGroups = [];
@@ -1494,7 +1495,7 @@
       const resident = (state?.residents || []).find(item => item.id === followedResident);
       if (!resident) return;
       const walk = walks.get(resident.id);
-      const point = walk ? pointAt(walk, clamp((elapsed - walk.start) / walk.duration, 0, 1)) : visualPointFor(resident);
+      const point = followPoint || (walk ? pointAt(walk, clamp((elapsed - walk.start) / walk.duration, 0, 1)) : visualPointFor(resident));
       const base = Math.min(width / (cols * tile), height / (rows * tile));
       const scale = base * aimZoom;
       aimCamX = (cols * tile / 2 - point.x) * scale;
@@ -1510,7 +1511,7 @@
       const resident = (state?.residents || []).find(item => item.id === followedResident);
       if (!resident) return;
       const walk = walks.get(resident.id);
-      const point = walk ? pointAt(walk, clamp((elapsed - walk.start) / walk.duration, 0, 1)) : visualPointFor(resident);
+      const point = followPoint || (walk ? pointAt(walk, clamp((elapsed - walk.start) / walk.duration, 0, 1)) : visualPointFor(resident));
       const scale = Math.min(width / (cols * tile), height / (rows * tile)) * zoom;
       const screenX = width / 2 + camX + (point.x - cols * tile / 2) * scale;
       const screenY = height / 2 + camY + (point.y - rows * tile / 2) * scale;
@@ -1659,6 +1660,8 @@
       state = getState?.() || state; if (!state) return; syncResidentState(); refreshStationAssignments(); updateBubbles(); assignResidentSprites();
       syncResidentWalks();
       for (const resident of state.residents || []) ensureTravelWalk(resident);
+      const followed = followedResident && (state.residents || []).find(item => item.id === followedResident);
+      followPoint = followed ? visualPointFor(followed) : null;
       followTarget();
       const base = Math.min(width / (cols * tile), height / (rows * tile)), scale = base * zoom;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.imageSmoothingEnabled = false;
