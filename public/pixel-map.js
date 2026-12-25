@@ -2324,8 +2324,8 @@
     // renderer from duplicating bounds, variant, autotile, prop, and landmark
     // lookup rules in several mouse/paint paths.
     tileInfo(x, y) {
-      const tile = mapQueries.tileAt(x, y);
-      if (tile === null) return null;
+      if (!mapQueries.inBounds(x, y)) return null;
+      const tile = tiles[y][x];
       const key = `${x},${y}`;
       return {
         x,
