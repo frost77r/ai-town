@@ -1091,6 +1091,36 @@
         ? tiles[y][x]
         : null;
     },
+    // One scene-facing lookup returns every static layer for a tile while
+    // retaining references to the canonical metadata objects. This keeps the
+    // renderer from duplicating bounds, variant, autotile, prop, and landmark
+    // lookup rules in several mouse/paint paths.
+    tileInfo(x, y) {
+      const tile = mapQueries.tileAt(x, y);
+      if (tile === null) return null;
+      const key = `${x},${y}`;
+      return {
+        x,
+        y,
+        tile,
+        variant: tileVariants[y][x],
+        metadata: tileMetadata[tile],
+        autotileGroup: autotileGroups[tile] || null,
+        autotileMask: autotileMasks[y][x],
+        decoration: decorationIndex[key] || null,
+        building: buildingTileIndex[key] || null,
+        landmarks: landmarksByTile[key] || [],
+      };
+    },
+    buildingAt(x, y) {
+      return buildingTileIndex[`${x},${y}`] || null;
+    },
+    pathsAt(x, y) {
+      return pathTileIndex[`${x},${y}`] || [];
+    },
+    landmarksAt(x, y) {
+      return landmarksByTile[`${x},${y}`] || [];
+    },
     isWalkable(x, y, allowInteraction = false) {
       const tile = mapQueries.tileAt(x, y);
       return tile !== null && (terrainRules.walkable.includes(tile) || (allowInteraction && terrainRules.interactionOnly.includes(tile)));
