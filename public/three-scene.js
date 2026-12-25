@@ -1186,7 +1186,7 @@ function updateResidents(delta = 1 / 60) {
   const now = visualTime;
   const paused = state?.paused === true;
   const directPosition = reduceMotion;
-  const turnBlend = directPosition || paused ? 1 : 1 - Math.exp(-Math.min(delta, 0.05) * 12);
+  const turnRateStep = Math.min(delta, 0.05);
   for (const def of state?.residents || []) {
     const model = residents.get(def.id); if (!model) continue;
     const target = setMapPoint(residentTarget, def.location);
@@ -1276,7 +1276,10 @@ function updateResidents(delta = 1 / 60) {
     if (walking || model.userData.facingYaw !== undefined) {
       const targetYaw = model.userData.facingYaw ?? model.rotation.y;
       const yawDelta = Math.atan2(Math.sin(targetYaw - model.rotation.y), Math.cos(targetYaw - model.rotation.y));
-      model.rotation.y += yawDelta * turnBlend;
+      const maxBodyTurn = 8 * turnRateStep;
+      model.rotation.y += directPosition || paused
+        ? yawDelta
+        : THREE.MathUtils.clamp(yawDelta, -maxBodyTurn, maxBodyTurn);
     }
     const parts = model.userData.parts || {};
     const activity = def.activity;
