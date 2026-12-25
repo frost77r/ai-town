@@ -602,11 +602,11 @@
     // identifier still tells the prop classifier exactly what is being carried.
     const identifierFields = ['itemId', 'itemType', 'kind', 'slug', 'code', 'resource', 'product', 'material', 'type', 'key'];
     for (const field of identifierFields) {
-      const candidate = value[field];
+      const candidate = safeOption(value, field);
       if (candidate == null || candidate === '') continue;
       const text = typeof candidate === 'object'
         ? carriedItemText(candidate, depth + 1)
-        : String(candidate);
+        : safeString(candidate, '');
       // State bridges often put a generic discriminator such as
       // { type: 'resource', name: 'fish' } beside the useful item identity. Do
       // not let that wrapper token hide the later item name/id fallback.
@@ -616,11 +616,11 @@
     // item identifier. Keep generic database `id` last so a numeric row id never
     // hides a usable display name, while a string id still works as a fallback.
     for (const field of ['name', 'itemName', 'displayName', 'label', 'value', 'item', 'heldItem', 'holdingItem', 'carryingItem', 'heldObject', 'inventoryItem', 'currentItem', 'id']) {
-      const candidate = value[field];
+      const candidate = safeOption(value, field);
       if (candidate == null || candidate === '') continue;
       const text = typeof candidate === 'object'
         ? carriedItemText(candidate, depth + 1)
-        : String(candidate);
+        : safeString(candidate, '');
       if (text && !isGenericItemLabel(text)) return text;
     }
     return '';
@@ -649,8 +649,9 @@
       const label = carriedItemText(value, depth);
       if (label) return value;
       for (const field of fields) {
-        if (value[field] == null || value[field] === '') continue;
-        const nested = unwrap(value[field], depth + 1);
+        const nestedValue = safeOption(value, field);
+        if (nestedValue == null || nestedValue === '') continue;
+        const nested = unwrap(nestedValue, depth + 1);
         if (nested) return nested;
       }
       return null;
@@ -1158,7 +1159,7 @@
     // a stale snapshot cannot turn this into an arbitrary object walk.
     if (value == null) {
       for (const field of ['state', 'behavior', 'currentState', 'statusState']) {
-        const state = r[field];
+        const state = safeOption(r, field);
         if (!state || typeof state !== 'object') continue;
         value = firstBlendValue(state, ['movementBlend', 'gaitBlend', 'walkBlend']);
         if (value != null) break;
@@ -1181,7 +1182,7 @@
     let value = firstBlendValue(r, ['activityBlend', 'actionBlend', 'workBlend']);
     if (value == null) {
       for (const field of ['state', 'behavior', 'currentState', 'statusState']) {
-        const state = r[field];
+        const state = safeOption(r, field);
         if (!state || typeof state !== 'object') continue;
         value = firstBlendValue(state, ['activityBlend', 'actionBlend', 'workBlend']);
         if (value != null) break;
@@ -1189,7 +1190,7 @@
     }
     if (value == null) {
       value = nestedActivityBlend(
-        r.activity || r.subActivity || r.currentActivity || r.action || r.activityState || r.currentAction || r.task,
+        safeOption(r, 'activity') || safeOption(r, 'subActivity') || safeOption(r, 'currentActivity') || safeOption(r, 'action') || safeOption(r, 'activityState') || safeOption(r, 'currentAction') || safeOption(r, 'task'),
         0
       );
     }
@@ -1207,7 +1208,7 @@
     let value = firstBlendValue(r, ['carriedItemBlend', 'itemBlend']);
     if (value == null) {
       for (const field of ['state', 'behavior', 'currentState', 'statusState']) {
-        const state = r[field];
+        const state = safeOption(r, field);
         if (!state || typeof state !== 'object') continue;
         value = firstBlendValue(state, ['carriedItemBlend', 'itemBlend']);
         if (value != null) break;
@@ -1230,7 +1231,8 @@
     // cannot turn this renderer into a general object walker.
     if (value && typeof value === 'object' && level < 3) {
       for (const field of ['dir', 'direction', 'facing', 'orientation']) {
-        if (value[field] != null && value[field] !== '') return normalizeDirection(value[field], level + 1);
+        const candidate = safeOption(value, field);
+        if (candidate != null && candidate !== '') return normalizeDirection(candidate, level + 1);
       }
     }
     const key = String(value == null ? '' : value).trim().toLowerCase();
@@ -1246,9 +1248,15 @@
 
   function directionTransition(value) {
     if (!value || typeof value !== 'object') return null;
-    const from = value.from != null ? value.from : value.previous;
-    const to = value.to != null ? value.to : value.next;
-    const rawBlend = value.blend != null ? value.blend : value.turnBlend;
+    const fromValue = safeOption(value, 'from');
+    const toValue = safeOption(value, 'to');
+    const previous = safeOption(value, 'previous');
+    const next = safeOption(value, 'next');
+    const blendValue = safeOption(value, 'blend');
+    const turnBlend = safeOption(value, 'turnBlend');
+    const from = fromValue != null ? fromValue : previous;
+    const to = toValue != null ? toValue : next;
+    const rawBlend = blendValue != null ? blendValue : turnBlend;
     // An empty adapter field is missing metadata, not a request to snap to the
     // first facing. Keep numeric strings compatible while rejecting blank text.
     if (from == null || to == null || rawBlend === '' || rawBlend == null) return null;
