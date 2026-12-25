@@ -205,9 +205,12 @@ function loadState() {
     const saved = JSON.parse(fs.readFileSync(STATE_FILE, 'utf8'));
     if (saved.version !== 1 || !saved.residents || !saved.daily) throw new Error('存档版本或结构不兼容');
     const defaults = DEFAULT_STATE();
+    saved.residents = saved.residents && typeof saved.residents === 'object' && !Array.isArray(saved.residents) ? saved.residents : {};
     for (const r of RESIDENTS) {
       const base = defaults.residents[r.id];
-      saved.residents[r.id] = { ...base, ...(saved.residents[r.id] || {}) };
+      const stored = saved.residents[r.id] && typeof saved.residents[r.id] === 'object' && !Array.isArray(saved.residents[r.id])
+        ? saved.residents[r.id] : {};
+      saved.residents[r.id] = { ...base, ...stored };
       const own = saved.residents[r.id];
       own.relationships = { ...base.relationships, ...(own.relationships || {}) };
       own.relationshipProgress = { ...base.relationshipProgress, ...(own.relationshipProgress || {}) };
