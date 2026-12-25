@@ -3101,7 +3101,15 @@
       const right = Math.min(cols, Math.ceil(bounds.x + bounds.w));
       const bottom = Math.min(rows, Math.ceil(bounds.y + bounds.h));
       if (left >= right || top >= bottom) return [];
-      const roleHits = [];
+      const found = new Map();
+      const addRole = (item, role) => {
+        let result = found.get(item.id);
+        if (!result) {
+          result = { item, roles: [] };
+          found.set(item.id, result);
+        }
+        if (result.roles[0] !== role && result.roles[result.roles.length - 1] !== role) result.roles.push(role);
+      };
       for (let y = top; y < bottom; y += 1) {
         const targetRow = interactablesByTargetRow[y];
         const accessRow = interactablesByAccessRow[y];
@@ -3115,22 +3123,13 @@
           const access = accessRow[accessIndex];
           if (access === undefined || (target !== undefined
             && (target.x < access.x || target.x === access.x))) {
-            roleHits.push({ item: target.item, role: 'target', itemIndex: target.itemIndex, x: target.x, y });
+            addRole(target.item, 'target');
             targetIndex += 1;
           } else {
-            roleHits.push({ item: access.item, role: 'access', itemIndex: access.itemIndex, x: access.x, y });
+            addRole(access.item, 'access');
             accessIndex += 1;
           }
         }
-      }
-      const found = new Map();
-      for (const { item, role } of roleHits) {
-        let result = found.get(item.id);
-        if (!result) {
-          result = { item, roles: [] };
-          found.set(item.id, result);
-        }
-        if (!result.roles.includes(role)) result.roles.push(role);
       }
       return [...found.values()];
     },
