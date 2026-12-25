@@ -1,3 +1,64 @@
+## 第 22 轮 loop（2026-12-25）：地点交互目录返回数组隔离
+
+- 先阅读第 21 轮记录、最新提交与地图契约，核对 `server.js` 的 12 个地点 ID 仍为 `square`、`cafe`、`library`、`park`、`market`、`bakery`、`clinic`、`school`、`workshop`、`river`、`homes`、`townhall`；沿用已完成的 96×72 地图、12 栋建筑/anchors、54 条路径、3 座木桥、6 块菜畦、49 个交互点和 9 个活动区，不重复扩图或改服务端契约。
+- `mapQueries.interactablesFor(locationId, action)` 之前直接返回地点/地点动作索引桶，调用方可通过 `push`、`splice` 或清空结果污染后续地点目录查询。本轮统一返回数组浅拷贝；未知地点/动作仍返回空数组，交互项对象引用、声明顺序和动作筛选语义保持不变。
+- 仅修改 `public/pixel-map.js` 和本文档。验证 JS 语法、地点目录查询结果数组隔离、`PixelMap.validate()`、`git diff --check` 与全量 `npm test`；不启动常驻服务、不 push、不改 `data/`。
+
+---
+
+
+- 先阅读第 20 轮工作记录、近期提交和地图契约；核对 `server.js` 与地图仍对应 `square`、`cafe`、`library`、`park`、`market`、`bakery`、`clinic`、`school`、`workshop`、`river`、`homes`、`townhall`，沿用 96×72 地图、12 栋建筑/anchors、54 条路径与 9 个活动区，不重复已完成的扩图和地图装饰。
+- `interactablesAt(x, y, mode)` 之前把目标/接驳索引桶的原数组直接返回，调用方可通过 `push`、`splice` 等操作污染后续查询及内部地图目录。现在返回桶浅拷贝，保持规范交互项引用、顺序、target/access 选择规则和无命中空数组语义不变；同步检查第 20 轮的像素活动区查询边界行为与整图契约。
+- 仅修改 `public/pixel-map.js` 和本文档。验证 JS 语法、`PixelMap.validate()`（12 地点、12 建筑、54 路径、3 桥、6 菜畦、49 交互点、9 活动区）、交互查询结果数组隔离、活动区像素越界返回 `null`、`git diff --check` 和全量 `npm test`（156 项通过）；不启动常驻服务、不 push、不改 `data/`。
+
+---
+
+
+- 阅读第 19 轮提交、地图文档与当前实现，复核 `server.js` 的 12 个地点 ID 仍与 12 个建筑和 anchors 对应；沿用 96×72 地图、54 条路径与 9 个活动区，不重复扩图或改服务端契约。
+- 两个点查询边界存在可变索引泄漏：`interactablesAt()` 直接返回目标/接驳空间桶，调用方改数组会污染后续地图查询；本轮返回桶浅拷贝，保留交互项规范对象与顺序。`activityZonesAtPixel()` 原先经通用像素瓦片查询，再调用 `activityZonesAt()` 重复校验坐标；现在一次解析像素格并直接复制活动区桶，非法像素仍返回 `null`，结果字段和顺序不变。
+- 仅修改 `public/pixel-map.js` 和本文档。验证 JavaScript 语法、活动区像素查询与格查询对照、目标/接驳结果数组隔离、`PixelMap.validate()`、`git diff --check` 和全量 `npm test`；不启动常驻服务、不 push、不改 `data/`。
+
+---
+
+
+- 阅读第 18 轮提交、地图文档与当前实现，复核 `server.js` 的 12 个地点 ID 仍为 `square`、`cafe`、`library`、`park`、`market`、`bakery`、`clinic`、`school`、`workshop`、`river`、`homes`、`townhall`；沿用 96×72 地图、12 个建筑/anchors、54 条路径和 9 个活动区，不重复扩图或改服务端契约。
+- 为 Canvas 交互层补齐活动区的像素坐标入口：新增 `activityZonesAtPixel(px, py)` 与 `activityZonesInPixelBounds(px, py, width, height, scale)`，统一复用 16px tile 与缩放换算；单点命中返回 tile 信息和活动区列表，非法像素返回 `null`，视口查询保持半开范围、越界裁剪和声明顺序。
+- `activityZonesAt(x, y)` 继续返回索引桶浅拷贝，新增接口不暴露可变索引；将两个查询写入 `mapContract.indexes`，不改变活动区定义、居民行为、寻路或 `server.js` API。
+- 仅修改 `public/pixel-map.js` 和本文档。验证 JS 语法、`PixelMap.validate()`、像素/格子查询对照、结果隔离、`git diff --check` 和全量 `npm test`；不启动常驻服务、不 push、不改 `data/`。
+
+---
+
+
+- 阅读第 17 轮提交、地图文档与近期变更，复核 `server.js` 的 12 个地点 ID 仍为 `square`、`cafe`、`library`、`park`、`market`、`bakery`、`clinic`、`school`、`workshop`、`river`、`homes`、`townhall`；沿用 96×72 地图、12 个建筑/anchors、54 条路径和 9 个活动区，不重复扩图或改服务端契约。
+- `activityZonesAt(x, y)` 之前把内部 tile 索引桶原数组直接交给调用方，调用方对结果 `push`、`splice` 或清空会篡改后续点查询，且可能破坏 `validate()` 的索引成员/顺序检查。本轮仅返回桶的浅拷贝，保持活动区对象引用与声明顺序不变，同时隔离数组结构；越界/非法坐标仍返回空数组。
+- 仅修改 `public/pixel-map.js` 和本文档。验证 JS 语法、`PixelMap.validate()`、点查询数组隔离与活动区顺序、`git diff --check` 和全量 `npm test`；不启动常驻服务、不 push、不改 `data/`。
+
+---
+
+## 第 17 轮 loop（2026-12-25）：活动区索引桶成员与顺序校验
+
+- 阅读第 16 轮活动区反向索引校验提交、地图文档及近期提交；从 `server.js` 复核地点 ID 仍为 `square`、`cafe`、`library`、`park`、`market`、`bakery`、`clinic`、`school`、`workshop`、`river`、`homes`、`townhall`。地图继续沿用已扩至 96×72 格的布局及 9 个活动区，不重复扩图或改服务端契约。
+- 第 16 轮检查了反向索引中每个已存在区域引用的合法性，却未能发现某个地图格的整个索引桶被删掉/清空，也未严格确认桶内成员是否恰好匹配覆盖该格的活动区及其声明顺序。本轮对每个存在的桶按其坐标重建期望成员目录，校验空桶、完整成员和顺序；并对活动区 ID 索引校验 key 集合与目录完全一致。
+- 不改地图内容、活动区定义、查询行为或 `server.js`。仅修改 `public/pixel-map.js` 和本文档；验证语法、`PixelMap.validate()`、定向索引异常注入检查、`git diff --check` 与全量 `npm test`。不启动常驻服务、不 push、不改 `data/`。
+
+---
+
+## 第 16 轮 loop（2026-12-25）：活动区反向索引完整性校验
+
+- 先查看第 15 轮提交、地图文档和近期记录，复核 `server.js` 中地点 ID 仍为 `square`、`cafe`、`library`、`park`、`market`、`bakery`、`clinic`、`school`、`workshop`、`river`、`homes`、`townhall`；继续沿用 96×72 地图、12 个建筑/anchors、54 条路径和 9 个活动区，不重复扩图或改服务端契约。
+- 上轮验证了活动区覆盖范围内的索引存在，但未遍历反向索引检查越界键、重复引用、未知活动区或超出声明范围的多余格子；同时 ID 索引一致性未受检。本轮补齐活动区 ID 索引和 tile 反向索引检查，并让 `validate().checked` 报告索引项数量；已有区域、动作、交互点和空间查询行为不变。
+- 仅修改 `public/pixel-map.js` 和本文档；验证活动区全图点查/视口查询、契约自检、JS 语法、`git diff --check` 及全量 `npm test`。不启动常驻服务、不 push、不改 `data/`。
+
+---
+
+## 第 15 轮 loop（2026-12-25）：活动区数据契约校验
+
+- 阅读上一轮提交和本文件最近的活动区/地图记录；复核 `server.js` 的地点 ID 顺序为 `square`、`cafe`、`library`、`park`、`market`、`bakery`、`clinic`、`school`、`workshop`、`river`、`homes`、`townhall`，沿用已完成的 96×72 地图及 9 个活动区，不重复扩图或改服务端契约。
+- 上轮新加的活动区已有空间点查与视口查询，但 `PixelMap.validate()` 尚未覆盖其边界、动作/容量元数据、交互点引用与空间索引。现在增加对应的地图侧契约检查，验证活动区 ID 唯一、边界在地图内、交互点存在且位于活动区范围，并确认区内每个格都进入索引；`validate()` 结果的 checked 统计新增 `activityZones`。
+- 不更改活动区配置、交互点/路径/地形或居民系统。验证地图契约、活动区查询与索引、JS 语法、`git diff --check` 及全量 `npm test`；只改 `public/pixel-map.js` 和本文档，不启动常驻服务、不 push、不改 `data/`。
+
+---
+
 ## 第 14 轮 loop（2026-12-25）：居民活动区与自由聚集带
 
 - 先阅读第 13 轮地图视觉深度提交，并从 `server.js` 复核地点 ID 顺序仍为 `square`、`cafe`、`library`、`park`、`market`、`bakery`、`clinic`、`school`、`workshop`、`river`、`homes`、`townhall`；沿用 96×72 地图、12 栋建筑/anchors、54 条路径、3 座木桥、6 块菜畦和 49 个交互点，不重复扩图或改服务端地点契约。

@@ -2452,7 +2452,72 @@
         }
       }
     }
-    return { ok: errors.length === 0, errors, checked: { locations: locationIds.length, buildings: buildings.length, paths: paths.length, crossings: crossings.length, farmPlots: farmPlots.length, interactables: interactables.length, regions: regions.length } };
+    const activityZoneIds = new Set();
+    let activityZoneIndexEntries = 0;
+    for (const zone of activityZones) {
+      if (typeof zone.id !== 'string' || !zone.id.trim()) add('activity zone has an invalid id');
+      if (activityZoneIds.has(zone.id)) add(`duplicate activity zone ${zone.id}`);
+      activityZoneIds.add(zone.id);
+      if (activityZoneById[zone.id] !== zone) add(`activity zone ${zone.id} is missing from its ID index`);
+      const bounds = zone.bounds;
+      const boundsValid = bounds && Number.isInteger(bounds.x) && Number.isInteger(bounds.y)
+        && Number.isInteger(bounds.w) && Number.isInteger(bounds.h)
+        && bounds.w > 0 && bounds.h > 0
+        && inBounds(bounds.x, bounds.y)
+        && inBounds(bounds.x + bounds.w - 1, bounds.y + bounds.h - 1);
+      if (!boundsValid) add(`activity zone ${zone.id} has invalid bounds`);
+      if (typeof zone.name !== 'string' || !zone.name.trim() || typeof zone.kind !== 'string' || !zone.kind.trim()
+        || typeof zone.ambience !== 'string' || !zone.ambience.trim() || !Array.isArray(zone.activities)
+        || !zone.activities.length || zone.activities.some((activity) => typeof activity !== 'string' || !activity.trim())
+        || !Number.isInteger(zone.capacity) || zone.capacity < 1) add(`activity zone ${zone.id} has incomplete metadata`);
+      const ids = Array.isArray(zone.interactables) ? zone.interactables : [];
+      if (!Array.isArray(zone.interactables) || new Set(ids).size !== ids.length) add(`activity zone ${zone.id} has invalid interactables`);
+      for (const id of ids) {
+        const item = interactableById[id];
+        if (!item) {
+          add(`activity zone ${zone.id} references unknown interactable ${id}`);
+          continue;
+        }
+        if (boundsValid && (item.x < bounds.x || item.y < bounds.y || item.x >= bounds.x + bounds.w || item.y >= bounds.y + bounds.h)) {
+          add(`activity zone ${zone.id} does not contain interactable ${id}`);
+        }
+      }
+      if (boundsValid) {
+        for (let y = bounds.y; y < bounds.y + bounds.h; y += 1) for (let x = bounds.x; x < bounds.x + bounds.w; x += 1) {
+          if (!(activityZonesByTile[`${x},${y}`] || []).includes(zone)) add(`activity zone ${zone.id} is missing tile index ${x},${y}`);
+        }
+      }
+    }
+    const activityZoneIndexIds = Object.keys(activityZoneById);
+    if (activityZoneIndexIds.length !== activityZones.length) add('activity zone ID index has unexpected entries');
+    for (const id of activityZoneIndexIds) {
+      if (!activityZoneIds.has(id) || activityZoneById[id]?.id !== id) add(`activity zone ID index has unexpected key ${id}`);
+    }
+    for (const [key, indexedZones] of Object.entries(activityZonesByTile)) {
+      const [x, y] = key.split(',').map(Number);
+      if (!inBounds(x, y) || !Array.isArray(indexedZones)) {
+        add(`activity zone tile index has invalid entry ${key}`);
+        continue;
+      }
+      const seen = new Set();
+      for (const zone of indexedZones) {
+        activityZoneIndexEntries += 1;
+        if (!activityZoneIds.has(zone.id) || activityZoneById[zone.id] !== zone) add(`activity zone tile index ${key} references unknown zone`);
+        if (seen.has(zone.id)) add(`activity zone tile index ${key} contains duplicate zone ${zone.id}`);
+        seen.add(zone.id);
+        const bounds = zone.bounds;
+        if (!bounds || x < bounds.x || y < bounds.y || x >= bounds.x + bounds.w || y >= bounds.y + bounds.h) {
+          add(`activity zone ${zone.id} has extraneous tile index ${key}`);
+        }
+      }
+      const expected = activityZones.filter((zone) => x >= zone.bounds.x && y >= zone.bounds.y
+        && x < zone.bounds.x + zone.bounds.w && y < zone.bounds.y + zone.bounds.h);
+      if (!expected.length) add(`activity zone tile index has empty/extraneous bucket ${key}`);
+      if (indexedZones.length !== expected.length || indexedZones.some((zone, index) => zone !== expected[index])) {
+        add(`activity zone tile index ${key} has incorrect declaration order or membership`);
+      }
+    }
+    return { ok: errors.length === 0, errors, checked: { locations: locationIds.length, buildings: buildings.length, paths: paths.length, crossings: crossings.length, farmPlots: farmPlots.length, interactables: interactables.length, regions: regions.length, activityZones: activityZones.length, activityZoneIndexEntries } };
   };
   const tileInfoAt = (x, y) => {
     const tile = tiles[y][x];
@@ -2803,7 +2868,12 @@
       return regions.find((region) => region.id === id) || null;
     },
     activityZonesAt(x, y) {
-      return mapQueries.inBounds(x, y) ? (activityZonesByTile[`${x},${y}`] || []) : [];
+      return mapQueries.inBounds(x, y) ? (activityZonesByTile[`${x},${y}`] || []).slice() : [];
+    },
+    activityZonesAtPixel(px, py) {
+      const hit = mapQueries.tileAtPixel(px, py);
+      if (!hit) return null;
+      return { ...hit, activityZones: mapQueries.activityZonesAt(hit.x, hit.y) };
     },
     activityZonesInBounds(bounds) {
       if (!bounds || ![bounds.x, bounds.y, bounds.w, bounds.h].every(Number.isFinite) || bounds.w <= 0 || bounds.h <= 0) return [];
@@ -2816,6 +2886,11 @@
         && zone.bounds.x + zone.bounds.w > left
         && zone.bounds.y < bottom
         && zone.bounds.y + zone.bounds.h > top);
+    },
+    activityZonesInPixelBounds(px, py, width, height, scale = 1) {
+      if (![px, py, width, height, scale].every(Number.isFinite) || width <= 0 || height <= 0 || scale <= 0) return [];
+      const tileSize = mapMeta.tileSize * scale;
+      return mapQueries.activityZonesInBounds({ x: px / tileSize, y: py / tileSize, w: width / tileSize, h: height / tileSize });
     },
     activityZone(id) {
       return typeof id === 'string' ? activityZoneById[id] || null : null;
@@ -3210,7 +3285,7 @@
     waterAt(x, y) { return waterway.tileIndex[`${x},${y}`] || null; },
     interactablesAt(x, y, mode = 'target') {
       const index = mode === 'access' ? interactableAccessIndex : interactableIndex;
-      return index[`${x},${y}`] || [];
+      return (index[`${x},${y}`] || []).slice();
     },
     // Return the full interaction geometry for a tile hit, distinguishing the
     // resource/fixture target from the outdoor tile where a resident stands.
@@ -3452,8 +3527,10 @@
     // internal index key format. An unknown place/action is intentionally empty
     // so AI choice code can treat it as an unavailable option.
     interactablesFor(locationId, action = null) {
-      if (action == null) return interactablesByLocation[locationId] || [];
-      return interactablesByLocationAndAction[`${locationId}:${action}`] || [];
+      const items = action == null
+        ? interactablesByLocation[locationId]
+        : interactablesByLocationAndAction[`${locationId}:${action}`];
+      return items ? items.slice() : [];
     },
     actionsAt(x, y, mode = 'access') {
       const index = mode === 'access' ? actionsByAccessTile : actionsByTargetTile;
@@ -3491,7 +3568,7 @@
       residentAnchorsAreOutdoor: true,
       sandboxChoicesAreOpenEnded: true,
     },
-    indexes: ['locationDirectory', 'pathTileIndex', 'pathStepPositionsById', 'pathStepIndex', 'pathTilesAt', 'pathTilesAtPixel', 'pathStepsAt', 'pathStepsAtPixel', 'pathStepAt', 'pathStepAtPixel', 'pathSegmentsAt', 'pathSegmentsAtPixel', 'pathSegmentsInBounds', 'pathSegmentsInPixelBounds', 'routeSteps', 'routeStepAt', 'routeStepsAt', 'routeStepsAtPixel', 'routeHitAtPixel', 'routeSegments', 'routeSegmentAt', 'routeSegmentsAt', 'routeSegmentsAtPixel', 'routeSegmentsInBounds', 'routeSegmentsInPixelBounds', 'tileRouteHit', 'tileRouteHitAtPixel', 'interactableById', 'landmarkById', 'landmarkTileIndex', 'decorationTileIndex', 'decorationsInBounds', 'decorationsInPixelBounds', 'tilesInBounds', 'tilesInPixelBounds', 'pathsInBounds', 'pathsInPixelBounds', 'pathTilesInBounds', 'pathTilesInPixelBounds', 'viewportInBounds', 'viewportInPixelBounds', 'landmarksInBounds', 'landmarksInPixelBounds', 'regionsAt', 'regionsInBounds', 'region', 'activityZonesAt', 'activityZonesInBounds', 'activityZone', 'districtsAt', 'districtsInBounds', 'district', 'districtsForLandmark', 'districtsForLocation', 'locationsInBounds', 'crossingsInBounds', 'waterwayInBounds', 'farmPlotsInBounds', 'locationsWithinTravelDistance', 'waterAt', 'shorelineAt', 'interactionCatalog', 'pathSampleAtTime', 'routeSampleAtTime', 'tileRouteMotion', 'tileRouteSampleAtTime', 'interactableRoute', 'interactableRouteSampleAtTime', 'nearestReachableInteractables', 'interactionApproachesAt', 'interactionApproachesAtPixel', 'interactionOptionsAt', 'interactionOptionsAtPixel', 'interactablesInBounds', 'interactablesInPixelBounds', 'interactionOptionsInBounds', 'travelDurationMs'],
+    indexes: ['locationDirectory', 'pathTileIndex', 'pathStepPositionsById', 'pathStepIndex', 'pathTilesAt', 'pathTilesAtPixel', 'pathStepsAt', 'pathStepsAtPixel', 'pathStepAt', 'pathStepAtPixel', 'pathSegmentsAt', 'pathSegmentsAtPixel', 'pathSegmentsInBounds', 'pathSegmentsInPixelBounds', 'routeSteps', 'routeStepAt', 'routeStepsAt', 'routeStepsAtPixel', 'routeHitAtPixel', 'routeSegments', 'routeSegmentAt', 'routeSegmentsAt', 'routeSegmentsAtPixel', 'routeSegmentsInBounds', 'routeSegmentsInPixelBounds', 'tileRouteHit', 'tileRouteHitAtPixel', 'interactableById', 'landmarkById', 'landmarkTileIndex', 'decorationTileIndex', 'decorationsInBounds', 'decorationsInPixelBounds', 'tilesInBounds', 'tilesInPixelBounds', 'pathsInBounds', 'pathsInPixelBounds', 'pathTilesInBounds', 'pathTilesInPixelBounds', 'viewportInBounds', 'viewportInPixelBounds', 'landmarksInBounds', 'landmarksInPixelBounds', 'regionsAt', 'regionsInBounds', 'region', 'activityZonesAt', 'activityZonesAtPixel', 'activityZonesInBounds', 'activityZonesInPixelBounds', 'activityZone', 'districtsAt', 'districtsInBounds', 'district', 'districtsForLandmark', 'districtsForLocation', 'locationsInBounds', 'crossingsInBounds', 'waterwayInBounds', 'farmPlotsInBounds', 'locationsWithinTravelDistance', 'waterAt', 'shorelineAt', 'interactionCatalog', 'pathSampleAtTime', 'routeSampleAtTime', 'tileRouteMotion', 'tileRouteSampleAtTime', 'interactableRoute', 'interactableRouteSampleAtTime', 'nearestReachableInteractables', 'interactionApproachesAt', 'interactionApproachesAtPixel', 'interactionOptionsAt', 'interactionOptionsAtPixel', 'interactablesInBounds', 'interactablesInPixelBounds', 'interactionOptionsInBounds', 'travelDurationMs'],
   };
 
   window.PixelMap = { tile: 16, cols, rows, tiles, tileVariants, autotileGroups, autotileMasks, renderHints, mapMeta, mapContract, mapQueries, validate, tileLegend, locationOrder, buildings, buildingById, buildingTileIndex, buildingDoorIndex, buildingAccessIndex, anchors, locationAnchorIndex, paths, pathById, pathNodeIndex, pathTileIndex, pathTilesById, pathStepsById, pathStepIndex, pathDistanceById, pathSegmentsById, pathGraph, locationPathIndex, locationRouteIndex, routeMotionByKey, crossings, interactables, landmarks, landmarkById, landmarksByTile, landmarksByKind, landmarkTileIndex, decorationTileIndex, interactionRules, activityMotion, interactionResourceByType, resourceRules, interactableIndex, interactableAccessIndex, interactableById, interactablesByLocation, interactablesByAction, interactablesByType, interactablesByLocationAndAction, interactionCatalog, terrainRules, tileMetadata, decorations, decorationIndex, decorationsByType, spawnZones, districts, districtById, districtsByTile, districtsByLandmark, farmPlots, waterway, locationDirectory, locationProfiles, regions, activityZones, activityZoneById, activityZonesByTile, sandbox, activityWindows, walkableTiles, walkableIndex, interactionTiles, interactionIndex, sampleMotionAtTime, samplePathAtTime, sampleRouteAtTime };
