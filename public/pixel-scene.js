@@ -2747,7 +2747,7 @@
       ctx.restore();
     }
 
-    function drawResidentGrounding(resident, point, walking, gaitPhase = 0) {
+    function drawResidentGrounding(resident, point, walking, gaitPhase = 0, direction = 'down') {
       // Tie the grounding pulse to traveled distance, not wall-clock time. The
       // contact mark now lands on the same alternating beats as the sprite gait,
       // so walking speed, footfalls, and the animated character stay in phase.
@@ -2763,6 +2763,27 @@
       ctx.globalAlpha *= 0.72;
       ctx.fillRect(point.x - halfWidth, y + 1, halfWidth * 2, 1);
       ctx.fillRect(point.x - halfWidth + 2, y - 1, halfWidth * 2 - 4, 1);
+      // Dry packed-earth paths kick up a restrained pair of pixels at each
+      // distance-synchronised footfall. The short pulse stays beneath the actor,
+      // follows the current heading, and never accumulates stale particles.
+      if (walking && !reduceMotion && isRoad(point.x / tile, point.y / tile)
+        && !['雨', '雪', '雾'].includes(String(state?.weather || ''))) {
+        const beat = ((gaitPhase % 2) + 2) % 2;
+        const impact = Math.max(0, 1 - Math.abs(beat - 0.08) / 0.22);
+        if (impact > 0) {
+          const side = direction === 'left' || direction === 'right' ? 0 : 1;
+          const behind = direction === 'left' ? 1 : direction === 'right' ? -1 : 0;
+          const originX = point.x + behind * 3;
+          const originY = y + side;
+          ctx.globalAlpha = impact * 0.34;
+          ctx.fillStyle = '#e1c696';
+          ctx.fillRect(originX - 2 - impact * 2, originY - 2 - impact * 2, 1, 1);
+          ctx.fillRect(originX + 2 + impact * 2, originY - 1 - impact, 1, 1);
+          ctx.globalAlpha = impact * 0.19;
+          ctx.fillStyle = '#9a7d59';
+          ctx.fillRect(originX - 1, originY + 1, 2, 1);
+        }
+      }
       ctx.restore();
     }
     function draw(now = performance.now()) {
@@ -2834,7 +2855,7 @@
         const progress = walk ? clamp((elapsed - walk.start) / walk.duration, 0, 1) : 1;
         const point = walk ? pointAt(walk, progress) : pos(resident.location);
         const gaitPhase = walk ? (((walk.distanceOffset || 0) + point.distance) / gaitFrameDistance) % walkFrames : 0;
-        drawResidentGrounding(resident, point, !!walk && progress < 1, gaitPhase);
+        drawResidentGrounding(resident, point, !!walk && progress < 1, gaitPhase, point.dir || facing.get(resident.id) || 'down');
       }
       for (const { resident } of residents) {
         let point = pos(resident.location), direction = facing.get(resident.id) || 'down', walking = false, settling = 1;
