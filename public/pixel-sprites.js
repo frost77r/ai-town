@@ -1352,10 +1352,11 @@
     // transitions only ease the leg-specific lift below.
     const bob = -(1 - Math.cos(phase * Math.PI / 2)) / 2 * movementBlend;
     const pose = stopped ? 0 : Math.trunc(phase);
-    // Keep the passing-step blink brief instead of holding closed eyes for the
-    // entire third of the gait cycle. Sleep and meditation remain continuously
-    // closed; this tiny transition window is only a facial accent on a walk.
-    const blink = !stopped && Math.abs(phase - 2) < 0.12;
+    // Idle blink is centered on the caller's 4→0 phase seam. Measure circular
+    // distance so wrapping the phase does not create an extra open-eye frame.
+    const idleBlinkDistance = Math.min(idlePhase, 4 - idlePhase);
+    const idleBlink = !activity && stopped && idleBlinkDistance < 0.16;
+    const blink = (!stopped && Math.abs(phase - 2) < 0.12) || idleBlink;
     const d = transition
       ? (transition.blend >= 1 ? transition.to : transition.from)
       : normalizeDirection(dir);
@@ -1622,7 +1623,9 @@
       }
       rect(4, 11, 8, 1, p.trim);
       rect(4, 2, 9, 8, p.hair); rect(5, 3, 7, 7, p.skin); rect(4, 2, 8, 2, p.hair); rect(4, 4, 2, 4, p.hair);
-      rect(10, 6, 1, 1, p.eye || dark);
+      const profileBlink = blink;
+      if (profileBlink) rect(10, 6, 2, 1, dark);
+      else rect(10, 6, 1, 1, p.eye || dark);
       // Keep a few signature facial cues legible in profile, not only when the
       // resident happens to face the camera. These stay within the head pixels.
       if (p.face === 'glasses') { rect(9, 5, 3, 2, '#7a6250'); rect(10, 6, 1, 1, '#e8bd9f'); }
