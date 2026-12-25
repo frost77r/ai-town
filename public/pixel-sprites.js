@@ -1694,6 +1694,10 @@
       ctx.lineTo(x + radius, y + height); ctx.quadraticCurveTo(x, y + height, x, y + height - radius);
       ctx.lineTo(x, y + radius); ctx.quadraticCurveTo(x, y, x + radius, y);
     }
+    // A restrained outer keyline separates the light balloon from bright
+    // terrain; draw it first so the crisp inner border remains one pixel.
+    ctx.strokeStyle = 'rgba(49,42,35,.42)'; ctx.lineWidth = 3; ctx.stroke();
+    ctx.fillStyle = '#fffdf4'; ctx.strokeStyle = '#564b3d'; ctx.lineWidth = 1;
     ctx.fill(); ctx.stroke();
     // A thin inset highlight keeps the white balloon legible against bright
     // grass and snow without introducing blur or non-pixel canvas effects.
