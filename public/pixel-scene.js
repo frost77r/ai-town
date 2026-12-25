@@ -202,6 +202,13 @@
       { x: 2.4, y: 6.2, phase: 4.1, color: '#d9c2ef' },
     ] : [];
     const woodlandFungi = [];
+    const squareBunting = isModernMap ? [
+      { x: 10.45, y: 9.1, phase: .2, color: '#d88764' },
+      { x: 11.45, y: 9.1, phase: 1.1, color: '#e8c96c' },
+      { x: 12.45, y: 9.1, phase: 2.0, color: '#83b69a' },
+      { x: 13.45, y: 9.1, phase: 2.9, color: '#9f91bd' },
+      { x: 14.45, y: 9.1, phase: 3.8, color: '#d88764' },
+    ] : [];
     if (isModernMap) {
       // A few tiny forest-floor clusters make the northwest clearing feel
       // explorable without pretending these visual props are collectible state.
@@ -1657,6 +1664,35 @@
           ctx.fillRect(bx, by, 2, 1);
           ctx.fillRect(bx + 2, by + lift, 3, 1);
         }
+      }
+      ctx.restore();
+    }
+    function drawSquareBunting(now) {
+      if (!squareBunting.length || reduceMotion) return;
+      const daylight = 1 - tone(state?.gameTime, now).starAlpha;
+      const weather = String(state?.weather || '晴');
+      const visibility = daylight * (weather === '雾' ? .45 : weather === '雨' || weather === '雪' ? .62 : 1);
+      if (visibility < .12) return;
+      const breeze = weather === '风' || weather === '大风' ? 1.8 : .8;
+      ctx.save();
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = '#715b3c';
+      ctx.globalAlpha = visibility * .82;
+      ctx.beginPath();
+      ctx.moveTo(10.25 * tile, 9.05 * tile);
+      ctx.lineTo(14.65 * tile, 9.05 * tile);
+      ctx.stroke();
+      for (const flag of squareBunting) {
+        const flutter = Math.sin(now / 310 + flag.phase) * breeze;
+        const x = Math.round(flag.x * tile), y = Math.round(flag.y * tile + flutter);
+        ctx.fillStyle = flag.color;
+        ctx.fillRect(x, y, 8, 6);
+        ctx.fillRect(x + 2, y + 6, 4, 3);
+        ctx.fillRect(x + 3, y + 9, 2, 2);
+        ctx.fillStyle = '#fff4ce';
+        ctx.globalAlpha = visibility * .45;
+        ctx.fillRect(x + 2, y + 1, 2, 1);
+        ctx.globalAlpha = visibility * .82;
       }
       ctx.restore();
     }
@@ -3797,6 +3833,7 @@
       renderStaticLayer();
       ctx.drawImage(staticCanvas, 0, 0);
       drawSunCycle(now);
+      drawSquareBunting(now);
       drawWater(elapsed);
       drawBridgeCurrent(elapsed);
       drawWaterSkimmers(elapsed);
