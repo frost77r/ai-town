@@ -321,7 +321,14 @@ function dateLabel() { return `第${state.day}天 ${gameClock()}`; }
 function addEvent(type, text, people = [], location = null, extra = {}) {
   const moveCount = state.events.filter((event) => event.type === 'move').length;
   if (type === 'move' && moveCount >= 100) return null;
-  const ev = { id: crypto.randomUUID(), tick: state.tick, day: state.day, time: gameClock(), type, text: String(text).slice(0, 600), people, location, at: new Date().toISOString(), ...extra };
+  const message = String(text).slice(0, 600);
+  const uniquePeople = [...new Set(people)].sort();
+  const duplicate = ['speech', 'conversation', 'daily', 'weather', 'town'].includes(type)
+    && state.events.some((event) => event.tick === state.tick && event.type === type
+      && event.text === message && event.location === location
+      && JSON.stringify([...new Set(event.people || [])].sort()) === JSON.stringify(uniquePeople));
+  if (duplicate) return null;
+  const ev = { id: crypto.randomUUID(), tick: state.tick, day: state.day, time: gameClock(), type, text: message, people, location, at: new Date().toISOString(), ...extra };
   state.events.unshift(ev); state.events = state.events.slice(0, 300);
   const logPath = path.join(LOG_DIR, `${new Date().toISOString().slice(0, 10)}.md`);
   fs.appendFileSync(logPath, `- [${dateLabel()}] ${type}: ${ev.text}\n`, { mode: 0o600 });
@@ -921,8 +928,8 @@ function cleanNarrativeText(value, maxLength = 240) {
   if (typeof value !== 'string') return '';
   const text = value.trim().slice(0, maxLength);
   // Action encodings are for the decision protocol and event audit only; never
-  // let them become resident-facing speech or thoughts.
-  return /^(?:gather|explore|craft|harvest|water|till|plant|sell|buy|gift|eat):/i.test(text) ? '' : text;
+  // let them become resident-facing speech or thoughts, even when embedded in prose.
+  return /\b(?:gather|explore|craft|harvest|water|till|plant|sell|buy|gift|eat):[\w,-]+(?::[\w,-]+)?/i.test(text) ? '' : text;
 }
 function speechForSettledDecision(def, decision, own) {
   if (decision.action !== 'talk' || !RESIDENT_IDS.has(decision.target_resident)) return '';
@@ -1021,14 +1028,40 @@ function activityLabel(activity, action = '') {
   if (kind === 'eat') return '吃点东西';
   return ({ harvest: '收获作物', water: '浇灌农田', till: '整理农田', plant: '播种' })[kind] || activity;
 }
-function goalMatchesActivity(goalActivity, decision) {
+function activityNarrative(def, own, action, activity, weather = state.weather, day = state.day, tick = state.tick) {
+  const label = activityLabel(activity, action);
+  const category = activityCategory(action, activity);
+  const hour = ((state.gameMinutes % 1440) + 1440) / 60 % 24;
+  const time = hour < 10 ? '上午' : hour < 14 ? '午后' : hour < 18 ? '下午' : '傍晚';
+  const weatherText = weather === '雨' ? '雨天' : weather === '雪' ? '雪天' : weather === '雾' ? '雾气里的今天' : '今天';
+  const pools = {
+    gather: [`${label}，${weatherText}也有收获。`, `先把${label}做好，再想下一步。`, `${time}适合${label}，手头正好有空。`],
+    farming: [`${label}，看着田地有变化就安心。`, `${time}照看一会儿农田，别让作物错过时机。`, `今天的${weatherText}提醒我把农活安排妥当。`],
+    craft: [`${label}，一步一步来就会成形。`, `手上的活是${label}，细节不能马虎。`, `${time}适合静下心${label}。`],
+    trade: [`${label}，把需要的东西安排好。`, `${time}来处理${label}，账目要清楚。`, `先完成${label}，之后再回去做别的。`],
+    social: [`${label}，见面聊几句总有新收获。`, `${time}和镇民交换一下近况。`, `今天想把${label}说得轻松些。`],
+    explore: [`${label}，也许会遇到没见过的小细节。`, `${weatherText}的路上适合${label}。`, `我去${label}，回来再整理思路。`],
+    needs: [`有点饿了，${label}之后会舒服些。`, `${time}先${label}，身体比安排更重要。`, `先照顾好自己，再继续今天的事。`],
+    travel: [`去该去的地方，${time}的安排不能耽搁。`, `先赶路，到了地方再决定下一步。`, `${weatherText}里慢一点走，安全要紧。`],
+    work: [`${label}，把今天的进度稳稳推进。`, `${time}专心做${label}，暂时不想别的。`, `手头的${label}还没结束，继续加把劲。`],
+    rest: [`先${label}，恢复精神再出发。`, `${weatherText}里放慢一点，正好歇口气。`, `${time}留点空闲给自己。`],
+  };
+  const lines = pools[category] || [`${label}，今天也按自己的节奏来。`, `${time}先把${label}完成。`, `${weatherText}让这件小事别有一番味道。`];
+  return lines[hash(`narrative:${def?.id || 'resident'}:${day}:${tick}:${action}:${activity}:${weather}`) % lines.length];
+}
+function activityNarrativeForDecision(def, own, decision, context = {}) {
+  return activityNarrative(def, own, decision.action, decision.activity || decision.action, context.weather ?? state.weather, context.day ?? state.day, context.seed ?? state.tick);
+}
+function goalMatchesActivity(goalActivity, decision, def = null) {
   if (!goalActivity) return false;
   const activity = decision.activity || '';
   if (activity === goalActivity) return true;
   const category = activityCategory(decision.action, activity);
-  if (goalActivity === '找人聊天') return decision.action === 'talk';
+  if (goalActivity === '找人聊天') return decision.action === 'talk' && RESIDENT_IDS.has(decision.target_resident);
   if (goalActivity === '吃点东西') return category === 'needs';
-  if (goalActivity.startsWith('从事') || goalActivity === '上课学习') return decision.action === 'work';
+  if (goalActivity.startsWith('从事') || goalActivity === '上课学习') {
+    return decision.action === 'work' && (!def || decision.target_location === def.workplace);
+  }
   return false;
 }
 function decisionReason(own, decision, def, context = {}) {
@@ -1791,9 +1824,9 @@ async function runTick(fetchImpl = global.fetch) {
         energyCost: systemResult?.energyCost ?? chosenDescriptor.energyCost,
         category: activityCategory(d.action, d.activity || d.action),
       };
-      own.action = d.action; own.activity = d.activity || d.action; own.thought = cleanNarrativeText(d.thought, 160) || `${activityLabel(own.activity, own.action)}，${state.weather}天也有自己的节奏。`;
+      own.action = d.action; own.activity = d.activity || d.action; own.thought = cleanNarrativeText(d.thought, 160) || activityNarrative(def, own, d.action, d.activity || d.action, state.weather, state.day, state.tick);
       own.goal = d.goal || own.goal; own.goalActivity = d.goalActivity || own.goalActivity;
-      if (goalMatchesActivity(own.goalActivity, d)) own.goalProgress = clamp((own.goalProgress ?? 0) + 1);
+      if (goalMatchesActivity(own.goalActivity, d, def)) own.goalProgress = clamp((own.goalProgress ?? 0) + 1);
       own.energy = needClamp((own.energy ?? 75) + (systemResult ? 0 : (d.action === 'sleep' ? 5 : d.action === 'rest' ? 5 : d.action === 'work' ? -6 : -3)) + ((55 - (own.energy ?? 75)) * 0.025), needCeiling(def.id));
       const ateSystemFood = !!systemResult && activityCategory(d.action, d.activity) === 'needs';
       own.hunger = needClamp((own.hunger ?? 25) + (ateSystemFood ? 0 : (d.action === 'work' ? 3 : 1.5)) + (((own.hunger ?? 25) < 45 ? 45 : 0) - (own.hunger ?? 25)) * 0.025, needCeiling(def.id));
@@ -1825,7 +1858,6 @@ async function runTick(fetchImpl = global.fetch) {
           state.recentDialogue.push({ day: state.day, tick: state.tick, location: own.location, speaker: def.id, target: d.target_resident || null, text: settledSpeech });
           state.recentDialogue = state.recentDialogue.slice(-60);
           addMemory(def.id, { type: 'speech', text: settledSpeech, source: def.id });
-          addEvent('speech', `${def.name}：「${settledSpeech}」`, [def.id], own.location);
         }
       }
       if (d.action === 'talk' && d.target_resident && state.residents[d.target_resident] && decisionSnapshot[d.target_resident]?.location === own.location) {
@@ -1950,4 +1982,4 @@ if (require.main === module) {
   process.on('SIGINT', shutdown);
   process.on('SIGTERM', shutdown);
 }
-module.exports = { RESIDENTS, LOCATIONS, ITEMS, CROPS, RECIPES, RESOURCE_DEFINITIONS, resourceCapacityForSeason, resourceCapacityForWeather, resourceAvailableAmount, resourceAvailable, cropYieldFor, fishingRodUsesFor, gatheringYieldFor, recipeOutputFor, EXPLORATION_DEFINITIONS, explorationReward, seasonForDay, weatherForDay, giftRelationshipDelta, relationshipStage, activityCategory, activityLabel, goalMatchesActivity, dialogueFor, schedulePhaseFor, collectResource, exploreLocation, tillPlot, tillPlots, plantPlot, plantPlots, waterPlot, waterPlots, harvestPlot, harvestPlots, craftItem, sellItem, buyItem, giveGift, participateInEvent, advanceWorldDay, settleWorkWage, executeSystemActivity, fallbackDecision, createServer, requestDecision, runTick, snapshot, generateDailyReport, _getState() { return state; } };
+module.exports = { RESIDENTS, LOCATIONS, ITEMS, CROPS, RECIPES, RESOURCE_DEFINITIONS, resourceCapacityForSeason, resourceCapacityForWeather, resourceAvailableAmount, resourceAvailable, cropYieldFor, fishingRodUsesFor, gatheringYieldFor, recipeOutputFor, EXPLORATION_DEFINITIONS, explorationReward, seasonForDay, weatherForDay, giftRelationshipDelta, relationshipStage, activityCategory, activityLabel, activityNarrative, cleanNarrativeText, addEvent, goalMatchesActivity, dialogueFor, schedulePhaseFor, collectResource, exploreLocation, tillPlot, tillPlots, plantPlot, plantPlots, waterPlot, waterPlots, harvestPlot, harvestPlots, craftItem, sellItem, buyItem, giveGift, participateInEvent, advanceWorldDay, settleWorkWage, executeSystemActivity, fallbackDecision, createServer, requestDecision, runTick, snapshot, generateDailyReport, _getState() { return state; } };

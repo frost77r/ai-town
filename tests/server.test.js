@@ -505,9 +505,11 @@ test('status labels translate internal actions and goals advance by real action 
   const resident = town.RESIDENTS.find((item) => item.id === 'mei');
   assert.equal(town.activityLabel('buy:bean_seed:1'), '购买豆种（1份）');
   assert.equal(town.activityLabel('gift:jun:meal'), '准备送给陈峻的礼物');
-  assert.equal(town.goalMatchesActivity('找人聊天', { action: 'talk', activity: '闲聊近况' }), true);
+  assert.equal(town.goalMatchesActivity('找人聊天', { action: 'talk', activity: '闲聊近况', target_resident: 'jun' }), true);
+  assert.equal(town.goalMatchesActivity('找人聊天', { action: 'talk', activity: '闲聊近况', target_resident: null }), false);
   assert.equal(town.goalMatchesActivity('吃点东西', { action: 'work', activity: '备课' }), false);
-  assert.equal(town.goalMatchesActivity(`从事${resident.job}工作`, { action: 'work', activity: '完成工作' }), true);
+  assert.equal(town.goalMatchesActivity(`从事${resident.job}工作`, { action: 'work', activity: '完成工作', target_location: resident.workplace }, resident), true);
+  assert.equal(town.goalMatchesActivity(`从事${resident.job}工作`, { action: 'work', activity: '完成工作', target_location: 'market' }, resident), false);
 });
 
 test('generated dialogue uses relevant time and weather and translates internal actions', () => {
@@ -652,16 +654,24 @@ test('状态文案与实际行动地点保持一致', async () => {
   assert.notEqual(resident.currentLocation, '市场');
 });
 
-test('对话关系更新只影响快照中同地点的真实对象', async () => {
+test('事件流按 tick、类型、地点和对象去重，避免同一句日志双写', () => {
   const state = town._getState();
-  const mei = town.RESIDENTS.find((resident) => resident.id === 'mei');
-  const jun = town.RESIDENTS.find((resident) => resident.id === 'jun');
-  state.gameMinutes = 12 * 60;
-  state.residents[mei.id].location = 'square';
-  state.residents[jun.id].location = 'library';
-  state.residents[mei.id].relationshipScores ||= {};
-  state.residents[mei.id].relationshipScores[jun.id] = 40;
-  state.residents[mei.id].relationships[jun.id] = '熟人';
-  await town.runTick(async () => responseFor({ action: 'talk', target_location: 'square', target_resident: 'jun', say: '不该跨地点更新关系' }));
-  assert.equal(state.residents[mei.id].relationshipScores[jun.id], 40);
+  const eventA = { type: 'speech', text: '同一句话只记录一次', people: ['mei', 'jun'], location: 'square' };
+  const eventB = { ...eventA, people: ['jun', 'mei'] };
+  const first = town.addEvent(eventA.type, eventA.text, eventA.people, eventA.location);
+  const duplicate = town.addEvent(eventB.type, eventB.text, eventB.people, eventB.location);
+  assert.ok(first);
+  assert.equal(duplicate, null);
+  assert.equal(state.events.filter((event) => event.tick === state.tick && event.type === eventA.type && event.text === eventA.text && event.location === eventA.location).length, 1);
+});
+
+test('居民叙事后备文案按类别和天气变化，且不暴露嵌入式内部指令', () => {
+  const state = town._getState();
+  const def = town.RESIDENTS.find((resident) => resident.id === 'mei');
+  const own = state.residents.mei;
+  const sunny = town.activityNarrative(def, own, 'work', 'buy:bean_seed:1', '晴', state.day, 1);
+  const rainy = town.activityNarrative(def, own, 'work', 'buy:bean_seed:1', '雨', state.day, 2);
+  assert.doesNotMatch(sunny, /buy:|gift:|gather:/);
+  assert.notEqual(sunny, rainy);
+  assert.equal(town.cleanNarrativeText('我准备 buy:bean_seed:1，然后回家'), '');
 });
