@@ -753,7 +753,7 @@ function exploreLocation(residentId, spotId) {
   if (!own || !spot || own.location !== spot.location) return null;
   const existing = state.exploration.find((entry) => entry.residentId === residentId && entry.spotId === spotId && entry.day === state.day);
   if (existing) return null;
-  const reward = spot.rewards[hash(`explore:${state.day}:${residentId}:${spotId}`) % spot.rewards.length];
+  const reward = explorationReward(residentId, spotId, state.day);
   const additions = reward.items || {};
   if (Object.keys(additions).length && !canAddItems(own.inventory, additions, own.inventoryCapacity)) return null;
   if (Object.keys(additions).length) addItems(own.inventory, additions, own.inventoryCapacity);
@@ -765,9 +765,18 @@ function exploreLocation(residentId, spotId) {
   return { spotId, reward: { ...reward } };
 }
 
+function explorationMoodBonus(own) {
+  // Careful observers get a small, bounded mood lift from discoveries; rewards
+  // remain deterministic and this never changes item, coin, or inventory rules.
+  return Math.floor(Math.max(0, Math.min(100, Number(own?.skills?.exploration) || 0)) / 25);
+}
 function explorationReward(residentId, spotId, day = state.day) {
   const spot = EXPLORATION_DEFINITIONS.find((entry) => entry.id === spotId);
-  return spot?.rewards[hash(`explore:${day}:${residentId}:${spotId}`) % spot.rewards.length] || null;
+  if (!spot) return null;
+  const base = spot.rewards[hash(`explore:${day}:${residentId}:${spotId}`) % spot.rewards.length];
+  const own = state?.residents?.[residentId];
+  const bonus = explorationMoodBonus(own);
+  return { ...base, ...(base.items ? { items: { ...base.items } } : {}), ...(Number.isFinite(base.mood) ? { mood: Math.min(10, base.mood + bonus) } : {}) };
 }
 function exploredToday(residentId, spotId, day = state.day) {
   return state.exploration.some((entry) => entry.residentId === residentId && entry.spotId === spotId && entry.day === day);

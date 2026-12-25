@@ -1469,6 +1469,24 @@ test('tick does not add ordinary hunger drift after a system meal', async () => 
   assert.ok(resident.hunger < 46.1, `food should not receive an extra ordinary hunger increase: ${resident.hunger}`);
 });
 
+test('exploration proficiency gives a bounded mood bonus without altering material rewards', () => {
+  const state = town._getState();
+  const own = state.residents.mei;
+  const spot = town.EXPLORATION_DEFINITIONS.find((entry) => entry.rewards.some((reward) => Number.isFinite(reward.mood)));
+  own.skills.exploration = 0;
+  const baseline = town.explorationReward('mei', spot.id, 1);
+  own.skills.exploration = 100;
+  const mastered = town.explorationReward('mei', spot.id, 1);
+  assert.equal(mastered.mood, Math.min(10, baseline.mood + 4));
+  assert.deepEqual(mastered.items, baseline.items);
+  assert.equal(mastered.coins, baseline.coins);
+  own.location = spot.location; own.inventory = {}; own.mood = 40;
+  const result = town.exploreLocation('mei', spot.id);
+  assert.equal(own.mood, 40 + mastered.mood);
+  assert.deepEqual(result.reward, mastered);
+});
+
+
 test('exploration spots give deterministic daily discoveries atomically and prevent repeats', () => {
   const state = town._getState();
   const resident = state.residents.mei;
