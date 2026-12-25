@@ -599,6 +599,20 @@
           ctx.fillRect(left + 3 + drift, top + 10 + mark.row % 3, 3, 1);
         }
       }
+      // A translucent shallow-water shelf softens the hard land/water seam.
+      // Keep it inside the water tile so paths, bridge planks, and bank props
+      // retain their existing silhouettes; sparse segments avoid a solid stripe.
+      const shallowWarmth = warmGlow * .18;
+      for (const mark of shoreMarks) {
+        if ((mark.x * 23 + mark.y * 11 + mark.phase) % 3 === 0) continue;
+        const left = mark.x * tile, top = mark.y * tile;
+        ctx.globalAlpha = .24 + shallowWarmth;
+        ctx.fillStyle = shallowWarmth > .03 ? '#9ebc91' : '#8db7a7';
+        if (mark.side === 'left') ctx.fillRect(left + 2, top + 3 + mark.phase % 5, 2, 5);
+        else if (mark.side === 'right') ctx.fillRect(left + tile - 4, top + 3 + mark.phase % 5, 2, 5);
+        else if (mark.side === 'top') ctx.fillRect(left + 3 + mark.phase % 5, top + 2, 5, 2);
+        else ctx.fillRect(left + 3 + mark.phase % 5, top + tile - 4, 5, 2);
+      }
       // A muted inner-bank contour adds depth between the grass and water. It
       // stays one pixel inside the water tile, leaving bridge tiles untouched.
       ctx.globalAlpha = .48;
