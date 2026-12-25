@@ -412,8 +412,9 @@
     // Work tools use the same eased lift as hand-held props so every pose
     // returns to its resting height continuously at the cycle boundary.
     const toolLift = actionLift;
-    const hand = 8 + side * 5;
-    const far = 8 + side * 7;
+    const sideBias = rhythm[3] * 2.5;
+    const hand = 8 + side * 5 + sideBias;
+    const far = 8 + side * 7 + sideBias * 0.7;
     const prop = p.trim;
     const wood = '#76513b';
     const metal = '#c9d0b5';
