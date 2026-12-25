@@ -1664,6 +1664,55 @@
         ctx.fillStyle = '#7eaa62'; ctx.fillRect(x - 27, y - 8, 2, 7); ctx.fillRect(x - 25, y - 10, 2, 9);
       }
     }
+    function drawSandboxProps() {
+      // The map contract contains optional interaction points in addition to its
+      // terrain. Give outdoor affordances a small, cell-contained pixel prop so
+      // the sandbox rules are discoverable without turning every point into a
+      // floating label or changing the server-owned state.
+      const interactables = Array.isArray(map.interactables) ? map.interactables : [];
+      const buildings = map.buildings || [];
+      const insideBuilding = item => buildings.some(buildingData => item.x >= buildingData.x
+        && item.x < buildingData.x + buildingData.w && item.y >= buildingData.y
+        && item.y < buildingData.y + buildingData.h);
+      const outdoorTypes = new Set(['tree', 'mine', 'fishing', 'gathering', 'crop-plot', 'farm', 'scenic', 'rest', 'storage']);
+      for (const item of interactables) {
+        if (!item || !outdoorTypes.has(item.type) || !Number.isFinite(item.x) || !Number.isFinite(item.y)) continue;
+        if (insideBuilding(item) && !['tree', 'mine'].includes(item.type)) continue;
+        const left = item.x * tile, top = item.y * tile;
+        if (item.type === 'tree') {
+          // Fruit dots make designated orchard trees distinct from scenery trees
+          // while staying inside the existing canopy silhouette.
+          ctx.fillStyle = '#e8b65f';
+          ctx.fillRect(left + 4, top + 6, 2, 2); ctx.fillRect(left + 11, top + 8, 2, 2);
+          ctx.fillStyle = '#f5d783'; ctx.fillRect(left + 5, top + 6, 1, 1);
+        } else if (item.type === 'mine') {
+          ctx.fillStyle = '#5f5b50'; ctx.fillRect(left + 2, top + 8, 12, 6);
+          ctx.fillStyle = '#8a8872'; ctx.fillRect(left + 4, top + 5, 6, 4);
+          ctx.fillStyle = '#b4c49e'; ctx.fillRect(left + 5, top + 6, 2, 2); ctx.fillRect(left + 10, top + 9, 2, 2);
+        } else if (item.type === 'fishing') {
+          ctx.fillStyle = '#765239'; ctx.fillRect(left + 3, top + 9, 2, 5);
+          ctx.fillStyle = '#c8a76a'; ctx.fillRect(left + 5, top + 11, 5, 2);
+          ctx.fillStyle = '#b9e3d0'; ctx.fillRect(left + 11, top + 4, 1, 5); ctx.fillRect(left + 10, top + 8, 3, 1);
+        } else if (item.type === 'gathering') {
+          ctx.fillStyle = '#4f8649'; ctx.fillRect(left + 7, top + 7, 2, 7);
+          ctx.fillStyle = '#a8c86d'; ctx.fillRect(left + 4, top + 8, 4, 2); ctx.fillRect(left + 9, top + 6, 4, 2);
+          ctx.fillStyle = '#f0cf73'; ctx.fillRect(left + 5, top + 7, 2, 2);
+        } else if (item.type === 'crop-plot' || item.type === 'farm') {
+          ctx.fillStyle = '#6d4c35'; ctx.fillRect(left + 2, top + 12, 12, 2);
+          ctx.fillStyle = '#d8bc65'; ctx.fillRect(left + 5, top + 8, 2, 2); ctx.fillRect(left + 10, top + 7, 2, 2);
+        } else if (item.type === 'scenic') {
+          ctx.fillStyle = '#5e6257'; ctx.fillRect(left + 2, top + 9, 12, 5);
+          ctx.fillStyle = '#9ca58c'; ctx.fillRect(left + 4, top + 6, 7, 4); ctx.fillRect(left + 6, top + 5, 4, 2);
+          ctx.fillStyle = '#d2d8b0'; ctx.fillRect(left + 5, top + 6, 2, 1);
+        } else if (item.type === 'rest') {
+          ctx.fillStyle = '#64452f'; ctx.fillRect(left + 2, top + 8, 12, 2); ctx.fillRect(left + 3, top + 11, 2, 4); ctx.fillRect(left + 11, top + 11, 2, 4);
+          ctx.fillStyle = '#b0784b'; ctx.fillRect(left + 3, top + 9, 10, 1);
+        } else if (item.type === 'storage') {
+          ctx.fillStyle = '#75482f'; ctx.fillRect(left + 3, top + 7, 10, 7);
+          ctx.fillStyle = '#c1874d'; ctx.fillRect(left + 4, top + 8, 8, 2); ctx.fillRect(left + 7, top + 10, 2, 4);
+        }
+      }
+    }
     function drawDistrictPlaque(label, x, y, accent, occupied = []) {
       // Keep district text in screen space: the map can fit all 64×48 tiles at
       // a small scale, but labels should remain readable at the overview zoom.
@@ -1879,8 +1928,7 @@
       }
       for (const buildingData of map.buildings || []) building(buildingData);
       drawPlaceFeatures();
-      // District plaques are a screen-space overlay, rendered after the camera
-      // transform so their text stays legible at every map zoom.
+      drawSandboxProps();
       // Non-building places still need a readable in-canvas label. Keeping this
       // in the static layer avoids recreating DOM labels every state poll and
       // makes the park/river targets discoverable when the semantic controls are
