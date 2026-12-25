@@ -1092,20 +1092,20 @@
       ctx.fillRect(x + 2, y + 8, 2, h - 13); ctx.fillRect(x + w - 4, y + 8, 2, h - 13);
       drawBuildingRoof(buildingData, x, y, w);
       drawBuildingEmblem(id, Math.round(x + w / 2), y + 1);
-      ctx.fillStyle = '#e8d28d'; ctx.fillRect(x + 6, y + 13, 5, 5); ctx.fillRect(x + w - 11, y + 13, 5, 5);
-      ctx.fillStyle = '#fff0b1'; ctx.fillRect(x + 7, y + 14, 2, 2); ctx.fillRect(x + w - 10, y + 14, 2, 2);
       // Windows use the map contract's tile coordinates when supplied, making
       // the facade layout explicit and keeping each building's identity legible.
-      ctx.fillStyle = buildingData.windowColor || '#8fb9b7';
+      // A dark outer frame gives the glass a clear silhouette at overview zoom.
       for (const windowData of facadeWindows) {
         const windowX = Number(windowData.x) * tile;
         const windowY = Number(windowData.y) * tile;
         if (!Number.isFinite(windowX) || !Number.isFinite(windowY)) continue;
+        ctx.fillStyle = buildingData.trim || '#594838';
         ctx.fillRect(windowX, windowY, tile, tile);
-        ctx.fillStyle = '#d9f0d1';
-        ctx.fillRect(windowX + 2, windowY + 2, tile - 4, 2);
-        ctx.fillRect(windowX + Math.floor(tile / 2) - 1, windowY + 2, 2, tile - 4);
         ctx.fillStyle = buildingData.windowColor || '#8fb9b7';
+        ctx.fillRect(windowX + 2, windowY + 2, tile - 4, tile - 4);
+        ctx.fillStyle = '#d9f0d1';
+        ctx.fillRect(windowX + 3, windowY + 3, tile - 6, 2);
+        ctx.fillRect(windowX + Math.floor(tile / 2) - 1, windowY + 3, 2, tile - 6);
       }
       ctx.fillStyle = doorData?.color || (typeof buildingData.door === 'string' ? buildingData.door : '#644b35');
       if (doorData) {
