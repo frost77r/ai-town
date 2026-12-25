@@ -120,3 +120,11 @@
 - 仅修改 `public/three-scene.js` 与本动画记录，未启动常驻服务。
 
 **验证：**待运行 `node --check public/three-scene.js`、`node --check public/app.js`、`npm test`、`git diff --check`；未做真实浏览器/设备截图验证。
+
+## 第 69 轮 Three.js 居民休息呼吸连续过渡（2026-12-25）
+
+- 居民进入休息或睡眠动作后增加轻微、低频的身体上下呼吸起伏，并按休息/睡眠活动混合权重衰减到零；动作切换时不再只有瞬间静止或突变下沉，保持步态结束与活动循环之间的连续感。
+- 暂停、减少动态效果和移动中的步态仍保持既有行为；呼吸幅度受步态权重抑制，不改变居民位置、速度、朝向、状态或 API。
+- 仅修改 `public/three-scene.js` 与本动画记录，未改服务端或 Canvas 兼容地图，未启动常驻服务。
+
+**验证：**待运行 `node --check public/three-scene.js`、`node --check public/app.js`、`npm test`、`git diff --check`；未做真实浏览器/设备截图验证。

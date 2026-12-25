@@ -720,6 +720,8 @@ function updateResidents(delta = 1 / 60) {
     const walkSwing = Math.sin((model.userData.walkDistance || 0) * 9) * 0.35 * gaitBlend;
     const idlePhase = model.userData.idlePhase || 0;
     const idleWave = directPosition || paused ? 0 : Math.sin(now * 2.5 + idlePhase);
+    const restBreath = directPosition || paused ? 0
+      : Math.sin(now * 1.8 + idlePhase) * 0.012 * (restBlend + sleepBlend * 0.65) * (1 - gaitBlend);
     const swing = walkSwing + idleWave * 0.08 * (1 - gaitBlend);
     const workLoop = !directPosition && !paused
       ? Math.sin(now * 3.2 + idlePhase) * 0.12 * workBlend : 0;
@@ -727,7 +729,8 @@ function updateResidents(delta = 1 / 60) {
     const baseY = model.userData.baseY ?? 0.08;
     model.position.y = baseY - sleepBlend * 0.055
       + Math.abs(Math.sin((model.userData.walkDistance || 0) * 9)) * 0.035 * gaitBlend * (1 - sleepBlend)
-      + idleWave * 0.012 * (1 - gaitBlend) * (1 - sleepBlend);
+      + idleWave * 0.012 * (1 - gaitBlend) * (1 - sleepBlend)
+      + restBreath;
     const walkingLegs = walking || gaitBlend > 1e-3;
     if (parts.left_leg) parts.left_leg.rotation.x = walkingLegs ? walkSwing * (1 - sleepBlend) : 0;
     if (parts.right_leg) parts.right_leg.rotation.x = walkingLegs ? -walkSwing * (1 - sleepBlend) : 0;
