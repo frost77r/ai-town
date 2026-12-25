@@ -1654,6 +1654,24 @@
       if (!placement) { ctx.restore(); return; }
       const { left, top } = placement;
       occupied.push({ left, top, right: left + plaqueWidth, bottom: top + plaqueHeight });
+      // At overview zoom, collision-free screen-space placement can move a
+      // district plaque several grid cells away from its map anchor. A quiet
+      // leader keeps the association obvious without making the label itself
+      // cover roads, roofs, or fixed controls.
+      const edgeX = clamp(screenX, left + 4, left + plaqueWidth - 4);
+      const edgeY = clamp(screenY, top + 4, top + plaqueHeight - 4);
+      if (Math.abs(edgeX - screenX) + Math.abs(edgeY - screenY) > 12) {
+        ctx.beginPath();
+        ctx.moveTo(screenX, screenY);
+        ctx.lineTo(edgeX, edgeY);
+        ctx.strokeStyle = `${accent}b8`;
+        ctx.lineWidth = 1;
+        ctx.setLineDash([2, 3]);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = accent;
+        ctx.fillRect(Math.round(screenX) - 1, Math.round(screenY) - 1, 3, 3);
+      }
       ctx.fillStyle = '#26392de8'; ctx.fillRect(left, top, plaqueWidth, plaqueHeight);
       ctx.fillStyle = accent; ctx.fillRect(left, top, 3, plaqueHeight);
       ctx.fillStyle = '#f8e8b2'; ctx.fillText(label, left + plaqueWidth / 2 + 1, top + plaqueHeight / 2);
