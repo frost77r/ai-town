@@ -1,4 +1,13 @@
-## 第 1 轮 loop 记录（2026-12-25）
+## 第 2 轮 loop 记录（2026-12-25）
+
+- 检查近期提交与地图说明，确认上一轮已完成单格路线段命中；沿用既有 64×48 地图和路线索引，不重复扩展地形或静态点位。
+- 新增 `mapQueries.pathSegmentsInBounds(bounds)` / `pathSegmentsInPixelBounds(...)`，让 Canvas 视口直接取得相交的规范连续路线段，避免每帧扫描整条路线或逐格重建段数据。
+- 仅修改 `public/pixel-map.js` 与本说明；验证路线视口顺序、去重、边界/非法参数及 `npm test`，之后提交本轮改动。
+
+查询按半开格视口裁剪地图边界；每条段只要至少一个覆盖格进入视口即返回一次，结果按 `paths` 声明顺序及路线段遍历顺序排列，并复用规范段记录引用。像素入口以 `mapMeta.tileSize * scale` 换算格视口；无效尺寸/缩放或完全越界返回空数组。查询只读静态路线索引，不修改地图或居民状态。
+
+---
+
 
 - 先检查近期 `git log`、地图说明和 `server.js` 地点表；沿用已完成的 64×48 地图布局、12 个地点建筑、交互点及路线缓存，不重复静态地图工作。
 - 新增 `mapQueries.pathSegmentsAt(pathId,x,y)` / `pathSegmentsAtPixel(pathId,px,py)`，按单一路径的逐格索引直接查找覆盖当前格的连续方向段，返回方向、起止 step 与前后相邻段记录。
@@ -494,3 +503,13 @@
 `nearestReachableInteractables(from, options)` 的每个结果带有 `access`（居民到达后站立格）、`target`（设施/资源格）、`facing`（从站立格朝向目标格）及路线对象，不必重新解析交互点坐标。查询只返回可达静态候选，不挑选居民行为，也不写入状态。
 
 验证：`PixelMap.validate()` 返回 `ok: true`，可达交互候选的坐标、朝向与路线一致；`npm test` 通过。
+
+
+## 第 3 轮 loop 记录（2026-12-25）
+
+- 检查近期提交、地图文档与 `server.js` 地点表；确认十二个地点 ID 与既有建筑/anchor 一致，沿用现有布局和路线索引。
+- 收紧 `pathSegmentsInBounds()` 的结果顺序：按路径声明次序、路径内段序返回，避免 Set 插入顺序随视口扫描方向变化；结果继续复用规范 segment record。
+- 仅修改 `public/pixel-map.js` 与 `docs/pixel-map.md`；不改服务端、居民行为/API、存档或其他文件。
+- 验证：`node --check public/pixel-map.js` 与 `npm test`（156/156 通过）。
+
+`pathSegmentsInBounds(bounds)` 对半开格视口收集相交的连续路线段，每段至多返回一次；排序稳定遵循 `paths` 与每条路径的遍历次序。`pathSegmentsInPixelBounds(px,py,width,height,scale)` 以 `tile * scale` 换算并复用格视口查询；无效尺寸、缩放或完全越界输入返回空数组。两者只读索引并返回原记录引用，不修改地图状态。
