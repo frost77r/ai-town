@@ -168,6 +168,33 @@ test('save migration replaces malformed resident entries with safe defaults', as
   assert.ok(!Array.isArray(migrated.jun));
 });
 
+test('save migration repairs malformed top-level clock and budget fields', async () => {
+  const state = town._getState();
+  const saved = {
+    ...state,
+    tick: 'not-a-number',
+    day: -12,
+    gameMinutes: 99999,
+    paused: 'nope',
+    speed: 9,
+    daily: { date: 42, tokens: -5, calls: 'many', pausedByBudget: null },
+  };
+  fs.writeFileSync(path.join(tempDir, 'state.json'), JSON.stringify(saved));
+  const closed = once(server, 'close'); server.close(); await closed;
+  server = town.createServer({ dataDir: tempDir, budget: 0 });
+  server.listen(0, '127.0.0.1'); await once(server, 'listening');
+
+  const restored = town._getState();
+  assert.equal(restored.tick, 0);
+  assert.equal(restored.day, 1);
+  assert.equal(restored.gameMinutes, 8 * 60);
+  assert.equal(restored.paused, false);
+  assert.equal(restored.speed, 1);
+  assert.equal(restored.daily.tokens, 0);
+  assert.equal(restored.daily.calls, 0);
+  assert.equal(restored.daily.pausedByBudget, false);
+});
+
 test('resource collection is location-, tool-, capacity- and stock-checked atomically', () => {
   const state = town._getState(); const own = state.residents.mei;
   own.location = 'park'; own.inventory = {}; own.inventoryCapacity = 1;
