@@ -87,8 +87,29 @@
   }
   for (const [x, y] of [[64, 14], [66, 11], [72, 15], [76, 17], [84, 16], [92, 23], [93, 31], [74, 42], [77, 49], [92, 48], [86, 57], [67, 58], [69, 63], [88, 64]]) put(x, y, 'T');
   for (const [x, y] of [[70, 24], [71, 24], [70, 25], [71, 25], [85, 44], [86, 44], [85, 45], [86, 45]]) put(x, y, 'm');
-  // Keep resource approaches clear after laying down trees and minerals.
-  for (const [x, y] of [[76, 29], [69, 25], [84, 45], [77, 42]]) put(x, y, 'r');
+  // A second southern wilderness loop makes the enlarged map feel explorable:
+  // a reed lake, a tiny timber crossing, and a forest clearing sit beyond the
+  // eastern trail. It is deliberately optional scenery, not a new server place.
+  road(81, 53, 81, 60, 2); road(81, 60, 54, 60, 2); road(54, 60, 54, 66, 2);
+  road(70, 60, 70, 64, 2); road(70, 64, 81, 64, 2); road(75, 64, 75, 66, 2);
+  road(62, 60, 61, 60, 2); road(61, 60, 61, 58, 2);
+  patch(62, 57, 7, 7, 'w');
+  patch(62, 60, 7, 2, 'b');
+  // Clearings read as destinations on the minimap while the surrounding trees
+  // retain the feeling of a wilder edge to town.
+  for (const [x, y, w, h] of [[50, 54, 10, 12], [72, 54, 12, 15], [84, 56, 11, 12]]) {
+    patch(x, y, w, h, 'G');
+    for (let yy = y + 1; yy < y + h - 1; yy += 2) for (let xx = x + 1; xx < x + w - 1; xx += 3) {
+      if ((xx * 5 + yy * 11) % 4 === 0) put(xx, yy, 'f');
+    }
+  }
+  for (const [x, y] of [[51, 55], [58, 57], [52, 64], [57, 68], [73, 55], [78, 57], [84, 55], [88, 60], [92, 66], [85, 69], [75, 68]]) put(x, y, 'T');
+  // Restore the trail and access tiles after the lake/clearings are painted.
+  for (let x = 54; x <= 81; x += 1) put(x, 60, 'r');
+  for (let x = 62; x <= 68; x += 1) { put(x, 60, 'b'); put(x, 61, 'b'); }
+  for (const [x, y] of [[81, 53], [70, 64], [75, 64], [75, 65], [54, 66], [75, 66], [61, 58], [53, 64]]) put(x, y, 'r');
+  put(50, 65, 'm');
+  put(75, 66, 'f');
 
 
   const buildings = [
@@ -213,6 +234,9 @@
     { id: 'eastern-quarry-loop', nodes: [[68, 19], [68, 24], [69, 24], [69, 25]] },
     { id: 'southern-quarry-loop', nodes: [[81, 35], [84, 35], [84, 45]] },
     { id: 'wild-meadow-herbs-link', nodes: [[81, 42], [77, 42]] },
+    { id: 'south-wilds-trail', nodes: [[81, 53], [81, 60], [54, 60], [54, 66], [54, 64], [53, 64]] },
+    { id: 'reed-lake-crossing', nodes: [[61, 58], [61, 60], [62, 60], [68, 60], [70, 60]] },
+    { id: 'south-clearing-loop', nodes: [[70, 60], [70, 64], [75, 64], [75, 66]] },
   ];
   const buildingById = Object.create(null);
   const buildingTileIndex = Object.create(null);
@@ -1014,6 +1038,8 @@
     { id: 'garden-edge', name: '菜园操作带', bounds: { x: 5, y: 20, w: 2, h: 7 }, allowed: ['r'] },
     { id: 'west-riverbank', name: '西岸河堤', bounds: { x: 36, y: 0, w: 5, h: 48 }, allowed: ['g', 'G', 'f', 'r', 'p'] },
     { id: 'east-orchard', name: '河东果园', bounds: { x: 49, y: 8, w: 14, h: 34 }, allowed: ['g', 'G', 'f', 'r', 'p'] },
+    { id: 'eastern-wilds', name: '东境林野', bounds: { x: 63, y: 10, w: 33, h: 45 }, allowed: ['g', 'G', 'f', 'r', 'p', 'b'] },
+    { id: 'southern-grove', name: '南境林间湖', bounds: { x: 49, y: 53, w: 47, h: 19 }, allowed: ['g', 'G', 'f', 'r', 'p', 'b'] },
   ];
 
   // District metadata gives a renderer and a future sandbox layer a stable way
@@ -1025,6 +1051,8 @@
     { id: 'community-garden', name: '社区农田', bounds: { x: 1, y: 19, w: 5, h: 8 }, tone: 'cultivated', landmarks: ['community-garden'] },
     { id: 'river-valley', name: '蜿蜒河谷', bounds: { x: 37, y: 0, w: 12, h: 48 }, tone: 'riverbank', landmarks: ['river', 'north-wood-bridge', 'village-wood-bridge', 'south-wood-bridge'] },
     { id: 'east-orchard', name: '河东果园', bounds: { x: 48, y: 8, w: 15, h: 34 }, tone: 'orchard', landmarks: ['homes', 'orchard-tree-a', 'orchard-tree-b', 'orchard-tree-c'] },
+    { id: 'eastern-wilds', name: '东境林野', bounds: { x: 63, y: 10, w: 33, h: 45 }, tone: 'wilderness', landmarks: ['wild-pond-fishing', 'wild-quarry-east', 'wild-quarry-south', 'wild-meadow-herbs'] },
+    { id: 'southern-grove', name: '南境林间湖', bounds: { x: 49, y: 53, w: 47, h: 19 }, tone: 'wilderness', landmarks: ['reed-lake-fishing', 'south-grove-wood', 'south-grove-herbs'] },
   ];
   // Spatial and landmark indexes keep district overlays cheap for a renderer;
   // districts may overlap, so tile values are arrays in declaration order.
@@ -1134,6 +1162,9 @@
     { id: 'wild-quarry-east', type: 'mine', name: '东林矿脉', x: 70, y: 25, access: { x: 69, y: 25 }, location: 'park', actions: ['mine', 'inspect'] },
     { id: 'wild-quarry-south', type: 'mine', name: '南坡露石', x: 85, y: 45, access: { x: 84, y: 45 }, location: 'park', actions: ['mine', 'inspect'] },
     { id: 'wild-meadow-herbs', type: 'gathering', name: '野地香草', x: 77, y: 43, access: { x: 77, y: 42 }, location: 'park', actions: ['gather'] },
+    { id: 'reed-lake-fishing', type: 'fishing', name: '芦苇湖钓点', x: 65, y: 59, access: { x: 65, y: 60 }, location: 'river', actions: ['fish'] },
+    { id: 'south-grove-wood', type: 'tree', name: '南林木材点', x: 52, y: 64, access: { x: 53, y: 64 }, location: 'park', actions: ['gather', 'chop'] },
+    { id: 'south-grove-herbs', type: 'gathering', name: '南林野花', x: 74, y: 63, access: { x: 74, y: 64 }, location: 'park', actions: ['gather', 'plant'] },
   ];
   const interactablePaths = {
     'town-noticeboard': 'square-doorstep',
@@ -1165,6 +1196,9 @@
     'wild-quarry-east': 'eastern-quarry-loop',
     'wild-quarry-south': 'southern-quarry-loop',
     'wild-meadow-herbs': 'wild-meadow-herbs-link',
+    'reed-lake-fishing': 'reed-lake-crossing',
+    'south-grove-wood': 'south-wilds-trail',
+    'south-grove-herbs': 'south-clearing-loop',
   };
   for (const item of interactables) item.path = interactablePaths[item.id];
   for (const item of interactables) {
@@ -1641,13 +1675,13 @@
     square: { mood: 'social', activities: ['talk', 'read', 'rest', 'event'], hours: [6, 23], interactables: ['town-noticeboard'] },
     cafe: { mood: 'cozy', activities: ['drink', 'talk', 'read', 'trade'], hours: [7, 22], interactables: ['cafe-patio'] },
     library: { mood: 'quiet', activities: ['read', 'research', 'observe'], hours: [8, 20], interactables: ['quarry-stone', 'library-bookdrop'] },
-    park: { mood: 'green', activities: ['forage', 'garden', 'rest', 'talk'], hours: [6, 21], interactables: ['community-garden', 'garden-bed-north', 'garden-bed-middle', 'garden-bed-south', 'park-flowerbed', 'park-bench'] },
+    park: { mood: 'green', activities: ['forage', 'garden', 'rest', 'talk', 'explore'], hours: [6, 21], interactables: ['community-garden', 'garden-bed-north', 'garden-bed-middle', 'garden-bed-south', 'park-flowerbed', 'park-bench', 'wild-quarry-east', 'wild-quarry-south', 'wild-meadow-herbs', 'south-grove-wood', 'south-grove-herbs'] },
     market: { mood: 'busy', activities: ['trade', 'sell', 'buy', 'talk'], hours: [8, 18], interactables: ['market-counter', 'market-crates'] },
     bakery: { mood: 'warm', activities: ['bake', 'buy', 'trade', 'talk'], hours: [6, 20], interactables: ['bakery-counter'] },
     clinic: { mood: 'safe', activities: ['heal', 'talk', 'rest'], hours: [8, 18], interactables: ['clinic-entry'] },
     school: { mood: 'bright', activities: ['learn', 'teach', 'talk', 'event'], hours: [8, 16], interactables: ['school-yard'] },
     workshop: { mood: 'creative', activities: ['craft', 'repair', 'build', 'trade'], hours: [7, 21], interactables: ['workshop-bench'] },
-    river: { mood: 'flowing', activities: ['fish', 'forage', 'observe', 'rest'], hours: [5, 22], interactables: ['river-fishing-west', 'river-fishing-east', 'orchard-tree-b', 'orchard-tree-c', 'river-lookout', 'orchard-herbs'] },
+    river: { mood: 'flowing', activities: ['fish', 'forage', 'observe', 'rest'], hours: [5, 22], interactables: ['river-fishing-west', 'river-fishing-east', 'orchard-tree-b', 'orchard-tree-c', 'river-lookout', 'orchard-herbs', 'wild-pond-fishing', 'reed-lake-fishing'] },
     homes: { mood: 'home', activities: ['sleep', 'cook', 'craft', 'talk', 'rest'], hours: [0, 24], interactables: ['orchard-tree-a', 'home-porch'] },
     townhall: { mood: 'civic', activities: ['report', 'request', 'event', 'talk'], hours: [8, 18], interactables: ['townhall-board'] },
   };
@@ -1657,6 +1691,8 @@
     { id: 'community-garden', name: '社区农田', bounds: { x: 1, y: 19, w: 5, h: 8 }, terrain: 'tilled', forage: [], ambience: 'cultivated' },
     { id: 'river-valley', name: '蜿蜒河谷', bounds: { x: 37, y: 0, w: 12, h: 48 }, terrain: 'riverbank', forage: ['reed', 'river-herb'], ambience: 'flowing' },
     { id: 'east-orchard', name: '河东果园', bounds: { x: 48, y: 8, w: 15, h: 34 }, terrain: 'orchard', forage: ['wild-berry', 'river-herb'], ambience: 'rustling' },
+    { id: 'eastern-wilds', name: '东境林野', bounds: { x: 63, y: 10, w: 33, h: 45 }, terrain: 'forest-meadow', forage: ['wild-herb', 'wild-berry', 'stone'], ambience: 'rustling' },
+    { id: 'southern-grove', name: '南境林间湖', bounds: { x: 49, y: 53, w: 47, h: 19 }, terrain: 'lake-forest', forage: ['wild-herb', 'reed', 'wild-berry'], ambience: 'quiet' },
   ];
   const items = [
     { id: 'wild-herb', name: '野香草', category: 'forage', seasons: ['spring', 'summer', 'autumn'], value: 12, stack: 20 },
@@ -1744,7 +1780,7 @@
       { id: 'river-fishing-west', reward: ['fish'], repeatable: true, weatherAware: true },
       { id: 'park-flowerbed', reward: ['spring-flower', 'wild-herb'], repeatable: true, respawnDays: 2 },
     ],
-    unexploredAreas: ['north-meadow', 'river-valley', 'east-orchard'],
+    unexploredAreas: ['north-meadow', 'river-valley', 'east-orchard', 'eastern-wilds', 'southern-grove'],
   };
   const eventTemplates = [
     { id: 'market-morning', name: '集市早市', location: 'market', season: 'any', window: [8, 12], activities: ['trade', 'talk', 'sell'], reward: 'coin' },
