@@ -2405,7 +2405,10 @@
           for (const record of pathSegmentIndex[`${x},${y}`] || []) visible.add(record);
         }
       }
-      return allPathSegmentRecords.filter((record) => visible.has(record));
+      // The hit subset is usually much smaller than the complete path catalog;
+      // sort by the precomputed declaration/traversal order instead of scanning
+      // every segment after collecting visible tiles.
+      return [...visible].sort((a, b) => a.order - b.order);
     },
     pathSegmentsInPixelBounds(px, py, width, height, scale = 1) {
       if (![px, py, width, height, scale].every(Number.isFinite) || width <= 0 || height <= 0 || scale <= 0) return [];
@@ -3014,9 +3017,9 @@
       const tileSize = mapMeta.tileSize * scale;
       return mapQueries.landmarksInBounds({ x: px / tileSize, y: py / tileSize, w: width / tileSize, h: height / tileSize }, options);
     },
-    // Return visible prop records from a tile-space half-open viewport. Query
-    // work is proportional to the visible area; map-edge clipping and fractional
-    // bounds follow the landmark viewport contract.
+    // Return visible prop records from a tile-space half-open viewport. The
+    // decoration catalog is already row-major and stable, so filter its compact
+    // records directly rather than walking every cell in a large viewport.
     decorationsInBounds(bounds, options = {}) {
       if (!bounds || ![bounds.x, bounds.y, bounds.w, bounds.h].every(Number.isFinite) || bounds.w <= 0 || bounds.h <= 0) return [];
       const query = options && typeof options === 'object' ? options : {};
@@ -3030,15 +3033,9 @@
       const right = Math.min(cols, bounds.x + bounds.w);
       const bottom = Math.min(rows, bounds.y + bounds.h);
       if (left >= right || top >= bottom) return [];
-      const found = new Map();
-      for (let y = Math.floor(top); y < Math.ceil(bottom); y += 1) {
-        for (let x = Math.floor(left); x < Math.ceil(right); x += 1) {
-          for (const decoration of decorationTileIndex[`${x},${y}`] || []) {
-            if (!types || types.has(decoration.type)) found.set(decoration.id, decoration);
-          }
-        }
-      }
-      return [...found.values()];
+      return decorations.filter((decoration) => (!types || types.has(decoration.type))
+        && decoration.x < right && decoration.x + 1 > left
+        && decoration.y < bottom && decoration.y + 1 > top);
     },
     decorationsInPixelBounds(px, py, width, height, scale = 1, options = {}) {
       if (![px, py, width, height, scale].every(Number.isFinite) || width <= 0 || height <= 0 || scale <= 0) return [];
