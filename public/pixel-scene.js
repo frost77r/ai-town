@@ -2263,6 +2263,11 @@
         // of one another; the resident and the actual dialogue stay unchanged.
         const layout = bubble.layout || measureSafeBubble(bubble.text);
         const candidates = [[0, 0], [-26, -3], [26, -3], [0, -25], [-34, -22], [34, -22], [0, 18]];
+        // Selected residents and goal-bearing residents already use the space
+        // immediately above their sprite. Lift their first bubble lane clear of
+        // those labels; otherwise a fresh line can cover the action/goal text
+        // even though nearby speech bubbles are laid out independently.
+        if (selectedResident === resident.id || goalText(resident)) candidates.unshift([0, -30]);
         let offset = candidates.find(([dx, dy]) => {
           const left = point.x + dx - layout.width / 2;
           const top = point.y + dy - 38;
