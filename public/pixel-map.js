@@ -3285,7 +3285,7 @@
     waterAt(x, y) { return waterway.tileIndex[`${x},${y}`] || null; },
     interactablesAt(x, y, mode = 'target') {
       const index = mode === 'access' ? interactableAccessIndex : interactableIndex;
-      return index[`${x},${y}`] || [];
+      return (index[`${x},${y}`] || []).slice();
     },
     // Return the full interaction geometry for a tile hit, distinguishing the
     // resource/fixture target from the outdoor tile where a resident stands.

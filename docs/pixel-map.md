@@ -1,4 +1,18 @@
-## 第 19 轮 loop（2026-12-25）：活动区像素视口查询
+## 第 21 轮 loop（2026-12-25）：交互点查询返回数组隔离
+
+- 先阅读第 20 轮工作记录、近期提交和地图契约；核对 `server.js` 与地图仍对应 `square`、`cafe`、`library`、`park`、`market`、`bakery`、`clinic`、`school`、`workshop`、`river`、`homes`、`townhall`，沿用 96×72 地图、12 栋建筑/anchors、54 条路径与 9 个活动区，不重复已完成的扩图和地图装饰。
+- `interactablesAt(x, y, mode)` 之前把目标/接驳索引桶的原数组直接返回，调用方可通过 `push`、`splice` 等操作污染后续查询及内部地图目录。现在返回桶浅拷贝，保持规范交互项引用、顺序、target/access 选择规则和无命中空数组语义不变；同步检查第 20 轮的像素活动区查询边界行为与整图契约。
+- 仅修改 `public/pixel-map.js` 和本文档。验证 JS 语法、`PixelMap.validate()`（12 地点、12 建筑、54 路径、3 桥、6 菜畦、49 交互点、9 活动区）、交互查询结果数组隔离、活动区像素越界返回 `null`、`git diff --check` 和全量 `npm test`（156 项通过）；不启动常驻服务、不 push、不改 `data/`。
+
+---
+
+
+- 阅读第 19 轮提交、地图文档与当前实现，复核 `server.js` 的 12 个地点 ID 仍与 12 个建筑和 anchors 对应；沿用 96×72 地图、54 条路径与 9 个活动区，不重复扩图或改服务端契约。
+- 两个点查询边界存在可变索引泄漏：`interactablesAt()` 直接返回目标/接驳空间桶，调用方改数组会污染后续地图查询；本轮返回桶浅拷贝，保留交互项规范对象与顺序。`activityZonesAtPixel()` 原先经通用像素瓦片查询，再调用 `activityZonesAt()` 重复校验坐标；现在一次解析像素格并直接复制活动区桶，非法像素仍返回 `null`，结果字段和顺序不变。
+- 仅修改 `public/pixel-map.js` 和本文档。验证 JavaScript 语法、活动区像素查询与格查询对照、目标/接驳结果数组隔离、`PixelMap.validate()`、`git diff --check` 和全量 `npm test`；不启动常驻服务、不 push、不改 `data/`。
+
+---
+
 
 - 阅读第 18 轮提交、地图文档与当前实现，复核 `server.js` 的 12 个地点 ID 仍为 `square`、`cafe`、`library`、`park`、`market`、`bakery`、`clinic`、`school`、`workshop`、`river`、`homes`、`townhall`；沿用 96×72 地图、12 个建筑/anchors、54 条路径和 9 个活动区，不重复扩图或改服务端契约。
 - 为 Canvas 交互层补齐活动区的像素坐标入口：新增 `activityZonesAtPixel(px, py)` 与 `activityZonesInPixelBounds(px, py, width, height, scale)`，统一复用 16px tile 与缩放换算；单点命中返回 tile 信息和活动区列表，非法像素返回 `null`，视口查询保持半开范围、越界裁剪和声明顺序。
