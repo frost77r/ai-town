@@ -971,6 +971,11 @@
       ? (1 - Math.cos(actionCycle * Math.PI * 4)) * -0.22
       : groundWork ? (1 - Math.cos(actionCycle * Math.PI * 2)) * 0.38
         : seated ? Math.sin(actionCycle * Math.PI * 2) * 0.18 : 0;
+    // Heavy tool work gets a small, caller-phase-driven impact dip. The pulse
+    // returns to zero at both ends of the cycle, so repeated chops/mining strikes
+    // have a readable weight transfer without a pose snap at phase wraparound.
+    const toolImpact = activity === 'chopping' || activity === 'mining'
+      ? (1 - Math.cos(actionCycle * Math.PI * 2)) * 0.32 : 0;
     // Stationary work gets a smooth, full-cycle reach/return in the arms. Using
     // the same periodic envelope as the torso sway gives matching pose and
     // velocity at the activity-loop seam (phase 4 -> 0), avoiding a tiny wrist
@@ -1041,7 +1046,7 @@
     // Keep the foot contact layer on the original anchor. Grounded work lowers
     // only the upper body below, rather than translating shoes away from the
     // contact shadow during the crouch.
-    ctx.translate(workLean, bob + activityBob);
+    ctx.translate(workLean, bob + activityBob + toolImpact);
     const rect = (x, y, w, h, color) => { ctx.fillStyle = color; ctx.fillRect(x - 8, y - 20, w, h); };
     const outlineRect = (x, y, w, h) => rect(x, y, w, h, contour);
     const leg = seated || groundWork ? 0 : gait + activitySway;
