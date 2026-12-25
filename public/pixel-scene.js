@@ -1271,15 +1271,18 @@
           return bubbleBoxes.every(box => left + layout.width + 3 < box.left || left > box.right + 3 || top + layout.height + 3 < box.top || top > box.bottom + 3);
         }) || candidates[0];
         const [dx, dy] = offset;
-        const left = point.x + dx - layout.width / 2, top = point.y + dy - 38;
-        bubbleBoxes.push({ left, right: left + layout.width, top, bottom: top + layout.height });
-        // Fade in/out over a short window so a newly polled conversation does
-        // not pop at full opacity and an expired bubble does not vanish mid-frame.
         const fadeIn = reduceMotion ? 1 : clamp((bubbleNow - bubble.born) / 180, 0, 1);
         const fadeOut = reduceMotion ? 1 : clamp((bubble.until - bubbleNow) / 420, 0, 1);
+        // Let a new bubble settle into place as it fades in, rather than only
+        // changing opacity. Keep this tied to wall-clock age so it is smooth
+        // across refresh cadence and does not depend on the render frame rate.
+        const entrance = fadeIn * (2 - fadeIn);
+        const lift = (1 - entrance) * 3;
+        const left = point.x + dx - layout.width / 2, top = point.y + dy - 38 - lift;
+        bubbleBoxes.push({ left, right: left + layout.width, top, bottom: top + layout.height });
         ctx.save();
         ctx.globalAlpha = Math.min(fadeIn, fadeOut);
-        drawSafeBubble(layout, point.x + dx, point.y + dy - 8);
+        drawSafeBubble(layout, point.x + dx, point.y + dy - 8 - lift);
         ctx.restore();
       }
       ctx.restore(); canvas.dataset.phase = phase(state.gameTime);
