@@ -416,6 +416,9 @@
   }
   // Sort each row once so viewport queries can skip empty columns by binary search.
   for (const row of pathTilesByRow) row.sort((a, b) => a.x - b.x || a.order - b.order);
+  // Flatten the canonical path directory once for full-map viewport requests.
+  // Path declaration and per-path insertion order match the global `order`.
+  const allPathTileRecords = paths.flatMap((path) => pathTilesById[path.id] || []);
   // Keep only occupied rows in a compact y-ordered directory. Most map rows
   // have no path tiles, so viewport queries can jump over them entirely.
   const occupiedPathRows = pathTilesByRow
@@ -2436,6 +2439,9 @@
       const right = Math.min(cols, Math.ceil(bounds.x + bounds.w));
       const bottom = Math.min(rows, Math.ceil(bounds.y + bounds.h));
       if (left >= right || top >= bottom) return [];
+      // Every canonical path tile is visible in a whole-map viewport. Keep the
+      // result array isolated while reusing the pre-flattened traversal order.
+      if (left === 0 && top === 0 && right === cols && bottom === rows) return allPathTileRecords.slice();
       const visible = [];
       for (let rowIndex = lowerBoundPathRowY(occupiedPathRows, top); rowIndex < occupiedPathRows.length && occupiedPathRows[rowIndex].y < bottom; rowIndex += 1) {
         const row = occupiedPathRows[rowIndex].entries;
