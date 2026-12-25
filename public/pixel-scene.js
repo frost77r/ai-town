@@ -254,7 +254,10 @@
     const stationPointKey = point => `${Math.round(point.x * 10)}:${Math.round(point.y * 10)}`;
     const stationCandidates = location => {
       if (stationCandidatesCache.has(location)) return stationCandidatesCache.get(location);
-      const origin = pos(location), candidates = [];
+      const origin = pos(location), originTile = { x: Math.floor(origin.x / tile), y: Math.floor(origin.y / tile) };
+      const canRouteFromOrigin = typeof map.tileRouteMotion === 'function'
+        && Boolean(map.walkableIndex?.[`${originTile.x},${originTile.y}`]);
+      const candidates = [];
       for (const [dx, dy] of stationOffsets) {
         const point = { x: origin.x + dx * tile, y: origin.y + dy * tile };
         const tileX = Math.floor(point.x / tile), tileY = Math.floor(point.y / tile);
@@ -262,6 +265,7 @@
         const insideBuilding = (map.buildings || []).some(item => point.x >= item.x * tile + 2 && point.x <= (item.x + item.w) * tile - 2
           && point.y >= item.y * tile + 2 && point.y <= (item.y + item.h) * tile - 2);
         if (tileX < 0 || tileY < 0 || tileX >= cols || tileY >= rows || !walkable || insideBuilding) continue;
+        if (canRouteFromOrigin && !map.tileRouteMotion(originTile, { x: tileX, y: tileY })) continue;
         // Snap to the center of an actual walkable tile. Fractional offsets can
         // otherwise land on water/props despite their anchor tile being clear.
         const station = { x: (tileX + .5) * tile, y: (tileY + .5) * tile };
