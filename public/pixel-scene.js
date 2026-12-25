@@ -1330,20 +1330,23 @@
     }
     function drawTreeShadows(now = elapsed) {
       const hour = ((smoothClock(now) % 1440) + 1440) % 1440 / 60;
-      // Longest at the low sun, shortest at midday; reduce-motion keeps a
-      // stable dawn-length shadow rather than animating the lighting cue.
+      // Longest at the low sun, shortest at midday. Shadows fall away from the
+      // sun: west in the morning, east in the afternoon, and slightly north or
+      // south as the sun crosses the horizon. Reduce-motion keeps dawn lighting.
       const lowSun = hour < 6 ? 1
         : hour < 12 ? 1 - clamp((hour - 6) / 6, 0, 1)
           : hour < 18 ? clamp((hour - 12) / 6, 0, 1) : 1;
       const length = reduceMotion ? 1 : 1 + Math.round(lowSun * 2);
+      const shadowDx = hour < 12 ? -1 : 1;
+      const shadowDy = hour < 10 ? 1 : hour < 14 ? 0 : -1;
       const alpha = .055 + lowSun * .09;
       ctx.save();
       ctx.fillStyle = '#354735';
       ctx.globalAlpha = alpha;
       for (const { x, y } of treeTiles) {
         for (let step = 1; step <= length; step += 1) {
-          const shadowX = x + step;
-          const shadowY = y + (step > 1 ? 1 : 0);
+          const shadowX = x + shadowDx * step;
+          const shadowY = y + shadowDy * Math.ceil(step / 2);
           const code = canonicalTile(map.tiles?.[shadowY]?.[shadowX]);
           if (!['g', 'G'].includes(code) || isHomeLand(shadowX, shadowY)
             || nearBuilding(shadowX, shadowY) || nearAnchor(shadowX, shadowY)
