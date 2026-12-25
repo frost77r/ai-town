@@ -1095,13 +1095,16 @@
   // Bound the cache because pointer-driven endpoint pairs can otherwise grow
   // toward every possible map-tile combination during a long session.
   const tileRouteMotionCache = Object.create(null);
+  const tileRouteMotionCacheKeys = [];
   const tileRouteMotionCacheLimit = 2048;
   const cacheTileRouteMotion = (key, motion) => {
-    if (!Object.prototype.hasOwnProperty.call(tileRouteMotionCache, key)
-      && Object.keys(tileRouteMotionCache).length >= tileRouteMotionCacheLimit) {
-      delete tileRouteMotionCache[Object.keys(tileRouteMotionCache)[0]];
+    if (Object.prototype.hasOwnProperty.call(tileRouteMotionCache, key)) return motion;
+    if (tileRouteMotionCacheKeys.length >= tileRouteMotionCacheLimit) {
+      const oldestKey = tileRouteMotionCacheKeys.shift();
+      delete tileRouteMotionCache[oldestKey];
     }
     tileRouteMotionCache[key] = motion;
+    tileRouteMotionCacheKeys.push(key);
     return motion;
   };
   const tileRouteCacheKey = (from, to, allowInteraction) =>
