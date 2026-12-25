@@ -1682,8 +1682,15 @@
     const anchorX = Number(px), anchorY = Number(py);
     const labelX = Number.isFinite(anchorX) ? anchorX : 0;
     const labelY = Number.isFinite(anchorY) ? anchorY : 0;
-    ctx.fillStyle = 'rgba(41,49,39,.78)'; ctx.fillRect(labelX - w / 2, labelY - 25, w, 12);
-    ctx.fillStyle = '#fff7dc'; ctx.fillText(label, labelX, labelY - 19, maxWidth);
+    // Keep the optional name label as text only; the former dark pill competed
+    // with speech bubbles and visually reduced the sprite to a name bar.
+    if (typeof ctx.strokeText === 'function') {
+      ctx.lineWidth = 3;
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = 'rgba(35,31,28,.88)';
+      ctx.strokeText(label, labelX, labelY - 25, maxWidth);
+    }
+    ctx.fillStyle = '#fff7dc'; ctx.fillText(label, labelX, labelY - 25, maxWidth);
     ctx.restore();
   }
 
