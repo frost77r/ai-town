@@ -150,7 +150,7 @@
 - 不改变居民位置、路线、步速、步态相位、状态或交互 API；减少动态效果、暂停和 Three.js 场景行为保持原有确定性。
 - 仅修改 `public/app.js` 与本动画记录，未改服务端或 Three.js 场景，未启动常驻服务。
 
-**验证：**待运行 `node --check public/app.js`、`node --check public/three-scene.js`、`npm test`、`git diff --check`；未做真实浏览器/设备截图验证。
+**验证：**已运行 `node --check public/app.js`、`node --check public/three-scene.js`、`npm test`（78 项通过）、`git diff --check`；未做真实浏览器/设备截图验证。
 
 ## 第 73 轮 Canvas 居民聊天手势与工作动作衔接（2026-12-25）
 
@@ -159,3 +159,18 @@
 - 仅修改 `public/app.js` 与本动画记录，未改服务端、Three.js 场景或模拟状态，未启动常驻服务。
 
 **验证：**待运行 `node --check public/app.js`、`node --check public/three-scene.js`、`npm test`、`git diff --check`；未做真实浏览器/设备截图验证。
+
+## 第 74 轮 Three.js 步态波形逐帧复用（2026-12-25）
+
+- 居民步行时将同一帧的步态正弦值复用于腿摆与身体起伏，避免对相同步态相位重复求值；不改变步频、步幅、位移、动作混合或视觉结果。
+- 仅修改 `public/three-scene.js` 与本动画记录，未改服务端、Canvas 兼容地图或模拟/API，未启动常驻服务。
+
+**验证：**待运行 `node --check public/three-scene.js`、`node --check public/app.js`、`npm test`、`git diff --check`；未做真实浏览器/设备截图验证。
+
+## 第 75 轮 Three.js 居民移动与活动姿态连续衔接（2026-12-25）
+
+- 将工作、聊天、休息与睡眠姿态的视觉权重统一乘以行走收尾门控；居民在移动中或刚到达时，活动循环、身体下沉、呼吸与手臂姿态不再越过步态混合阈值突然出现或消失。
+- 继续复用帧率无关的活动混合、步态波形与暂停/减少动态效果分支；不改变居民位置、速度、路线、朝向、状态或交互 API。
+- 仅修改 `public/three-scene.js` 与本动画记录，未改服务端、Canvas 兼容地图或模拟状态，未启动常驻服务。
+
+**验证：**待运行 `node --check public/three-scene.js`、`node --check public/app.js`、`npm test`、`git diff --check`；未做真实浏览器/设备截图验证。
