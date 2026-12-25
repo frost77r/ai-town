@@ -2231,6 +2231,30 @@ test('熟练交易者的销售收益按候选与结算共享有界报价', () =>
   assert.equal(own.coins - before, quote);
 });
 
+test('交易熟练度给工具采购折扣，并让候选与结算使用同一报价', () => {
+  const state = town._getState();
+  const own = state.residents.mei;
+  const def = town.RESIDENTS.find((resident) => resident.id === 'mei');
+  own.location = 'market'; own.inventory = {}; own.inventoryCapacity = 24; own.coins = 100;
+  own.skills.trading = 0;
+  assert.equal(town.residentBuyPrice(own, 'hoe', state.market), 18);
+  own.skills.trading = 50;
+  assert.equal(town.residentBuyPrice(own, 'hoe', state.market), 18, 'rounding keeps odd price at the same whole coin');
+  own.skills.trading = 100;
+  const quote = town.residentBuyPrice(own, 'hoe', state.market);
+  assert.equal(quote, 17);
+  const decision = town.fallbackDecision(def, own, {
+    gameMinutes: 12 * 60, day: state.day, weather: state.weather, seed: 'trade-tool-discount',
+    world: state, residents: town.RESIDENTS, snapshot: state.residents,
+  });
+  assert.ok(decision.candidates.some((candidate) => candidate.activity === 'buy:hoe:1'));
+  const before = own.coins;
+  assert.equal(town.buyItem('mei', 'hoe', 1), true);
+  assert.equal(before - own.coins, quote);
+  assert.equal(town.residentBuyPrice(own, 'meal', state.market), state.market.prices.meal * 2, 'discount does not apply to consumables');
+  assert.equal(town.residentBuyPrice(own, 'wood', state.market), state.market.prices.wood * 2, 'discount does not apply to materials');
+});
+
 test('交易收益超过安全金币上限时原子拒绝出售', () => {
   const own = town._getState().residents.mei;
   own.location = 'market'; own.inventory = { meal: 2 }; own.coins = 1_000_000_000;
