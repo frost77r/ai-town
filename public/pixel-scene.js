@@ -253,6 +253,23 @@
         }
       }
     }
+    const woodlandStones = [];
+    if (isModernMap) {
+      // Weathered stones add a low cool silhouette to the forest floor, distinct
+      // from mineral nodes and the taller understory clusters. Keep them sparse.
+      for (const [x, y] of [[2, 4], [9, 1], [12, 8], [4, 10], [10, 10]]) {
+        const code = canonicalTile(map.tiles?.[y]?.[x]);
+        const crowded = woodlandFallenLogs.some(log => Math.hypot(log.x - x, log.y - y) < 1.5)
+          || woodlandFerns.some(fern => Math.hypot(fern.x - x, fern.y - y) < 1.2)
+          || woodlandFungi.some(patch => Math.hypot(patch.x - x, patch.y - y) < 1.2)
+          || woodlandBerryShrubs.some(shrub => Math.hypot(shrub.x - x, shrub.y - y) < 1.2);
+        if (['G', 'f', 'g'].includes(code) && !crowded && !isRoad(x + .5, y + .5)
+          && !nearAnchor(x + .5, y + .5) && !nearBuilding(x + .5, y + .5)
+          && !treeTiles.some(tree => Math.hypot(tree.x - x, tree.y - y) < 1.5)) {
+          woodlandStones.push({ x, y, phase: (x * 2.3 + y * 1.1) % (Math.PI * 2), variant: (x + y) % 3 });
+        }
+      }
+    }
     for (let y = 0; y < rows; y += 1) for (let x = 0; x < cols; x += 1) {
       const rawCode = map.tiles?.[y]?.[x];
       const code = canonicalTile(rawCode);
@@ -1177,6 +1194,39 @@
         if (!winter) {
           ctx.fillStyle = season === 'autumn' ? '#77734d' : '#678052';
           ctx.fillRect(x + 5 + (log.variant % 2) * 3, y + 6 + settle, 2, 1);
+        }
+      }
+      ctx.restore();
+    }
+
+    function drawWoodlandStones(now) {
+      if (!woodlandStones.length) return;
+      const season = String(state?.season || 'spring').toLowerCase();
+      const winter = season === 'winter' || season === 'snow';
+      const night = tone(state?.gameTime, now).starAlpha;
+      const seconds = reduceMotion ? 0 : now / 1000;
+      const stoneColors = winter ? ['#8b9790', '#a3a99c', '#767f7d']
+        : season === 'autumn' ? ['#817d70', '#9a8d76', '#706f69']
+          : ['#7e8981', '#9ca092', '#737c76'];
+      ctx.save();
+      for (const stone of woodlandStones) {
+        const x = stone.x * tile, y = stone.y * tile;
+        const settle = Math.round(Math.sin(seconds * .2 + stone.phase) * .2);
+        const color = stoneColors[stone.variant];
+        ctx.globalAlpha = .78 - night * .18;
+        ctx.fillStyle = '#39443d';
+        ctx.fillRect(x + 3, y + 11, 10, 2);
+        ctx.fillStyle = color;
+        ctx.fillRect(x + 4, y + 8 + settle, 8, 3);
+        ctx.fillRect(x + 6, y + 6 + settle, 5, 3);
+        ctx.fillRect(x + 8, y + 5 + settle, stone.variant === 1 ? 2 : 3, 2);
+        ctx.fillStyle = winter ? '#d0d4ca' : '#b9b9a7';
+        ctx.fillRect(x + 6, y + 7 + settle, 2, 1);
+        ctx.fillStyle = '#657365';
+        ctx.fillRect(x + 5, y + 10 + settle, 2, 1);
+        if (stone.variant === 2) {
+          ctx.fillStyle = '#5f6b63';
+          ctx.fillRect(x + 10, y + 9 + settle, 1, 1);
         }
       }
       ctx.restore();
@@ -3315,6 +3365,7 @@
       drawWoodlandFerns(elapsed);
       drawWoodlandBerryShrubs(elapsed);
       drawWoodlandFallenLogs(elapsed);
+      drawWoodlandStones(elapsed);
       drawWoodlandFireflies(now);
       drawWoodlandButterflies(now);
       drawStreetLights(state.gameTime, now);
