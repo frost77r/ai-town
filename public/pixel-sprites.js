@@ -1069,7 +1069,7 @@
     // Behavior adapters sometimes wrap the mood in a status record (for example
     // { status: { mood: 'happy' } }) or expose it only on a state snapshot. Read
     // the small, mood-specific vocabulary without walking arbitrary state.
-    for (const field of ['mood', 'emotion', 'feeling', 'sentiment', 'condition', 'status', 'value', 'label', 'text']) {
+    for (const field of nestedMoodFields) {
       const candidate = safeOption(value, field);
       if (candidate == null || candidate === '') continue;
       const text = typeof candidate === 'object'
@@ -1082,8 +1082,8 @@
 
   function moodFor(r) {
     if (!r || typeof r !== 'object') return '';
-    const values = ['mood', 'emotion', 'feeling', 'status'].map((field) => safeOption(r, field));
-    for (const value of values) {
+    for (const field of moodFields) {
+      const value = safeOption(r, field);
       const text = moodText(value, 0).toLowerCase().trim();
       if (!text) continue;
       if (/开心|高兴|快乐|喜悦|兴奋|happy|joy|excited|cheerful/.test(text)) return 'happy';
@@ -1098,7 +1098,7 @@
     }
     // Keep the renderer tolerant when the state adapter nests condition fields
     // below its generic state/behavior snapshot instead of flattening them.
-    for (const field of ['state', 'behavior', 'currentState', 'statusState']) {
+    for (const field of moodStateFields) {
       const state = safeOption(r, field);
       const text = moodText(state, 0).toLowerCase().trim();
       if (/开心|高兴|快乐|喜悦|兴奋|happy|joy|excited|cheerful/.test(text)) return 'happy';
@@ -1266,6 +1266,9 @@
   }
 
   const identityFields = ['id', 'residentId', 'name'];
+  const moodFields = ['mood', 'emotion', 'feeling', 'status'];
+  const nestedMoodFields = ['mood', 'emotion', 'feeling', 'sentiment', 'condition', 'status', 'value', 'label', 'text'];
+  const moodStateFields = ['state', 'behavior', 'currentState', 'statusState'];
   const seatedActivities = new Set(['reading', 'writing', 'resting', 'sleeping', 'meditating']);
   const groundWorkActivities = new Set(['planting', 'digging', 'watering', 'harvesting', 'gathering', 'collecting', 'animalCare']);
   const expressiveActivities = new Set(['dancing', 'exercising', 'swimming', 'playing']);
