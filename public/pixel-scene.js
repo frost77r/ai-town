@@ -1700,7 +1700,6 @@
           walk = walks.get(resident.id);
         }
         previous.set(resident.id, resident.location);
-        const currentSpeed = speed;
         if (walk && walk.speed !== currentSpeed) {
           // Retiming before sampling keeps depth sorting, drawing, and gait on
           // the same position during the first frame after a speed toggle.
@@ -1744,9 +1743,8 @@
           if (!walking) {
             arrivals.set(resident.id, {
               start: elapsed,
-              duration: 220 / speed,
-              speed,
-              direction,
+              duration: 220 / currentSpeed,
+              speed: currentSpeed,              direction,
               from: { x: point.x, y: point.y },
               to: stationFor(resident),
               frame: Math.floor(((walk.distanceOffset || 0) + walk.length) / 5) % 4,
@@ -1756,12 +1754,11 @@
         }
         const arrival = arrivals.get(resident.id);
         if (arrival) {
-          const speed = simulationSpeed(state);
-          if (arrival.speed !== speed) {
+          if (arrival.speed !== currentSpeed) {
             const progress = clamp((elapsed - arrival.start) / (arrival.duration || 220), 0, 1);
-            arrival.duration = 220 / speed;
+            arrival.duration = 220 / currentSpeed;
             arrival.start = elapsed - progress * arrival.duration;
-            arrival.speed = speed;
+            arrival.speed = currentSpeed;
           }
           settling = clamp((elapsed - arrival.start) / (arrival.duration || 220), 0, 1);
           const arrivalBlend = settling * settling * (3 - 2 * settling);
@@ -1781,7 +1778,6 @@
         if (!walking) turns.delete(resident.id);
         let turn = turns.get(resident.id);
         if (direction !== priorDirection && walking) {
-          const speed = simulationSpeed(state);
           const turnDistance = Math.max(0, point.turnDistance || 0);
           if (turnDistance <= 0) {
             // If a long frame lands exactly on/past the corner before the
