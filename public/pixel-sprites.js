@@ -971,11 +971,12 @@
       ? (1 - Math.cos(actionCycle * Math.PI * 4)) * -0.22
       : groundWork ? (1 - Math.cos(actionCycle * Math.PI * 2)) * 0.38
         : seated ? Math.sin(actionCycle * Math.PI * 2) * 0.18 : 0;
-    // Stationary work gets a small continuous reach/return in the arms. It is
-    // driven by the same caller-provided activity phase as the tools below, so
-    // a 60fps renderer does not need its own timer or frame-step animation.
+    // Stationary work gets a smooth, full-cycle reach/return in the arms. Using
+    // the same periodic envelope as the torso sway gives matching pose and
+    // velocity at the activity-loop seam (phase 4 -> 0), avoiding a tiny wrist
+    // reversal when callers provide fractional frames at display rate.
     const working = ['fishing', 'planting', 'watering', 'chopping', 'mining', 'cooking', 'building', 'crafting', 'harvesting', 'gathering', 'collecting', 'repairing', 'cleaning', 'sewing', 'animalCare'].includes(activity);
-    const workReach = working ? actionSwing * 0.7 : 0;
+    const workReach = working ? Math.sin(actionCycle * Math.PI * 2) * 0.7 : 0;
     // Stationary tasks shift weight between the feet in a small, full-cycle
     // sway. Keep it activity-phase-driven so the silhouette settles exactly at
     // the same place at every loop boundary, with no renderer-owned clock.
