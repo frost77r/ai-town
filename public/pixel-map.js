@@ -79,6 +79,13 @@
   }
   for (const [x, y] of [[66, 5], [70, 9], [74, 9], [78, 10], [82, 5], [83, 9]]) put(x, y, 'T');
 
+  // A small picnic clearing gives the northern meadow a low-pressure social
+  // destination beyond the commercial buildings. The spur stays on the main
+  // north lane so residents can wander there without crossing the flower beds.
+  road(10, 8, 10, 5, 2);
+  patch(8, 2, 5, 4, 'G');
+  put(10, 4, 'p'); put(10, 5, 'r'); put(9, 3, 'f'); put(12, 5, 'f');
+
   // The expanded eastern wilderness is a traversable district, reached from
   // the north river bridge and branching into a forest loop around a pond.
   road(35, 12, 68, 12, 2); road(68, 12, 68, 19, 2);
@@ -304,6 +311,7 @@
     { id: 'west-quarry-link', nodes: [[26, 52], [26, 50], [26, 48]] },
     { id: 'west-meadow-herbs-link', nodes: [[7, 60], [20, 60], [20, 64], [11, 64]] },
     { id: 'west-forest-campsite-loop', nodes: [[7, 52], [3, 52], [3, 60], [7, 60]] },
+    { id: 'north-meadow-picnic-spur', nodes: [[10, 8], [10, 5]] },
     { id: 'east-garden-loop', nodes: [[68, 35], [69, 35], [69, 40], [68, 40], [67, 40], [66, 40], [65, 40], [65, 42], [65, 44]] },
   ];
   const buildingById = Object.create(null);
@@ -1115,7 +1123,7 @@
   // to frame the map without inferring regions from individual tile characters.
   // Bounds are inclusive in spirit for display, but remain x/y/w/h tile rectangles.
   const districts = [
-    { id: 'north-meadow', name: '北风草甸', bounds: { x: 0, y: 0, w: 35, h: 10 }, tone: 'meadow', landmarks: ['cafe', 'library', 'quarry-stone'] },
+    { id: 'north-meadow', name: '北风草甸', bounds: { x: 0, y: 0, w: 35, h: 10 }, tone: 'meadow', landmarks: ['cafe', 'library', 'quarry-stone', 'north-meadow-picnic'] },
     { id: 'village-green', name: '中央村绿地', bounds: { x: 7, y: 8, w: 29, h: 32 }, tone: 'village', landmarks: ['square', 'market', 'bakery', 'workshop'] },
     { id: 'commercial-street', name: '石榴商业街', bounds: { x: 9, y: 1, w: 27, h: 31 }, tone: 'commercial', landmarks: ['cafe', 'library', 'market', 'bakery'] },
     { id: 'town-square', name: '镇心广场', bounds: { x: 8, y: 9, w: 10, h: 9 }, tone: 'civic', landmarks: ['square', 'town-noticeboard'] },
@@ -1252,6 +1260,7 @@
     { id: 'south-lake-reeds', type: 'gathering', name: '芦苇湖岸采集点', x: 54, y: 59, access: { x: 54, y: 60 }, location: 'river', actions: ['gather', 'inspect'] },
     { id: 'north-ridge-overlook', type: 'scenic', name: '北岭眺望台', x: 74, y: 6, access: { x: 74, y: 7 }, location: 'park', actions: ['observe', 'rest', 'talk'] },
     { id: 'west-forest-campsite', type: 'rest', name: '西麓林间营地', x: 2, y: 56, access: { x: 3, y: 56 }, location: 'park', actions: ['rest', 'talk', 'observe'] },
+    { id: 'north-meadow-picnic', type: 'rest', name: '北风草甸野餐地', x: 10, y: 4, access: { x: 10, y: 5 }, location: 'park', actions: ['rest', 'talk', 'observe'] },
     { id: 'east-garden-bed-north', type: 'crop-plot', name: '东园北畦', x: 64, y: 40, access: { x: 65, y: 40 }, location: 'park', actions: ['plant', 'water', 'harvest'] },
     { id: 'east-garden-bed-middle', type: 'crop-plot', name: '东园中畦', x: 64, y: 42, access: { x: 65, y: 42 }, location: 'park', actions: ['plant', 'water', 'harvest'] },
     { id: 'east-garden-bed-south', type: 'crop-plot', name: '东园南畦', x: 64, y: 44, access: { x: 65, y: 44 }, location: 'park', actions: ['plant', 'water', 'harvest'] },
@@ -1298,6 +1307,7 @@
     'south-lake-reeds': 'south-wilds-trail',
     'north-ridge-overlook': 'east-north-ridge-loop',
     'west-forest-campsite': 'west-forest-campsite-loop',
+    'north-meadow-picnic': 'north-meadow-picnic-spur',
     'east-garden-bed-north': 'east-garden-loop',
     'east-garden-bed-middle': 'east-garden-loop',
     'east-garden-bed-south': 'east-garden-loop',
@@ -1777,7 +1787,7 @@
     square: { mood: 'social', activities: ['talk', 'read', 'rest', 'event'], hours: [6, 23], interactables: ['town-noticeboard'] },
     cafe: { mood: 'cozy', activities: ['drink', 'talk', 'read', 'trade'], hours: [7, 22], interactables: ['cafe-patio'] },
     library: { mood: 'quiet', activities: ['read', 'research', 'observe'], hours: [8, 20], interactables: ['quarry-stone', 'library-bookdrop'] },
-    park: { mood: 'green', activities: ['forage', 'garden', 'rest', 'talk', 'explore'], hours: [6, 21], interactables: ['community-garden', 'garden-bed-north', 'garden-bed-middle', 'garden-bed-south', 'park-flowerbed', 'park-bench', 'wild-quarry-east', 'wild-quarry-south', 'wild-meadow-herbs', 'west-quarry', 'west-grove-wood', 'west-meadow-herbs', 'south-grove-wood', 'south-grove-herbs'] },
+    park: { mood: 'green', activities: ['forage', 'garden', 'rest', 'talk', 'explore'], hours: [6, 21], interactables: ['community-garden', 'garden-bed-north', 'garden-bed-middle', 'garden-bed-south', 'park-flowerbed', 'park-bench', 'wild-quarry-east', 'wild-quarry-south', 'wild-meadow-herbs', 'west-quarry', 'west-grove-wood', 'west-meadow-herbs', 'south-grove-wood', 'south-grove-herbs', 'north-meadow-picnic'] },
     market: { mood: 'busy', activities: ['trade', 'sell', 'buy', 'talk'], hours: [8, 18], interactables: ['market-counter', 'market-crates'] },
     bakery: { mood: 'warm', activities: ['bake', 'buy', 'trade', 'talk'], hours: [6, 20], interactables: ['bakery-counter'] },
     clinic: { mood: 'safe', activities: ['heal', 'talk', 'rest'], hours: [8, 18], interactables: ['clinic-entry'] },
