@@ -4,7 +4,7 @@
 
   const residentPalette = {
     mei:  { hair: '#49302b', hairLight: '#755044', skin: '#efbf91', shirt: '#e78b68', trim: '#f5d36f', accent: '#d46a52', pin: 'flower', pants: '#76514a', shoes: '#49352f', style: 'bob', detail: 'apron', face: 'freckles' },
-    jun:  { hair: '#302b2b', hairLight: '#55433a', skin: '#dba77f', shirt: '#7898ad', trim: '#a9653e', accent: '#d4a35f', pin: 'bar', pants: '#4d5960', shoes: '#34383a', style: 'short', detail: 'vest', face: 'brow' },
+    jun:  { hair: '#302b2b', hairLight: '#55433a', skin: '#dba77f', shirt: '#7898ad', trim: '#a9653e', accent: '#d4a35f', pin: 'ribbon', pants: '#4d5960', shoes: '#34383a', style: 'short', detail: 'vest', face: 'brow' },
     an:   { hair: '#352b43', hairLight: '#685477', skin: '#e8bd9f', shirt: '#aa91b8', trim: '#426754', accent: '#8ec2a0', pin: 'diamond', pants: '#55506e', shoes: '#43394a', style: 'long', detail: 'satchel', face: 'glasses' },
     bo:   { hair: '#34302a', hairLight: '#625341', skin: '#c98f6d', shirt: '#5a9a87', trim: '#eee7d5', accent: '#d7b56e', pin: 'cross', pants: '#475456', shoes: '#383933', style: 'crop', detail: 'scarf', face: 'stubble' },
     qing: { hair: '#59402e', hairLight: '#8a6845', skin: '#efc49c', shirt: '#e8c878', trim: '#758da3', accent: '#d18a5c', pin: 'dot', pants: '#65758a', shoes: '#584639', style: 'part', detail: 'collar', face: 'wink' },
@@ -1188,6 +1188,7 @@
     // Use the same palette accent and torso anchor in front, back, and profile.
     if (p.pin === 'flower') { rect(7, 14, 1, 1, p.accent); rect(6, 15, 1, 1, p.accent); rect(8, 15, 1, 1, p.accent); rect(7, 16, 1, 1, p.trim); }
     else if (p.pin === 'bar') { rect(6, 15, 4, 1, p.accent); }
+    else if (p.pin === 'ribbon') { rect(7, 14, 2, 2, p.accent); rect(5, 14, 2, 1, p.trim); rect(9, 14, 2, 1, p.trim); rect(6, 15, 1, 2, p.trim); rect(9, 15, 1, 2, p.trim); }
     else if (p.pin === 'diamond') { rect(7, 14, 2, 1, p.accent); rect(7, 15, 2, 1, p.trim); }
     else if (p.pin === 'cross') { rect(7, 14, 2, 3, p.accent); rect(6, 15, 4, 1, p.trim); }
     else if (p.pin === 'dot') { rect(7, 15, 2, 2, p.accent); }

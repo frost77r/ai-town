@@ -462,6 +462,21 @@ function addProps() {
   }
   rails.instanceMatrix.needsUpdate = true; posts.instanceMatrix.needsUpdate = true;
   rails.castShadow = posts.castShadow = true; rails.receiveShadow = posts.receiveShadow = true; world.add(rails, posts);
+  const bridgePostCapMaterial = makeMaterial(0x9a7049);
+  const bridgePostCaps = new THREE.InstancedMesh(new THREE.BoxGeometry(0.22, 0.08, 0.22), bridgePostCapMaterial, 6);
+  bridgePostCaps.name = 'bridge-post-caps';
+  let postCapIndex = 0;
+  for (const side of [-1, 1]) {
+    for (const offset of [-1.55, 0, 1.55]) {
+      instanceTransform.position.set(bridgeCenter.x + offset, 0.82, bridgeCenter.z + side * 0.76);
+      instanceTransform.rotation.set(0, 0, 0); instanceTransform.scale.set(1, 1, 1); instanceTransform.updateMatrix();
+      bridgePostCaps.setMatrixAt(postCapIndex++, instanceTransform.matrix);
+    }
+  }
+  bridgePostCaps.instanceMatrix.needsUpdate = true;
+  bridgePostCaps.castShadow = true;
+  bridgePostCaps.receiveShadow = true;
+  world.add(bridgePostCaps);
   const landingMaterial = makeMaterial(0x8a6240);
   const landings = new THREE.InstancedMesh(new THREE.BoxGeometry(1.1, 0.08, 1.7), landingMaterial, 2);
   landings.name = 'bridge-landings';
