@@ -610,6 +610,35 @@
         else if (mark.side === 'top') ctx.fillRect(left + 4 + wave, top + 1, 8, 2);
         else ctx.fillRect(left + 4 + wave, top + tile - 3, 8, 2);
       }
+      // Sparse reeds give the river edge a little vertical life distinct from
+      // the existing foam line. Anchors are selected deterministically from
+      // shoreline cells, and every stem/pixel stays inside its water tile.
+      const reedSeason = String(state?.season || 'spring').toLowerCase();
+      const reedColors = reedSeason === 'autumn'
+        ? ['#a99b55', '#c1a765']
+        : reedSeason === 'winter' ? ['#82958c', '#a6b6a7'] : ['#739f62', '#91b878'];
+      ctx.globalAlpha = .8;
+      for (let index = 0; index < shoreMarks.length; index += 1) {
+        const mark = shoreMarks[index];
+        if ((mark.x * 11 + mark.y * 7 + index) % 9 !== 0) continue;
+        const sway = reduceMotion ? 0 : Math.round(Math.sin(seconds * .9 + mark.phase) * 1.2);
+        const left = mark.x * tile, top = mark.y * tile;
+        let baseX = left + 8, baseY = top + 8, directionX = 0, directionY = -1;
+        if (mark.side === 'left') { baseX = left + 4; baseY = top + 8; directionX = 1; directionY = 0; }
+        else if (mark.side === 'right') { baseX = left + 12; baseY = top + 8; directionX = -1; directionY = 0; }
+        else if (mark.side === 'top') { baseX = left + 8; baseY = top + 4; directionX = 0; directionY = 1; }
+        else { baseX = left + 8; baseY = top + 12; directionX = 0; directionY = -1; }
+        ctx.fillStyle = reedColors[(mark.x + mark.y) % reedColors.length];
+        for (let stem = 0; stem < 3; stem += 1) {
+          const offset = stem - 1;
+          const bend = sway + offset;
+          const startX = baseX + directionX * offset;
+          const startY = baseY + directionY * offset;
+          ctx.fillRect(startX, startY, 1, 1);
+          ctx.fillRect(startX + bend, startY + directionY, 1, 2);
+          ctx.fillRect(startX + bend + directionX, startY + directionY * 3, 2, 1);
+        }
+      }
       const moonlight = tone(state?.gameTime, now).starAlpha;
       // A few open-water tiles carry soft, expanding pixel ripples through the
       // day as well as at night. Their centers and phase are map-stable, and
