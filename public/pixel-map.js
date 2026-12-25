@@ -135,6 +135,13 @@
   for (const [x, y] of [[79, 65], [83, 65], [79, 70], [84, 69]]) put(x, y, 'T');
   put(80, 68, 'p'); put(79, 68, 'r');
 
+  // A short boardwalk spur gives the reed lake a second, social destination:
+  // the deck looks over the water without turning the lake into a shortcut.
+  patch(69, 54, 4, 5, 'G');
+  road(70, 60, 70, 56, 2);
+  put(71, 56, 'p'); put(71, 57, 'p');
+  put(69, 55, 'f'); put(72, 56, 'f'); put(72, 58, 'T');
+
   // Western foothill trail adds a quieter exploration pocket opposite the
   // eastern wilderness. A narrow pond crossing and short loops are reachable
   // from the village's west spine without adding another server location.
@@ -313,6 +320,7 @@
     { id: 'reed-lake-crossing', nodes: [[61, 58], [61, 60], [62, 60], [68, 60], [70, 60]] },
     { id: 'south-clearing-loop', nodes: [[70, 60], [70, 64], [75, 64], [75, 66]] },
     { id: 'south-spring-spur', nodes: [[75, 66], [78, 66], [78, 68], [79, 68], [79, 67]] },
+    { id: 'south-lake-boardwalk', nodes: [[70, 60], [70, 56]] },
     { id: 'west-foothill-trail', nodes: [[7, 39], [7, 52], [14, 52], [20, 52], [21, 52], [26, 52], [26, 45]] },
     { id: 'west-pond-crossing', nodes: [[13, 50], [13, 52], [14, 52], [17, 52], [20, 52]] },
 
@@ -1144,7 +1152,7 @@
     { id: 'east-kitchen-garden', name: '河东共享菜园', bounds: { x: 62, y: 38, w: 7, h: 9 }, tone: 'cultivated', landmarks: ['east-garden-bed-north', 'east-garden-bed-middle', 'east-garden-bed-south'] },
     { id: 'eastern-wilds', name: '东境林野', bounds: { x: 63, y: 10, w: 33, h: 45 }, tone: 'wilderness', landmarks: ['wild-pond-fishing', 'wild-quarry-east', 'wild-quarry-south', 'wild-meadow-herbs', 'north-ridge-overlook'] },
     { id: 'west-foothills', name: '西麓林塘', bounds: { x: 0, y: 41, w: 29, h: 30 }, tone: 'wilderness', landmarks: ['west-pond-fishing', 'west-quarry', 'west-grove-wood', 'west-meadow-herbs', 'west-forest-campsite'] },
-    { id: 'southern-grove', name: '南境林间湖', bounds: { x: 49, y: 53, w: 47, h: 19 }, tone: 'wilderness', landmarks: ['reed-lake-fishing', 'south-grove-wood', 'south-grove-herbs', 'south-spring'] },
+    { id: 'southern-grove', name: '南境林间湖', bounds: { x: 49, y: 53, w: 47, h: 19 }, tone: 'wilderness', landmarks: ['reed-lake-fishing', 'south-grove-wood', 'south-grove-herbs', 'south-spring', 'south-lake-boardwalk'] },
     { id: 'hidden-spring', name: '苔石泉', bounds: { x: 78, y: 64, w: 8, h: 7 }, tone: 'waterside', landmarks: ['south-spring'] },
   ];
   // Spatial and landmark indexes keep district overlays cheap for a renderer;
@@ -1272,6 +1280,7 @@
     { id: 'west-forest-campsite', type: 'rest', name: '西麓林间营地', x: 2, y: 56, access: { x: 3, y: 56 }, location: 'park', actions: ['rest', 'talk', 'observe'] },
     { id: 'north-meadow-picnic', type: 'rest', name: '北风草甸野餐地', x: 10, y: 4, access: { x: 10, y: 5 }, location: 'park', actions: ['rest', 'talk', 'observe'] },
     { id: 'south-spring', type: 'scenic', name: '苔石泉', x: 80, y: 67, access: { x: 79, y: 67 }, location: 'river', actions: ['observe', 'rest', 'gather'] },
+    { id: 'south-lake-boardwalk', type: 'scenic', name: '芦苇湖木栈台', x: 71, y: 56, access: { x: 70, y: 56 }, location: 'river', actions: ['observe', 'rest', 'talk'] },
     { id: 'east-garden-bed-north', type: 'crop-plot', name: '东园北畦', x: 64, y: 40, access: { x: 65, y: 40 }, location: 'park', actions: ['plant', 'water', 'harvest'] },
     { id: 'east-garden-bed-middle', type: 'crop-plot', name: '东园中畦', x: 64, y: 42, access: { x: 65, y: 42 }, location: 'park', actions: ['plant', 'water', 'harvest'] },
     { id: 'east-garden-bed-south', type: 'crop-plot', name: '东园南畦', x: 64, y: 44, access: { x: 65, y: 44 }, location: 'park', actions: ['plant', 'water', 'harvest'] },
@@ -1320,6 +1329,7 @@
     'west-forest-campsite': 'west-forest-campsite-loop',
     'north-meadow-picnic': 'north-meadow-picnic-spur',
     'south-spring': 'south-spring-spur',
+    'south-lake-boardwalk': 'south-lake-boardwalk',
     'east-garden-bed-north': 'east-garden-loop',
     'east-garden-bed-middle': 'east-garden-loop',
     'east-garden-bed-south': 'east-garden-loop',
