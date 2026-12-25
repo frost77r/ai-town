@@ -352,7 +352,7 @@
     const direct = nestedActivityBlend(nested, depth + 1);
     if (direct != null) return direct;
     for (const field of ['state', 'behavior', 'currentState', 'statusState']) {
-      const stateBlend = nestedActivityBlend(value[field], depth + 1);
+      const stateBlend = nestedActivityBlend(safeOption(value, field), depth + 1);
       if (stateBlend != null) return stateBlend;
     }
     return null;
@@ -1139,7 +1139,7 @@
   function firstBlendValue(source, fields) {
     if (!source || typeof source !== 'object') return null;
     for (const field of fields) {
-      const value = source[field];
+      const value = safeOption(source, field);
       // A blank adapter field is missing metadata. Continue to the next alias so
       // a stale movementBlend/activityBlend does not hide a valid fallback field.
       if (value != null && value !== '') return value;
