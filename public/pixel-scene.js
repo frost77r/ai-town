@@ -181,7 +181,7 @@
       return [start, ...points.map(mapPoint), finish]
         .filter((point, index, all) => !index || point.x !== all[index - 1].x || point.y !== all[index - 1].y);
     };
-    const waterMarks = [], currentMarks = [], shoreMarks = [], riverFish = [], farmTiles = [], cropTiles = [], flowerTiles = [], treeTiles = [], lampTiles = [];
+    const waterMarks = [], currentMarks = [], shoreMarks = [], riverFish = [], bridgeTiles = [], farmTiles = [], cropTiles = [], flowerTiles = [], treeTiles = [], lampTiles = [];
     const waterLeaves = [];
     const clotheslines = [];
     const gardenBeds = [];
@@ -349,6 +349,7 @@
           if (adjacent !== 'W' && adjacent !== 'B') shoreMarks.push({ x, y, side, phase: (x * 13 + y * 7 + dx * 3 + dy) % 17 });
         }
       }
+      if (code === 'B') bridgeTiles.push({ x, y });
       if (code === 'F') farmTiles.push({ x, y });
       if (code === 'c') cropTiles.push({ x, y });
       if (code === 'T') {
@@ -668,9 +669,20 @@
       ctx.fillStyle = '#704b32';
       ctx.fillRect(left + 3, top + 2, 2, tile - 4);
       ctx.fillRect(left + 11, top + 2, 2, tile - 4);
-      if (y === 20 || y === 22) {
+      // Short capped posts at regular spans make the crossing read as a raised
+      // timber structure over water, not merely a brown road tile. Keep these
+      // details inside the bridge cell so they cannot cover either bank path.
+      const bridgeAt = (xx, yy) => canonicalTile(map.tiles?.[yy]?.[xx]) === 'B';
+      const startsNorthEdge = !bridgeAt(x, y - 1), endsSouthEdge = !bridgeAt(x, y + 1);
+      // Short rail caps follow the actual bridge footprint rather than fixed map
+      // rows, so every crossing keeps the same silhouette on custom maps too.
+      if (startsNorthEdge) {
         ctx.fillStyle = '#4c392c'; ctx.fillRect(left + 1, top + 1, tile - 2, 2);
         ctx.fillStyle = '#d1a16a'; ctx.fillRect(left + 4, top, 2, 4); ctx.fillRect(left + 11, top, 2, 4);
+      }
+      if (endsSouthEdge) {
+        ctx.fillStyle = '#4c392c'; ctx.fillRect(left + 1, top + tile - 3, tile - 2, 2);
+        ctx.fillStyle = '#d1a16a'; ctx.fillRect(left + 4, top + tile - 4, 2, 4); ctx.fillRect(left + 11, top + tile - 4, 2, 4);
       }
     }
     function drawFenceTile(x, y) {
@@ -771,6 +783,26 @@
       visualClock = visualClockStart + (visualClockTarget - visualClockStart) * eased;
       return visualClock;
     }
+    function drawBridgeCurrent(now) {
+      if (!bridgeTiles.length) return;
+      const seconds = reduceMotion ? 0 : now / 1000;
+      const night = tone(state?.gameTime, now).starAlpha;
+      ctx.save();
+      // Cool reflections drift across the plank grain in short, restrained
+      // dashes. They stay within marked bridge cells, so bank roads remain clear.
+      for (const bridge of bridgeTiles) {
+        const phase = (seconds * 2.1 + bridge.x * .37 + bridge.y * .19) % 1;
+        const x = bridge.x * tile + 5 + Math.round(phase * 5);
+        const y = bridge.y * tile + 6 + (bridge.y % 2) * 3;
+        ctx.globalAlpha = .12 + night * .1;
+        ctx.fillStyle = '#d6e6d2';
+        ctx.fillRect(x, y, 2, 1);
+        ctx.globalAlpha = .07 + night * .05;
+        ctx.fillRect(x - 2, y + 2, 3, 1);
+      }
+      ctx.restore();
+    }
+
     function drawWater(now) {
       const shimmer = reduceMotion ? 0 : now / 1000 * 3;
       ctx.save();
@@ -3625,6 +3657,7 @@
       renderStaticLayer();
       ctx.drawImage(staticCanvas, 0, 0);
       drawWater(elapsed);
+      drawBridgeCurrent(elapsed);
       drawWaterSkimmers(elapsed);
       drawSeasonalAtmosphere(now, elapsed);
       drawWeatherAtmosphere(now, elapsed);
