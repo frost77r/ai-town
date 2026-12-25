@@ -1179,10 +1179,14 @@
       ctx.save();
       ctx.font = '10px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       const left = Math.round(px - layout.width / 2), top = Math.round(py - 30);
+      const centerX = Math.round(px);
       ctx.fillStyle = '#fff5cd'; ctx.strokeStyle = '#4b4030'; ctx.lineWidth = 2;
       ctx.fillRect(left, top, layout.width, 19); ctx.strokeRect(left, top, layout.width, 19);
-      ctx.fillStyle = '#fff5cd'; ctx.fillRect(px - 3, top + 17, 6, 4);
-      ctx.fillStyle = '#423a2d'; ctx.fillText(layout.text, px, top + 9);
+      // The bubble follows subpixel-smoothed residents, but its tiny pointer is
+      // a pixel-art shape. Snap that shape and its text anchor to the logical
+      // pixel grid so fractional character motion cannot blur the bubble tail.
+      ctx.fillStyle = '#fff5cd'; ctx.fillRect(centerX - 3, top + 17, 6, 4);
+      ctx.fillStyle = '#423a2d'; ctx.fillText(layout.text, centerX, top + 9);
       ctx.restore();
     }
 
