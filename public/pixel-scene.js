@@ -520,6 +520,25 @@
           ctx.fillRect(x * tile + 10, y * tile + 10 - seed, 1, 1);
         }
       }
+      // Occasional low meadow tufts add foreground texture without changing
+      // tile semantics. Keep their pixels inset and stable so paths, props,
+      // resident movement, and hit targets remain visually unobstructed.
+      if (code === 'G' && (x * 29 + y * 17) % 13 === 0) {
+        const seed = (x * 7 + y * 11) % 3;
+        const left = x * tile + 3 + seed * 3;
+        const top = y * tile + 9 + (seed % 2);
+        ctx.fillStyle = seed === 2 ? '#496f42' : '#557f49';
+        ctx.fillRect(left, top, 1, 3);
+        ctx.fillRect(left + 3, top - 2, 1, 4);
+        ctx.fillStyle = seed === 1 ? '#b4c978' : '#a5bd68';
+        ctx.fillRect(left + 1, top + 1, 2, 1);
+        // A rare seed head breaks up the repeated tuft silhouette while
+        // remaining a single, non-interactive pixel inside its grass tile.
+        if ((x * 13 + y * 19) % 5 === 0) {
+          ctx.fillStyle = seed === 2 ? '#d4bd78' : '#c9c878';
+          ctx.fillRect(left + 3, top - 3, 1, 1);
+        }
+      }
       if (code === 'F') {
         ctx.fillStyle = '#78994d'; ctx.fillRect(x * tile, y * tile + 2, tile, 2);
         ctx.fillStyle = '#d7c487'; ctx.fillRect(x * tile + 4, y * tile + 6, 2, 8); ctx.fillRect(x * tile + 11, y * tile + 6, 2, 8);
