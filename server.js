@@ -1458,6 +1458,15 @@ function executeSystemActivity(residentId, activity) {
   const message = `${getResident(residentId).name}完成${activityLabel(activity, 'work')}。`;
   return { energyCost, durationMinutes: skillAdjustedDuration(own, 'work', activity), category: activityCategory('work', activity), item, message };
 }
+function selectConversationTarget(residents, snapshot, own, residentId, location, day, seed) {
+  return residents
+    .filter((resident) => resident.id !== residentId && snapshot[resident.id]?.location === location)
+    .sort((a, b) => {
+      const bondDifference = relationScore(own, b.id) - relationScore(own, a.id);
+      if (bondDifference) return bondDifference;
+      return hash(`${residentId}:${a.id}:${day}:${seed}`) - hash(`${residentId}:${b.id}:${day}:${seed}`);
+    })[0] || null;
+}
 function fallbackDecision(def, own, context = {}) {
   const mins = (context.gameMinutes ?? state.gameMinutes) % 1440;
   const day = context.day ?? state.day;
@@ -1788,14 +1797,17 @@ function fallbackDecision(def, own, context = {}) {
       return (world.market?.inventory?.[itemId] || 0) > 0 && own.coins >= price
       && canAddItems(inventory, { [itemId]: 1 }, own.inventoryCapacity);
   }))) add('move', 'market', '购买食物', Math.min(1.2, hunger / 70));
-  if (socialNeed > 45) {
-    const companionLocations = [...new Set(residents.filter((resident) => resident.id !== def.id && snapshot[resident.id]?.location).map((resident) => snapshot[resident.id].location))];
-    if (own.lastTalkTick === undefined || (context.tick ?? state.tick) - own.lastTalkTick >= 2) {
-      for (const location of companionLocations) {
-        const companionsAtLocation = residents.filter((resident) => resident.id !== def.id && snapshot[resident.id]?.location === location);
-        const strongestBond = Math.max(...companionsAtLocation.map((resident) => relationScore(own, resident.id)));
-        const relationshipFactor = 0.75 + (strongestBond / 100) * 0.75;
-        add('talk', location, '找人聊天', (socialNeed / 13) * profile.social * relationshipFactor * 1.8);
+  if (socialNeed > 45 && (own.lastTalkTick === undefined || (context.tick ?? state.tick) - own.lastTalkTick >= 2)) {
+    const companionLocations = [...new Set(residents
+      .filter((resident) => resident.id !== def.id && snapshot[resident.id]?.location)
+      .map((resident) => snapshot[resident.id].location))];
+    for (const location of companionLocations) {
+      const companionsAtLocation = residents.filter((resident) => resident.id !== def.id && snapshot[resident.id]?.location === location);
+      const strongestBond = Math.max(...companionsAtLocation.map((resident) => relationScore(own, resident.id)));
+      const relationshipFactor = 0.75 + (strongestBond / 100) * 0.75;
+      for (const companion of companionsAtLocation) {
+        const targetFactor = 0.8 + (relationScore(own, companion.id) / 100) * 0.4;
+        add('talk', location, `找人聊天:${companion.id}`, (socialNeed / 13) * profile.social * relationshipFactor * targetFactor * 1.8);
       }
     }
   }
@@ -1819,13 +1831,16 @@ function fallbackDecision(def, own, context = {}) {
     const alternative = available.find((candidate) => candidate.target_location !== own.location);
     if (alternative) return fallbackDecision(def, { ...own, recentActivities: [...recentActivities, { location: own.location, activity: selected.activity }] }, { ...context, seed: `${context.seed ?? state.tick}:move-away` });
   }
+  const encodedTargetId = selected.activity.startsWith('找人聊天:') ? selected.activity.slice('找人聊天:'.length) : null;
   const companions = residents.filter((r) => r.id !== def.id && snapshot[r.id]?.location === selected.target_location);
-  const other = companions.length ? companions.sort((a, b) => hash(`${def.id}:${a.id}:${day}:${context.seed ?? state.tick}`) - hash(`${def.id}:${b.id}:${day}:${context.seed ?? state.tick}`))[0] : null;
+  const other = encodedTargetId
+    ? companions.find((resident) => resident.id === encodedTargetId) || null
+    : selectConversationTarget(residents, snapshot, own, def.id, selected.target_location, day, context.seed ?? state.tick);
   const greetings = ['最近镇上挺热闹的', '这天气让人想起小时候', '你今天过得怎么样', '刚才遇到一件有趣的小事', '改天一起去走走吧', '我发现了一处新风景', '忙完之后想歇一会儿', '今天学到了一点新东西', '路上碰到熟人了', '我正想找人聊聊', '你觉得这里最近有变化吗', '有空的话一起喝杯茶', '我今天心情还不错', '刚才看到一只小猫', '最近有没有读到好书', '我想试试新的做法', '这条路今天很安静', '你看起来有点忙', '我记得你上次说过这件事', '下周镇上应该更热闹', '今天的阳光刚刚好', '我刚从街那头过来', '附近好像多了些新面孔', '做完手头的事就轻松了', '刚才有人提起你了', '我喜欢这样的慢节奏', '有空来我工作的地方看看', '今天遇到不少熟人', '这阵子大家都挺努力', '我正想听听你的意见', '晚些时候天气会变吗', '每一天都有点新发现'];
   const topics = ['广场的公告好像更新了', '河边风有点大', '咖啡馆今天闻起来很香', '市场上来了新鲜食材', '图书馆有本书挺有意思', '公园里的花开得不错', '街坊们都在忙自己的事', '今天的安排比想象中顺利', '天气转凉记得多穿一点', '下次可以一起去看看', '最近大家精神都不错', '这会儿正适合慢慢聊', '早上路过时看见了新摊位', '附近的孩子玩得很开心', '镇上的小路该修整一下了', '我发现了一个安静的角落', '新做的点心大家都喜欢', '今天工作时碰到个难题', '最近几天雨水不算多', '晚上可以早点回家休息', '这附近的树长高了不少', '有人把长椅擦得很干净', '今天学到的东西挺实用', '我想起小时候的一件事', '大家互相帮忙真不错', '最近的事情终于有了进展', '河面上今天有几只水鸟', '我准备换个方法试试', '街角的灯已经修好了', '下次集市一定会更热闹', '这本书让我想到很多事', '今天做的活比预想中顺手'];
   const say = selected.action === 'talk' && other ? dialogueFor(def, other, own, selected, { ...context, day, weather }) : '';
-  const thought = selected.activity === '吃点东西' ? '肚子有点饿，先找点吃的。' : selected.activity === '找人聊天' ? '想和熟人聊聊近况。' : `${activityLabel(selected.activity, selected.action)}，${weather}天也有自己的节奏。`;
-  return { action: selected.action, target_location: selected.target_location, say, thought, target_resident: other?.id || null, activity: selected.activity, durationMinutes: selected.durationMinutes, energyCost: selected.energyCost, category: activityCategory(selected.action, selected.activity), goal: goal.text, goalActivity: goal.activity, candidates: available.map((candidate) => ({ id: actionCandidateId(candidate), action: candidate.action, target_location: candidate.target_location, activity: candidate.activity, durationMinutes: candidate.durationMinutes, energyCost: candidate.energyCost, category: activityCategory(candidate.action, candidate.activity) })) };
+  const thought = selected.activity === '吃点东西' ? '肚子有点饿，先找点吃的。' : (selected.activity === '找人聊天' || encodedTargetId) ? '想和熟人聊聊近况。' : `${activityLabel(selected.activity, selected.action)}，${weather}天也有自己的节奏。`;
+  return { action: selected.action, target_location: selected.target_location, say, thought, target_resident: other?.id || null, activity: encodedTargetId ? '找人聊天' : selected.activity, durationMinutes: selected.durationMinutes, energyCost: selected.energyCost, category: activityCategory(selected.action, encodedTargetId ? '找人聊天' : selected.activity), goal: goal.text, goalActivity: goal.activity, candidates: available.map((candidate) => ({ id: actionCandidateId(candidate), action: candidate.action, target_location: candidate.target_location, activity: candidate.activity, durationMinutes: candidate.durationMinutes, energyCost: candidate.energyCost, category: activityCategory(candidate.action, candidate.activity) })) };
 }
 
 function decisionCandidates(def, own, context = {}) {
@@ -1905,6 +1920,10 @@ async function requestDecision(def, own, fetchImpl = global.fetch) {
     parsed.action = selectedCandidate.action;
     parsed.target_location = selectedCandidate.target_location;
     parsed.activity = selectedCandidate.activity;
+    if (parsed.action === 'talk' && String(parsed.activity).startsWith('找人聊天:')) {
+      parsed.target_resident = parsed.activity.slice('找人聊天:'.length);
+      parsed.activity = '找人聊天';
+    }
     parsed.candidate_id = selectedCandidate.id;
     if (!awake() && parsed.action !== 'sleep') parsed.action = 'sleep';
     parsed.say = typeof parsed.say === 'string' ? parsed.say.slice(0, 240) : '';
