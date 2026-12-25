@@ -1153,6 +1153,18 @@
         ? tiles[y][x]
         : null;
     },
+    inBounds(x, y) {
+      return Number.isInteger(x) && Number.isInteger(y) && x >= 0 && y >= 0 && x < cols && y < rows;
+    },
+    tileAtPixel(px, py) {
+      if (!Number.isFinite(px) || !Number.isFinite(py)) return null;
+      const x = Math.floor(px / 16);
+      const y = Math.floor(py / 16);
+      return mapQueries.inBounds(x, y) ? { x, y, tile: tiles[y][x] } : null;
+    },
+    tileCenter(x, y) {
+      return mapQueries.inBounds(x, y) ? { x: (x + 0.5) * 16, y: (y + 0.5) * 16 } : null;
+    },
     // One scene-facing lookup returns every static layer for a tile while
     // retaining references to the canonical metadata objects. This keeps the
     // renderer from duplicating bounds, variant, autotile, prop, and landmark
@@ -1182,6 +1194,15 @@
     },
     landmarksAt(x, y) {
       return landmarksByTile[`${x},${y}`] || [];
+    },
+    // Resolve a server location ID through the canonical directory. Keeping this
+    // query beside coordinate lookups prevents callers from reaching into the
+    // generated index and preserves the null-for-unknown contract.
+    location(id) {
+      return locationDirectory[id] || null;
+    },
+    locationAt(x, y) {
+      return locationAnchorIndex[`${x},${y}`] || [];
     },
     landmarksOfKind(kind) {
       return landmarksByKind[kind] || [];
