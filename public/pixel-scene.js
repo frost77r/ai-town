@@ -181,7 +181,7 @@
       return [start, ...points.map(mapPoint), finish]
         .filter((point, index, all) => !index || point.x !== all[index - 1].x || point.y !== all[index - 1].y);
     };
-    const waterMarks = [], shoreMarks = [], farmTiles = [], flowerTiles = [], treeTiles = [], lampTiles = [];
+    const waterMarks = [], currentMarks = [], shoreMarks = [], farmTiles = [], flowerTiles = [], treeTiles = [], lampTiles = [];
     const woodlandFireflies = isModernMap ? [
       { x: 0.7, y: 2.4, phase: 0.2 }, { x: 2.4, y: 6.2, phase: 1.7 },
       { x: 4.6, y: 2.8, phase: 3.1 }, { x: 3.7, y: 5.1, phase: 4.4 },
@@ -196,6 +196,9 @@
       const rawCode = map.tiles?.[y]?.[x];
       const code = canonicalTile(rawCode);
       if (modernLegend && rawCode === 'f') flowerTiles.push({ x, y, variant: (x * 7 + y * 11) % 4 });
+      if (code === 'W' && !isHomeLand(x, y) && (x * 19 + y * 23) % 13 === 0) {
+        currentMarks.push({ x, y, phase: (x * 7 + y * 11) % 17, direction: (x + y) % 2 ? 1 : -1 });
+      }
       if (code === 'W' && !isHomeLand(x, y) && (x * 7 + y * 11) % 5 <= 1) {
         waterMarks.push({ x, y, offset: (x * 2 + y) % 4, row: (x + y) % 8, color: (x + y) % 3 ? '#a7d9ca' : '#c1e4d0' });
       }
@@ -574,6 +577,20 @@
           ctx.globalAlpha = blend;
           ctx.fillRect(x + ((drift + 1) % 4), y, 4, 1);
         }
+      }
+      // Sparse, directional current marks add readable river flow. Each short
+      // pixel dash travels within its own tile on a continuous clock, avoiding
+      // discrete frame steps while keeping the water atlas visible underneath.
+      ctx.globalAlpha = .62;
+      for (const mark of currentMarks) {
+        const travel = reduceMotion ? 0 : (now / 1000 * 4 + mark.phase) % 12;
+        const x = mark.x * tile + 2 + travel;
+        const y = mark.y * tile + 5 + (mark.phase % 6);
+        ctx.fillStyle = '#d1e8d2';
+        ctx.fillRect(Math.round(x), Math.round(y), 2, 1);
+        ctx.globalAlpha = .3;
+        ctx.fillRect(Math.round(x - mark.direction * 2), Math.round(y + 2), 1, 1);
+        ctx.globalAlpha = .62;
       }
       // A narrow animated foam line makes the river bank legible even when a
       // tileset is unavailable. Keep it on the water edge instead of repainting
