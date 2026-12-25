@@ -44,6 +44,11 @@
         || value.name || value.label || value.text || '';
     };
     const activityKey = value => String(activityText(value) ?? '').toLowerCase().trim();
+    const goalText = resident => String(activityText(resident?.goalActivity || resident?.goal || '') || '').trim();
+    const goalProgress = resident => {
+      const value = Number(resident?.goalProgress);
+      return Number.isFinite(value) ? clamp(value, 0, 100) : null;
+    };
     const anchors = map.anchors || {}, placeIds = Object.keys(placeNames);
     // Normalize both the original landmark-edge format and the richer map
     // contract ({nodes:[[x,y], ...]}). The renderer then shares one road graph
@@ -562,7 +567,8 @@
     function drawResidentFocus(resident, point, walking) {
       const selected = selectedResident === resident.id;
       const event = resident.activeEvent && resident.activeEvent.day === state?.day ? resident.activeEvent : null;
-      if (!selected && !event) return;
+      const goal = goalText(resident);
+      if (!selected && !event && !goal) return;
       const bob = reduceMotion ? 0 : Math.sin(elapsed / 260 + String(resident.id).length) * .8;
       ctx.save();
       if (selected) {
@@ -572,7 +578,6 @@
         ctx.beginPath();
         ctx.ellipse(point.x, point.y + 8, walking ? 10 : 8, 3, 0, 0, Math.PI * 2);
         ctx.stroke();
-        ctx.globalAlpha = 1;
         const label = String(resident.name || resident.id || '居民').slice(0, 12);
         const action = String(activityText(resident.activity || resident.action || '')).slice(0, 14);
         ctx.font = '10px sans-serif';
@@ -589,8 +594,25 @@
         ctx.fillStyle = '#fff5d2';
         ctx.fillText(text, point.x, boxY + 7, boxWidth - 8);
       }
+      if (goal) {
+        const progress = goalProgress(resident);
+        const compactGoal = goal.slice(0, 16);
+        const progressText = progress === null ? '' : ` ${Math.round(progress)}%`;
+        ctx.font = '9px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        const text = `目标 · ${compactGoal}${progressText}`;
+        const boxWidth = Math.min(156, Math.max(52, ctx.measureText(text).width + 10));
+        const boxX = point.x - boxWidth / 2, boxY = point.y - (selected ? 45 : 29) + bob;
+        ctx.globalAlpha = selected ? .82 : .62;
+        ctx.fillStyle = '#39472ee8';
+        ctx.fillRect(boxX, boxY, boxWidth, 12);
+        ctx.fillStyle = '#f1e4a8';
+        ctx.fillText(text, point.x, boxY + 6, boxWidth - 6);
+      }
       if (event) {
         const pulse = reduceMotion ? 0 : Math.sin(elapsed / 320 + String(resident.id).length) * 1.5;
+        ctx.globalAlpha = 1;
         ctx.fillStyle = '#f5cf6c';
         ctx.fillRect(point.x + 7, point.y - 14 + pulse, 3, 3);
         ctx.fillStyle = '#fff2b7';
