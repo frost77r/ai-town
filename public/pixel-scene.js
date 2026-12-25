@@ -1385,6 +1385,28 @@
       ctx = sceneCtx;
       staticDirty = false;
     }
+    function drawCanopyLight(now = elapsed) {
+      const hour = ((smoothClock(now) % 1440) + 1440) % 1440 / 60;
+      // Warm low-angle light grazes the tree crowns at dawn and dusk; the
+      // highlight stays inside the existing canopy silhouette and never changes
+      // terrain, collision, or hover geometry.
+      const morning = hour >= 5 && hour < 9 ? 1 - Math.abs(hour - 7) / 2 : 0;
+      const evening = hour >= 16 && hour < 20 ? 1 - Math.abs(hour - 18) / 2 : 0;
+      const glow = Math.max(0, morning, evening);
+      if (glow <= .02 || !treeTiles.length) return;
+      ctx.save();
+      ctx.fillStyle = morning >= evening ? '#f5d99a' : '#f4b878';
+      ctx.globalAlpha = glow * .34;
+      for (const { x, y } of treeTiles) {
+        const side = morning >= evening ? 1 : -1;
+        const variant = (x + y) % 3;
+        // Restrict the tint to the upper outer canopy pixels, away from trunk,
+        // ground shadow, and the moving dapple layer.
+        ctx.fillRect(x * tile + (side > 0 ? 11 : 3), y * tile + 2 + variant % 2, 2, 2);
+        ctx.fillRect(x * tile + (side > 0 ? 9 : 5), y * tile - 1, 2, 1);
+      }
+      ctx.restore();
+    }
     function drawTreeShadows(now = elapsed) {
       const hour = ((smoothClock(now) % 1440) + 1440) % 1440 / 60;
       // Longest at the low sun, shortest at midday. Shadows fall away from the
@@ -1663,6 +1685,7 @@
       ctx.drawImage(staticCanvas, 0, 0);
       drawTreeShadows(elapsed);
       drawTreeDapple(elapsed);
+      drawCanopyLight(elapsed);
       drawMorningDew(elapsed);
       drawFireflies(elapsed);
       drawWater(elapsed);
