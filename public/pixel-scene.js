@@ -1234,7 +1234,10 @@
             arrivals.set(resident.id, {
               start: elapsed,
               direction,
-              frame: Math.floor(((walk.distanceOffset || 0) + walk.length) / gaitFrameDistance) % walkFrames,
+              // Keep the fractional distance-synchronised gait phase. Rounding
+              // here would rewind the final pose at the exact arrival frame,
+              // then crossfade from that older pose into idle.
+              frame: (((walk.distanceOffset || 0) + walk.length) / gaitFrameDistance) % walkFrames,
             });
             walks.delete(resident.id); point = pos(resident.location);
           }
