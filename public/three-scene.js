@@ -1549,6 +1549,6 @@ function onVisibilityChange() {
 document.addEventListener('visibilitychange', onVisibilityChange);
 window.addEventListener('pagehide', () => { if (raf) cancelAnimationFrame(raf); raf = 0; });
 window.addEventListener('pageshow', onVisibilityChange);
-window.TownScene = { update(nextState) { state = nextState; if (ready) { loadStateAssets(); if (!state.paused && !raf && !document.hidden) render(); else if (state.paused && raf) { cancelAnimationFrame(raf); raf = 0; render(); } } }, init };
+window.TownScene = { update(nextState) { if (state?.paused && !nextState?.paused) clock?.getDelta(); state = nextState; if (ready) { loadStateAssets(); if (!state.paused && !raf && !document.hidden) render(); else if (state.paused && raf) { cancelAnimationFrame(raf); raf = 0; render(); } } }, init };
 window.addEventListener('town-state', (event) => window.TownScene.update(event.detail));
 init();
