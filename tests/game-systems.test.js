@@ -1253,6 +1253,19 @@ test('broken farm tools are excluded from candidates and cannot perform atomic w
   assert.equal(town.tillPlot('ning', plot.id), false);
   assert.equal(plot.soil, 'untilled');
 });
+test('crafting repairs a broken tool without requiring a second inventory slot', () => {
+  const state = town._getState();
+  const own = state.residents.jun;
+  own.location = 'workshop';
+  own.inventory = { hoe: 1, wood: 2, stone: 2 };
+  own.toolDurability = { hoe: 0 };
+  own.inventoryCapacity = 3;
+  assert.equal(town.craftItem('jun', 'hoe'), true);
+  assert.deepEqual(own.inventory, { hoe: 1, wood: 0, stone: 0 });
+  assert.equal(own.toolDurability.hoe, 40);
+  assert.equal(state.events[0].type, 'craft');
+  assert.deepEqual(state.events[0].repaired, ['hoe']);
+});
 test('market candidates offer a one-item repair for broken tools', () => {
   const state = town._getState();
   const own = state.residents.mei;

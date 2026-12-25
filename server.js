@@ -455,7 +455,33 @@ function harvestPlots(residentId, plotIds) {
   return true;
 }
 function harvestPlot(residentId, plotId) { return harvestPlots(residentId, [plotId]); }
-function craftItem(residentId, recipeId) { const own = state.residents[residentId]; const recipe = RECIPES[recipeId]; if (!own || !recipe || own.location !== recipe.location || Object.entries(recipe.inputs).some(([id, count]) => (own.inventory[id] || 0) < count) || !canAddItems(own.inventory, recipe.output, own.inventoryCapacity)) return false; for (const [id, count] of Object.entries(recipe.inputs)) own.inventory[id] -= count; addItems(own.inventory, recipe.output, own.inventoryCapacity); for (const itemId of Object.keys(recipe.output)) if (TOOL_DURABILITY[itemId]) grantTool(own, itemId); addEvent('craft', `${getResident(residentId).name}制作了${Object.entries(recipe.output).map(([id, count]) => `${ITEMS[id].name} ×${count}`).join('、')}。`, [residentId], own.location, { recipeId, inputs: { ...recipe.inputs }, output: { ...recipe.output } }); return true; }
+function craftOutputPlan(own, output) {
+  const inventory = own?.inventory || {};
+  const repairedTools = new Set(Object.entries(output || {})
+    .filter(([itemId, count]) => TOOL_DURABILITY[itemId] && count === 1
+      && inventory[itemId] > 0 && !hasSnapshotUsableTool(own, itemId))
+    .map(([itemId]) => itemId));
+  const additions = Object.fromEntries(Object.entries(output || {})
+    .filter(([itemId]) => !repairedTools.has(itemId)));
+  return { repairedTools, additions, canFit: canAddItems(inventory, additions, own?.inventoryCapacity) };
+}
+function craftItem(residentId, recipeId) {
+  const own = state.residents[residentId];
+  const recipe = RECIPES[recipeId];
+  if (!own || !recipe || own.location !== recipe.location
+    || Object.entries(recipe.inputs).some(([id, count]) => (own.inventory[id] || 0) < count)) return false;
+  // A broken tool is an existing slot that can be restored by its recipe. Treat
+  // that output as a repair rather than requiring a second tool slot; usable
+  // tools still require normal output capacity, and every other output keeps
+  // the usual atomic capacity check.
+  const plan = craftOutputPlan(own, recipe.output);
+  if (!plan.canFit) return false;
+  for (const [id, count] of Object.entries(recipe.inputs)) own.inventory[id] -= count;
+  if (Object.keys(plan.additions).length) addItems(own.inventory, plan.additions, own.inventoryCapacity);
+  for (const itemId of Object.keys(recipe.output)) if (TOOL_DURABILITY[itemId]) grantTool(own, itemId);
+  addEvent('craft', `${getResident(residentId).name}制作了${Object.entries(recipe.output).map(([id, count]) => `${ITEMS[id].name} ×${count}`).join('、')}。`, [residentId], own.location, { recipeId, inputs: { ...recipe.inputs }, output: { ...recipe.output }, repaired: [...plan.repairedTools] });
+  return true;
+}
 function sellItem(residentId, itemId, amount) { const own = state.residents[residentId]; const price = marketSellPrice(itemId); if (!own || own.location !== 'market' || !ITEMS[itemId] || ITEMS[itemId].category === 'tool' || !Number.isInteger(amount) || amount < 1 || !price || (own.inventory[itemId] || 0) < amount) return false; const coins = amount * price; own.inventory[itemId] -= amount; own.coins += coins; addEvent('trade', `${getResident(residentId).name}出售${ITEMS[itemId].name} ×${amount}，获得${coins}枚金币。`, [residentId], own.location, { side: 'sell', item: itemId, amount, unitPrice: price, coins }); return true; }
 function buyItem(residentId, itemId, amount = 1) { const own = state.residents[residentId]; const price = marketBuyPrice(itemId); const tool = TOOL_DURABILITY[itemId]; const replacingBrokenTool = !!tool && amount === 1 && own?.inventory?.[itemId] > 0 && !hasUsableTool(own, itemId); const addsInventory = !replacingBrokenTool; if (!own || own.location !== 'market' || !Number.isInteger(amount) || amount < 1 || !price || (state.market.inventory[itemId] || 0) < amount || own.coins < price * amount || (addsInventory && !canAddItems(own.inventory, { [itemId]: amount }, own.inventoryCapacity))) return false; const coins = price * amount; own.coins -= coins; state.market.inventory[itemId] -= amount; if (replacingBrokenTool) grantTool(own, itemId); else { addItems(own.inventory, { [itemId]: amount }, own.inventoryCapacity); if (tool) grantTool(own, itemId); } addEvent('trade', `${getResident(residentId).name}购买${ITEMS[itemId].name} ×${amount}，花费${coins}枚金币。`, [residentId], own.location, { side: 'buy', item: itemId, amount, unitPrice: price, coins }); return true; }
 function giveGift(fromId, toId, itemId) { const from = state.residents[fromId]; const to = state.residents[toId]; if (!from || !to || fromId === toId || from.location !== to.location || !ITEMS[itemId] || !from.inventory[itemId] || from.giftsToday[toId] === state.day || !canAddItems(to.inventory, { [itemId]: 1 }, to.inventoryCapacity)) return false; const delta = giftRelationshipDelta(toId, itemId); from.inventory[itemId]--; addItems(to.inventory, { [itemId]: 1 }, to.inventoryCapacity); from.giftsToday[toId] = state.day; from.relationshipScores[toId] = clamp(relationScore(from, toId) + delta); to.relationshipScores[fromId] = clamp(relationScore(to, fromId) + delta); from.relationships[toId] = relationLabel(from.relationshipScores[toId]); to.relationships[fromId] = relationLabel(to.relationshipScores[fromId]); from.relationshipHistory.push({ day: state.day, tick: state.tick, resident: toId, type: 'gift', item: itemId, delta }); to.relationshipHistory.push({ day: state.day, tick: state.tick, resident: fromId, type: 'gift', item: itemId, delta }); addEvent('gift', `${getResident(fromId).name}送给${getResident(toId).name}${ITEMS[itemId].name}。`, [fromId, toId], from.location, { item: itemId, delta }); return true; }
@@ -869,9 +895,9 @@ function fallbackDecision(def, own, context = {}) {
         .filter((amount) => amount > 0 && canAddItems(inventory, { [node.item]: amount }, own.inventoryCapacity));
       for (const amount of amounts) addSystem('work', 'workshop', `gather:${node.id}:${amount}`, 0.8 * (amount === remaining ? 0.85 : 1));
     }
-    for (const [recipeId, recipe] of Object.entries(RECIPES)) if (recipe.location === 'workshop' && Object.entries(recipe.inputs).every(([id, n]) => (inventory[id] || 0) >= n) && canAddItems(inventory, recipe.output, own.inventoryCapacity)) addSystem('work', 'workshop', `craft:${recipeId}`, 0.65);
+    for (const [recipeId, recipe] of Object.entries(RECIPES)) if (recipe.location === 'workshop' && Object.entries(recipe.inputs).every(([id, n]) => (inventory[id] || 0) >= n) && craftOutputPlan(own, recipe.output).canFit) addSystem('work', 'workshop', `craft:${recipeId}`, 0.65);
   }
-  if (own.location === 'bakery' && inventory.fish && inventory.berry && canAddItems(inventory, { meal: 1 }, own.inventoryCapacity)) addSystem('work', 'bakery', 'craft:meal', 0.7);
+  if (own.location === 'bakery' && inventory.fish && inventory.berry && craftOutputPlan(own, { meal: 1 }).canFit) addSystem('work', 'bakery', 'craft:meal', 0.7);
   if (own.location === 'park') {
     const readyPlots = (world.farmland || []).filter((plot) => plot.location === 'park' && plot.ready && plot.cropId && CROPS[plot.cropId]);
     for (const plot of readyPlots) if (canAddItems(inventory, { [plot.cropId]: CROPS[plot.cropId].yield }, own.inventoryCapacity)) addSystem('work', 'park', `harvest:${plot.id}`, 2.2);
