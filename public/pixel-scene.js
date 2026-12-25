@@ -603,11 +603,11 @@
           : (nextSegment.b.y >= nextSegment.a.y ? 'down' : 'up'))
         : segmentDirection;
       const turnLookahead = Math.min(tile * .45, segment.length * .35);
-      const dir = nextSegment && nextSegment.a.x === segment.b.x && nextSegment.a.y === segment.b.y
+      const anticipatingTurn = nextSegment && nextSegment.a.x === segment.b.x && nextSegment.a.y === segment.b.y
         && nextDirection !== segmentDirection
-        && segment.end - targetDistance <= turnLookahead
-        ? nextDirection : segmentDirection;
-      return { x: a.x + (b.x - a.x) * ratio, y: a.y + (b.y - a.y) * ratio, dir, distance: targetDistance };
+        && segment.end - targetDistance <= turnLookahead;
+      const dir = anticipatingTurn ? nextDirection : segmentDirection;
+      return { x: a.x + (b.x - a.x) * ratio, y: a.y + (b.y - a.y) * ratio, dir, distance: targetDistance, turnDistance: anticipatingTurn ? turnLookahead : 0 };
     }
     function updateBubbles() {
       // The event list is stable between API polls. Compare the array itself
@@ -1615,7 +1615,8 @@
         let turn = turns.get(resident.id);
         if (direction !== priorDirection && walking) {
           const speed = [1, 2, 4].includes(Number(state?.speed)) ? Number(state.speed) : 1;
-          turn = { from: priorDirection, to: direction, start: elapsed, duration: 110 / speed, speed };
+          const turnDistance = point.turnDistance || tile * .45;
+          turn = { from: priorDirection, to: direction, start: elapsed, duration: turnDistance / (0.09 * speed), speed, distance: turnDistance };
           turns.set(resident.id, turn);
         }
         let turnProgress = 1;
@@ -1625,7 +1626,7 @@
             // Preserve the visible blend fraction while changing the remaining
             // turn time with the same simulation-speed multiplier as walking.
             const progress = clamp((elapsed - turn.start) / (turn.duration || 110), 0, 1);
-            turn.duration = 110 / speed;
+            turn.duration = (turn.distance || tile * .45) / (0.09 * speed);
             turn.start = elapsed - progress * turn.duration;
             turn.speed = speed;
           }
