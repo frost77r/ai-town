@@ -1113,9 +1113,21 @@
         const axeY = point.y - 5 - lift + windup * 2 - impact * 2;
         const trunkX = point.x + 13 + Math.sin(impact * Math.PI) * impact * 1.25;
         const trunkY = point.y + 1;
+        const canopyShake = reduceMotion ? 0 : Math.sin(elapsed / 92 + residentPhase(resident.id) * Math.PI * 2) * impact * 1.2;
         ctx.fillStyle = '#b77b4f'; ctx.fillRect(point.x + 5, point.y - 4, 2, 7);
         ctx.fillStyle = '#d8e2c0'; ctx.fillRect(axeX, axeY, 3, 2);
         ctx.fillStyle = '#9a7049'; ctx.fillRect(axeX + 1, axeY + 2, 1, 4);
+        // A compact crown gives the repeated trunk strike a readable target;
+        // its slight time-based sway is strongest on impact and settles without
+        // a frame-counted spring or a discontinuity at the cycle boundary.
+        ctx.fillStyle = '#35633d';
+        ctx.fillRect(trunkX - 3 + canopyShake, trunkY - 7, 5, 4);
+        ctx.fillRect(trunkX - 1 + canopyShake, trunkY - 9, 5, 4);
+        ctx.fillStyle = '#61944e';
+        ctx.fillRect(trunkX - 2 + canopyShake, trunkY - 8, 4, 3);
+        ctx.fillRect(trunkX + 1 + canopyShake, trunkY - 6, 3, 3);
+        ctx.fillStyle = '#79543a';
+        ctx.fillRect(trunkX, trunkY - 3, 2, 5);
         // A small fresh notch and three curved, fading chips make the strike
         // legible without covering the resident or introducing random bursts.
         if (impact > 0) {
