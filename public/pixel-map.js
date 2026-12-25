@@ -1886,6 +1886,16 @@
   }
   for (const row of interactablesByTargetRow) row.sort((a, b) => a.x - b.x || a.itemIndex - b.itemIndex);
   for (const row of interactablesByAccessRow) row.sort((a, b) => a.x - b.x || a.itemIndex - b.itemIndex);
+  const lowerBoundInteractableX = (row, x) => {
+    let low = 0;
+    let high = row.length;
+    while (low < high) {
+      const middle = (low + high) >>> 1;
+      if (row[middle].x < x) low = middle + 1;
+      else high = middle;
+    }
+    return low;
+  };
   // A data-only capability manifest keeps the map useful to a future sandbox
   // layer without coupling this file to server state. The server may choose,
   // combine, or ignore these options; they are affordances rather than a script.
@@ -3079,12 +3089,10 @@
       return { ...hit, options: mapQueries.interactionOptionsAt(hit.x, hit.y, mode) };
     },
     // Collect affordances in a tile-space viewport without scanning every
-    // interactable. Targets and resident access tiles are reported separately,
-    // while a per-item role list prevents duplicate entries when both fall in
-    // the same viewport. The authored affordance catalog is compact, so sort
-    // only visible role hits by their first row-major tile; this preserves the
-    // old spatial order while making large-map queries independent of viewport
-    // area.
+    // interactable. Row indexes are x-sorted, so a narrow viewport begins at
+    // its first visible role rather than replaying each row's western prefix.
+    // Targets and access tiles are merged in row-major order, retaining the
+    // established target-before-access tie break and per-item role deduplication.
     interactablesInBounds(bounds, mode = 'both') {
       if (!bounds || ![bounds.x, bounds.y, bounds.w, bounds.h].every(Number.isFinite) || bounds.w <= 0 || bounds.h <= 0) return [];
       const resolvedMode = mode === 'target' || mode === 'access' ? mode : 'both';
@@ -3097,26 +3105,22 @@
       for (let y = top; y < bottom; y += 1) {
         const targetRow = interactablesByTargetRow[y];
         const accessRow = interactablesByAccessRow[y];
-        let targetIndex = 0;
-        let accessIndex = 0;
-        while (targetIndex < targetRow.length || accessIndex < accessRow.length) {
+        const targetStart = resolvedMode === 'access' ? targetRow.length : lowerBoundInteractableX(targetRow, left);
+        const accessStart = resolvedMode === 'target' ? accessRow.length : lowerBoundInteractableX(accessRow, left);
+        let targetIndex = targetStart;
+        let accessIndex = accessStart;
+        while (targetIndex < targetRow.length && targetRow[targetIndex].x < right
+          || accessIndex < accessRow.length && accessRow[accessIndex].x < right) {
           const target = targetRow[targetIndex];
           const access = accessRow[accessIndex];
           if (access === undefined || (target !== undefined
             && (target.x < access.x || target.x === access.x))) {
-            if (resolvedMode !== 'access' && target.x >= left && target.x < right) {
-              roleHits.push({ item: target.item, role: 'target', itemIndex: target.itemIndex, x: target.x, y });
-            }
+            roleHits.push({ item: target.item, role: 'target', itemIndex: target.itemIndex, x: target.x, y });
             targetIndex += 1;
           } else {
-            if (resolvedMode !== 'target' && access.x >= left && access.x < right) {
-              roleHits.push({ item: access.item, role: 'access', itemIndex: access.itemIndex, x: access.x, y });
-            }
+            roleHits.push({ item: access.item, role: 'access', itemIndex: access.itemIndex, x: access.x, y });
             accessIndex += 1;
           }
-          if (targetIndex >= targetRow.length && accessIndex >= accessRow.length) break;
-          if (targetIndex < targetRow.length && targetRow[targetIndex].x >= right
-            && (accessIndex >= accessRow.length || accessRow[accessIndex].x >= right)) break;
         }
       }
       const found = new Map();
