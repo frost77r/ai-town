@@ -1,6 +1,14 @@
-## 第 10 轮 loop 记录（2026-12-25）
+## 第 11 轮 loop 记录（2026-12-25）
 
-- 先核对最近提交、地图说明与 `server.js` 的 12 个地点 ID；沿用上一轮已完成的路径 step 坐标索引与既有地图布局/交互，不重复改静态地图。
+- 先核对最近提交、地图说明与 `server.js` 的 12 个地点 ID；沿用既有 64×48 地图、12 个地点/建筑、交互点和组合路线，不重复改静态地图。
+- 优化任意 tile-to-tile A* 路由的 frontier：用确定性二叉最小堆替代每轮 `sort()` 后 `shift()`，保持 `score`、`cost`、坐标键的原有 tie-break 顺序，同时减少重复排序和队首搬移。
+- 本轮只修改 `public/pixel-map.js` 与 `docs/pixel-map.md`；不改 `server.js`、行为/API、存档、地图布局或交互语义。
+- 验证：语法检查、地图契约与可达/不可达 tile 路线 smoke check，并运行 `npm test`。
+
+A* 的 frontier 仍使用原来的 `score = cost + Manhattan heuristic`，同分时依次比较 `cost` 与字符串坐标键，因此路线选择保持确定性；二叉堆只改变取最小项的实现，不改变邻居枚举、碰撞规则、桥-only 过河或缓存结果。
+
+---
+
 - 优化地点间路径图 BFS 队列：用递增游标读取队列，替代每次 `shift()` 搬移剩余元素；路线发现次序、最短路结果和 junction 选择保持不变。
 - 本轮只修改 `public/pixel-map.js` 与 `docs/pixel-map.md`；不改 `server.js`、行为/API、存档和地图数据。
 - 验证：检查 `PixelMap.validate()`、全部地点间路线完整性与既有测试。

@@ -1337,6 +1337,37 @@
   // finder is intentionally a deterministic road-preferred A* fallback for a
   // resident already standing on an access tile or for a newly placed target.
   // It never treats water, buildings, trees, fences, or minerals as shortcuts.
+  const frontierCompare = (a, b) => a.score - b.score || a.cost - b.cost || a.key.localeCompare(b.key);
+  const frontierPush = (frontier, entry) => {
+    frontier.push(entry);
+    let index = frontier.length - 1;
+    while (index > 0) {
+      const parent = Math.floor((index - 1) / 2);
+      if (frontierCompare(frontier[parent], entry) <= 0) break;
+      frontier[index] = frontier[parent];
+      index = parent;
+    }
+    frontier[index] = entry;
+  };
+  const frontierPop = (frontier) => {
+    if (!frontier.length) return null;
+    const first = frontier[0];
+    const last = frontier.pop();
+    if (frontier.length && last) {
+      let index = 0;
+      while (true) {
+        const left = index * 2 + 1;
+        if (left >= frontier.length) break;
+        const right = left + 1;
+        const child = right < frontier.length && frontierCompare(frontier[right], frontier[left]) < 0 ? right : left;
+        if (frontierCompare(frontier[child], last) >= 0) break;
+        frontier[index] = frontier[child];
+        index = child;
+      }
+      frontier[index] = last;
+    }
+    return first;
+  };
   const tileRouteMotion = (from, to, options = {}) => {
     if (!from || !to || !Number.isInteger(from.x) || !Number.isInteger(from.y)
       || !Number.isInteger(to.x) || !Number.isInteger(to.y)) return null;
@@ -1366,8 +1397,7 @@
     const previous = new Map();
     const closed = new Set();
     while (frontier.length) {
-      frontier.sort((a, b) => a.score - b.score || a.cost - b.cost || a.key.localeCompare(b.key));
-      const current = frontier.shift();
+      const current = frontierPop(frontier);
       if (closed.has(current.key)) continue;
       closed.add(current.key);
       if (current.key === goalKey) break;
@@ -1382,7 +1412,7 @@
         if (nextCost >= (bestCost.get(key) ?? Infinity)) continue;
         bestCost.set(key, nextCost);
         previous.set(key, current.key);
-        frontier.push({ x, y, key, cost: nextCost, score: nextCost + heuristic(x, y) });
+        frontierPush(frontier, { x, y, key, cost: nextCost, score: nextCost + heuristic(x, y) });
       }
     }
     if (!bestCost.has(goalKey)) {
