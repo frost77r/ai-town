@@ -147,14 +147,16 @@
       if (!isModernMap || !coordinateNodes.size) return null;
       const start = pos(from), finish = pos(to);
       const nearest = target => [...coordinateNodes.entries()].reduce((best, [key, node]) => {
-        const distance = Math.hypot(node.point.x * tile - target.x, node.point.y * tile - target.y);
-        return !best || distance < best.distance ? { key, distance } : best;
+        const dx = node.point.x * tile - target.x, dy = node.point.y * tile - target.y;
+        const distanceSquared = dx * dx + dy * dy;
+        return !best || distanceSquared < best.distanceSquared ? { key, distanceSquared } : best;
       }, null);
       const source = nearest(start), destination = nearest(finish);
       if (!source || !destination) return null;
+      // A head index avoids repeated array re-shifting on long expanded maps.
       const queue = [source.key], previousNode = new Map([[source.key, null]]);
-      while (queue.length) {
-        const current = queue.shift(); if (current === destination.key) break;
+      for (let head = 0; head < queue.length && !previousNode.has(destination.key); head += 1) {
+        const current = queue[head];
         for (const next of coordinateNodes.get(current)?.next || []) {
           if (!previousNode.has(next)) { previousNode.set(next, current); queue.push(next); }
         }
