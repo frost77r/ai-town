@@ -524,6 +524,30 @@ function addProps() {
     instanceTransform.position.set(x, 0.18, z); instanceTransform.rotation.set(0, 0, 0); instanceTransform.scale.set(1.5 * scale, 0.62 * scale, 0.8 * scale); instanceTransform.updateMatrix(); stones.setMatrixAt(index, instanceTransform.matrix);
   });
   stones.instanceMatrix.needsUpdate = true; world.add(stones);
+  const shorelineMaterial = makeMaterial(0x6f684f);
+  const shorelineEdges = new THREE.InstancedMesh(new THREE.BoxGeometry(0.34, 0.045, 1), shorelineMaterial, 6);
+  shorelineEdges.name = 'riverbank-shoreline-edges';
+  const shorelineSegments = [
+    [[17.2, -15.5], [15.2, -8.7]],
+    [[15.2, -8.7], [17.2, -3.0]],
+    [[17.2, -3.0], [15.1, 2.3]],
+    [[15.1, 2.3], [17.2, 7.4]],
+    [[17.2, 7.4], [16.2, 13.9]],
+    [[16.2, 13.9], [16.2, 15.5]],
+  ];
+  shorelineSegments.forEach(([from, to], index) => {
+    const dx = to[0] - from[0];
+    const dz = to[1] - from[1];
+    const length = Math.hypot(dx, dz);
+    instanceTransform.position.set((from[0] + to[0]) * 0.5 - 0.16, 0.006, (from[1] + to[1]) * 0.5);
+    instanceTransform.rotation.set(0, Math.atan2(dx, dz), 0);
+    instanceTransform.scale.set(1, 1, length);
+    instanceTransform.updateMatrix();
+    shorelineEdges.setMatrixAt(index, instanceTransform.matrix);
+  });
+  shorelineEdges.instanceMatrix.needsUpdate = true;
+  shorelineEdges.receiveShadow = true;
+  world.add(shorelineEdges);
 }
 function setSceneStatus(text, error = false) {
   const status = document.querySelector('#scene-status'); if (!status) return;
