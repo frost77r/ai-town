@@ -2083,6 +2083,10 @@ async function runTick(fetchImpl = global.fetch) {
         const speakerDelta = conversationRelationshipDelta(own);
         own.relationshipScores[d.target_resident] = clamp(relationScore(own, d.target_resident) + speakerDelta);
         own.relationships[d.target_resident] = relationLabel(own.relationshipScores[d.target_resident]);
+        // A settled two-way conversation is social practice for both residents.
+        // Award only here, after the live-location check, never while generating candidates.
+        awardSkill(own, 'social');
+        awardSkill(other, 'social');
         own.relationshipProgress ||= {};
         own.relationshipProgress[d.target_resident] = clamp((own.relationshipProgress[d.target_resident] || 0) + 1);
         other.relationshipProgress ||= {};

@@ -633,6 +633,8 @@ test('对话互动会推进双方关系等级并写入双方记忆', async () =>
   assert.equal(updated.residents[mei.id].relationshipScores[jun.id], meiBefore + 4, 'the initiating resident applies their social proficiency');
   assert.equal(updated.residents[mei.id].relationships[jun.id], '好友');
   assert.equal(updated.residents[jun.id].relationshipScores[mei.id], junBefore + 3, 'the listener also applies their own social proficiency');
+  assert.equal(updated.residents[mei.id].skills.social, 100, 'social practice remains capped');
+  assert.ok(updated.residents[jun.id].skills.social >= 51, 'the listener earns social practice for settled conversations');
   assert.equal(updated.residents[mei.id].relationshipHistory.find((entry) => entry.type === 'conversation' && entry.resident === jun.id)?.delta, 4);
   assert.equal(updated.residents[jun.id].relationshipHistory.find((entry) => entry.type === 'conversation' && entry.resident === mei.id)?.delta, 3);
   assert.ok(updated.residents[mei.id].relationshipHistory.some((entry) => entry.resident === jun.id));
