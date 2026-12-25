@@ -1237,10 +1237,9 @@
       return;
     }
     const p = paletteFor(r);
-    // Scene calls historically pass scale=1. Give that default an unmistakable
-    // 32px-tall silhouette (20 logical pixels × 1.6) so residents remain legible
+    // 36px-tall silhouette (20 logical pixels × 1.8) so residents remain legible
     // at the normal town zoom; callers can still scale the complete sprite.
-    const s = spriteScale(scale) * 1.6;
+    const s = spriteScale(scale) * 1.8;
     const rawFrame = Number(frame);
     const phase = Number.isFinite(rawFrame) ? ((rawFrame % 4) + 4) % 4 : 0;
     const movementBlend = movementBlendFor(r);
@@ -1630,11 +1629,23 @@
     return label;
   }
 
-  function drawBubble(ctx, text, px, py) {
+  function drawBubble(ctx, text, px, py, options) {
     if (!ctx) return;
     const content = String(text == null ? '' : text).replace(/[\u0000-\u001f\u007f-\u009f]+/g, ' ').trim();
     if (!content) return;
+    const opts = options && typeof options === 'object' ? options : {};
+    const alphaValue = Number(opts.alpha);
+    const alpha = opts.alpha == null || opts.alpha === '' || !Number.isFinite(alphaValue)
+      ? 1
+      : Math.max(0, Math.min(1, alphaValue));
+    const offsetXValue = Number(opts.offsetX);
+    const offsetYValue = Number(opts.offsetY);
+    const offsetX = Number.isFinite(offsetXValue) ? offsetXValue : 0;
+    const offsetY = Number.isFinite(offsetYValue) ? offsetYValue : 0;
+    if (alpha <= 0) return;
     ctx.save();
+    const inheritedAlpha = Number(ctx.globalAlpha);
+    ctx.globalAlpha = (Number.isFinite(inheritedAlpha) ? inheritedAlpha : 1) * alpha;
     ctx.font = '10px sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
@@ -1643,8 +1654,8 @@
     const width = Math.max(24, Math.min(96, ctx.measureText(label).width + 12));
     const height = 20;
     const anchorX = Number(px), anchorY = Number(py);
-    const bubbleX = Number.isFinite(anchorX) ? anchorX : 0;
-    const bubbleY = Number.isFinite(anchorY) ? anchorY : 0;
+    const bubbleX = (Number.isFinite(anchorX) ? anchorX : 0) + offsetX;
+    const bubbleY = (Number.isFinite(anchorY) ? anchorY : 0) + offsetY;
     const x = bubbleX - width / 2, y = bubbleY - height - 5;
     ctx.fillStyle = '#fffdf4'; ctx.strokeStyle = '#564b3d'; ctx.lineWidth = 1;
     ctx.beginPath();
