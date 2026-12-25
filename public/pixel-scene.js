@@ -341,6 +341,25 @@
       camX = clamp(camX, minX, maxX); camY = clamp(camY, minY, maxY);
       aimCamX = clamp(aimCamX, aimMinX, aimMaxX); aimCamY = clamp(aimCamY, aimMinY, aimMaxY);
     }
+    function drawBridgeTile(x, y) {
+      const left = x * tile, top = y * tile;
+      // The map contract marks bridges with B. Paint the planks on top of the
+      // atlas cell so a missing/changed tileset can never turn the crossing into
+      // an ambiguous brown square. The three rows read as one continuous
+      // west-east crossing over the eastern river.
+      ctx.fillStyle = '#5b402d'; ctx.fillRect(left, top + 1, tile, tile - 2);
+      ctx.fillStyle = '#9b6d45'; ctx.fillRect(left + 1, top + 3, tile - 2, tile - 6);
+      ctx.fillStyle = '#c18a55';
+      ctx.fillRect(left + 2, top + 4, tile - 4, 2);
+      ctx.fillRect(left + 2, top + 9, tile - 4, 2);
+      ctx.fillStyle = '#704b32';
+      ctx.fillRect(left + 3, top + 2, 2, tile - 4);
+      ctx.fillRect(left + 11, top + 2, 2, tile - 4);
+      if (y === 20 || y === 22) {
+        ctx.fillStyle = '#4c392c'; ctx.fillRect(left + 1, top + 1, tile - 2, 2);
+        ctx.fillStyle = '#d1a16a'; ctx.fillRect(left + 4, top, 2, 4); ctx.fillRect(left + 11, top, 2, 4);
+      }
+    }
     function drawTile(code, x, y) {
       code = canonicalTile(code);
       if (code === 'W' && isHomeLand(x, y)) code = 'G';
@@ -356,6 +375,7 @@
       } else {
         ctx.fillStyle = colors[code] || colors.G; ctx.fillRect(x * tile, y * tile, tile, tile);
       }
+      if (code === 'B') drawBridgeTile(x, y);
       // Tree tiles are explicit terrain objects. They are drawn from their tile
       // cell here and are excluded from the legacy scatter pass below, so a
       // richer map cannot accidentally grow a second tree on top of them.
