@@ -536,6 +536,9 @@
       const moonlight = hour >= 20 || hour < 5 ? 1
         : hour >= 18 ? clamp((hour - 18) / 2, 0, 1)
           : hour >= 5 && hour < 7 ? 1 - clamp((hour - 5) / 2, 0, 1) : 0;
+      const dawnGlow = hour >= 5.5 && hour < 8 ? Math.sin(clamp((hour - 5.5) / 2.5, 0, 1) * Math.PI) : 0;
+      const sunsetGlow = hour >= 16 && hour < 19.5 ? Math.sin(clamp((hour - 16) / 3.5, 0, 1) * Math.PI) : 0;
+      const warmGlow = Math.max(dawnGlow, sunsetGlow);
       ctx.save();
       for (const mark of waterMarks) {
         const phase = (shimmer + mark.offset) % 4;
@@ -553,6 +556,16 @@
           ctx.globalAlpha = blend;
           ctx.fillStyle = mark.color;
           ctx.fillRect(x + ((drift + 1) % 4), y, 4, 1);
+        }
+      }
+      if (warmGlow > .01) {
+        ctx.fillStyle = '#e8a968';
+        for (const mark of waterMarks) {
+          if ((mark.row * 3 + mark.offset) % 4 !== 0) continue;
+          const left = mark.x * tile, top = mark.y * tile;
+          const shimmerPhase = reduceMotion ? .5 : Math.sin(now / 900 + mark.row) * .5 + .5;
+          ctx.globalAlpha = warmGlow * (.08 + shimmerPhase * .11);
+          ctx.fillRect(left + 4 + Math.round(shimmerPhase * 3), top + 8 + mark.row % 3, 5, 1);
         }
       }
       for (const mark of lampReflections) {
