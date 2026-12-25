@@ -1530,6 +1530,30 @@
       ctx.fillStyle = traceColor;
       ctx.fillRect(-7 + traceDrift, 1, 1, 1);
       ctx.fillRect(6 - traceDrift, 2, 1, 1);
+      // Give the ground trace a tiny, readable task silhouette instead of making
+      // every grounded activity look like two generic motes. Keep it in the same
+      // foot-anchor layer and phase envelope so it never floats with a crouch.
+      const markX = Math.round(traceDrift * 0.6);
+      if (activity === 'planting') {
+        ctx.fillStyle = '#8b6248';
+        ctx.fillRect(markX - 2, 2, 5, 1);
+        ctx.fillStyle = '#b8d979';
+        ctx.fillRect(markX, 0, 1, 2);
+        ctx.fillRect(markX - 1, 1, 1, 1);
+        ctx.fillRect(markX + 1, 1, 1, 1);
+      } else if (activity === 'watering') {
+        ctx.fillStyle = '#c4edf0';
+        ctx.fillRect(markX - 2, 2, 5, 1);
+        ctx.fillRect(markX - 2, 0, 1, 1);
+        ctx.fillRect(markX + 2, -1, 1, 1);
+      } else if (activity === 'harvesting' || activity === 'gathering' || activity === 'collecting') {
+        ctx.fillStyle = '#78a85e';
+        ctx.fillRect(markX - 1, 1, 1, 2);
+        ctx.fillRect(markX, 0, 2, 1);
+        ctx.fillRect(markX + 1, 2, 2, 1);
+        ctx.fillStyle = '#e8c66a';
+        ctx.fillRect(markX - 2, 0, 1, 1);
+      }
       ctx.globalAlpha = traceAlpha;
     } else if ((activity === 'fishing' || activity === 'chopping' || activity === 'mining') && activityBlend > 0.001) {
       // Keep water ripples and tool debris on the terrain plane rather than in
