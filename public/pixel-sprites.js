@@ -40,6 +40,11 @@
   const fallback = residentPalette.mei;
   const dark = '#332c2b';
   const contour = '#4a3b38';
+  // Labels and bubbles can be measured every animation frame for all residents.
+  // Reuse the Unicode grapheme segmenter instead of reconstructing it per draw.
+  const textSegmenter = typeof Intl !== 'undefined' && typeof Intl.Segmenter === 'function'
+    ? new Intl.Segmenter(undefined, { granularity: 'grapheme' })
+    : null;
 
   function spriteScale(value) {
     const scale = Number(value);
@@ -1515,13 +1520,9 @@
 
   function textUnits(value) {
     const text = String(value == null ? '' : value);
-    // Avoid cutting a bubble/name through emoji sequences or combining marks
-    // where the runtime supports grapheme segmentation. Older Canvas runtimes
-    // retain the code-point-safe fallback instead of splitting UTF-16 pairs.
-    if (typeof Intl !== 'undefined' && typeof Intl.Segmenter === 'function') {
-      const segmenter = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
-      return Array.from(segmenter.segment(text), part => part.segment);
-    }
+    // Avoid cutting bubbles/names through emoji sequences or combining marks
+    // where supported. Segmenter construction is shared across every draw call.
+    if (textSegmenter) return Array.from(textSegmenter.segment(text), part => part.segment);
     return Array.from(text);
   }
 
