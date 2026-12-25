@@ -1546,6 +1546,20 @@
         ctx.fillRect(markX - 2, 2, 5, 1);
         ctx.fillRect(markX - 2, 0, 1, 1);
         ctx.fillRect(markX + 2, -1, 1, 1);
+      } else if (activity === 'digging') {
+        ctx.fillStyle = '#8b6248';
+        ctx.fillRect(markX - 3, 2, 6, 1);
+        ctx.fillRect(markX - 2, 1, 1, 1);
+        ctx.fillRect(markX + 1, 0, 2, 1);
+        ctx.fillStyle = '#c99c62';
+        ctx.fillRect(markX - 1, 0, 1, 1);
+      } else if (activity === 'animalCare') {
+        ctx.fillStyle = '#e8bf62';
+        ctx.fillRect(markX - 2, 1, 4, 2);
+        ctx.fillRect(markX - 1, 0, 2, 1);
+        ctx.fillStyle = '#f4e5bd';
+        ctx.fillRect(markX - 1, 2, 1, 1);
+        ctx.fillRect(markX + 1, 2, 1, 1);
       } else if (activity === 'harvesting' || activity === 'gathering' || activity === 'collecting') {
         ctx.fillStyle = '#78a85e';
         ctx.fillRect(markX - 1, 1, 1, 2);
