@@ -1,3 +1,11 @@
+## 第 15 轮 loop（2026-12-25）：活动区数据契约校验
+
+- 阅读上一轮提交和本文件最近的活动区/地图记录；复核 `server.js` 的地点 ID 顺序为 `square`、`cafe`、`library`、`park`、`market`、`bakery`、`clinic`、`school`、`workshop`、`river`、`homes`、`townhall`，沿用已完成的 96×72 地图及 9 个活动区，不重复扩图或改服务端契约。
+- 上轮新加的活动区已有空间点查与视口查询，但 `PixelMap.validate()` 尚未覆盖其边界、动作/容量元数据、交互点引用与空间索引。现在增加对应的地图侧契约检查，验证活动区 ID 唯一、边界在地图内、交互点存在且位于活动区范围，并确认区内每个格都进入索引；`validate()` 结果的 checked 统计新增 `activityZones`。
+- 不更改活动区配置、交互点/路径/地形或居民系统。验证地图契约、活动区查询与索引、JS 语法、`git diff --check` 及全量 `npm test`；只改 `public/pixel-map.js` 和本文档，不启动常驻服务、不 push、不改 `data/`。
+
+---
+
 ## 第 14 轮 loop（2026-12-25）：居民活动区与自由聚集带
 
 - 先阅读第 13 轮地图视觉深度提交，并从 `server.js` 复核地点 ID 顺序仍为 `square`、`cafe`、`library`、`park`、`market`、`bakery`、`clinic`、`school`、`workshop`、`river`、`homes`、`townhall`；沿用 96×72 地图、12 栋建筑/anchors、54 条路径、3 座木桥、6 块菜畦和 49 个交互点，不重复扩图或改服务端地点契约。

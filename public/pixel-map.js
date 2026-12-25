@@ -2452,7 +2452,40 @@
         }
       }
     }
-    return { ok: errors.length === 0, errors, checked: { locations: locationIds.length, buildings: buildings.length, paths: paths.length, crossings: crossings.length, farmPlots: farmPlots.length, interactables: interactables.length, regions: regions.length } };
+    const activityZoneIds = new Set();
+    for (const zone of activityZones) {
+      if (activityZoneIds.has(zone.id)) add(`duplicate activity zone ${zone.id}`);
+      activityZoneIds.add(zone.id);
+      const bounds = zone.bounds;
+      const boundsValid = bounds && Number.isInteger(bounds.x) && Number.isInteger(bounds.y)
+        && Number.isInteger(bounds.w) && Number.isInteger(bounds.h)
+        && bounds.w > 0 && bounds.h > 0
+        && inBounds(bounds.x, bounds.y)
+        && inBounds(bounds.x + bounds.w - 1, bounds.y + bounds.h - 1);
+      if (!boundsValid) add(`activity zone ${zone.id} has invalid bounds`);
+      if (typeof zone.name !== 'string' || !zone.name.trim() || typeof zone.kind !== 'string' || !zone.kind.trim()
+        || typeof zone.ambience !== 'string' || !zone.ambience.trim() || !Array.isArray(zone.activities)
+        || zone.activities.some((activity) => typeof activity !== 'string' || !activity.trim())
+        || !Number.isInteger(zone.capacity) || zone.capacity < 1) add(`activity zone ${zone.id} has incomplete metadata`);
+      const ids = zone.interactables || [];
+      if (!Array.isArray(zone.interactables) || new Set(ids).size !== ids.length) add(`activity zone ${zone.id} has invalid interactables`);
+      for (const id of ids) {
+        const item = interactableById[id];
+        if (!item) {
+          add(`activity zone ${zone.id} references unknown interactable ${id}`);
+          continue;
+        }
+        if (boundsValid && (item.x < bounds.x || item.y < bounds.y || item.x >= bounds.x + bounds.w || item.y >= bounds.y + bounds.h)) {
+          add(`activity zone ${zone.id} does not contain interactable ${id}`);
+        }
+      }
+      if (boundsValid) {
+        for (let y = bounds.y; y < bounds.y + bounds.h; y += 1) for (let x = bounds.x; x < bounds.x + bounds.w; x += 1) {
+          if (!(activityZonesByTile[`${x},${y}`] || []).includes(zone)) add(`activity zone ${zone.id} is missing tile index ${x},${y}`);
+        }
+      }
+    }
+    return { ok: errors.length === 0, errors, checked: { locations: locationIds.length, buildings: buildings.length, paths: paths.length, crossings: crossings.length, farmPlots: farmPlots.length, interactables: interactables.length, regions: regions.length, activityZones: activityZones.length } };
   };
   const tileInfoAt = (x, y) => {
     const tile = tiles[y][x];
