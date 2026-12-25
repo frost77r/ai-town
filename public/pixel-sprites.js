@@ -2001,6 +2001,22 @@
       } else {
         rect(3, 2, 10, 8, p.hair); rect(4, 8, 8, 2, p.skin);
         rect(4, 1, 8, 2, p.hair);
+        // Rear-facing silhouettes used to collapse most residents into the same
+        // plain hair cap. Give the crown and nape a small style-specific shape,
+        // staying within the existing head outline so scale and foot anchoring
+        // remain unchanged in all four directions.
+        if (p.style === 'bob') { rect(2, 5, 2, 4, p.hair); rect(12, 5, 2, 4, p.hair); rect(4, 9, 8, 2, p.hairLight); }
+        else if (p.style === 'short') { rect(5, 0, 6, 2, p.hairLight); rect(6, 8, 4, 1, p.hairLight); }
+        else if (p.style === 'crop') { rect(4, 1, 3, 2, p.hairLight); rect(9, 1, 3, 2, p.hair); rect(5, 8, 6, 1, p.hairLight); }
+        else if (p.style === 'long') { rect(3, 7, 2, 4, p.hair); rect(11, 7, 2, 4, p.hair); rect(4, 9, 8, 2, p.hairLight); }
+        else if (p.style === 'pony') { rect(11, 4, 3, 2, p.hairLight); rect(12, 6, 3, 4, p.hair); rect(13, 8, 2, 2, p.hairLight); }
+        else if (p.style === 'tie') { rect(6, 4, 4, 2, p.hairLight); rect(7, 5, 2, 4, p.hair); }
+        else if (p.style === 'cap') { rect(3, 2, 10, 2, p.trim); rect(5, 1, 6, 1, p.trim); rect(5, 3, 6, 1, p.accent); }
+        else if (p.style === 'fluff') { rect(2, 4, 2, 3, p.hairLight); rect(12, 4, 2, 3, p.hairLight); rect(5, 0, 2, 2, p.hairLight); rect(9, 0, 2, 2, p.hairLight); }
+        else if (p.style === 'spike') { rect(4, 0, 2, 3, p.hairLight); rect(7, 0, 2, 2, p.hair); rect(10, 0, 2, 3, p.hairLight); }
+        else if (p.style === 'curl') { rect(2, 4, 3, 3, p.hairLight); rect(11, 4, 3, 3, p.hairLight); rect(5, 8, 2, 2, p.hairLight); rect(9, 8, 2, 2, p.hairLight); }
+        else if (p.style === 'wave') { rect(3, 3, 3, 2, p.hairLight); rect(8, 2, 4, 2, p.hairLight); rect(11, 6, 3, 3, p.hair); }
+        else if (p.style === 'part') { rect(8, 1, 4, 2, p.hairLight); rect(10, 3, 3, 2, p.hair); }
         if (p.style === 'cap') { rect(3, 2, 10, 2, p.trim); rect(5, 1, 6, 1, p.trim); }
         if (p.style === 'pony') rect(12, 4, 2, 4, p.hair);
       }
