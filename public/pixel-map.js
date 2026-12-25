@@ -143,6 +143,12 @@
   // Restore the crossing and trails after meadow/prop placement.
   for (let x = 14; x <= 20; x += 1) { put(x, 52, 'b'); put(x, 53, 'b'); }
   for (const [x, y] of [[7, 39], [7, 52], [14, 52], [20, 52], [21, 52], [26, 52], [26, 45], [7, 60], [20, 60], [20, 55], [26, 55]]) put(x, y, 'r');
+  // A sheltered western campsite creates a quiet destination off the main
+  // foothill route; its short loop rejoins the south meadow path.
+  road(7, 52, 3, 52, 2); road(3, 52, 3, 60, 2); road(3, 60, 7, 60, 2);
+  patch(0, 54, 6, 6, 'G');
+  for (const [x, y] of [[1, 55], [5, 56], [1, 59]]) put(x, y, 'T');
+  put(2, 56, 'p');
 
 
   // Keep an open access tile beside the west-bank fishing shore and a walkable
@@ -297,6 +303,7 @@
     { id: 'west-forest-loop', nodes: [[7, 52], [10, 52], [10, 45], [5, 45], [5, 47]] },
     { id: 'west-quarry-link', nodes: [[26, 52], [26, 50], [26, 48]] },
     { id: 'west-meadow-herbs-link', nodes: [[7, 60], [20, 60], [20, 64], [11, 64]] },
+    { id: 'west-forest-campsite-loop', nodes: [[7, 52], [3, 52], [3, 60], [7, 60]] },
     { id: 'east-garden-loop', nodes: [[68, 35], [69, 35], [69, 40], [68, 40], [67, 40], [66, 40], [65, 40], [65, 42], [65, 44]] },
   ];
   const buildingById = Object.create(null);
@@ -1119,7 +1126,7 @@
     { id: 'residential-quarter', name: '河东住宅区', bounds: { x: 48, y: 29, w: 13, h: 14 }, tone: 'residential', landmarks: ['homes', 'home-porch'] },
     { id: 'east-kitchen-garden', name: '河东共享菜园', bounds: { x: 62, y: 38, w: 7, h: 9 }, tone: 'cultivated', landmarks: ['east-garden-bed-north', 'east-garden-bed-middle', 'east-garden-bed-south'] },
     { id: 'eastern-wilds', name: '东境林野', bounds: { x: 63, y: 10, w: 33, h: 45 }, tone: 'wilderness', landmarks: ['wild-pond-fishing', 'wild-quarry-east', 'wild-quarry-south', 'wild-meadow-herbs', 'north-ridge-overlook'] },
-    { id: 'west-foothills', name: '西麓林塘', bounds: { x: 0, y: 41, w: 29, h: 30 }, tone: 'wilderness', landmarks: ['west-pond-fishing', 'west-quarry', 'west-grove-wood', 'west-meadow-herbs'] },
+    { id: 'west-foothills', name: '西麓林塘', bounds: { x: 0, y: 41, w: 29, h: 30 }, tone: 'wilderness', landmarks: ['west-pond-fishing', 'west-quarry', 'west-grove-wood', 'west-meadow-herbs', 'west-forest-campsite'] },
     { id: 'southern-grove', name: '南境林间湖', bounds: { x: 49, y: 53, w: 47, h: 19 }, tone: 'wilderness', landmarks: ['reed-lake-fishing', 'south-grove-wood', 'south-grove-herbs'] },
   ];
   // Spatial and landmark indexes keep district overlays cheap for a renderer;
@@ -1244,6 +1251,7 @@
     { id: 'east-wild-flowers', type: 'gathering', name: '东境野花地', x: 88, y: 18, access: { x: 88, y: 19 }, location: 'park', actions: ['gather', 'observe'] },
     { id: 'south-lake-reeds', type: 'gathering', name: '芦苇湖岸采集点', x: 54, y: 59, access: { x: 54, y: 60 }, location: 'river', actions: ['gather', 'inspect'] },
     { id: 'north-ridge-overlook', type: 'scenic', name: '北岭眺望台', x: 74, y: 6, access: { x: 74, y: 7 }, location: 'park', actions: ['observe', 'rest', 'talk'] },
+    { id: 'west-forest-campsite', type: 'rest', name: '西麓林间营地', x: 2, y: 56, access: { x: 3, y: 56 }, location: 'park', actions: ['rest', 'talk', 'observe'] },
     { id: 'east-garden-bed-north', type: 'crop-plot', name: '东园北畦', x: 64, y: 40, access: { x: 65, y: 40 }, location: 'park', actions: ['plant', 'water', 'harvest'] },
     { id: 'east-garden-bed-middle', type: 'crop-plot', name: '东园中畦', x: 64, y: 42, access: { x: 65, y: 42 }, location: 'park', actions: ['plant', 'water', 'harvest'] },
     { id: 'east-garden-bed-south', type: 'crop-plot', name: '东园南畦', x: 64, y: 44, access: { x: 65, y: 44 }, location: 'park', actions: ['plant', 'water', 'harvest'] },
@@ -1289,6 +1297,7 @@
     'east-wild-flowers': 'east-wilds-trail',
     'south-lake-reeds': 'south-wilds-trail',
     'north-ridge-overlook': 'east-north-ridge-loop',
+    'west-forest-campsite': 'west-forest-campsite-loop',
     'east-garden-bed-north': 'east-garden-loop',
     'east-garden-bed-middle': 'east-garden-loop',
     'east-garden-bed-south': 'east-garden-loop',
