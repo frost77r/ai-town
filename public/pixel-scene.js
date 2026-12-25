@@ -1736,6 +1736,8 @@
         if (entry.resident !== resident) entry.idKey = String(resident.id);
         entry.resident = resident;
         entry.point = point;
+        entry.arrival = arrival || null;
+        entry.settling = arrival ? clamp((elapsed - arrival.start) / (arrival.duration || 220), 0, 1) : 1;
         entry.depth = point.y;
         drawOrder.push(entry);
         entryIndex += 1;
@@ -1743,7 +1745,7 @@
       const followedEntry = followedResident && drawOrder.find(entry => entry.resident.id === followedResident);
       followPoint = followedEntry?.point || null;
       drawOrder.sort((a, b) => a.depth - b.depth || a.idKey.localeCompare(b.idKey));
-      for (const { resident, point: orderedPoint } of drawOrder) {
+      for (const { resident, point: orderedPoint, arrival: sampledArrival, settling: sampledSettling } of drawOrder) {
         const old = previous.get(resident.id);
         previous.set(resident.id, resident.location);
         let point = orderedPoint || stationFor(resident);
@@ -1770,20 +1772,17 @@
             walks.delete(resident.id);
           }
         }
-        const arrival = arrivals.get(resident.id);
+        const arrival = sampledArrival || arrivals.get(resident.id);
         if (arrival) {
-          if (arrival.speed !== currentSpeed) {
-            const progress = clamp((elapsed - arrival.start) / (arrival.duration || 220), 0, 1);
-            arrival.duration = 220 / currentSpeed;
-            arrival.start = elapsed - progress * arrival.duration;
-            arrival.speed = currentSpeed;
+          if (sampledArrival) settling = sampledSettling;
+          else {
+            settling = clamp((elapsed - arrival.start) / (arrival.duration || 220), 0, 1);
+            const arrivalBlend = settling * settling * (3 - 2 * settling);
+            point = {
+              x: arrival.from.x + (arrival.to.x - arrival.from.x) * arrivalBlend,
+              y: arrival.from.y + (arrival.to.y - arrival.from.y) * arrivalBlend,
+            };
           }
-          settling = clamp((elapsed - arrival.start) / (arrival.duration || 220), 0, 1);
-          const arrivalBlend = settling * settling * (3 - 2 * settling);
-          point = {
-            x: arrival.from.x + (arrival.to.x - arrival.from.x) * arrivalBlend,
-            y: arrival.from.y + (arrival.to.y - arrival.from.y) * arrivalBlend,
-          };
           direction = arrival.direction || direction;
           if (settling >= 1) arrivals.delete(resident.id);
         }
