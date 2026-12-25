@@ -1184,9 +1184,9 @@ function goalProgressFor(goalActivity, decision, def = null, settledLocation = n
   }
   return false;
 }
-function goalPriorityMultiplier(goal, own) {
-  if (!goal?.activity || goal.activity !== own?.goalActivity) return 1;
-  return own.goalProgress >= 100 ? 1 : 1.85;
+function goalPriorityMultiplier(goal, own, activity = own?.goalActivity) {
+  if (!goal?.activity || goal.activity !== activity) return 1;
+  return own?.goalProgress >= 100 ? 1 : 1.85;
 }
 function goalProgressGain(durationMinutes) {
   if (!Number.isFinite(durationMinutes) || durationMinutes <= 0) return 0;
@@ -1429,7 +1429,7 @@ function fallbackDecision(def, own, context = {}) {
     const weatherPenalty = ['雨', '雪', '雾'].includes(weather) && ['park', 'river', 'square'].includes(location) ? 0.45 : 1;
     const preference = profile.favoriteLocations.includes(location) ? 1.55 : 1;
     const activityPreference = profile.favoriteActivities.includes(activity) ? 1.45 : 1;
-    const goalBonus = goal.activity === activity ? (own.goalProgress >= 100 ? 1 : 1.85) : 1;
+    const goalBonus = goalPriorityMultiplier(goal, own, activity);
     // Residents keep flexible routines, but the town has a light daily pulse:
     // errands and cafés are likelier around midday; quiet/outdoor visits later.
     const hourOfDay = Math.floor(mins / 60);

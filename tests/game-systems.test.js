@@ -662,10 +662,14 @@ test('hungry residents do not offer their last food as a gift', () => {
 
 test('daily goal priority drops after completion without changing unfinished goals', () => {
   const goal = { activity: '采摘野莓' };
-  assert.equal(town.goalPriorityMultiplier(goal, { goalActivity: goal.activity, goalProgress: 0 }), 1.85);
-  assert.equal(town.goalPriorityMultiplier(goal, { goalActivity: goal.activity, goalProgress: 50 }), 1.85);
-  assert.equal(town.goalPriorityMultiplier(goal, { goalActivity: goal.activity, goalProgress: 100 }), 1);
-  assert.equal(town.goalPriorityMultiplier({ activity: '其它活动' }, { goalActivity: goal.activity, goalProgress: 0 }), 1);
+  const own = { goalActivity: goal.activity, goalProgress: 0 };
+  assert.equal(town.goalPriorityMultiplier(goal, own, '采摘野莓'), 1.85);
+  assert.equal(town.goalPriorityMultiplier(goal, own, '采集木材'), 1);
+  own.goalProgress = 50;
+  assert.equal(town.goalPriorityMultiplier(goal, own, '采摘野莓'), 1.85);
+  own.goalProgress = 100;
+  assert.equal(town.goalPriorityMultiplier(goal, own, '采摘野莓'), 1);
+  assert.equal(town.goalPriorityMultiplier({ activity: '其它活动' }, own, goal.activity), 1);
 });
 
 test('social proficiency improves positive gift appreciation within a bounded cap', () => {
