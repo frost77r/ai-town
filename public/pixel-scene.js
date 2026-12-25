@@ -182,6 +182,7 @@
         .filter((point, index, all) => !index || point.x !== all[index - 1].x || point.y !== all[index - 1].y);
     };
     const waterMarks = [], currentMarks = [], shoreMarks = [], riverFish = [], farmTiles = [], cropTiles = [], flowerTiles = [], treeTiles = [], lampTiles = [];
+    const canopySeeds = [];
     const woodlandFireflies = isModernMap ? [
       { x: 0.7, y: 2.4, phase: 0.2 }, { x: 2.4, y: 6.2, phase: 1.7 },
       { x: 4.6, y: 2.8, phase: 3.1 }, { x: 3.7, y: 5.1, phase: 4.4 },
@@ -214,7 +215,17 @@
       }
       if (code === 'F') farmTiles.push({ x, y });
       if (code === 'c') cropTiles.push({ x, y });
-      if (code === 'T') treeTiles.push({ x, y });
+      if (code === 'T') {
+        treeTiles.push({ x, y });
+        // Stable per-tree seed positions keep tiny canopy visitors sparse and
+        // make them follow seasonal palette changes without extra map state.
+        if ((x * 13 + y * 7) % 5 === 0) canopySeeds.push({
+          x: x * tile + 3 + (x * 5 + y * 3) % 10,
+          y: y * tile + 3 + (x * 2 + y * 11) % 6,
+          phase: (x * 1.7 + y * 2.3) % (Math.PI * 2),
+          color: (x + y) % 3,
+        });
+      }
       if (['L', 'l'].includes(code)) lampTiles.push({ x, y });
     }
     const waterSkimmers = isModernMap
@@ -907,11 +918,31 @@
       }
       ctx.restore();
     }
+    function drawCanopySeasonMotes(now) {
+      if (reduceMotion || !canopySeeds.length) return;
+      const season = String(state?.season || 'spring').toLowerCase();
+      if (season !== 'spring' && season !== 'autumn') return;
+      const seconds = now / 1000;
+      const color = season === 'autumn' ? ['#d88648', '#e4b55e', '#c66045'] : ['#f4d6df', '#f5df9b', '#e8b6cf'];
+      ctx.save();
+      for (const seed of canopySeeds) {
+        const phase = seconds * (season === 'autumn' ? .24 : .31) + seed.phase;
+        const x = seed.x + Math.sin(phase) * (season === 'autumn' ? 7 : 3);
+        const y = seed.y + Math.sin(phase * .73 + seed.phase) * 1.5;
+        const flutter = Math.sin(phase * 2.1 + seed.phase) > .15;
+        ctx.globalAlpha = .52 + (Math.sin(phase * .8) + 1) * .17;
+        ctx.fillStyle = color[seed.color];
+        ctx.fillRect(Math.round(x), Math.round(y), flutter ? 2 : 1, 1);
+        if (flutter) ctx.fillRect(Math.round(x + (Math.cos(phase) > 0 ? 1 : 0)), Math.round(y - 1), 1, 1);
+      }
+      ctx.restore();
+    }
     function drawTreeMotion(now) {
       // Seasonal canopy colors are state-driven and should remain visible even
       // when motion is reduced; only the highlight sway is suppressed.
       if (!treeTiles.length) return;
       renderTerrainLayer(now);
+      drawCanopySeasonMotes(now);
     }
     function drawAmbient(now) {
       const seconds = reduceMotion ? 0 : now / 1000;
