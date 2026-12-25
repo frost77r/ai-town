@@ -662,10 +662,14 @@ test('hungry residents do not offer their last food as a gift', () => {
 
 test('daily goal priority drops after completion without changing unfinished goals', () => {
   const goal = { activity: '采摘野莓' };
-  assert.equal(town.goalPriorityMultiplier(goal, { goalActivity: goal.activity, goalProgress: 0 }), 1.85);
-  assert.equal(town.goalPriorityMultiplier(goal, { goalActivity: goal.activity, goalProgress: 50 }), 1.85);
-  assert.equal(town.goalPriorityMultiplier(goal, { goalActivity: goal.activity, goalProgress: 100 }), 1);
-  assert.equal(town.goalPriorityMultiplier({ activity: '其它活动' }, { goalActivity: goal.activity, goalProgress: 0 }), 1);
+  const own = { goalActivity: goal.activity, goalProgress: 0 };
+  assert.equal(town.goalPriorityMultiplier(goal, own, '采摘野莓'), 1.85);
+  assert.equal(town.goalPriorityMultiplier(goal, own, '采集木材'), 1);
+  own.goalProgress = 50;
+  assert.equal(town.goalPriorityMultiplier(goal, own, '采摘野莓'), 1.85);
+  own.goalProgress = 100;
+  assert.equal(town.goalPriorityMultiplier(goal, own, '采摘野莓'), 1);
+  assert.equal(town.goalPriorityMultiplier({ activity: '其它活动' }, own, goal.activity), 1);
 });
 
 test('social proficiency improves positive gift appreciation within a bounded cap', () => {
@@ -689,6 +693,22 @@ test('social proficiency improves positive gift appreciation within a bounded ca
   assert.equal(town.giveGift('mei', 'jun', 'fish'), true);
   assert.equal(giver.relationshipScores.jun, dislikedBase - 2, 'social skill cannot reverse a disliked gift');
   assert.equal(recipient.relationshipScores.mei, giver.relationshipScores.jun, 'reciprocal relationship receives the same actual delta');
+});
+
+test('social proficiency reduces conversation need cost without removing it', () => {
+  assert.equal(town.conversationSocialNeedCost({ skills: { social: 0 } }), 18);
+  assert.equal(town.conversationSocialNeedCost({ skills: { social: 49 } }), 18, 'cost only changes at mastery steps');
+  assert.equal(town.conversationSocialNeedCost({ skills: { social: 50 } }), 17);
+  assert.equal(town.conversationSocialNeedCost({ skills: { social: 100 } }), 15);
+  assert.equal(town.conversationSocialNeedCost({ skills: { social: 999 } }), 15, 'malformed over-cap proficiency is bounded');
+});
+
+test('social proficiency makes settled conversations more restorative with a bounded mood gain', () => {
+  assert.equal(town.conversationMoodGain({ skills: { social: 0 } }), 2);
+  assert.equal(town.conversationMoodGain({ skills: { social: 49 } }), 2, 'bonus only changes at mastery steps');
+  assert.equal(town.conversationMoodGain({ skills: { social: 50 } }), 3);
+  assert.equal(town.conversationMoodGain({ skills: { social: 100 } }), 4);
+  assert.equal(town.conversationMoodGain({ skills: { social: 999 } }), 4, 'malformed over-cap proficiency is bounded');
 });
 
 test('gifts update reciprocal relationship once per resident pair per day', () => {
