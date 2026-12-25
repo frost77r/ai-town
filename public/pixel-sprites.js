@@ -990,13 +990,21 @@
       ctx.fillStyle = 'rgba(37,48,34,.18)';
       ctx.beginPath(); ctx.ellipse(0, .35, highlightWidth, highlightDepth, 0, 0, Math.PI * 2); ctx.fill();
     } else {
-      // Stepped rows preserve an oval footprint in minimal Canvas mocks and
-      // older implementations without ellipse(), rather than a hard rectangle.
-      ctx.fillRect(-5, 0, 10, 1);
-      ctx.fillRect(-7, 1, 14, 1);
+      // Rasterize the same stride-responsive oval as stepped pixel rows. Derive
+      // each row from the current radii so old Canvas implementations preserve
+      // both the breathing footprint and zoom proportions of the ellipse path.
+      const pixelEllipse = (centerY, radiusX, radiusY) => {
+        for (let row = -2; row <= 2; row += 1) {
+          const normalizedY = (row + 0.5) / Math.max(0.5, radiusY);
+          const span = radiusX * Math.sqrt(Math.max(0, 1 - normalizedY * normalizedY));
+          const left = Math.floor(-span);
+          const right = Math.ceil(span);
+          ctx.fillRect(left, centerY + row, Math.max(1, right - left), 1);
+        }
+      };
+      pixelEllipse(1, shadowWidth, shadowDepth);
       ctx.fillStyle = 'rgba(37,48,34,.18)';
-      ctx.fillRect(-4, 0, 8, 1);
-      ctx.fillRect(-6, 1, 12, 1);
+      pixelEllipse(.35, highlightWidth, highlightDepth);
     }
 
     // Local character canvas: 16x20 logical pixels, anchored at the feet.
