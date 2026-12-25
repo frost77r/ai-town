@@ -1086,8 +1086,8 @@
       ctx.fillStyle = shirt; ctx.fillRect(point.x - 4, point.y - 2, 8, 8); ctx.fillRect(point.x - 6, point.y - 1 - stride, 2, 5); ctx.fillRect(point.x + 4, point.y - 1 + stride, 2, 5);
       ctx.fillStyle = '#f0c298'; ctx.fillRect(point.x - 3, point.y - 7, 6, 5); ctx.fillStyle = '#443a32'; ctx.fillRect(point.x - 4, point.y - 8, 8, 3);
     }
-    function drawSafeBubble(text, px, py) {
-      if (typeof ctx.measureText !== 'function') return;
+    function measureSafeBubble(text) {
+      if (typeof ctx.measureText !== 'function') return { text: '', width: 34, height: 19 };
       ctx.save();
       ctx.font = '10px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       const label = Array.from(String(text || ''));
@@ -1100,12 +1100,17 @@
       }
       if (index < label.length && !visible.endsWith('…')) visible += '…';
       const textWidth = ctx.measureText(visible).width;
-      const boxWidth = Math.max(34, Math.min(116, Math.ceil(textWidth) + 12));
-      const left = Math.round(px - boxWidth / 2), top = Math.round(py - 30);
+      ctx.restore();
+      return { text: visible, width: Math.max(34, Math.min(116, Math.ceil(textWidth) + 12)), height: 23 };
+    }
+    function drawSafeBubble(layout, px, py) {
+      ctx.save();
+      ctx.font = '10px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      const left = Math.round(px - layout.width / 2), top = Math.round(py - 30);
       ctx.fillStyle = '#fff5cd'; ctx.strokeStyle = '#4b4030'; ctx.lineWidth = 2;
-      ctx.fillRect(left, top, boxWidth, 19); ctx.strokeRect(left, top, boxWidth, 19);
+      ctx.fillRect(left, top, layout.width, 19); ctx.strokeRect(left, top, layout.width, 19);
       ctx.fillStyle = '#fff5cd'; ctx.fillRect(px - 3, top + 17, 6, 4);
-      ctx.fillStyle = '#423a2d'; ctx.fillText(visible, px, top + 9);
+      ctx.fillStyle = '#423a2d'; ctx.fillText(layout.text, px, top + 9);
       ctx.restore();
     }
 
@@ -1227,25 +1232,23 @@
         // Several residents can speak from one destination on the same tick.
         // Nudge nearby bubbles into free lanes rather than painting them on top
         // of one another; the resident and the actual dialogue stay unchanged.
-        const text = bubble.text;
-        const boxWidth = Math.max(42, Math.min(124, text.length * 7 + 12));
-        const boxHeight = 23;
+        const layout = measureSafeBubble(bubble.text);
         const candidates = [[0, 0], [-26, -3], [26, -3], [0, -25], [-34, -22], [34, -22], [0, 18]];
         let offset = candidates.find(([dx, dy]) => {
-          const left = point.x + dx - boxWidth / 2;
+          const left = point.x + dx - layout.width / 2;
           const top = point.y + dy - 38;
-          return bubbleBoxes.every(box => left + boxWidth + 3 < box.left || left > box.right + 3 || top + boxHeight + 3 < box.top || top > box.bottom + 3);
+          return bubbleBoxes.every(box => left + layout.width + 3 < box.left || left > box.right + 3 || top + layout.height + 3 < box.top || top > box.bottom + 3);
         }) || candidates[0];
         const [dx, dy] = offset;
-        const left = point.x + dx - boxWidth / 2, top = point.y + dy - 38;
-        bubbleBoxes.push({ left, right: left + boxWidth, top, bottom: top + boxHeight });
+        const left = point.x + dx - layout.width / 2, top = point.y + dy - 38;
+        bubbleBoxes.push({ left, right: left + layout.width, top, bottom: top + layout.height });
         // Fade in/out over a short window so a newly polled conversation does
         // not pop at full opacity and an expired bubble does not vanish mid-frame.
         const fadeIn = reduceMotion ? 1 : clamp((bubbleNow - bubble.born) / 180, 0, 1);
         const fadeOut = reduceMotion ? 1 : clamp((bubble.until - bubbleNow) / 420, 0, 1);
         ctx.save();
         ctx.globalAlpha = Math.min(fadeIn, fadeOut);
-        drawSafeBubble(text, point.x + dx, point.y + dy - 8);
+        drawSafeBubble(layout, point.x + dx, point.y + dy - 8);
         ctx.restore();
       }
       ctx.restore(); canvas.dataset.phase = phase(state.gameTime);
