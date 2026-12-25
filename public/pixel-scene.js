@@ -1521,6 +1521,36 @@
       }
       ctx.restore();
     }
+    function drawMarketAwning(now = elapsed) {
+      const market = (map.buildings || []).find(item => item.id === 'market');
+      if (!market) return;
+      const x = market.x * tile, y = market.y * tile, w = market.w * tile;
+      const stalls = [x + 1, x + w - 17];
+      const seconds = reduceMotion ? 0 : now / 1000;
+      ctx.save();
+      // The market's two cloth awnings get a tiny, phase-shifted lower edge.
+      // Keep the motion inside the authored roof band so it reads as fabric,
+      // never as a new prop or an expanded location hit target.
+      for (const [stallIndex, left] of stalls.entries()) {
+        for (let stripe = 0; stripe < 2; stripe += 1) {
+          const phase = stallIndex * .9 + stripe * 1.7;
+          const sway = reduceMotion ? 0 : Math.round(Math.sin(seconds * 1.35 + phase) * .6);
+          const stripeX = left + 4 + stripe * 8;
+          ctx.globalAlpha = .3;
+          ctx.fillStyle = stripe ? '#8e3e3a' : '#f1d17b';
+          ctx.fillRect(stripeX, y + 7 + sway, 4, 1);
+          ctx.globalAlpha = .2;
+          ctx.fillStyle = '#fff0b0';
+          ctx.fillRect(stripeX + 1, y + 8 + sway, 2, 1);
+        }
+        const tasselSway = reduceMotion ? 0 : Math.round(Math.sin(seconds * 1.1 + stallIndex * 1.8) * .7);
+        ctx.globalAlpha = .48;
+        ctx.fillStyle = '#d4a45c';
+        ctx.fillRect(left + 3 + tasselSway, y + 8, 1, 2);
+        ctx.fillRect(left + 13 + tasselSway, y + 8, 1, 2);
+      }
+      ctx.restore();
+    }
     function renderStaticLayer() {
       if (!staticDirty) return;
       if (!staticCanvas) staticCanvas = document.createElement('canvas');
@@ -2222,6 +2252,7 @@
       drawAmbient(elapsed);
       drawStreetLights(state.gameTime, now);
       drawBuildingMotion(elapsed);
+      drawMarketAwning(elapsed);
       drawTownEvents(elapsed);
       const actors = [];
       // Sort by the residents' interpolated ground position so the lower sprite
