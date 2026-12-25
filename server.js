@@ -389,7 +389,7 @@ function normalizeWorldState(saved, defaults) {
     resident.inventory = normalizeInventory(resident.inventory, resident.inventoryCapacity);
     resident.toolDurability = normalizeToolDurability(resident.toolDurability, resident.inventory);
     resident.coins = Number.isInteger(resident.coins) ? Math.max(0, resident.coins) : 20;
-    resident.giftsToday = resident.giftsToday && typeof resident.giftsToday === 'object' ? resident.giftsToday : {};
+    resident.giftsToday = resident.giftsToday && typeof resident.giftsToday === 'object' ? Object.fromEntries(Object.entries(resident.giftsToday).filter(([id, giftDay]) => RESIDENT_IDS.has(id) && id !== residentId && Number.isInteger(giftDay) && giftDay >= 1)) : {};
     resident.workUnitsToday = Number.isInteger(resident.workUnitsToday) ? Math.max(0, Math.min(WORK_UNITS_FOR_WAGE, resident.workUnitsToday)) : 0;
     resident.workCoinsToday = Number.isInteger(resident.workCoinsToday) ? Math.max(0, Math.min(DAILY_WORK_WAGE, resident.workCoinsToday)) : 0;
     resident.workDay = Number.isInteger(resident.workDay) ? resident.workDay : saved.day;
@@ -479,8 +479,19 @@ function harvestPlots(residentId, plotIds) {
   return true;
 }
 function harvestPlot(residentId, plotId) { return harvestPlots(residentId, [plotId]); }
-function craftOutputPlan(own, output) {
+function craftOutputPlan(own, output, inputs = {}) {
   const inventory = own?.inventory || {};
+  // Capacity is checked after the recipe consumes its inputs. Checking the
+  // pre-craft backpack rejects valid one-slot conversions (for example, two
+  // material stacks becoming one tool) and hides those opportunities from AI.
+  const projected = { ...inventory };
+  for (const [itemId, count] of Object.entries(inputs || {})) {
+    if (!ITEMS[itemId] || !Number.isInteger(count) || count < 0 || (projected[itemId] || 0) < count) {
+      return { repairedTools: new Set(), duplicateTools: new Set(), additions: {}, canFit: false };
+    }
+    projected[itemId] -= count;
+    if (projected[itemId] <= 0) delete projected[itemId];
+  }
   const repairedTools = new Set(Object.entries(output || {})
     .filter(([itemId, count]) => TOOL_DURABILITY[itemId] && count === 1
       && inventory[itemId] > 0 && !hasSnapshotUsableTool(own, itemId))
@@ -491,7 +502,7 @@ function craftOutputPlan(own, output) {
     .map(([itemId]) => itemId));
   const additions = Object.fromEntries(Object.entries(output || {})
     .filter(([itemId]) => !repairedTools.has(itemId)));
-  return { repairedTools, duplicateTools, additions, canFit: duplicateTools.size === 0 && canAddItems(inventory, additions, own?.inventoryCapacity) };
+  return { repairedTools, duplicateTools, additions, canFit: duplicateTools.size === 0 && canAddItems(projected, additions, own?.inventoryCapacity) };
 }
 function craftItem(residentId, recipeId) {
   const own = state.residents[residentId];
@@ -502,7 +513,7 @@ function craftItem(residentId, recipeId) {
   // that output as a repair rather than requiring a second tool slot; usable
   // tools still require normal output capacity, and every other output keeps
   // the usual atomic capacity check.
-  const plan = craftOutputPlan(own, recipe.output);
+  const plan = craftOutputPlan(own, recipe.output, recipe.inputs);
   if (!plan.canFit) return false;
   for (const [id, count] of Object.entries(recipe.inputs)) own.inventory[id] -= count;
   if (Object.keys(plan.additions).length) addItems(own.inventory, plan.additions, own.inventoryCapacity);
@@ -943,9 +954,9 @@ function fallbackDecision(def, own, context = {}) {
         .filter((amount) => amount > 0 && canCollectAmount(node, amount));
       for (const amount of amounts) addSystem('work', 'workshop', `gather:${node.id}:${amount}`, 0.8 * (amount === remaining ? 0.85 : 1));
     }
-    for (const [recipeId, recipe] of Object.entries(RECIPES)) if (recipe.location === 'workshop' && Object.entries(recipe.inputs).every(([id, n]) => (inventory[id] || 0) >= n) && craftOutputPlan(own, recipe.output).canFit) addSystem('work', 'workshop', `craft:${recipeId}`, 0.65);
+    for (const [recipeId, recipe] of Object.entries(RECIPES)) if (recipe.location === 'workshop' && Object.entries(recipe.inputs).every(([id, n]) => (inventory[id] || 0) >= n) && craftOutputPlan(own, recipe.output, recipe.inputs).canFit) addSystem('work', 'workshop', `craft:${recipeId}`, 0.65);
   }
-  if (own.location === 'bakery' && inventory.fish && inventory.berry && craftOutputPlan(own, { meal: 1 }).canFit) addSystem('work', 'bakery', 'craft:meal', 0.7);
+  if (own.location === 'bakery' && inventory.fish && inventory.berry && craftOutputPlan(own, { meal: 1 }, RECIPES.meal.inputs).canFit) addSystem('work', 'bakery', 'craft:meal', 0.7);
   if (own.location === 'park') {
     const readyPlots = (world.farmland || []).filter((plot) => plot.location === 'park' && plot.ready && plot.cropId && CROPS[plot.cropId]);
     for (const plot of readyPlots) if (canAddItems(inventory, { [plot.cropId]: CROPS[plot.cropId].yield }, own.inventoryCapacity)) addSystem('work', 'park', `harvest:${plot.id}`, 2.2);
@@ -1086,12 +1097,12 @@ function fallbackDecision(def, own, context = {}) {
   const craftDestinations = [...new Set(Object.values(RECIPES)
     .filter((recipe) => recipe.location !== own.location
       && Object.entries(recipe.inputs).every(([id, amount]) => (inventory[id] || 0) >= amount)
-      && craftOutputPlan(own, recipe.output).canFit)
+      && craftOutputPlan(own, recipe.output, recipe.inputs).canFit)
     .map((recipe) => recipe.location))];
   for (const location of craftDestinations) {
     const recipesAtLocation = Object.values(RECIPES).filter((recipe) => recipe.location === location
       && Object.entries(recipe.inputs).every(([id, amount]) => (inventory[id] || 0) >= amount)
-      && craftOutputPlan(own, recipe.output).canFit).length;
+      && craftOutputPlan(own, recipe.output, recipe.inputs).canFit).length;
     add('move', location, `前往${LOCATIONS.find((place) => place.id === location)?.name || location}制作物品`, (profile.interests.includes(location) ? 0.9 : 0.3) * Math.min(1.5, 1 + (recipesAtLocation - 1) * 0.15));
   }
   const canReachMarket = own.location === 'market' || LOCATION_IDS.has('market');
