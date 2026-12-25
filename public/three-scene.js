@@ -335,6 +335,23 @@ function addProps() {
     instanceTransform.position.set(x, 0.04, bridgeCenter.z); instanceTransform.rotation.set(0, 0, 0); instanceTransform.scale.set(1, 1, 1); instanceTransform.updateMatrix(); landings.setMatrixAt(index, instanceTransform.matrix);
   });
   landings.instanceMatrix.needsUpdate = true; world.add(landings);
+  const reedMaterial = makeMaterial(0x71885a);
+  const reeds = new THREE.InstancedMesh(new THREE.ConeGeometry(0.11, 0.76, 5), reedMaterial, 15);
+  reeds.name = 'riverbank-reeds';
+  const reedClumps = [[16.4, -11.5], [14.9, -6.0], [16.8, -2.0], [14.8, 5.1], [16.5, 10.8]];
+  let reedIndex = 0;
+  reedClumps.forEach(([x, z], clumpIndex) => {
+    for (let blade = 0; blade < 3; blade++) {
+      const angle = (blade / 3) * Math.PI * 2 + clumpIndex * 0.41;
+      instanceTransform.position.set(x + Math.cos(angle) * 0.13, 0.34, z + Math.sin(angle) * 0.13);
+      instanceTransform.rotation.set(0, angle, (blade - 1) * 0.12);
+      instanceTransform.scale.set(0.72 + blade * 0.08, 0.78 + ((clumpIndex + blade) % 2) * 0.18, 0.72 + blade * 0.08);
+      instanceTransform.updateMatrix();
+      reeds.setMatrixAt(reedIndex++, instanceTransform.matrix);
+    }
+  });
+  reeds.instanceMatrix.needsUpdate = true;
+  world.add(reeds);
   const bankStone = makeMaterial(0x8f927d);
   const stones = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(0.54, 0), bankStone, 4);
   stones.name = 'riverbank-stones';
