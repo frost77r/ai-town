@@ -67,6 +67,16 @@
     }
   }
 
+  function safeOption(options, key) {
+    try {
+      return options == null ? undefined : options[key];
+    } catch (_) {
+      // Optional scene metadata can be backed by live getters; one malformed
+      // field must not abort the rest of the frame or suppress a speech bubble.
+      return undefined;
+    }
+  }
+
   function spriteScale(value) {
     const scale = finiteNumber(value, NaN);
     // A bad zoom value should never turn a resident into an infinite canvas
@@ -1737,12 +1747,13 @@
     const content = cleanText(text, 21);
     if (!content) return;
     const opts = options && typeof options === 'object' ? options : {};
-    const alphaValue = finiteNumber(opts.alpha, NaN);
-    const alpha = opts.alpha == null || opts.alpha === '' || !Number.isFinite(alphaValue)
+    const rawAlpha = safeOption(opts, 'alpha');
+    const alphaValue = finiteNumber(rawAlpha, NaN);
+    const alpha = rawAlpha == null || rawAlpha === '' || !Number.isFinite(alphaValue)
       ? 1
       : Math.max(0, Math.min(1, alphaValue));
-    const offsetX = finiteNumber(opts.offsetX, 0);
-    const offsetY = finiteNumber(opts.offsetY, 0);
+    const offsetX = finiteNumber(safeOption(opts, 'offsetX'), 0);
+    const offsetY = finiteNumber(safeOption(opts, 'offsetY'), 0);
     if (alpha <= 0) return;
     ctx.save();
     const inheritedAlpha = ctx.globalAlpha;
