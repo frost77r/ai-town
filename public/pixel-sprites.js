@@ -830,6 +830,13 @@
     const itemBob = Number.isFinite(motion)
       ? Math.sin(loopPhase(motion) * Math.PI / 2) * 0.35 * gaitEnvelope
       : 0;
+    // Props inherit a restrained wrist roll from the same distance-driven gait
+    // as the body. Pivot around the prop's center so it stays in the resident's
+    // hand instead of orbiting the sprite; the 4→0 seam remains smooth and a
+    // fully stopped resident returns exactly to the neutral carry pose.
+    const itemRoll = Number.isFinite(motion)
+      ? Math.sin(loopPhase(motion) * Math.PI / 2) * 0.055 * gaitEnvelope
+      : 0;
     ctx.save();
     const taskEnvelopeValue = finiteNumber(itemBlend, NaN);
     const taskEnvelope = Number.isFinite(taskEnvelopeValue)
@@ -845,6 +852,9 @@
     // expose an inventory item without adding another behavior rule here.
     const x = actionSideFor(dir) < 0 ? 2 : 11;
     const y = 13;
+    ctx.translate(x + 3, y + 2);
+    ctx.rotate(itemRoll);
+    ctx.translate(-(x + 3), -(y + 2));
     if (kind === 'fish') {
       // Layered side-profile river fish: forked tail, dorsal fin, bright belly,
       // and a single eye stay legible at the tiny carried-prop scale.
