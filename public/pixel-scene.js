@@ -1133,6 +1133,19 @@
       ctx.fillRect(x + 3, y + 2, 2, 3); ctx.fillRect(x + 11, y + 1, 2, 4);
       ctx.fillStyle = '#82a958'; ctx.fillRect(x + 6, y, 3, 2);
       ctx.fillStyle = '#6d9b50'; ctx.fillRect(x + 3, y + 5, 2, 2);
+      // Small, deterministic leaf clusters break up the broad canopy fills.
+      // Keep them inside the existing crown so the tree's footprint and hitbox
+      // remain exactly the same; variants give the scattered map trees distinct
+      // foliage without adding another tree or changing the layout.
+      const clusters = variant % 2
+        ? [[5, 3], [10, 5], [7, 7]]
+        : [[4, 6], [9, 3], [11, 7]];
+      for (const [leafX, leafY] of clusters) {
+        ctx.fillStyle = variant === 2 ? '#75a253' : '#78a456';
+        ctx.fillRect(x + leafX, y + leafY, 2, 1);
+        ctx.fillStyle = variant === 1 ? '#a0b967' : '#91b35f';
+        ctx.fillRect(x + leafX + (leafY % 2), y + leafY - 1, 1, 1);
+      }
     }
     function drawBuildingShadow(buildingData) {
       const x = buildingData.x * tile, y = buildingData.y * tile;
