@@ -1058,6 +1058,11 @@
       if (park) {
         const x = park.x * tile, y = park.y * tile;
         ctx.fillStyle = '#73533c'; ctx.fillRect(x - 13, y + 8, 26, 2); ctx.fillRect(x - 11, y + 10, 2, 5); ctx.fillRect(x + 9, y + 10, 2, 5);
+        // A restrained seat highlight and foot shadow make the park bench read
+        // as a raised furnishing without spilling into its nearby path tiles.
+        ctx.fillStyle = '#3f4d36'; ctx.globalAlpha = .32; ctx.fillRect(x - 12, y + 15, 24, 1); ctx.globalAlpha = 1;
+        ctx.fillStyle = '#ad8053'; ctx.fillRect(x - 11, y + 7, 22, 1);
+        ctx.fillStyle = '#d2a36a'; ctx.fillRect(x - 8, y + 8, 5, 1); ctx.fillRect(x + 3, y + 8, 5, 1);
         ctx.fillStyle = '#d98a76'; ctx.fillRect(x - 19, y - 5, 3, 3); ctx.fillStyle = '#e6c86e'; ctx.fillRect(x + 16, y - 2, 3, 3);
         ctx.fillStyle = '#78a85a'; ctx.fillRect(x - 17, y - 2, 2, 4); ctx.fillRect(x + 17, y + 1, 2, 4);
       }
