@@ -1510,6 +1510,32 @@
       }
       ctx.restore();
     }
+    function drawBakerySmoke(now) {
+      const bakery = (map.buildings || []).find(item => item.id === 'bakery');
+      if (!bakery || reduceMotion || ['雨', '雪', '雾'].includes(String(state?.weather || ''))) return;
+      const hour = ((smoothClock(now) % 1440) + 1440) % 1440 / 60;
+      // A short, low-volume chimney plume turns the bakery into a recognizable
+      // lived-in landmark without filling the sky or extending over neighboring tiles.
+      const warmth = clamp(1 - Math.abs(hour - 8.5) / 6, 0, 1) * (hour >= 5 && hour < 17 ? 1 : 0.42);
+      if (warmth < 0.04) return;
+      const seconds = now / 1000;
+      const chimneyX = bakery.x * tile + bakery.w * tile - 13;
+      const chimneyY = bakery.y * tile - 7;
+      ctx.save();
+      for (let puff = 0; puff < 3; puff += 1) {
+        const cycle = (seconds * 0.18 + puff / 3) % 1;
+        const drift = Math.sin(seconds * 0.55 + puff * 1.9) * (2 + cycle * 3);
+        const x = Math.round(chimneyX + drift);
+        const y = Math.round(chimneyY - cycle * 15);
+        ctx.globalAlpha = warmth * (1 - cycle) * 0.26;
+        ctx.fillStyle = '#a69c8b';
+        ctx.fillRect(x - 2, y, 5, 2);
+        ctx.fillRect(x - 1, y - 2, 4, 2);
+        ctx.fillStyle = '#d8d0bd';
+        ctx.fillRect(x, y - 1, 2, 1);
+      }
+      ctx.restore();
+    }
     function drawSeasonalAtmosphere(now, animationTime = elapsed) {
       const season = String(state?.season || 'spring').toLowerCase();
       const palette = {
@@ -3496,6 +3522,7 @@
       drawWindowGlow(state.gameTime, now);
       drawAmbient(elapsed);
       drawDaytimeBirds(now);
+      drawBakerySmoke(now);
       drawWoodlandFungi(elapsed);
       drawWoodlandFerns(elapsed);
       drawWoodlandBerryShrubs(elapsed);
