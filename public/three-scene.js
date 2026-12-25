@@ -384,6 +384,38 @@ function addProps() {
   });
   shrubs.instanceMatrix.needsUpdate = true;
   world.add(shrubs);
+  const shrubGroundMaterial = makeMaterial(0x71845b, 0.98);
+  const shrubGrounding = new THREE.InstancedMesh(new THREE.CircleGeometry(0.54, 8), shrubGroundMaterial, shrubPositions.length);
+  shrubGrounding.name = 'town-shrub-grounding-pads';
+  shrubPositions.forEach(([x, z], index) => {
+    instanceTransform.position.set(x, -0.061, z);
+    instanceTransform.rotation.set(-Math.PI / 2, index % 2 ? 0.16 : -0.12, 0);
+    instanceTransform.scale.set(1.15 + (index % 3) * 0.08, 0.72 + (index % 2) * 0.08, 1);
+    instanceTransform.updateMatrix();
+    shrubGrounding.setMatrixAt(index, instanceTransform.matrix);
+  });
+  shrubGrounding.instanceMatrix.needsUpdate = true;
+  shrubGrounding.receiveShadow = true;
+  const shrubClusterMaterial = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.92, vertexColors: true });
+  const shrubClusters = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.3, 0), shrubClusterMaterial, shrubPositions.length * 2);
+  shrubClusters.name = 'town-shrub-leaf-clusters';
+  const shrubClusterColors = [0x5b7f4c, 0x739354, 0x4f7648, 0x668b50, 0x7a9958];
+  shrubPositions.forEach(([x, z], index) => {
+    for (let cluster = 0; cluster < 2; cluster++) {
+      const side = cluster ? 1 : -1;
+      instanceTransform.position.set(x + side * (0.18 + (index % 2) * 0.035), 0.61 + (cluster ? 0.08 : -0.03), z + (cluster ? 0.12 : -0.1));
+      instanceTransform.rotation.set(0, index * 0.37 + cluster * 0.8, 0);
+      instanceTransform.scale.set(0.82 + (index % 3) * 0.08, 0.7 + (cluster ? 0.08 : 0), 0.78 + (index % 2) * 0.1);
+      instanceTransform.updateMatrix();
+      shrubClusters.setMatrixAt(index * 2 + cluster, instanceTransform.matrix);
+      shrubClusters.setColorAt(index * 2 + cluster, new THREE.Color(shrubClusterColors[(index + cluster) % shrubClusterColors.length]));
+    }
+  });
+  shrubClusters.instanceMatrix.needsUpdate = true;
+  if (shrubClusters.instanceColor) shrubClusters.instanceColor.needsUpdate = true;
+  shrubClusters.castShadow = true;
+  shrubClusters.receiveShadow = true;
+  world.add(shrubGrounding, shrubClusters);
   const flowerStemMaterial = makeMaterial(0x58734d);
   const flowerStems = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.025, 0.035, 0.22, 4), flowerStemMaterial, 12);
   const flowerHeads = new THREE.InstancedMesh(new THREE.ConeGeometry(0.11, 0.14, 5), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.78, vertexColors: true }), 12);
