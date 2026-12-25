@@ -129,8 +129,8 @@
     const canonicalTile = code => modernLegend
       ? ({ g: 'G', G: 'G', f: 'G', r: 'D', w: 'W', b: 'B', t: 'F', c: 'F', F: 'f', T: 'T', m: 'S', l: 'S', p: 'S', h: 'G' }[code] || code)
       : code;
-    const isHomeLand = (x, y) => (x >= 34 && x <= 39 && y >= 3 && y <= 12)
-      || (x >= 34 && x <= 36 && y >= 13 && y <= 24);
+    const isHomeLand = (x, y) => !modernLegend && ((x >= 34 && x <= 39 && y >= 3 && y <= 12)
+      || (x >= 34 && x <= 36 && y >= 13 && y <= 24));
     const roadPointNear = (x, y, segment) => {
       const { a, b } = segment;
       if (Math.abs(a.y - b.y) < 0.01) return Math.abs(y - a.y) <= 0.8 && x >= Math.min(a.x, b.x) - 0.8 && x <= Math.max(a.x, b.x) + 0.8;
@@ -499,7 +499,7 @@
       ctx.globalAlpha = .7;
       ctx.fillStyle = '#d0e3c2';
       for (const mark of shoreMarks) {
-        const wave = Math.sin(seconds * 1.8 + mark.phase) * .75;
+        const wave = Math.round(Math.sin(seconds * 1.8 + mark.phase));
         const left = mark.x * tile, top = mark.y * tile;
         if (mark.side === 'left') ctx.fillRect(left + 1, top + 4 + wave, 2, 8);
         else if (mark.side === 'right') ctx.fillRect(left + tile - 3, top + 4 + wave, 2, 8);
@@ -701,10 +701,10 @@
       }
       ctx.restore();
     }
-    function drawActivity(resident, point, walking) {
+    function drawActivityVisual(resident, point, walking, forcedActivity = null, forcedAction = null) {
       if (walking) return;
-      const action = activityKey(resident.action);
-      const activity = activityKey(resident.activity || action);
+      const action = forcedAction || activityKey(resident.action);
+      const activity = forcedActivity || activityKey(resident.activity || action);
       const phase = reduceMotion ? 0 : elapsed / 360 + residentPhase(resident.id) * Math.PI * 2;
       const pulse = Math.sin(phase) * 0.5 + 0.5;
       const lift = Math.round(pulse * 2);
@@ -1137,7 +1137,7 @@
           ctx.restore();
         } else drawResidentSprite(resident, spritePoint, direction, frame);
         facing.set(resident.id, direction);
-        drawActivity(resident, spritePoint, walking);
+        drawActivityVisual(resident, spritePoint, walking);
         drawResidentFocus(resident, spritePoint, walking);
         actors.push({ resident, point: spritePoint });
       }
