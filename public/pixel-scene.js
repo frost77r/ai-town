@@ -299,6 +299,19 @@
     if (isModernMap) {
       // Small cairns mark optional woodland branches without turning them into
       // destinations or changing the shared navigation graph.
+      const trailDirectionAt = (x, y) => {
+        let nearest = null;
+        for (const segment of pathSegments) {
+          const dx = segment.b.x - segment.a.x, dy = segment.b.y - segment.a.y;
+          const lengthSq = dx * dx + dy * dy || 1;
+          const t = clamp(((x - segment.a.x) * dx + (y - segment.a.y) * dy) / lengthSq, 0, 1);
+          const distanceSq = (segment.a.x + dx * t - x) ** 2 + (segment.a.y + dy * t - y) ** 2;
+          if (!nearest || distanceSq < nearest.distanceSq) nearest = { dx: segment.a.x + dx * t - x, dy: segment.a.y + dy * t - y, distanceSq };
+        }
+        if (!nearest) return 'right';
+        return Math.abs(nearest.dx) > Math.abs(nearest.dy)
+          ? (nearest.dx < 0 ? 'left' : 'right') : (nearest.dy < 0 ? 'up' : 'down');
+      };
       for (const [x, y] of [[8, 1], [12, 5], [8, 9]]) {
         const code = canonicalTile(map.tiles?.[y]?.[x]);
         const props = [...woodlandFungi, ...woodlandFerns, ...woodlandBerryShrubs,
@@ -307,7 +320,7 @@
           && !nearAnchor(x + .5, y + .5) && !nearBuilding(x + .5, y + .5)
           && !treeTiles.some(tree => Math.hypot(tree.x - x, tree.y - y) < 1.5)
           && !props.some(prop => Math.hypot(prop.x - x, prop.y - y) < 1.6)) {
-          woodlandTrailMarkers.push({ x, y, variant: (x + y) % 3 });
+          woodlandTrailMarkers.push({ x, y, variant: (x + y) % 3, direction: trailDirectionAt(x + .5, y + .5) });
         }
       }
     }
@@ -1306,8 +1319,10 @@
       ctx.save();
       for (const marker of woodlandTrailMarkers) {
         const x = marker.x * tile, y = marker.y * tile;
-        // Low stacked stones and a tiny colored trail ribbon read as a quiet
-        // wayfinding landmark, not a new building or a blocking fence.
+        const direction = marker.direction;
+        // Low stacked stones and a tiny ribbon point along the nearest real
+        // trail segment, making each cairn useful as a landmark without adding
+        // navigation edges or obscuring the footpath.
         ctx.globalAlpha = .92 - night * .2;
         ctx.fillStyle = '#526047';
         ctx.fillRect(x + 3, y + 12, 10, 2);
@@ -1319,7 +1334,19 @@
         ctx.fillRect(x + 5, y + 9, 2, 1);
         ctx.fillRect(x + 7, y + 6, 2, 1);
         ctx.fillStyle = marker.variant === 1 ? '#d18b62' : '#d6c77f';
-        ctx.fillRect(x + 11, y + 6, 2, 3);
+        if (direction === 'left' || direction === 'right') {
+          const sign = direction === 'left' ? -1 : 1;
+          ctx.fillRect(x + 11, y + 6, 2, 3);
+          ctx.fillRect(x + 11 + sign * 2, y + 7, 2, 1);
+          ctx.fillRect(x + 11 + sign * 3, y + 6, 1, 1);
+          ctx.fillRect(x + 11 + sign * 3, y + 8, 1, 1);
+        } else {
+          const sign = direction === 'up' ? -1 : 1;
+          ctx.fillRect(x + 11, y + 6, 2, 3);
+          ctx.fillRect(x + 11, y + 6 + sign * 2, 2, 1);
+          ctx.fillRect(x + 10, y + 6 + sign * 3, 1, 1);
+          ctx.fillRect(x + 13, y + 6 + sign * 3, 1, 1);
+        }
       }
       ctx.restore();
     }
