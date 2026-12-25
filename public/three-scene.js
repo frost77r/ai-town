@@ -791,30 +791,36 @@ function updateResidents(delta = 1 / 60) {
     const gaitBlend = directPosition || paused ? 0
       : (model.userData.gaitBlend || 0) + (gaitTarget - (model.userData.gaitBlend || 0)) * (1 - Math.exp(-Math.min(delta, 0.05) * gaitBlendRate));
     model.userData.gaitBlend = gaitBlend;
-    const walkSwing = Math.sin((model.userData.walkDistance || 0) * 9) * 0.35 * gaitBlend;
+    const walkWave = Math.sin((model.userData.walkDistance || 0) * 9);
+    const walkSwing = walkWave * 0.35 * gaitBlend;
     const idlePhase = model.userData.idlePhase || 0;
     const idleWave = directPosition || paused ? 0 : Math.sin(now * 2.5 + idlePhase);
+    const activityMotionGate = 1 - gaitBlend;
+    const workPoseBlend = workBlend * activityMotionGate;
+    const talkPoseBlend = talkBlend * activityMotionGate;
+    const restPoseBlend = restBlend * activityMotionGate;
+    const sleepPoseBlend = sleepBlend * activityMotionGate;
     const restBreath = directPosition || paused ? 0
-      : Math.sin(now * 1.8 + idlePhase) * 0.012 * (restBlend + sleepBlend * 0.65) * (1 - gaitBlend);
+      : Math.sin(now * 1.8 + idlePhase) * 0.012 * (restPoseBlend + sleepPoseBlend * 0.65);
     const swing = walkSwing + idleWave * 0.08 * (1 - gaitBlend);
     const talkLoop = !directPosition && !paused
-      ? Math.sin(now * 2.1 + idlePhase * 1.17) * 0.035 * talkBlend * (1 - gaitBlend) : 0;
+      ? Math.sin(now * 2.1 + idlePhase * 1.17) * 0.035 * talkPoseBlend : 0;
     const workLoop = !directPosition && !paused
-      ? Math.sin(now * 3.2 + idlePhase) * 0.12 * workBlend : 0;
-    const armSwing = (swing * (0.6 + workBlend * 0.4) + talkLoop) * (1 - sleepBlend);
+      ? Math.sin(now * 3.2 + idlePhase) * 0.12 * workPoseBlend : 0;
+    const armSwing = (swing * (0.6 + workPoseBlend * 0.4) + talkLoop) * (1 - sleepPoseBlend);
     const baseY = model.userData.baseY ?? 0.08;
-    model.position.y = baseY - sleepBlend * 0.055
-      + Math.abs(Math.sin((model.userData.walkDistance || 0) * 9)) * 0.035 * gaitBlend * (1 - sleepBlend)
-      + idleWave * 0.012 * (1 - gaitBlend) * (1 - sleepBlend)
+    model.position.y = baseY - sleepPoseBlend * 0.055
+      + Math.abs(walkWave) * 0.035 * gaitBlend * (1 - sleepPoseBlend)
+      + idleWave * 0.012 * (1 - gaitBlend) * (1 - sleepPoseBlend)
       + restBreath;
     const walkingLegs = walking || gaitBlend > 1e-3;
-    if (parts.left_leg) parts.left_leg.rotation.x = walkingLegs ? walkSwing * (1 - sleepBlend) : 0;
-    if (parts.right_leg) parts.right_leg.rotation.x = walkingLegs ? -walkSwing * (1 - sleepBlend) : 0;
-    if (parts.left_arm) parts.left_arm.rotation.z = -0.35 * workBlend * (1 - sleepBlend) + armSwing + workLoop * (1 - sleepBlend) + 0.12 * sleepBlend;
-    if (parts.right_arm) parts.right_arm.rotation.z = 0.35 * workBlend * (1 - sleepBlend) - armSwing - workLoop * (1 - sleepBlend) - 0.12 * sleepBlend;
+    if (parts.left_leg) parts.left_leg.rotation.x = walkingLegs ? walkSwing * (1 - sleepPoseBlend) : 0;
+    if (parts.right_leg) parts.right_leg.rotation.x = walkingLegs ? -walkSwing * (1 - sleepPoseBlend) : 0;
+    if (parts.left_arm) parts.left_arm.rotation.z = -0.35 * workPoseBlend * (1 - sleepPoseBlend) + armSwing + workLoop * (1 - sleepPoseBlend) + 0.12 * sleepPoseBlend;
+    if (parts.right_arm) parts.right_arm.rotation.z = 0.35 * workPoseBlend * (1 - sleepPoseBlend) - armSwing - workLoop * (1 - sleepPoseBlend) - 0.12 * sleepPoseBlend;
     if (parts.head) {
-      parts.head.rotation.x = (!directPosition && !paused ? Math.sin(now * 2.8 + idlePhase) * 0.06 * talkBlend : 0) * (1 - sleepBlend)
-        - 0.04 * restBlend - 0.08 * sleepBlend;
+      parts.head.rotation.x = (!directPosition && !paused ? Math.sin(now * 2.8 + idlePhase) * 0.06 * talkPoseBlend : 0) * (1 - sleepPoseBlend)
+        - 0.04 * restPoseBlend - 0.08 * sleepPoseBlend;
     }
   }
   updateResidentShadows(delta);
