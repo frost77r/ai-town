@@ -1254,6 +1254,28 @@
         }
       }
       ctx.globalAlpha = 1;
+      // Let a sparse fringe of grass pixels soften the road-to-meadow seam.
+      // Keep it outside the road stroke and away from destination hit areas.
+      for (let y = 1; y < rows - 1; y += 1) {
+        for (let x = 1; x < cols - 1; x += 1) {
+          if (!['g', 'G'].includes(canonicalTile(map.tiles?.[y]?.[x]))
+            || nearBuilding(x, y) || nearAnchor(x, y)) continue;
+          const touchingRoad = [[1, 0], [-1, 0], [0, 1], [0, -1]]
+            .find(([dx, dy]) => isRoad(x + dx * .55 + .5, y + dy * .55 + .5));
+          if (!touchingRoad || (x * 19 + y * 23) % 5 !== 0) continue;
+          const [dx, dy] = touchingRoad;
+          const px = x * tile + tile / 2 - dx * (tile / 2 - 3);
+          const py = y * tile + tile / 2 - dy * (tile / 2 - 3);
+          ctx.fillStyle = '#557a46';
+          if (dx) {
+            ctx.fillRect(px - 1, py - 2, 2, 4);
+            ctx.fillStyle = '#91ad5d'; ctx.fillRect(px + (dx > 0 ? 1 : -2), py - 1, 1, 2);
+          } else {
+            ctx.fillRect(px - 2, py - 1, 4, 2);
+            ctx.fillStyle = '#91ad5d'; ctx.fillRect(px - 1, py + (dy > 0 ? 1 : -2), 2, 1);
+          }
+        }
+      }
       for (let x = 17; x < 27 && x < cols; x += 1) { ctx.fillStyle = '#91b75d'; ctx.fillRect(x * tile, Math.min(rows - 1, 25) * tile, tile, 2); ctx.fillStyle = '#d6c488'; ctx.fillRect(x * tile + 4, Math.min(rows - 1, 25) * tile + 3, 2, 8); ctx.fillRect(x * tile + 10, Math.min(rows - 1, 25) * tile + 3, 2, 8); }
       for (const buildingData of map.buildings || []) {
         drawBuildingShadow(buildingData);
