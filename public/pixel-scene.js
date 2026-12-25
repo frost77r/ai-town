@@ -31,6 +31,11 @@
   const placeNames = { square: '广场', cafe: '咖啡馆', library: '图书馆', park: '公园', market: '市场', bakery: '面包房', clinic: '诊所', school: '学校', workshop: '工坊', river: '河岸', homes: '住宅区', townhall: '镇公所' };
   const placeIdByName = new Map(Object.entries(placeNames).map(([id, name]) => [name, id]));
   const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
+  const supportedSpeeds = new Set([1, 2, 4]);
+  const simulationSpeed = state => {
+    const speed = Number(state?.speed);
+    return supportedSpeeds.has(speed) ? speed : 1;
+  };
   // Keep ambient/action phases stable per resident instead of deriving them
   // from the length of an ID. The latter made equally named IDs animate in
   // lockstep; a deterministic hash gives each resident a distinct rhythm.
@@ -531,7 +536,7 @@
       travelRetryAt.delete(resident.id);
       travelRetryAttempts.delete(resident.id);
       stalledTravelPoints.delete(resident.id);
-      const speed = [1, 2, 4].includes(Number(state?.speed)) ? Number(state.speed) : 1;
+      const speed = simulationSpeed(state);
       walks.set(resident.id, { points, segments, start: elapsed, duration: Math.max(1, length / (0.09 * speed)), length, speed, destination: to, distanceOffset: activeWalk ? (activeWalk.distanceOffset || 0) + activeWalk.length * easedProgress(progress) : 0 });
     }
 
@@ -1694,7 +1699,7 @@
           walk = walks.get(resident.id);
         }
         previous.set(resident.id, resident.location);
-        const currentSpeed = [1, 2, 4].includes(Number(state?.speed)) ? Number(state.speed) : 1;
+        const currentSpeed = simulationSpeed(state);
         if (walk && walk.speed !== currentSpeed) {
           // Retiming before sampling keeps depth sorting, drawing, and gait on
           // the same position during the first frame after a speed toggle.
@@ -1736,7 +1741,7 @@
           const at = orderedPoint || pointAt(walk, progress);
           point = at; direction = at.dir; walking = progress < 1;
           if (!walking) {
-            const speed = [1, 2, 4].includes(Number(state?.speed)) ? Number(state.speed) : 1;
+            const speed = simulationSpeed(state);
             arrivals.set(resident.id, {
               start: elapsed,
               duration: 220 / speed,
@@ -1751,7 +1756,7 @@
         }
         const arrival = arrivals.get(resident.id);
         if (arrival) {
-          const speed = [1, 2, 4].includes(Number(state?.speed)) ? Number(state.speed) : 1;
+          const speed = simulationSpeed(state);
           if (arrival.speed !== speed) {
             const progress = clamp((elapsed - arrival.start) / (arrival.duration || 220), 0, 1);
             arrival.duration = 220 / speed;
@@ -1776,7 +1781,7 @@
         if (!walking) turns.delete(resident.id);
         let turn = turns.get(resident.id);
         if (direction !== priorDirection && walking) {
-          const speed = [1, 2, 4].includes(Number(state?.speed)) ? Number(state.speed) : 1;
+          const speed = simulationSpeed(state);
           const turnDistance = Math.max(0, point.turnDistance || 0);
           if (turnDistance <= 0) {
             // If a long frame lands exactly on/past the corner before the
@@ -1892,7 +1897,7 @@
       // quarters of a tile, including at 4x. This makes route corners and
       // depth-order changes less likely to read as a teleport after a hitch;
       // ordinary frames remain uncapped at every simulation speed.
-      const speed = [1, 2, 4].includes(Number(state?.speed)) ? Number(state.speed) : 1;
+      const speed = simulationSpeed(state);
       const maxFrameDelta = Math.min(100, (tile * .75) / (0.09 * speed));
       const rawDelta = last ? Math.max(0, now - last) : 0;
       const delta = Math.min(rawDelta, maxFrameDelta); last = now;
