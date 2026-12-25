@@ -2,15 +2,15 @@
 
 `public/pixel-map.js` 暴露 `window.PixelMap`，为 Canvas 2D 俯视场景提供静态地图与沙盒能力声明。地图为 **64×48 格**，每格 16 像素，坐标原点左上、x 向右、y 向下。
 
-## 第 11 轮 loop 记录（2026-12-25）
+## 第 32 轮 loop 记录（2026-12-25）
 
-- 核对最近提交、文档与 `server.js` 的 12 个地点 ID；保留既有 64×48 地图、12 栋建筑、33 条路线、3 座桥、25 个交互点和开放式沙盒规则，不重复扩充静态布局。
-- 为交互命中补充越界安全与 Canvas 像素入口：`interactionApproachesAt(x,y)` 越界返回空数组，新增 `interactionApproachesAtPixel(px,py)` 将像素命中转换为格坐标并返回目标/接驳角色，新增 `interactionOptionsAt(x,y,mode)` 返回复制的动作与能力列表，避免输入层重复坐标换算或直接修改地图元数据。
-- 本轮仅修改 `public/pixel-map.js` 与 `docs/pixel-map.md`；不改服务端、居民决策/状态 API、存档或其他文件。
-- 验证：运行 `node --check`、地图契约 smoke check 与 `npm test`。
+- 复核上一轮地图契约与 `server.js` 的 12 个地点 ID；沿用已完成的 64×48 俯视地图、12 栋建筑、33 条路线、3 座木桥、25 个交互点及开放式沙盒规则，不重复扩充静态布局。
+- 收紧交互输入查询：`interactionOptionsAt()` 对未知命中模式回退为 `both`，新增 `interactionOptionsAtPixel()`，让 Canvas 点击可一次完成像素坐标换算、模式筛选和动作能力读取。
+- 修正 `dayNightAt()` 的日照计算使用归一化后的时钟，跨天/负分钟查询保持与昼夜阶段一致，不改变服务端时间或存档。
+- 本轮仅修改 `public/pixel-map.js` 与 `docs/pixel-map.md`；不改 `server.js`、居民决策/状态 API、存档或其他模块。
+- 验证：`node --check`、地图契约 smoke check 与 `npm test`。
 
-`interactionApproachesAtPixel(px,py)` 返回 `{x,y,tile,approaches}`，越界像素返回 `null`；`interactionOptionsAt(x,y,mode)` 的 `mode` 可为 `target`、`access` 或默认的 `both`，每个结果保留原始 `item` 引用，但对 `actions` / `capabilities` 返回浅复制数组，输入层可安全筛选而不污染静态地图。
-
+`interactionOptionsAtPixel(px,py,mode)` 返回 `{x,y,tile,options}`，越界像素返回 `null`；`mode` 支持 `target`、`access`，其他值按 `both` 处理。每个 option 保留 `item`、命中角色、目标/接驳格和朝向，并浅复制 `actions` / `capabilities`，输入层可安全筛选而不污染静态地图。`dayNightAt(minutes)` 会先将时间归一化到 0–1439 分钟，再计算阶段、平滑过渡和 daylight/nightIntensity。
 
 `mapMeta` 是前端地图契约的单一入口：声明地图版本、尺寸（像素与格数）、坐标系、移动方式、碰撞约定和 CC0 素材策略。`locationOrder` 按地图建筑声明顺序列出 12 个地点 ID；它与 `server.js` 的地点表（`square`、`cafe`、`library`、`park`、`market`、`bakery`、`clinic`、`school`、`workshop`、`river`、`homes`、`townhall`）保持同序，`tileLegend` 是字符到中文地形名的直接索引；这两个派生字段让渲染器、命中测试和存档校验无需复制常量。地图版本 7 继续保持 64×48 格、16 像素单元和四方向移动契约。
 
