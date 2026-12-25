@@ -371,8 +371,16 @@
       const station = stationFor(resident);
       const end = points.at(-1);
       if (!end) return [{ x: station.x, y: station.y }];
-      if (end.x !== station.x && end.y !== station.y) points.push({ x: station.x, y: end.y });
-      if (end.x !== station.x || end.y !== station.y) points.push({ x: station.x, y: station.y });
+      const fromTile = { x: Math.floor(end.x / tile), y: Math.floor(end.y / tile) };
+      const toTile = { x: Math.floor(station.x / tile), y: Math.floor(station.y / tile) };
+      const approach = map.tileRouteMotion?.(fromTile, toTile);
+      if (approach?.steps?.length) {
+        for (const step of approach.steps) {
+          const point = { x: (step.x + .5) * tile, y: (step.y + .5) * tile };
+          const prior = points.at(-1);
+          if (!prior || prior.x !== point.x || prior.y !== point.y) points.push(point);
+        }
+      }
       return points;
     }
     function buildRoute(from, to) {
