@@ -2,7 +2,15 @@
 
 `public/pixel-map.js` 暴露 `window.PixelMap`，为 Canvas 2D 俯视场景提供静态地图与沙盒能力声明。地图为 **64×48 格**，每格 16 像素，坐标原点左上、x 向右、y 向下。
 
-## 地图契约
+## 第 10 轮 loop 记录（2026-12-25）
+
+- 核对近期提交、文档与 `server.js` 的 12 个地点 ID；延续已完成的地图布局、路线、桥、交互点与可达路线查询，不重复扩充静态地图。
+- 新增 `interactionApproachesAt(x,y)`，统一返回坐标命中的交互目标格与居民站立接驳格信息，保留同格多种命中角色及朝向，方便地图点击/触屏层准确区分资源点和操作位置。
+- 本轮仅修改 `public/pixel-map.js` 与 `docs/pixel-map.md`；不改服务端、居民决策/状态 API 或存档。
+- 验证：运行 `node --check`、地图契约 smoke check 与 `npm test`。
+
+`interactionApproachesAt(x,y)` 会返回坐标对应的交互命中清单：`role:'target'` 表示该格是资源/设施目标，`role:'access'` 表示居民可站在此处操作；每项都包含原始交互对象、目标格、接驳格和面向，重叠坐标按角色分别保留。适用于地图点击和触屏选择，不改变服务端状态。
+
 
 `mapMeta` 是前端地图契约的单一入口：声明地图版本、尺寸（像素与格数）、坐标系、移动方式、碰撞约定和 CC0 素材策略。`locationOrder` 按地图建筑声明顺序列出 12 个地点 ID；它与 `server.js` 的地点表（`square`、`cafe`、`library`、`park`、`market`、`bakery`、`clinic`、`school`、`workshop`、`river`、`homes`、`townhall`）保持同序，`tileLegend` 是字符到中文地形名的直接索引；这两个派生字段让渲染器、命中测试和存档校验无需复制常量。地图版本 7 继续保持 64×48 格、16 像素单元和四方向移动契约。
 
@@ -93,7 +101,9 @@
 
 `sampleMotion` 系列同时返回 `arriving`、`arrivalProgress` 和平滑后的 `arrivalBlend`。它们只描述到达前 `arrivalEaseMs` 时间窗，不改变 `x/y` 的线性恒速插值或总路线时长：PixelScene 可用 `arrivalBlend` 将摆腿/身体轻微收束到 idle，再在 `moving:false` 时使用站立帧 0，避免到点抖动或突然刹停。到达窗口由距离和 `tileTravelMs` 推导，60fps 与低帧率下语义一致。
 
-`tileAt(x,y)` 越界返回 `null`；`inBounds(x,y)` 判断格坐标，`tileAtPixel(px,py)` 将像素坐标反查为 `{x,y,tile}`，`tileCenter(x,y)` 返回格中心像素；`tileInfo(x,y)` 一次返回格子的字符、变体、自动拼接组/掩码、图块元数据、装饰、建筑和地标引用；`buildingAt(x,y)`、`pathsAt(x,y)`、`landmarksAt(x,y)` 分别做建筑占地、路径覆盖和地标反查，`locationAt(x,y)` 反查该格的地点 anchor；`isWalkable(x,y,allowInteraction)` 按 `terrainRules` 判断可走格（可选将耕地/作物作为交互格）；`location(id)`、`route(from,to)`、`pathSteps(id)`、`pathMotion(id)` 返回地点目录、建议路线、逐格路径或连续运动描述；`pathSample(id,distance)` 按路径距离（格）向边界夹取并在相邻步之间线性插值，返回位置、像素中心、进出方向、转弯标记、剩余距离和归一化进度；采样还提供 `turnFrom`、`turnTo`、`turnBlend`：进入转角前短窗口内从当前行进朝向过渡到下一段朝向，转角处 blend 为 1，直线路段字段为空/为 0。转角窗口按 `turnEaseMs / tileTravelMs` 换算且最多半格，不依赖帧率；采样同时返回 `heading:{x,y,angle}`，为转向前窗口内归一化方向向量与弧度角，直线路段保持当前方向，便于角色连续转身；渲染器可直接使用而无需再次将四方向枚举转成向量，移动位置仍保持恒速。`routeMotion(from,to)` 将 `locationRouteIndex` 的多段路线（含桥）预先拼成一条连续逐格运动缓存，`routeSample(from,to,distance)` 使用与单路径相同的采样契约；两种采样都不会按帧重建路线，距离可由 `deltaMs / renderHints.motion.tileTravelMs` 推进，抵达后再由场景层应用 `arrivalEaseMs`；`waterAt(x,y)` 与 `shorelineAt(x,y)` 直接反查河水/西东岸坐标；`interactablesAt(x,y,'access'|'target')` 反查操作站立格或资源格；`interactablesFor(locationId, action?)` 按地点和可选动作筛选点位；`actionsAt(x,y,mode)` 返回某格去重后的可用动作；`locationActions(locationId)` 汇总地点动作；`isInteractable(x,y,action?,mode)` 判断某格是否有交互点或动作；`decorationsAt(type)` 按 `tree`、`fence`、`flower`、`lamp`、`mineral` 取装饰；`interactionOptions(action,locationId?)` 返回可用的交互点/能力对，`activityWindowsAt(hour)` 返回当前小时的开放节奏提示。查询结果沿用原对象引用，未知 ID 返回 `null` 或空数组，Canvas/输入层无需重复边界判断.
+`tileAt(x,y)` 越界返回 `null`；`inBounds(x,y)` 判断格坐标，`tileAtPixel(px,py)` 将像素坐标反查为 `{x,y,tile}`，`tileCenter(x,y)` 返回格中心像素；`tileInfo(x,y)` 一次返回格子的字符、变体、自动拼接组/掩码、图块元数据、装饰、建筑和地标引用；`buildingAt(x,y)`、`pathsAt(x,y)`、`landmarksAt(x,y)` 分别做建筑占地、路径覆盖和地标反查，`locationAt(x,y)` 反查该格的地点 anchor；`isWalkable(x,y,allowInteraction)` 按 `terrainRules` 判断可走格（可选将耕地/作物作为交互格）；`location(id)`、`route(from,to)`、`pathSteps(id)`、`pathMotion(id)` 返回地点目录、建议路线、逐格路径或连续运动描述；`pathSample(id,distance)` 按路径距离（格）向边界夹取并在相邻步之间线性插值，返回位置、像素中心、进出方向、转弯标记、剩余距离和归一化进度；采样还提供 `turnFrom`、`turnTo`、`turnBlend`：进入转角前短窗口内从当前行进朝向过渡到下一段朝向，转角处 blend 为 1，直线路段字段为空/为 0。转角窗口按 `turnEaseMs / tileTravelMs` 换算且最多半格，不依赖帧率；采样同时返回 `heading:{x,y,angle}`，为转向前窗口内归一化方向向量与弧度角，直线路段保持当前方向，便于角色连续转身；渲染器可直接使用而无需再次将四方向枚举转成向量，移动位置仍保持恒速。`routeMotion(from,to)` 将 `locationRouteIndex` 的多段路线（含桥）预先拼成一条连续逐格运动缓存，`routeSample(from,to,distance)` 使用与单路径相同的采样契约；两种采样都不会按帧重建路线，距离可由 `deltaMs / renderHints.motion.tileTravelMs` 推进，抵达后再由场景层应用 `arrivalEaseMs`；`waterAt(x,y)` 与 `shorelineAt(x,y)` 直接反查河水/西东岸坐标；`interactionApproachesAt(x,y)` 是本轮新增的统一点位命中查询：返回该坐标作为交互目标或居民站立接驳格时的所有匹配项，每项含原始 `item` 引用、`role`（`target` / `access`）、目标格、站立格与朝向。坐标同时命中目标和接驳格时会保留两种角色记录，适合鼠标/触屏命中时区分设施本身与居民可站的位置；不修改交互数据或服务器状态。
+
+ 反查操作站立格或资源格；`interactablesFor(locationId, action?)` 按地点和可选动作筛选点位；`actionsAt(x,y,mode)` 返回某格去重后的可用动作；`locationActions(locationId)` 汇总地点动作；`isInteractable(x,y,action?,mode)` 判断某格是否有交互点或动作；`decorationsAt(type)` 按 `tree`、`fence`、`flower`、`lamp`、`mineral` 取装饰；`interactionOptions(action,locationId?)` 返回可用的交互点/能力对，`activityWindowsAt(hour)` 返回当前小时的开放节奏提示。查询结果沿用原对象引用，未知 ID 返回 `null` 或空数组，Canvas/输入层无需重复边界判断.
 
 `validate()` 还会比较这 12 个 ID 与服务端地点表的固定顺序，并检查网格/变体网格尺寸、每格变体范围、图例与图块元数据符号一致、anchor/建筑 ID 精确对齐、建筑完整占地与门外接驳、门口朝向指向室外、显式路线正交且逐格相邻可走、三座桥的完整桥面及其路径覆盖两岸、河流中心线逐行覆盖且与水面/两岸索引一致、菜畦操作门、交互点 access 相邻可走且位于所声明路径以及地点引用有效。它不会在加载时自动运行或修改地图；结果形如 `{ok,errors,checked}`，开发期或自动化 smoke test 可用 `errors` 定位地图契约回归，运行时不应把该检查当作服务器存档/状态校验。
 
