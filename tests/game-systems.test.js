@@ -660,6 +660,14 @@ test('hungry residents do not offer their last food as a gift', () => {
   assert.deepEqual(giver.inventory, { berry: 1 }, 'protected food stays in inventory');
 });
 
+test('daily goal priority drops after completion without changing unfinished goals', () => {
+  const goal = { activity: '采摘野莓' };
+  assert.equal(town.goalPriorityMultiplier(goal, { goalActivity: goal.activity, goalProgress: 0 }), 1.85);
+  assert.equal(town.goalPriorityMultiplier(goal, { goalActivity: goal.activity, goalProgress: 50 }), 1.85);
+  assert.equal(town.goalPriorityMultiplier(goal, { goalActivity: goal.activity, goalProgress: 100 }), 1);
+  assert.equal(town.goalPriorityMultiplier({ activity: '其它活动' }, { goalActivity: goal.activity, goalProgress: 0 }), 1);
+});
+
 test('social proficiency improves positive gift appreciation within a bounded cap', () => {
   const state = town._getState();
   const giver = state.residents.mei;

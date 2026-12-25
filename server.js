@@ -1184,6 +1184,10 @@ function goalProgressFor(goalActivity, decision, def = null, settledLocation = n
   }
   return false;
 }
+function goalPriorityMultiplier(goal, own) {
+  if (!goal?.activity || goal.activity !== own?.goalActivity) return 1;
+  return own.goalProgress >= 100 ? 1 : 1.85;
+}
 function goalProgressGain(durationMinutes) {
   if (!Number.isFinite(durationMinutes) || durationMinutes <= 0) return 0;
   // Daily goals represent focused time rather than a single binary checkbox.
@@ -1425,7 +1429,7 @@ function fallbackDecision(def, own, context = {}) {
     const weatherPenalty = ['雨', '雪', '雾'].includes(weather) && ['park', 'river', 'square'].includes(location) ? 0.45 : 1;
     const preference = profile.favoriteLocations.includes(location) ? 1.55 : 1;
     const activityPreference = profile.favoriteActivities.includes(activity) ? 1.45 : 1;
-    const goalBonus = goal.activity === activity ? 1.85 : 1;
+    const goalBonus = goal.activity === activity ? (own.goalProgress >= 100 ? 1 : 1.85) : 1;
     // Residents keep flexible routines, but the town has a light daily pulse:
     // errands and cafés are likelier around midday; quiet/outdoor visits later.
     const hourOfDay = Math.floor(mins / 60);
@@ -2199,4 +2203,4 @@ if (require.main === module) {
   process.on('SIGINT', shutdown);
   process.on('SIGTERM', shutdown);
 }
-module.exports = { RESIDENTS, LOCATIONS, ITEMS, CROPS, RECIPES, RESOURCE_DEFINITIONS, resourceCapacityForSeason, resourceCapacityForWeather, resourceAvailableAmount, resourceAvailable, cropYieldFor, fishingRodUsesFor, farmToolUsesFor, gatheringYieldFor, recipeOutputFor, skillExperienceFor, awardSkill, residentSellPrice, residentBuyPrice, EXPLORATION_DEFINITIONS, explorationReward, seasonForDay, weatherForDay, giftRelationshipDelta, relationshipStage, activityCategory, activityLabel, activityNarrative, cleanNarrativeText, cleanNarrativeForContext, narrativeContextFits, addEvent, goalMatchesActivity, goalProgressFor, goalProgressGain, advanceDailyGoal, dialogueFor, schedulePhaseFor, activityDurationMinutes, skillAdjustedDuration, activityDescriptor, collectResource, exploreLocation, tillPlot, tillPlots, plantPlot, plantPlots, waterPlot, waterPlots, harvestPlot, harvestPlots, craftItem, sellItem, buyItem, giveGift, participateInEvent, advanceWorldDay, settleWorkWage, executeSystemActivity, fallbackDecision, createServer, requestDecision, runTick, snapshot, generateDailyReport, _getState() { return state; } };
+module.exports = { RESIDENTS, LOCATIONS, ITEMS, CROPS, RECIPES, RESOURCE_DEFINITIONS, resourceCapacityForSeason, resourceCapacityForWeather, resourceAvailableAmount, resourceAvailable, cropYieldFor, fishingRodUsesFor, farmToolUsesFor, gatheringYieldFor, recipeOutputFor, skillExperienceFor, awardSkill, residentSellPrice, residentBuyPrice, EXPLORATION_DEFINITIONS, explorationReward, seasonForDay, weatherForDay, giftRelationshipDelta, relationshipStage, activityCategory, activityLabel, activityNarrative, cleanNarrativeText, cleanNarrativeForContext, narrativeContextFits, addEvent, goalMatchesActivity, goalProgressFor, goalProgressGain, goalPriorityMultiplier, advanceDailyGoal, dialogueFor, schedulePhaseFor, activityDurationMinutes, skillAdjustedDuration, activityDescriptor, collectResource, exploreLocation, tillPlot, tillPlots, plantPlot, plantPlots, waterPlot, waterPlots, harvestPlot, harvestPlots, craftItem, sellItem, buyItem, giveGift, participateInEvent, advanceWorldDay, settleWorkWage, executeSystemActivity, fallbackDecision, createServer, requestDecision, runTick, snapshot, generateDailyReport, _getState() { return state; } };
