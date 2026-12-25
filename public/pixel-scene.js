@@ -444,6 +444,55 @@
       }
       ctx.restore();
     }
+    function drawAmbient(now) {
+      const seconds = reduceMotion ? 0 : now / 1000;
+      ctx.save();
+      // Slow pixel clouds add depth without competing with the residents. Their
+      // loop is continuous, so a frame-rate change never makes them teleport.
+      ctx.globalAlpha = .13;
+      ctx.fillStyle = '#f7f0d0';
+      for (let i = 0; i < 3; i += 1) {
+        const cloudWidth = 34 + i * 9;
+        const x = ((seconds * (3.5 + i * .8) + i * 151) % (cols * tile + cloudWidth)) - cloudWidth;
+        const y = 18 + i * 71;
+        ctx.fillRect(Math.round(x), y, cloudWidth, 3);
+        ctx.fillRect(Math.round(x + 7), y - 3, 18, 3);
+        ctx.fillRect(Math.round(x + 18), y - 5, 12, 5);
+      }
+      ctx.restore();
+
+      const fountain = anchors.square;
+      if (fountain) {
+        const x = fountain.x * tile, y = fountain.y * tile - 4;
+        const pulse = reduceMotion ? 0 : Math.sin(seconds * 3.2) * .5 + .5;
+        ctx.save();
+        ctx.fillStyle = '#7b8173'; ctx.fillRect(x - 13, y - 3, 26, 12);
+        ctx.fillStyle = '#bfc3a1'; ctx.fillRect(x - 10, y - 1, 20, 7);
+        ctx.fillStyle = '#75b6b5'; ctx.fillRect(x - 7, y + 1, 14, 3);
+        ctx.fillStyle = '#d5eee0';
+        ctx.fillRect(x - 1, y - 8 - Math.round(pulse * 2), 2, 5);
+        ctx.fillRect(x - 5, y - 5 - Math.round(pulse), 2, 3);
+        ctx.fillRect(x + 3, y - 5 - Math.round(pulse), 2, 3);
+        ctx.restore();
+      }
+    }
+    function drawStreetLights(gameTime) {
+      const match = String(gameTime || '').match(/(\d{2}):(\d{2})/);
+      const value = Number(match?.[1] || 12) + Number(match?.[2] || 0) / 60;
+      const dusk = value >= 17 ? clamp((value - 17) / 3, 0, 1)
+        : value >= 5 && value < 9 ? 1 - clamp((value - 5) / 4, 0, 1) : 0;
+      if (dusk <= .01) return;
+      const lights = [[10, 10], [20, 10], [29, 16], [13, 18], [22, 18], [31, 23]];
+      ctx.save();
+      for (const [x, y] of lights) {
+        ctx.globalAlpha = dusk * .85;
+        ctx.fillStyle = '#594733'; ctx.fillRect(x * tile, y * tile - 8, 2, 10);
+        ctx.fillStyle = '#edc96c'; ctx.fillRect(x * tile - 2, y * tile - 10, 6, 3);
+        ctx.globalAlpha = dusk * .13;
+        ctx.fillStyle = '#ffd66f'; ctx.fillRect(x * tile - 7, y * tile - 15, 16, 14);
+      }
+      ctx.restore();
+    }
     function drawActivity(resident, point, walking) {
       if (walking) return;
       const action = activityKey(resident.action);
@@ -714,6 +763,8 @@
       drawFarmAnimation(elapsed);
       drawTreeMotion(elapsed);
       drawWindowGlow(state.gameTime);
+      drawAmbient(elapsed);
+      drawStreetLights(state.gameTime);
       const actors = [];
       // Sort by the residents' interpolated ground position so the lower sprite
       // is drawn in front, just like an overhead 2D game. Stable ID ordering
