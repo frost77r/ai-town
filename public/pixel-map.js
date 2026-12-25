@@ -1647,6 +1647,7 @@
         autotileMask: autotileMasks[y][x],
         decoration: decorationIndex[key] || null,
         building: buildingTileIndex[key] || null,
+        paths: pathTileIndex[key] || [],
         landmarks: landmarksByTile[key] || [],
       };
     },
@@ -1655,6 +1656,24 @@
     },
     pathsAt(x, y) {
       return pathTileIndex[`${x},${y}`] || [];
+    },
+    // Return each canonical path that has at least one expanded tile in the
+    // viewport. The tile index makes this proportional to the visible area and
+    // preserves declaration order for deterministic draw/debug output.
+    pathsInBounds(bounds) {
+      if (!bounds || ![bounds.x, bounds.y, bounds.w, bounds.h].every(Number.isFinite) || bounds.w <= 0 || bounds.h <= 0) return [];
+      const left = Math.max(0, bounds.x);
+      const top = Math.max(0, bounds.y);
+      const right = Math.min(cols, bounds.x + bounds.w);
+      const bottom = Math.min(rows, bounds.y + bounds.h);
+      if (left >= right || top >= bottom) return [];
+      const visible = new Set();
+      for (let y = Math.floor(top); y < Math.ceil(bottom); y += 1) {
+        for (let x = Math.floor(left); x < Math.ceil(right); x += 1) {
+          for (const entry of pathTileIndex[`${x},${y}`] || []) visible.add(entry.pathId);
+        }
+      }
+      return paths.filter((path) => visible.has(path.id));
     },
     landmarksAt(x, y) {
       return landmarksByTile[`${x},${y}`] || [];
@@ -1695,6 +1714,7 @@
       return {
         bounds: clipped,
         tiles: mapQueries.tilesInBounds(clipped),
+        paths: mapQueries.pathsInBounds(clipped),
         landmarks: mapQueries.landmarksInBounds(clipped),
         decorations: mapQueries.decorationsInBounds(clipped),
         interactables: mapQueries.interactablesInBounds(clipped),
@@ -2128,7 +2148,7 @@
       residentAnchorsAreOutdoor: true,
       sandboxChoicesAreOpenEnded: true,
     },
-    indexes: ['locationDirectory', 'pathTileIndex', 'pathStepIndex', 'interactableById', 'landmarkById', 'landmarkTileIndex', 'decorationTileIndex', 'decorationsInBounds', 'decorationsInPixelBounds', 'tilesInBounds', 'tilesInPixelBounds', 'viewportInBounds', 'viewportInPixelBounds', 'landmarksInBounds', 'landmarksInPixelBounds', 'waterAt', 'shorelineAt', 'interactionCatalog', 'pathSampleAtTime', 'routeSampleAtTime', 'tileRouteMotion', 'tileRouteSampleAtTime', 'interactableRoute', 'interactableRouteSampleAtTime', 'nearestReachableInteractables', 'interactionApproachesAt', 'interactionApproachesAtPixel', 'interactionOptionsAt', 'interactionOptionsAtPixel', 'interactablesInBounds', 'interactionOptionsInBounds', 'travelDurationMs'],
+    indexes: ['locationDirectory', 'pathTileIndex', 'pathStepIndex', 'interactableById', 'landmarkById', 'landmarkTileIndex', 'decorationTileIndex', 'decorationsInBounds', 'decorationsInPixelBounds', 'tilesInBounds', 'tilesInPixelBounds', 'pathsInBounds', 'viewportInBounds', 'viewportInPixelBounds', 'landmarksInBounds', 'landmarksInPixelBounds', 'waterAt', 'shorelineAt', 'interactionCatalog', 'pathSampleAtTime', 'routeSampleAtTime', 'tileRouteMotion', 'tileRouteSampleAtTime', 'interactableRoute', 'interactableRouteSampleAtTime', 'nearestReachableInteractables', 'interactionApproachesAt', 'interactionApproachesAtPixel', 'interactionOptionsAt', 'interactionOptionsAtPixel', 'interactablesInBounds', 'interactionOptionsInBounds', 'travelDurationMs'],
   };
 
   window.PixelMap = { tile: 16, cols, rows, tiles, tileVariants, autotileGroups, autotileMasks, renderHints, mapMeta, mapContract, mapQueries, validate, tileLegend, locationOrder, buildings, buildingById, buildingTileIndex, buildingDoorIndex, buildingAccessIndex, anchors, locationAnchorIndex, paths, pathById, pathNodeIndex, pathTileIndex, pathTilesById, pathStepsById, pathStepIndex, pathDistanceById, pathSegmentsById, pathGraph, locationPathIndex, locationRouteIndex, routeMotionByKey, crossings, interactables, landmarks, landmarkById, landmarksByTile, landmarksByKind, landmarkTileIndex, decorationTileIndex, interactionRules, activityMotion, interactionResourceByType, resourceRules, interactableIndex, interactableAccessIndex, interactableById, interactablesByLocation, interactablesByAction, interactablesByType, interactablesByLocationAndAction, interactionCatalog, terrainRules, tileMetadata, decorations, decorationIndex, decorationsByType, spawnZones, districts, districtById, districtsByTile, districtsByLandmark, farmPlots, waterway, locationDirectory, locationProfiles, regions, sandbox, activityWindows, walkableTiles, walkableIndex, interactionTiles, interactionIndex, sampleMotionAtTime, samplePathAtTime, sampleRouteAtTime };

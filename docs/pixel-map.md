@@ -1,5 +1,12 @@
+## 第 21 轮 loop 记录（2026-12-25）
+- 复核上一轮提交、地图说明与 `server.js` 的 12 个地点 ID；沿用现有 64×48 地图、12 栋建筑、33 条路径、3 座桥和 25 个交互点，不重复扩充静态布局。
+- 为 Canvas 视口查询补齐路径层：`mapQueries.pathsInBounds(bounds)` 通过 `pathTileIndex` 收集可见路径，并按 `paths` 声明顺序返回规范路径对象；`viewportInBounds()` 现在同时返回 `paths`，而 `tileInfo()` 也带有该格的 `paths` 引用，方便路面绘制、路径高亮和调试复用同一索引。
+- 本轮仅修改 `public/pixel-map.js` 与 `docs/pixel-map.md`，不改 `server.js`、居民行为 API、存档或其他模块。
+- 验证：语法检查、地图契约/路径视口 smoke check 与 `npm test`。
+
+`pathsInBounds({x,y,w,h})` 接受格坐标半开矩形，允许小数并裁剪到地图范围；无效、非正或完全越界视口返回空数组。结果按地图 `paths` 声明顺序去重，每条路径只要有一格展开路径进入视口就会返回；`tileInfo(x,y).paths` 则返回该格所有路径索引记录。`viewportInBounds()` 的返回值现为 `{bounds,tiles,paths,landmarks,decorations,interactables}`，不复制或修改静态地图对象。
+
 ## 第 20 轮 loop 记录（2026-12-25）
-- 核对最近提交、地图说明和 `server.js` 的 12 个地点 ID；沿用现有 64×48 地图、12 栋建筑、33 条路线、3 座桥和 25 个交互点，不重复扩充静态布局。
 - 新增 `mapQueries.viewportInBounds(bounds)` 与 `viewportInPixelBounds(...)`，一次返回裁剪后的可见地形、地标、装饰与交互点集合，供 Canvas 每帧统一准备视口内容；地图外/无效视口返回 `null`。
 - 本轮仅修改 `public/pixel-map.js` 与 `docs/pixel-map.md`，不改 `server.js`、居民行为 API、存档或其他文件。
 - 验证：语法检查、视口聚合 smoke check、地图契约与 `npm test`。
