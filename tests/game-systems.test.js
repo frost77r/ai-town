@@ -1688,6 +1688,28 @@ test('exploration candidates are visible in the public state and local decisions
   assert.deepEqual(view.exploration.history, state.exploration);
 });
 
+test('conversation candidates name a real resident and weight individual bonds', () => {
+  const state = town._getState();
+  const own = state.residents.mei;
+  const snapshot = structuredClone(state.residents);
+  own.location = 'square';
+  own.social = 100;
+  own.lastTalkTick = undefined;
+  own.relationshipScores.jun = 90;
+  own.relationshipScores.qing = 10;
+  snapshot.jun.location = 'square';
+  snapshot.qing.location = 'square';
+  const decision = town.fallbackDecision(town.RESIDENTS.find((resident) => resident.id === 'mei'), own, {
+    gameMinutes: 12 * 60, day: state.day, weather: '晴', seed: 'bond-target-selection', world: state,
+    residents: town.RESIDENTS, snapshot, tick: state.tick + 10,
+  });
+  const candidates = decision.candidates.filter((candidate) => candidate.activity.startsWith('找人聊天:'));
+  const close = candidates.find((candidate) => candidate.activity === '找人聊天:jun');
+  const distant = candidates.find((candidate) => candidate.activity === '找人聊天:qing');
+  assert.ok(close && distant);
+  assert.notEqual(close.id, distant.id, 'individual residents are distinct candidate choices');
+  assert.ok(candidates.every((candidate) => town.RESIDENTS.some((resident) => candidate.activity === `找人聊天:${resident.id}`)));
+});
 test('career work maps to its primary skill while unrelated work cannot claim practice', () => {
   const own = town._getState().residents.mei;
   own.skills = { gathering: 0, farming: 0, crafting: 0, trading: 0, social: 0, exploration: 0 };
