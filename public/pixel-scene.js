@@ -1087,7 +1087,10 @@
         // instead of applying an unrelated frame-rate-driven bob.
         const bob = gait === 1 || gait === 3 ? 1 : 0;
         ctx.save();
-        ctx.translate(Math.round(point.x), Math.round(point.y - 4 + bob));
+        // Keep the destination origin fractional. Rounding it here quantizes
+        // every interpolated route sample to whole canvas pixels and makes
+        // slow movement visibly stutter even though pointAt() is time-based.
+        ctx.translate(point.x, point.y - 4 + bob);
         ctx.scale(1, 1);
         ctx.drawImage(characters, sourceX, sourceY, 16, 16, -8, -8, 16, 16);
         ctx.restore();
