@@ -342,7 +342,9 @@
       const destination = resident?.location;
       const history = Array.isArray(resident?.recentActivities) ? resident.recentActivities : [];
       const locationByName = new Map(Object.entries(placeNames).map(([id, name]) => [name, id]));
-      for (const event of state?.events || []) {
+      const events = state?.events || [];
+      for (let index = events.length - 1; index >= 0; index -= 1) {
+        const event = events[index];
         if (event?.type !== 'move' || event.location !== destination || !(event.people || []).includes(resident?.id)) continue;
         const match = String(event.text || '').match(/从(.+?)前往(.+?)(?:。|$)/);
         const origin = match && locationByName.get(match[1]);
