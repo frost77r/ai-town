@@ -1,3 +1,14 @@
+## 第 1 轮 loop 记录（2026-12-25）
+
+- 先检查近期 `git log`、地图说明和 `server.js` 地点表；沿用已完成的 64×48 地图布局、12 个地点建筑、交互点及路线缓存，不重复静态地图工作。
+- 新增 `mapQueries.pathSegmentsAt(pathId,x,y)` / `pathSegmentsAtPixel(pathId,px,py)`，按单一路径的逐格索引直接查找覆盖当前格的连续方向段，返回方向、起止 step 与前后相邻段记录。
+- 补全 `mapContract.indexes` 声明；本轮只改 `public/pixel-map.js` 和本说明，不动 `server.js`、居民状态/API、存档或其他模块。
+- 验证覆盖直线中间格、转角格的双段命中、像素换算、无效输入、地图契约以及 `npm test`。
+
+`pathSegmentsAt()` 仅接受非空路径 ID 和地图内整数格坐标；正常格返回覆盖该格的规范段记录数组。同一路径转角格会同时命中前后两个段，供移动阶段自行选择；未知路径、无效/越界坐标返回空数组。像素入口先按 `tileAtPixel()` 的 16px 半开区间规则换算后复用格查询。记录中的 `segment`、`from`、`to`、`previous`、`next` 指向规范路径段/step 记录，不改写地图或居民状态。
+
+---
+
 ## 第 4 轮 loop 记录（2026-12-25）
 
 - 复核上一轮提交与 `server.js` 的 12 个地点 ID；沿用既有地图布局、建筑、路网、交互点及路线查询，不重复静态地图工作。
