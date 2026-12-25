@@ -1,10 +1,13 @@
-## 第 22 轮 loop 记录（2026-12-25）
-- 先复核上一轮提交、地图文档和 `server.js` 的地点 ID；沿用现有地图、路径与交互布局，不重复扩充静态内容。
-- 增加 `mapQueries.pathsInPixelBounds(...)`，让 Canvas 按像素视口与缩放直接获取可见路径，复用格坐标查询及规范路径引用。
-- 本轮仅修改 `public/pixel-map.js` 与 `docs/pixel-map.md`，不改服务端、行为 API、存档或其他文件。
-- 验证：语法检查、地图验证、像素路径视口边界 smoke check 与 `npm test`。
+## 第 2 轮 loop 记录（2026-12-25）
 
-`pathsInPixelBounds(px,py,width,height,scale)` 将像素矩形按 `mapMeta.tileSize * scale` 换算为格坐标，并复用 `pathsInBounds()` 的半开视口、边界裁剪、去重和声明顺序语义；无效、非正尺寸/缩放或完全越界时返回空数组。它只返回 `paths` 中的规范对象引用，不改动地图数据。
+- 先复核上一轮提交、地图说明和 `server.js` 的 12 个地点 ID；沿用既有 64×48 地图、建筑、路线、交互数据与视口查询，不重复改静态布局。
+- 新增 `mapQueries.pathTilesAt(x,y)` / `pathTilesAtPixel(px,py)`，Canvas 点选或居民所在格可直接取得该格路径索引记录，保留路径引用与 `segment` / `step` 元数据。
+- 更新 `mapContract.indexes`；仅修改 `public/pixel-map.js` 与 `docs/pixel-map.md`，不改服务端、居民行为 API 或其他文件。
+- 验证：语法检查、地图契约及格/像素点查询 smoke check 与 `npm test`。
+
+`pathTilesAt(x,y)` 对地图内整数格返回 `pathTileIndex` 的规范记录数组；非整数或越界坐标返回空数组。`pathTilesAtPixel(px,py)` 先按 16px 格换算并复用格查询，边界外/无效像素坐标返回空数组。多条路径共用一格时保留所有路径记录，调用方可用 `pathId`、`segment`、`step` 识别各路径；结果沿用索引数组，不复制或更改地图数据。
+
+## 第 22 轮 loop 记录（2026-12-25）
 
 ## 第 21 轮 loop 记录（2026-12-25）
 
