@@ -411,6 +411,15 @@
       const destination = resident?.location;
       if (!destination) return;
       const activeWalk = walks.get(resident.id);
+      if (activeWalk && activeWalk.destination !== destination) {
+        // Usually syncResidentWalks catches this first. Keep a local guard as
+        // well for an embedding that mutates/replaces state between refreshes:
+        // never leave a resident following the old endpoint after the API has
+        // already advanced to the next one.
+        const progress = clamp((elapsed - activeWalk.start) / activeWalk.duration, 0, 1);
+        beginMove(resident, activeWalk.destination, destination, pointAt(activeWalk, progress), activeWalk, progress);
+        return;
+      }
       if (activeWalk) {
         // A route refresh may recreate the walk map while keeping the same
         // destination. Preserve that in-flight route; only destination changes
