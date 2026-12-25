@@ -448,25 +448,6 @@
       for (let id = to; id; id = previousNode.get(id)) ids.unshift(id);
       return ids.slice(1).reduce((points, id, index) => points.concat(orthogonal(ids[index], id).slice(1)), [pos(ids[0])]);
     }
-    function continueRoute(walk, progress, destination) {
-      const normalized = clamp(progress, 0, 1);
-      const travelledTarget = walk.length * easedProgress(normalized);
-      const current = pointAt(walk, normalized);
-      const points = [{ x: current.x, y: current.y }];
-      let travelled = 0;
-      for (let i = 1; i < walk.points.length; i += 1) {
-        const a = walk.points[i - 1], b = walk.points[i];
-        const length = Math.hypot(b.x - a.x, b.y - a.y);
-        if (travelledTarget < travelled + length - 0.001) {
-          // The first segment starts at the old route origin, so only keep
-          // its endpoint when the resident is still inside that segment.
-          points.push(b, ...walk.points.slice(i + 1));
-          break;
-        }
-        travelled += length;
-      }
-      return points.concat(route(walk.destination, destination).slice(1));
-    }
     function beginMove(resident, from, to, startPoint, activeWalk, progress = 0) {
       arrivals.delete(resident.id);
       turns.delete(resident.id);
@@ -476,9 +457,11 @@
         if (prior?.location === from) startPoint = prior;
       }
       if (reduceMotion) { walks.delete(resident.id); return; }
-      const points = startPoint && activeWalk
-        ? appendStationApproach(continueRoute(activeWalk, progress, to), resident)
-        : startPoint ? routeFromPoint(startPoint, from, to, resident)
+      // A changed destination invalidates the old remaining route. Continue from
+      // the interpolated position through the safe tile graph instead of making
+      // the resident finish the previous trip's endpoint before turning around.
+      const points = startPoint
+        ? routeFromPoint(startPoint, from, to, resident)
         : routeToStation(from, resident);
       const segments = routeSegments(points);
       const length = segments.length ? segments[segments.length - 1].end : 0;
