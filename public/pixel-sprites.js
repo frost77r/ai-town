@@ -1858,6 +1858,24 @@
     ctx.restore();
   }
 
+  const activityBadgeIcons = {
+    fishing: ['#78c7db', '#e9d29a', 'fish'], farming: ['#8fc46e', '#80563b', 'sprout'],
+    watering: ['#78c7db', '#d8e8ee', 'drop'], chopping: ['#b88655', '#68503a', 'axe'],
+    cooking: ['#e58b62', '#f2d17b', 'pot'], reading: ['#e7d7a4', '#735647', 'book'],
+    mining: ['#aeb8c7', '#697784', 'pick'], building: ['#d7b475', '#77593e', 'hammer'],
+    harvesting: ['#e8bf62', '#7da85c', 'crop'], planting: ['#8fc46e', '#80563b', 'sprout'],
+    crafting: ['#d5aa72', '#75583d', 'craft'], gathering: ['#99bf69', '#557747', 'basket'],
+    collecting: ['#d6b66e', '#795c3d', 'basket'], exploring: ['#91b9cf', '#4f6572', 'compass'],
+    socializing: ['#e68b91', '#8b4c60', 'heart'], eating: ['#e8bf62', '#9b6b48', 'food'],
+    drinking: ['#78c7db', '#4d8993', 'cup'], writing: ['#e7d7a4', '#735647', 'book'],
+    repairing: ['#c9d0b5', '#76513b', 'hammer'], cleaning: ['#c9d0b5', '#76513b', 'broom'], painting: ['#e87570', '#735647', 'palette'], healing: ['#fff0c2', '#e87570', 'healing'],
+    animalCare: ['#d8b75f', '#9b6b48', 'basket'], sewing: ['#e87570', '#b48bc3', 'craft'],
+    exercising: ['#e87570', '#f3d66b', 'exercise'],
+    dancing: ['#e87570', '#b48bc3', 'dance'], digging: ['#9b6b48', '#76513b', 'hoe'], meditating: ['#b7a9d2', '#645b7a', 'meditate'],
+    swimming: ['#78c7db', '#4d8993', 'swim'],
+    gifting: ['#e8bf62', '#e87570', 'gift'], playing: ['#d7b475', '#76513b', 'instrument'], resting: ['#b7a9d2', '#645b7a', 'zzz'], sleeping: ['#b7a9d2', '#645b7a', 'zzz']
+  };
+
   function drawActivity(ctx, activity, px, py, scale, frame) {
     if (!ctx || !activity) return;
     // Use the same resident-side adapter for structured snapshots so a standalone
@@ -1866,24 +1884,7 @@
     const key = typeof activity === 'object'
       ? (activityFor(activity) || normalizeActivity(activity))
       : normalizeActivity(activity);
-    const icons = {
-      fishing: ['#78c7db', '#e9d29a', 'fish'], farming: ['#8fc46e', '#80563b', 'sprout'],
-      watering: ['#78c7db', '#d8e8ee', 'drop'], chopping: ['#b88655', '#68503a', 'axe'],
-      cooking: ['#e58b62', '#f2d17b', 'pot'], reading: ['#e7d7a4', '#735647', 'book'],
-      mining: ['#aeb8c7', '#697784', 'pick'], building: ['#d7b475', '#77593e', 'hammer'],
-      harvesting: ['#e8bf62', '#7da85c', 'crop'], planting: ['#8fc46e', '#80563b', 'sprout'],
-      crafting: ['#d5aa72', '#75583d', 'craft'], gathering: ['#99bf69', '#557747', 'basket'],
-      collecting: ['#d6b66e', '#795c3d', 'basket'], exploring: ['#91b9cf', '#4f6572', 'compass'],
-      socializing: ['#e68b91', '#8b4c60', 'heart'], eating: ['#e8bf62', '#9b6b48', 'food'],
-      drinking: ['#78c7db', '#4d8993', 'cup'], writing: ['#e7d7a4', '#735647', 'book'],
-      repairing: ['#c9d0b5', '#76513b', 'hammer'], cleaning: ['#c9d0b5', '#76513b', 'broom'], painting: ['#e87570', '#735647', 'palette'], healing: ['#fff0c2', '#e87570', 'healing'],
-      animalCare: ['#d8b75f', '#9b6b48', 'basket'], sewing: ['#e87570', '#b48bc3', 'craft'],
-      exercising: ['#e87570', '#f3d66b', 'exercise'],
-      dancing: ['#e87570', '#b48bc3', 'dance'], digging: ['#9b6b48', '#76513b', 'hoe'], meditating: ['#b7a9d2', '#645b7a', 'meditate'],
-      swimming: ['#78c7db', '#4d8993', 'swim'],
-      gifting: ['#e8bf62', '#e87570', 'gift'], playing: ['#d7b475', '#76513b', 'instrument'], resting: ['#b7a9d2', '#645b7a', 'zzz'], sleeping: ['#b7a9d2', '#645b7a', 'zzz']
-    };
-    const icon = Object.prototype.hasOwnProperty.call(icons, key) ? icons[key] : null;
+    const icon = Object.prototype.hasOwnProperty.call(activityBadgeIcons, key) ? activityBadgeIcons[key] : null;
     if (!icon) return;
     const s = spriteScale(scale);
     const suppliedFrame = finiteNumber(frame, NaN);
