@@ -61,7 +61,7 @@
     const reduceMotionQuery = window.matchMedia?.('(prefers-reduced-motion: reduce)');
     let reduceMotion = !!reduceMotionQuery?.matches;
     let autoFollow = true, followedResident = null, selectedResident = null;
-    const previous = new Map(), walks = new Map(), arrivals = new Map(), facing = new Map(), turns = new Map(), bubbles = new Map();
+    const previous = new Map(), walks = new Map(), arrivals = new Map(), facing = new Map(), turns = new Map(), bubbles = new Map(), activityTransitions = new Map();
     let lastEvents = new Set(), lastBubbleEvents = null, lastBubbleTick = null, eventLookupSource = null, eventLookup = new Map(), tileset = null, atlasReady = false, characters = null, charactersReady = false;
     const atlasCells = [], spriteGroups = [];
     let characterColumns = 0, characterRows = 0;
@@ -385,7 +385,7 @@
       // A state refresh can remove a resident while an atlas load or route is in
       // flight. Drop those transient entries so a later resident cannot inherit
       // a stale walk, bubble, facing, or atlas slot.
-      for (const collection of [previous, walks, arrivals, facing, turns, bubbles, spriteSeeds]) {
+      for (const collection of [previous, walks, arrivals, facing, turns, bubbles, spriteSeeds, activityTransitions]) {
         for (const id of collection.keys()) if (!active.has(id)) collection.delete(id);
       }
     }
@@ -733,8 +733,8 @@
       }
       ctx.restore();
     }
-    function drawActivityVisual(resident, point, walking, forcedActivity = null, forcedAction = null, direction = 'down') {
-      if (walking) return;
+    function drawActivityVisual(resident, point, walking, blend = 1, forcedActivity = null, forcedAction = null, direction = 'down') {
+      if (walking || blend <= 0.001) return;
       const action = forcedAction || activityKey(resident.action);
       const activity = forcedActivity || activityKey(resident.activity || action);
       const phase = reduceMotion ? 0 : elapsed / 360 + residentPhase(resident.id) * Math.PI * 2;
@@ -742,6 +742,7 @@
       const lift = Math.round(pulse * 2);
       const swing = Math.sin(phase * 1.7);
       ctx.save();
+      ctx.globalAlpha *= blend;
       // Action props are authored from the resident's right hand. Mirror the
       // complete prop pass for left-facing residents so fishing rods, tools and
       // held items stay on the visible leading side instead of pointing behind
@@ -1253,7 +1254,25 @@
           ctx.restore();
         } else drawResidentSprite(resident, spritePoint, direction, frame);
         facing.set(resident.id, direction);
-        drawActivityVisual(resident, spritePoint, walking, null, null, direction);
+        let activity = activityKey(resident.activity || resident.action);
+        const action = activityKey(resident.action);
+        let transition = activityTransitions.get(resident.id);
+        if (!transition) {
+          transition = { target: activity, from: activity, started: elapsed - 240 };
+          activityTransitions.set(resident.id, transition);
+        } else if (transition.target !== activity) {
+          transition = { target: activity, from: transition.target, started: elapsed };
+          activityTransitions.set(resident.id, transition);
+        }
+        const activityProgress = reduceMotion ? 1 : clamp((elapsed - transition.started) / 240, 0, 1);
+        const activityEase = activityProgress * activityProgress * (3 - 2 * activityProgress);
+        if (transition.from && transition.from !== transition.target && activityProgress < 1) {
+          drawActivityVisual(resident, spritePoint, walking, 1 - activityEase, transition.from, action, direction);
+        }
+        drawActivityVisual(resident, spritePoint, walking, transition.from === transition.target ? 1 : activityEase, transition.target, action, direction);
+        if (activityProgress >= 1 && transition.from !== transition.target) {
+          transition.from = transition.target;
+        }
         drawResidentFocus(resident, spritePoint, walking);
         actors.push({ resident, point: spritePoint });
       }
