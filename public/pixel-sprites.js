@@ -1737,9 +1737,9 @@
       ctx.lineWidth = 3;
       ctx.lineJoin = 'round';
       ctx.strokeStyle = 'rgba(35,31,28,.88)';
-      ctx.strokeText(label, labelX, labelY - 42, maxWidth);
+      ctx.strokeText(label, labelX, labelY - 50, maxWidth);
     }
-    ctx.fillStyle = '#fff7dc'; ctx.fillText(label, labelX, labelY - 42, maxWidth);
+    ctx.fillStyle = '#fff7dc'; ctx.fillText(label, labelX, labelY - 50, maxWidth);
     ctx.restore();
   }
 
