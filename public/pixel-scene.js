@@ -217,6 +217,10 @@
       if (code === 'T') treeTiles.push({ x, y });
       if (['L', 'l'].includes(code)) lampTiles.push({ x, y });
     }
+    const waterSkimmers = isModernMap
+      ? waterMarks.filter((mark, index) => (mark.x * 13 + mark.y * 5 + index) % 11 === 0).slice(0, 12)
+        .map((mark, index) => ({ x: mark.x + 0.5, y: mark.y + 0.5, phase: (index * 2.37 + mark.x * 0.31) % (Math.PI * 2) }))
+      : [];
     const tileAtlas = { G: [5, 0], D: [6, 0], W: [0, 0], B: [8, 0], F: [5, 1], f: [8, 0], S: [7, 0], T: [5, 0] };
 
     try {
@@ -776,6 +780,29 @@
           ctx.fillRect(left + 12, top + 12, 2, 1);
         }
       });
+      ctx.restore();
+    }
+    function drawWaterSkimmers(now) {
+      if (reduceMotion || waterSkimmers.length === 0) return;
+      const seconds = now / 1000;
+      const twilight = tone(state?.gameTime, now);
+      ctx.save();
+      for (const mote of waterSkimmers) {
+        const orbit = seconds * 0.38 + mote.phase;
+        const x = mote.x * tile + Math.cos(orbit) * 4;
+        const y = mote.y * tile + Math.sin(orbit * 0.73) * 2;
+        const shimmer = (Math.sin(seconds * 1.5 + mote.phase) + 1) * 0.5;
+        // Tiny water striders stay inside their source tile and remain subtle
+        // beneath the larger current marks and shoreline animation.
+        ctx.globalAlpha = 0.28 + shimmer * 0.24 + twilight.starAlpha * 0.12;
+        ctx.fillStyle = twilight.starAlpha > 0.15 ? '#e3ebcc' : '#314f49';
+        const px = Math.round(x), py = Math.round(y);
+        ctx.fillRect(px, py, 2, 1);
+        ctx.fillRect(px - 1, py - 1, 1, 1);
+        ctx.fillRect(px + 2, py - 1, 1, 1);
+        ctx.fillRect(px - 1, py + 1, 1, 1);
+        ctx.fillRect(px + 2, py + 1, 1, 1);
+      }
       ctx.restore();
     }
     function drawFlowerMotion(now) {
@@ -2412,6 +2439,7 @@
       renderStaticLayer();
       ctx.drawImage(staticCanvas, 0, 0);
       drawWater(elapsed);
+      drawWaterSkimmers(elapsed);
       drawSeasonalAtmosphere(now, elapsed);
       drawWeatherAtmosphere(now, elapsed);
       drawFarmAnimation(elapsed);
