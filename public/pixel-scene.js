@@ -903,6 +903,10 @@
       ctx.fillStyle = '#4b6841'; ctx.fillRect(x + 3, y + 12, 10, 2);
       ctx.fillStyle = '#554332'; ctx.fillRect(x + tile / 2 - 2, y + tile / 2, 4, 9);
       ctx.fillStyle = '#806044'; ctx.fillRect(x + tile / 2 - 1, y + tile / 2 + 1, 1, 6);
+      // Two muted root pixels bridge the trunk into its ground shadow, without
+      // widening the canopy or changing the tree tile's collision footprint.
+      ctx.fillStyle = '#554332';
+      ctx.fillRect(x + 4, y + 12, 2, 1); ctx.fillRect(x + 10, y + 12, 2, 1);
       ctx.fillStyle = variant ? '#35633d' : '#427746'; ctx.fillRect(x + 2, y + 1, 12, 9);
       // Offset side clusters break the square canopy into a stepped pixel crown;
       // the darker lower band still keeps the trunk and foliage readable.
