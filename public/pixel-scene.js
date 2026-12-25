@@ -1562,6 +1562,24 @@
           ctx.fillRect(left + 8, top + 8, 1, 1);
         }
       }
+      // Tiny fallen-leaf flecks gather on the grass immediately beneath tree
+      // canopies. Keep the marks sparse and outside paths, landmarks, and roofs;
+      // they are baked into the static layer and never become collision targets.
+      for (let y = 1; y < rows - 1; y += 1) {
+        for (let x = 1; x < cols - 1; x += 1) {
+          const code = canonicalTile(map.tiles?.[y]?.[x]);
+          if (!['g', 'G'].includes(code) || isHomeLand(x, y) || nearBuilding(x, y)
+            || nearAnchor(x, y) || isRoad(x + .5, y + .5)) continue;
+          const underTree = [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, -1]]
+            .some(([dx, dy]) => canonicalTile(map.tiles?.[y + dy]?.[x + dx]) === 'T');
+          const seed = (x * 31 + y * 53 + x * y * 3) % 11;
+          if (!underTree || seed > 1) continue;
+          const left = x * tile, top = y * tile;
+          ctx.fillStyle = seed === 0 ? '#a7854f' : '#c0a263';
+          ctx.fillRect(left + 5 + seed, top + 10, 2, 1);
+          ctx.fillRect(left + 9, top + 12 - seed, 1, 2);
+        }
+      }
       for (let i = 0; i < 12; i += 1) {
         const x = (i * 19 + 3) % cols, y = (i * 11 + 8) % rows;
         const code = canonicalTile(map.tiles?.[y]?.[x]);
