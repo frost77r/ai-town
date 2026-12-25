@@ -1188,6 +1188,15 @@
       collision: { strategy: 'vertical-stack', gapPx: 3, searchStepPx: 16, maxSearchSteps: 8 },
     },
     building: { drawOrder: 'footprint-then-roof-then-sign', roofOverhangPx: 2, signBaseline: 'upper-edge' },
+    // The map owns a stable painter's order so a renderer can add soft ground
+    // shadows and canopy overlap without guessing from tile characters. These
+    // are visual layers only; collision remains terrainRules' responsibility.
+    visualDepth: {
+      layers: ['ground', 'water-shimmer', 'roads', 'low-props', 'buildings', 'residents', 'canopy', 'labels'],
+      shadow: { layer: 'low-props', opacity: 0.24, blurPx: 0, offsetPx: { x: 1, y: 2 }, footprint: 'ellipse' },
+      canopy: { layer: 'canopy', sources: ['tree'], opacity: 0.92, overlap: 'resident-head' },
+      sort: 'world-y-then-layer',
+    },
   };
   // Keep prop semantics beside the tile grid so renderers can draw a layered
   // decoration pass without reverse-engineering the character legend. IDs are
@@ -1201,7 +1210,21 @@
   for (let y = 0; y < rows; y += 1) for (let x = 0; x < cols; x += 1) {
     const type = decorationTypes[tiles[y][x]];
     if (type) {
-      const decoration = { id: `${type}-${x}-${y}`, type, x, y, tile: tiles[y][x], solid: tileMetadata[tiles[y][x]].solid };
+      const depthLayer = type === 'tree' ? 'canopy' : 'low-props';
+      const shadow = type === 'tree'
+        ? { x: 0.5, y: 0.76, rx: 0.42, ry: 0.14, alpha: 0.24 }
+        : type === 'mineral'
+          ? { x: 0.5, y: 0.82, rx: 0.3, ry: 0.1, alpha: 0.2 }
+          : null;
+      const decoration = {
+        id: `${type}-${x}-${y}`,
+        type,
+        x,
+        y,
+        tile: tiles[y][x],
+        solid: tileMetadata[tiles[y][x]].solid,
+        depth: { layer: depthLayer, sortY: y + (type === 'tree' ? 0.78 : 0.98), shadow },
+      };
       const key = `${x},${y}`;
       decorations.push(decoration);
       decorationsByRow[y].push(decoration);
@@ -1970,6 +1993,32 @@
     { id: 'south-lake-boardwalk', name: '芦苇湖栈台', bounds: { x: 69, y: 54, w: 4, h: 6 }, terrain: 'waterside-meadow', forage: ['reed'], ambience: 'flowing', interactables: ['south-lake-boardwalk'] },
     { id: 'hidden-spring', name: '苔石泉', bounds: { x: 78, y: 64, w: 8, h: 7 }, terrain: 'spring-grove', forage: ['river-herb'], ambience: 'still', interactables: ['south-spring'] },
   ];
+  // Activity zones are soft staging areas, not scripted routes. They give a
+  // scene or future sandbox chooser a readable place to gather residents around
+  // an affordance while the server remains free to choose the actual action.
+  const activityZones = [
+    { id: 'town-social', name: '镇心社交区', kind: 'social', bounds: { x: 8, y: 9, w: 10, h: 10 }, activities: ['talk', 'read', 'rest', 'observe'], interactables: ['town-noticeboard', 'park-flowerbed', 'park-bench'], capacity: 8, ambience: 'voices-and-bells' },
+    { id: 'commercial-row', name: '商业街活动带', kind: 'commerce', bounds: { x: 16, y: 1, w: 20, h: 32 }, activities: ['drink', 'trade', 'buy', 'read', 'talk'], interactables: ['cafe-patio', 'library-bookdrop', 'bakery-counter'], capacity: 10, ambience: 'warm-and-busy' },
+    { id: 'market-square', name: '集市周转区', kind: 'commerce', bounds: { x: 9, y: 24, w: 11, h: 10 }, activities: ['trade', 'buy', 'sell', 'talk'], interactables: ['market-counter', 'market-crates'], capacity: 8, ambience: 'canopy-and-chat' },
+    { id: 'community-farm', name: '社区农田操作带', kind: 'farming', bounds: { x: 1, y: 19, w: 6, h: 8 }, activities: ['till', 'plant', 'water', 'harvest'], interactables: ['community-garden', 'garden-bed-north', 'garden-bed-middle', 'garden-bed-south'], capacity: 6, ambience: 'soil-and-wind' },
+    { id: 'river-workshop-bank', name: '河岸劳作带', kind: 'waterside', bounds: { x: 37, y: 10, w: 13, h: 22 }, activities: ['fish', 'observe', 'rest', 'gather'], interactables: ['river-fishing-west', 'river-lookout', 'river-fishing-east'], capacity: 7, ambience: 'running-water' },
+    { id: 'east-wild-forage', name: '东境采集环', kind: 'forage', bounds: { x: 63, y: 10, w: 33, h: 45 }, activities: ['gather', 'chop', 'mine', 'fish', 'observe'], interactables: ['wild-pond-fishing', 'wild-quarry-east', 'wild-quarry-south', 'wild-meadow-herbs', 'east-apiary', 'east-wild-flowers'], capacity: 9, ambience: 'leaves-and-insects' },
+    { id: 'west-wild-forage', name: '西麓探索环', kind: 'forage', bounds: { x: 0, y: 41, w: 29, h: 30 }, activities: ['gather', 'chop', 'mine', 'fish', 'rest'], interactables: ['west-pond-fishing', 'west-quarry', 'west-grove-wood', 'west-meadow-herbs', 'west-forest-berries', 'west-forest-campsite', 'west-fern-hollow'], capacity: 9, ambience: 'quiet-wilderness' },
+    { id: 'south-lake-rest', name: '南境湖畔休憩区', kind: 'waterside', bounds: { x: 49, y: 53, w: 47, h: 19 }, activities: ['fish', 'gather', 'observe', 'rest', 'talk'], interactables: ['reed-lake-fishing', 'south-grove-wood', 'south-grove-herbs', 'south-lake-reeds', 'south-spring', 'south-lake-boardwalk'], capacity: 10, ambience: 'reeds-and-frogs' },
+    { id: 'home-porch-circle', name: '住宅门廊圈', kind: 'home', bounds: { x: 48, y: 32, w: 13, h: 10 }, activities: ['rest', 'cook', 'talk', 'sleep'], interactables: ['home-porch'], capacity: 12, ambience: 'lamplight-and-supper' },
+  ];
+  const activityZoneById = Object.create(null);
+  const activityZonesByTile = Object.create(null);
+  for (const zone of activityZones) {
+    activityZoneById[zone.id] = zone;
+    for (let y = zone.bounds.y; y < zone.bounds.y + zone.bounds.h; y += 1) {
+      for (let x = zone.bounds.x; x < zone.bounds.x + zone.bounds.w; x += 1) {
+        const key = `${x},${y}`;
+        if (!activityZonesByTile[key]) activityZonesByTile[key] = [];
+        activityZonesByTile[key].push(zone);
+      }
+    }
+  }
   const items = [
     { id: 'wild-herb', name: '野香草', category: 'forage', seasons: ['spring', 'summer', 'autumn'], value: 12, stack: 20 },
     { id: 'spring-flower', name: '春日小花', category: 'forage', seasons: ['spring'], value: 18, stack: 20 },
@@ -2178,6 +2227,15 @@
     }
     if (Object.keys(tileMetadata).some((tile) => !Object.prototype.hasOwnProperty.call(tileLegend, tile))
       || Object.keys(tileLegend).some((tile) => !Object.prototype.hasOwnProperty.call(tileMetadata, tile))) add('tile legend and metadata symbols do not match');
+    if (!Array.isArray(renderHints.visualDepth?.layers) || new Set(renderHints.visualDepth.layers).size !== renderHints.visualDepth.layers.length
+      || renderHints.visualDepth.layers.length < 4 || renderHints.visualDepth.sort !== 'world-y-then-layer') add('visual depth hints must define a unique painter layer order');
+    for (const decoration of decorations) {
+      if (!decoration.depth || !renderHints.visualDepth.layers.includes(decoration.depth.layer)
+        || !Number.isFinite(decoration.depth.sortY)) add(`decoration ${decoration.id} has invalid visual depth`);
+      const shadow = decoration.depth?.shadow;
+      if (shadow && (![shadow.x, shadow.y, shadow.rx, shadow.ry, shadow.alpha].every(Number.isFinite)
+        || shadow.rx <= 0 || shadow.ry <= 0 || shadow.alpha < 0 || shadow.alpha > 1)) add(`decoration ${decoration.id} has invalid shadow hint`);
+    }
     const buildingIds = buildings.map((building) => building.id);
     const anchorIds = Object.keys(anchors);
     if (serverLocationIds.length !== locationIds.length
@@ -2697,6 +2755,12 @@
           forage: Array.isArray(region.forage) ? region.forage.slice() : [],
           ...(Array.isArray(region.interactables) ? { interactables: region.interactables.slice() } : {}),
         })),
+        activityZones: mapQueries.activityZonesInBounds(clipped).map((zone) => ({
+          ...zone,
+          bounds: { ...zone.bounds },
+          activities: zone.activities.slice(),
+          interactables: zone.interactables.slice(),
+        })),
         crossings: mapQueries.crossingsInBounds(clipped),
         waterway: mapQueries.waterwayInBounds(clipped),
         farmPlots: mapQueries.farmPlotsInBounds(clipped),
@@ -2737,6 +2801,24 @@
     },
     region(id) {
       return regions.find((region) => region.id === id) || null;
+    },
+    activityZonesAt(x, y) {
+      return mapQueries.inBounds(x, y) ? (activityZonesByTile[`${x},${y}`] || []) : [];
+    },
+    activityZonesInBounds(bounds) {
+      if (!bounds || ![bounds.x, bounds.y, bounds.w, bounds.h].every(Number.isFinite) || bounds.w <= 0 || bounds.h <= 0) return [];
+      const left = Math.max(0, bounds.x);
+      const top = Math.max(0, bounds.y);
+      const right = Math.min(cols, bounds.x + bounds.w);
+      const bottom = Math.min(rows, bounds.y + bounds.h);
+      if (left >= right || top >= bottom) return [];
+      return activityZones.filter((zone) => zone.bounds.x < right
+        && zone.bounds.x + zone.bounds.w > left
+        && zone.bounds.y < bottom
+        && zone.bounds.y + zone.bounds.h > top);
+    },
+    activityZone(id) {
+      return typeof id === 'string' ? activityZoneById[id] || null : null;
     },
     // Districts are broader authored map zones and may overlap, just like
     // exploration regions. Use the prebuilt tile index for point queries and
@@ -3409,8 +3491,8 @@
       residentAnchorsAreOutdoor: true,
       sandboxChoicesAreOpenEnded: true,
     },
-    indexes: ['locationDirectory', 'pathTileIndex', 'pathStepPositionsById', 'pathStepIndex', 'pathTilesAt', 'pathTilesAtPixel', 'pathStepsAt', 'pathStepsAtPixel', 'pathStepAt', 'pathStepAtPixel', 'pathSegmentsAt', 'pathSegmentsAtPixel', 'pathSegmentsInBounds', 'pathSegmentsInPixelBounds', 'routeSteps', 'routeStepAt', 'routeStepsAt', 'routeStepsAtPixel', 'routeHitAtPixel', 'routeSegments', 'routeSegmentAt', 'routeSegmentsAt', 'routeSegmentsAtPixel', 'routeSegmentsInBounds', 'routeSegmentsInPixelBounds', 'tileRouteHit', 'tileRouteHitAtPixel', 'interactableById', 'landmarkById', 'landmarkTileIndex', 'decorationTileIndex', 'decorationsInBounds', 'decorationsInPixelBounds', 'tilesInBounds', 'tilesInPixelBounds', 'pathsInBounds', 'pathsInPixelBounds', 'pathTilesInBounds', 'pathTilesInPixelBounds', 'viewportInBounds', 'viewportInPixelBounds', 'landmarksInBounds', 'landmarksInPixelBounds', 'regionsAt', 'regionsInBounds', 'region', 'districtsAt', 'districtsInBounds', 'district', 'districtsForLandmark', 'districtsForLocation', 'locationsInBounds', 'crossingsInBounds', 'waterwayInBounds', 'farmPlotsInBounds', 'locationsWithinTravelDistance', 'waterAt', 'shorelineAt', 'interactionCatalog', 'pathSampleAtTime', 'routeSampleAtTime', 'tileRouteMotion', 'tileRouteSampleAtTime', 'interactableRoute', 'interactableRouteSampleAtTime', 'nearestReachableInteractables', 'interactionApproachesAt', 'interactionApproachesAtPixel', 'interactionOptionsAt', 'interactionOptionsAtPixel', 'interactablesInBounds', 'interactablesInPixelBounds', 'interactionOptionsInBounds', 'travelDurationMs'],
+    indexes: ['locationDirectory', 'pathTileIndex', 'pathStepPositionsById', 'pathStepIndex', 'pathTilesAt', 'pathTilesAtPixel', 'pathStepsAt', 'pathStepsAtPixel', 'pathStepAt', 'pathStepAtPixel', 'pathSegmentsAt', 'pathSegmentsAtPixel', 'pathSegmentsInBounds', 'pathSegmentsInPixelBounds', 'routeSteps', 'routeStepAt', 'routeStepsAt', 'routeStepsAtPixel', 'routeHitAtPixel', 'routeSegments', 'routeSegmentAt', 'routeSegmentsAt', 'routeSegmentsAtPixel', 'routeSegmentsInBounds', 'routeSegmentsInPixelBounds', 'tileRouteHit', 'tileRouteHitAtPixel', 'interactableById', 'landmarkById', 'landmarkTileIndex', 'decorationTileIndex', 'decorationsInBounds', 'decorationsInPixelBounds', 'tilesInBounds', 'tilesInPixelBounds', 'pathsInBounds', 'pathsInPixelBounds', 'pathTilesInBounds', 'pathTilesInPixelBounds', 'viewportInBounds', 'viewportInPixelBounds', 'landmarksInBounds', 'landmarksInPixelBounds', 'regionsAt', 'regionsInBounds', 'region', 'activityZonesAt', 'activityZonesInBounds', 'activityZone', 'districtsAt', 'districtsInBounds', 'district', 'districtsForLandmark', 'districtsForLocation', 'locationsInBounds', 'crossingsInBounds', 'waterwayInBounds', 'farmPlotsInBounds', 'locationsWithinTravelDistance', 'waterAt', 'shorelineAt', 'interactionCatalog', 'pathSampleAtTime', 'routeSampleAtTime', 'tileRouteMotion', 'tileRouteSampleAtTime', 'interactableRoute', 'interactableRouteSampleAtTime', 'nearestReachableInteractables', 'interactionApproachesAt', 'interactionApproachesAtPixel', 'interactionOptionsAt', 'interactionOptionsAtPixel', 'interactablesInBounds', 'interactablesInPixelBounds', 'interactionOptionsInBounds', 'travelDurationMs'],
   };
 
-  window.PixelMap = { tile: 16, cols, rows, tiles, tileVariants, autotileGroups, autotileMasks, renderHints, mapMeta, mapContract, mapQueries, validate, tileLegend, locationOrder, buildings, buildingById, buildingTileIndex, buildingDoorIndex, buildingAccessIndex, anchors, locationAnchorIndex, paths, pathById, pathNodeIndex, pathTileIndex, pathTilesById, pathStepsById, pathStepIndex, pathDistanceById, pathSegmentsById, pathGraph, locationPathIndex, locationRouteIndex, routeMotionByKey, crossings, interactables, landmarks, landmarkById, landmarksByTile, landmarksByKind, landmarkTileIndex, decorationTileIndex, interactionRules, activityMotion, interactionResourceByType, resourceRules, interactableIndex, interactableAccessIndex, interactableById, interactablesByLocation, interactablesByAction, interactablesByType, interactablesByLocationAndAction, interactionCatalog, terrainRules, tileMetadata, decorations, decorationIndex, decorationsByType, spawnZones, districts, districtById, districtsByTile, districtsByLandmark, farmPlots, waterway, locationDirectory, locationProfiles, regions, sandbox, activityWindows, walkableTiles, walkableIndex, interactionTiles, interactionIndex, sampleMotionAtTime, samplePathAtTime, sampleRouteAtTime };
+  window.PixelMap = { tile: 16, cols, rows, tiles, tileVariants, autotileGroups, autotileMasks, renderHints, mapMeta, mapContract, mapQueries, validate, tileLegend, locationOrder, buildings, buildingById, buildingTileIndex, buildingDoorIndex, buildingAccessIndex, anchors, locationAnchorIndex, paths, pathById, pathNodeIndex, pathTileIndex, pathTilesById, pathStepsById, pathStepIndex, pathDistanceById, pathSegmentsById, pathGraph, locationPathIndex, locationRouteIndex, routeMotionByKey, crossings, interactables, landmarks, landmarkById, landmarksByTile, landmarksByKind, landmarkTileIndex, decorationTileIndex, interactionRules, activityMotion, interactionResourceByType, resourceRules, interactableIndex, interactableAccessIndex, interactableById, interactablesByLocation, interactablesByAction, interactablesByType, interactablesByLocationAndAction, interactionCatalog, terrainRules, tileMetadata, decorations, decorationIndex, decorationsByType, spawnZones, districts, districtById, districtsByTile, districtsByLandmark, farmPlots, waterway, locationDirectory, locationProfiles, regions, activityZones, activityZoneById, activityZonesByTile, sandbox, activityWindows, walkableTiles, walkableIndex, interactionTiles, interactionIndex, sampleMotionAtTime, samplePathAtTime, sampleRouteAtTime };
 })();

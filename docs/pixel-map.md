@@ -1,4 +1,19 @@
-## 第 12 轮 loop（2026-12-25）：锚点目录顺序严格对齐服务端
+## 第 14 轮 loop（2026-12-25）：居民活动区与自由聚集带
+
+- 先阅读第 13 轮地图视觉深度提交，并从 `server.js` 复核地点 ID 顺序仍为 `square`、`cafe`、`library`、`park`、`market`、`bakery`、`clinic`、`school`、`workshop`、`river`、`homes`、`townhall`；沿用 96×72 地图、12 栋建筑/anchors、54 条路径、3 座木桥、6 块菜畦和 49 个交互点，不重复扩图或改服务端地点契约。
+- 本轮只在 `public/pixel-map.js` 增加 9 个数据驱动 `activityZones`：社交、商业、集市、农田、河岸、东西两侧采集区、南境湖畔和住宅门廊圈；每个活动区声明边界、可发生的动作、可用交互点、容量和环境氛围，并建立 `activityZonesAt()`、`activityZonesInBounds()`、`activityZone()` 空间查询。
+- 活动区是软聚集/AI 决策提示，不是固定剧本或移动硬编码；服务端状态、寻路、地图瓦片、建筑门口和交互点不变。`viewportInBounds()` 同步返回可见活动区的防引用污染副本，供 Canvas 视图呈现不同区域的生活密度与探索层次。
+- 已通过 `PixelMap.validate()`（12 地点、12 建筑、54 路径、3 桥、6 农田、49 交互点）、Node 语法检查、活动区全图/点查询、`git diff --check`；随后运行全量 `npm test`。只改地图文件和本文档，不启动常驻服务、不 push、不改 `data/`。
+
+---
+
+
+- 阅读第 12 轮提交、地图基线和 `server.js`，复核服务端地点 ID 仍为 `square`、`cafe`、`library`、`park`、`market`、`bakery`、`clinic`、`school`、`workshop`、`river`、`homes`、`townhall`；沿用 96×72 地图、12 栋建筑/anchors、54 条路径、3 座木桥、6 块菜畦和 49 个交互点，不重复扩图、改地点或增加探索点。
+- 仅在地图侧补充 `renderHints.visualDepth`：明确地面/道路/低矮装饰/建筑/居民/树冠/标签的画家排序，并声明稳定的椭圆接地阴影与树冠覆盖提示；不改变碰撞、tiles、路径、建筑门口、居民行为或服务端 API。每个 `decoration` 记录同时携带 `depth.layer`、`depth.sortY` 和可选 `shadow`，供 Canvas 在既有渲染层中平滑叠加空间层次。
+- `viewportInBounds()` 继续返回同样的图层集合与顺序，装饰记录新增的深度字段为地图数据副本；`PixelMap.validate()`、脚本语法、`git diff --check` 与全量 `npm test` 均需保持通过。只改 `public/pixel-map.js` 和本文档，不启动常驻服务、不 push、不改 `data/`。
+
+---
+
 
 - 阅读第 11 轮记录、最近提交及现有地图基线；复核 `server.js` 地点 ID 为 `square`、`cafe`、`library`、`park`、`market`、`bakery`、`clinic`、`school`、`workshop`、`river`、`homes`、`townhall`。沿用 96×72 地图、12 栋建筑/anchors、54 条路径、3 座主河桥、6 块菜畦及 49 个交互点，不重复扩图或改探索布局。
 - 检查 `PixelMap.validate()` 发现建筑目录顺序与服务端顺序已有契约，但 anchors 只检查集合成员和路径可达，没有明确校验 key 数量/顺序。现在增加 anchor ID 完整性与顺序断言，防止额外、遗漏或错序锚点在单点检查中被漏过；地图内容、查询接口及居民行为不变。
