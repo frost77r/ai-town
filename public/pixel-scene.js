@@ -924,15 +924,15 @@
       const swing = Math.sin(phase * 1.7);
       ctx.save();
       ctx.globalAlpha *= blend;
-      // Action props are authored from the resident's right hand. Mirror the
-      // complete prop pass for left-facing residents so fishing rods, tools and
-      // held items stay on the visible leading side instead of pointing behind
-      // the character. This keeps the motion phase untouched and therefore does
-      // not introduce a direction-dependent speed or timing jump.
-      if (direction === 'left') {
-        ctx.translate(point.x, 0);
-        ctx.scale(-1, 1);
-        ctx.translate(-point.x, 0);
+      // Activity props are authored in a down-facing local frame. Rotate the
+      // complete prop pass with the resident so tools, books and work surfaces
+      // stay on the leading side for all four facings without changing their
+      // cycle phase or introducing direction-dependent timing.
+      const activityRotation = { down: 0, left: Math.PI / 2, up: Math.PI, right: -Math.PI / 2 }[direction] || 0;
+      if (activityRotation) {
+        ctx.translate(point.x, point.y);
+        ctx.rotate(activityRotation);
+        ctx.translate(-point.x, -point.y);
       }
       ctx.fillStyle = '#f3dc91';
       if (/fish|钓|捕鱼|观察水流|修补渔网/.test(activity)) {
