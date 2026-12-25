@@ -473,8 +473,9 @@
     const outgoing = directionBetween(current, motion.steps[stepIndex + 1]);
     const turning = Boolean(incoming && outgoing && incoming !== outgoing);
     const motionHints = renderHints.motion;
-    const walkCycle = ((clamped * motionHints.tileTravelMs) / motionHints.walkCycleMs) % 1;
-    const walkFrame = Math.floor(walkCycle * motionHints.walkFrames) % motionHints.walkFrames;
+    const moving = clamped < motion.distance;
+    const walkCycle = moving ? ((clamped * motionHints.tileTravelMs) / motionHints.walkCycleMs) % 1 : 0;
+    const walkFrame = moving ? Math.floor(walkCycle * motionHints.walkFrames) % motionHints.walkFrames : 0;
     return {
       id,
       distance: clamped,
@@ -492,6 +493,7 @@
       incoming,
       outgoing: outgoing || direction,
       turning,
+      moving,
       walkCycle,
       walkFrame,
       atStart: clamped <= 0,
@@ -1454,7 +1456,8 @@
     pathSample(id, distance) {
       const motion = pathMotionById[id];
       const sample = sampleMotion(motion, id, distance);
-      return sample ? { ...sample, pathId: id } : null;
+      if (!sample) return null;
+      return { ...sample, pathId: id };
     },
     routeMotion(from, to) { return routeMotion(from, to); },
     routeSample(from, to, distance) { return sampleRoute(from, to, distance); },
