@@ -1779,17 +1779,25 @@
       const mood = bounded(resident?.mood, 60);
       const energy = bounded(resident?.energy, 75);
       const hunger = bounded(100 - Number(resident?.hunger ?? 25), 75);
-      const items = Array.isArray(resident?.inventory) ? resident.inventory
+      const itemEntries = Array.isArray(resident?.inventory) ? resident.inventory
         : Array.isArray(resident?.items) ? resident.items
-          : resident?.inventory && typeof resident.inventory === 'object' ? Object.values(resident.inventory) : [];
-      const bagCount = items.reduce((total, item) => {
+          : resident?.inventory && typeof resident.inventory === 'object' ? Object.entries(resident.inventory).map(([id, count]) => ({ id, count })) : [];
+      const bagCount = itemEntries.reduce((total, item) => {
         if (item && typeof item === 'object') {
           const count = Number(item.count ?? item.quantity ?? 1);
           return total + (Number.isFinite(count) ? Math.max(0, count) : 1);
         }
         return total + 1;
       }, 0);
-      const width = 128, height = 17, left = Math.round(point.x - width / 2), top = Math.round(point.y - 65);
+      const itemNames = itemEntries.map(item => {
+        if (typeof item === 'string') return item;
+        const count = Number(item?.count ?? item?.quantity ?? 1);
+        const name = String(item?.name || item?.label || item?.id || item?.item || '物品')
+          .replaceAll('_', ' ');
+        return `${name}×${Number.isFinite(count) ? Math.max(0, count) : 1}`;
+      }).filter(Boolean).slice(0, 3);
+      const coins = Number(resident?.coins);
+      const width = 148, height = 29, left = Math.round(point.x - width / 2), top = Math.round(point.y - 77);
       ctx.save();
       ctx.font = '8px sans-serif';
       ctx.textAlign = 'left';
@@ -1806,7 +1814,14 @@
       meter(40, '力', energy, '#82b78b');
       meter(73, '饱', hunger, '#d5bd70');
       ctx.fillStyle = '#fff5d2'; ctx.fillText('包', left + 106, top + 8.5);
-      ctx.fillStyle = '#f0d58d'; ctx.textAlign = 'right'; ctx.fillText(String(bagCount), left + 123, top + 8.5);
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#f0d58d'; ctx.fillText(String(bagCount), left + 123, top + 8.5);
+      if (Number.isFinite(coins)) {
+        ctx.fillStyle = '#f0d58d'; ctx.fillText(`${Math.max(0, Math.round(coins))} 枚`, left + width - 5, top + 8.5);
+      }
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#f5e8bb';
+      ctx.fillText(itemNames.length ? itemNames.join(' · ') : '背包暂空', left + 7, top + 21, width - 12);
       ctx.restore();
     }
 
