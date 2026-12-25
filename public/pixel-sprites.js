@@ -491,12 +491,16 @@
       mark(far, 12, 2, 1, '#78c7db'); mark(far + side, 11 + waterArc, 1, 1, '#bfe8ee');
     } else if (activity === 'chopping') {
       const brace = hand - side * (2 + rhythm[4] * 1.5);
+      const gripY = 10 - toolLift * 0.7;
       mark(hand, 6 - toolLift, 1, 9, wood); mark(hand - side, 5 - toolLift, 4, 2, metal);
       mark(hand + side * 3, 7 - toolLift, 1, 2, metal);
-      // The offhand grip follows the eased lift so each worker's brace remains
-      // readable without a pose pop at the activity-loop seam.
-      mark(brace, 11 - toolLift * 0.45, 2, 3, p.shirt);
-      mark(brace + side, 12 - toolLift * 0.45, 2, 1, p.skin);
+      // Put two small, visible hands over the shaft rather than floating beside
+      // it. The resident-specific grip bias changes wrist spacing, while both
+      // palms follow the same eased swing and stay aligned through loop wrap.
+      mark(hand - 1, gripY, 3, 2, p.shirt);
+      mark(hand + side * (1 + rhythm[4] * 0.35), gripY + 1, 2, 1, p.skin);
+      mark(brace, 12 - toolLift * 0.45, 2, 3, p.shirt);
+      mark(brace + side, 13 - toolLift * 0.45, 2, 1, p.skin);
     } else if (activity === 'cooking') {
       mark(5, 14, 6, 3, '#6c5142'); mark(4, 13, 8, 1, metal);
       mark(6, 12 - leftBeat * 1.2, 1, 1, '#f2d17b'); mark(9, 11 + rightBeat * 1.2, 1, 2, '#f2d17b');
@@ -505,8 +509,11 @@
       mark(7, 12, 1, 3, '#735647'); mark(10, 13, 1, 1, '#735647');
     } else if (activity === 'mining') {
       const brace = hand - side * (2 + rhythm[4] * 1.5);
+      const gripY = 11 - toolLift * 0.7;
       mark(hand, 8 - toolLift, 1, 8, wood); mark(hand - side, 7 - toolLift, 5, 2, metal);
       mark(hand + side * 3, 9 - toolLift, 2, 1, metal);
+      mark(hand - 1, gripY, 3, 2, p.shirt);
+      mark(hand + side * (1 + rhythm[4] * 0.35), gripY + 1, 2, 1, p.skin);
       mark(brace, 12 - toolLift * 0.45, 2, 3, p.shirt);
       mark(brace + side, 13 - toolLift * 0.45, 2, 1, p.skin);
     } else if (activity === 'building' || activity === 'crafting') {
