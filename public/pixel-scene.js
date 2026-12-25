@@ -967,11 +967,25 @@
             ctx.fillStyle = '#a8c1a4';
             ctx.fillRect(point.x + 15 + flight * 4, point.y - 4 - Math.sin(flight * Math.PI) * 4, 2, 2);
             ctx.fillRect(point.x + 11 + flight * 3, point.y - 2 - Math.sin(flight * Math.PI) * 3, 1, 1);
+            // Fine dust hugs the strike point and settles quickly, contrasting
+            // with the larger chips without introducing a frame-counted burst.
+            ctx.fillStyle = '#c7b58b';
+            for (let mote = 0; mote < 4; mote += 1) {
+              const spread = flight * (3 + mote * 1.2);
+              const side = mote % 2 ? 1 : -1;
+              const rise = Math.sin(flight * Math.PI) * (2 + mote % 3);
+              ctx.globalAlpha *= .72;
+              ctx.fillRect(point.x + 12 + side * spread, point.y - 3 - rise + mote % 2, 1, 1);
+              ctx.globalAlpha /= .72;
+            }
             if (flight < .12) {
               ctx.globalAlpha *= 1 - flight / .12;
               ctx.fillStyle = '#fff5ce';
               ctx.fillRect(point.x + 11, point.y - 7, 4, 1);
               ctx.fillRect(point.x + 13, point.y - 9, 1, 4);
+              ctx.fillStyle = '#d9c99c';
+              ctx.fillRect(point.x + 10, point.y - 1, 2, 1);
+              ctx.fillRect(point.x + 14, point.y - 1, 2, 1);
             }
           }
         }
