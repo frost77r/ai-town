@@ -1126,7 +1126,10 @@
       const phase = reduceMotion ? 0 : elapsed / loopMs * Math.PI * 2 + residentPhase(resident.id) * Math.PI * 2;
       const pulse = Math.sin(phase) * 0.5 + 0.5;
       const lift = Math.round(pulse * 2);
-      const swing = Math.sin(phase * 1.7);
+      // Keep every accent on an integer harmonic of the authored loop. A
+      // fractional multiplier (such as 1.7) leaves the swing at a different
+      // phase when the loop wraps, producing a tiny but visible prop snap.
+      const swing = Math.sin(phase * 2);
       ctx.save();
       // Action props are authored from the resident's right hand. Mirror the
       // complete prop pass for left-facing residents so fishing rods, tools and
