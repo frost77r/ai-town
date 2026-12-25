@@ -603,11 +603,12 @@
           : (nextSegment.b.y >= nextSegment.a.y ? 'down' : 'up'))
         : segmentDirection;
       const turnLookahead = Math.min(tile * .45, segment.length * .35);
+      const turnDistance = segment.end - targetDistance;
       const anticipatingTurn = nextSegment && nextSegment.a.x === segment.b.x && nextSegment.a.y === segment.b.y
         && nextDirection !== segmentDirection
-        && segment.end - targetDistance <= turnLookahead;
+        && turnDistance <= turnLookahead;
       const dir = anticipatingTurn ? nextDirection : segmentDirection;
-      return { x: a.x + (b.x - a.x) * ratio, y: a.y + (b.y - a.y) * ratio, dir, distance: targetDistance, turnDistance: anticipatingTurn ? turnLookahead : 0 };
+      return { x: a.x + (b.x - a.x) * ratio, y: a.y + (b.y - a.y) * ratio, dir, distance: targetDistance, turnDistance: anticipatingTurn ? turnDistance : 0 };
     }
     function updateBubbles() {
       // The event list is stable between API polls. Compare the array itself
