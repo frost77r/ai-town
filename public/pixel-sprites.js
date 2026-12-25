@@ -656,6 +656,7 @@
     else if (/贝壳|shell/.test(item)) kind = 'shell';
     else if (/煤|coal/.test(item)) { kind = 'stone'; variant = 'coal'; }
     else if (/铜矿|铜锭|copper/.test(item)) { kind = 'stone'; variant = 'copper'; }
+    else if (/矿砂|ore/.test(item)) { kind = 'stone'; variant = 'ore'; }
     else if (/宝石|水晶|gem|crystal/.test(item)) { kind = 'stone'; variant = 'gem'; }
     else if (/矿|石|ore|stone/.test(item)) kind = 'stone';
     else if (/水|药|瓶|drink|potion/.test(item)) kind = 'bottle';
@@ -769,6 +770,7 @@
       if (variant === 'gem') { rect(x + 1, y, 3, 1, '#b9e7e1'); rect(x, y + 1, 5, 2, '#65b9af'); rect(x + 1, y + 3, 3, 1, '#438e91'); rect(x + 2, y + 1, 1, 1, '#e1fff0'); }
       else if (variant === 'coal') { rect(x + 1, y, 3, 1, '#4b4d50'); rect(x, y + 1, 5, 2, '#292d31'); rect(x + 1, y + 3, 3, 1, '#55595b'); }
       else if (variant === 'copper') { rect(x + 1, y, 3, 1, '#e0a36e'); rect(x, y + 1, 5, 2, '#ae6848'); rect(x + 1, y + 3, 3, 1, '#d58b5d'); }
+      else if (variant === 'ore') { rect(x + 1, y, 3, 1, '#788996'); rect(x, y + 1, 5, 2, '#586c79'); rect(x + 1, y + 3, 3, 1, '#82939c'); rect(x + 2, y + 1, 1, 1, '#c2a875'); }
       else { rect(x + 1, y, 3, 1, '#c9d0d5'); rect(x, y + 1, 5, 3, '#8998a4'); rect(x + 1, y + 2, 2, 1, '#b5c0c6'); }
     } else if (kind === 'shell') {
       rect(x + 1, y + 1, 4, 3, '#f1d3ad'); rect(x + 2, y, 2, 1, '#fff0d5');
