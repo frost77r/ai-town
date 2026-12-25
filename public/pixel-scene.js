@@ -59,7 +59,7 @@
     const tile = map.tile || 16, cols = map.cols || 40, rows = map.rows || 28;
     let width = 1, height = 1, dpr = 1, zoom = 1, camX = 0, camY = 0;
     let aimZoom = 1, aimCamX = 0, aimCamY = 0;
-    let drag = null, suppressClickUntil = 0, raf = 0, last = 0, elapsed = 0, activityElapsed = 0, state;
+    let drag = null, suppressClickUntil = 0, raf = 0, last = 0, elapsed = 0, activityElapsed = 0, pendingFrameDelta = 0, state;
     let panInertia = null;
     let visualClock = null, visualClockTarget = null, visualClockStart = 0, visualClockChangedAt = 0;
     let staticCanvas = null, staticCtx = null, staticDirty = true;
@@ -1933,17 +1933,19 @@
       raf = 0;
       const current = getState?.(); if (current) state = current;
       // Keep a stalled frame from moving a resident by more than about three
-      // quarters of a tile, including at 4x. This makes route corners and
-      // depth-order changes less likely to read as a teleport after a hitch;
-      // ordinary frames remain uncapped at every simulation speed.
+      // quarters of a tile, including at 4x. Carry the uncapped simulation time
+      // forward in bounded slices so a hitch cannot silently discard elapsed
+      // world time or desynchronize movement from the simulation clock.
       const speed = simulationSpeed(state);
       const maxFrameDelta = Math.min(100, (tile * .75) / (0.09 * speed));
-      const rawDelta = last ? Math.max(0, now - last) : 0;
-      const delta = Math.min(rawDelta, maxFrameDelta); last = now;
+      const rawDelta = last ? Math.max(0, now - last) : 0; last = now;
+      pendingFrameDelta = Math.min(1000, pendingFrameDelta + rawDelta);
+      const delta = Math.min(pendingFrameDelta, maxFrameDelta);
+      pendingFrameDelta -= delta;
       if (!state?.paused && !document.hidden && !reduceMotion) {
         elapsed += delta;
         activityElapsed += delta * speed;
-      }
+      } else pendingFrameDelta = 0;
       if (!drag && !reduceMotion) {
         if (panInertia) {
           const seconds = delta / 1000;
