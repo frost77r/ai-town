@@ -183,6 +183,7 @@
     };
     const waterMarks = [], currentMarks = [], shoreMarks = [], riverFish = [], farmTiles = [], cropTiles = [], flowerTiles = [], treeTiles = [], lampTiles = [];
     const waterLeaves = [];
+    const clotheslines = [];
     const canopySeeds = [];
     const weatherPuddles = [];
     const cloudShadowTiles = [];
@@ -266,6 +267,14 @@
       ? waterMarks.filter((mark, index) => (mark.x * 13 + mark.y * 5 + index) % 11 === 0).slice(0, 12)
         .map((mark, index) => ({ x: mark.x + 0.5, y: mark.y + 0.5, phase: (index * 2.37 + mark.x * 0.31) % (Math.PI * 2) }))
       : [];
+    for (const home of map.buildings || []) {
+      if (String(home.id) !== 'homes') continue;
+      const y = home.y + home.h + 1;
+      const x = home.x + Math.max(1, Math.floor(home.w / 2) - 1);
+      const clear = [x, x + 1, x + 2].every(cellX => canonicalTile(map.tiles?.[y]?.[cellX]) === 'G'
+        && !isRoad(cellX + .5, y + .5) && !nearBuilding(cellX + .5, y + .5));
+      if (clear) clotheslines.push({ x, y, phase: (home.x * 1.7 + home.y * 2.3) % (Math.PI * 2) });
+    }
     const tileAtlas = { G: [5, 0], D: [6, 0], W: [0, 0], B: [8, 0], F: [5, 1], f: [8, 0], S: [7, 0], T: [5, 0] };
 
     try {
@@ -2476,6 +2485,45 @@
       ctx.fillStyle = '#fff7d8'; ctx.fillText(message, left + 23, top + 12, barWidth - 29);
       ctx.restore();
     }
+    function drawClotheslines(now) {
+      if (!clotheslines.length) return;
+      const seconds = reduceMotion ? 0 : now / 1000;
+      const weather = String(state?.weather || '晴');
+      const gustScale = weather === '风' ? 1.6 : weather === '雨' || weather === '雪' ? 0.45 : 1;
+      const night = tone(state?.gameTime, now).starAlpha;
+      ctx.save();
+      for (const line of clotheslines) {
+        const left = line.x * tile + 2, top = line.y * tile + 7;
+        const sway = reduceMotion ? 0 : Math.sin(seconds * 1.25 + line.phase) * gustScale;
+        // The small backyard line occupies only its three verified grass tiles;
+        // posts and fabric never cross a road, building, or neighboring yard.
+        ctx.fillStyle = '#76583b';
+        ctx.fillRect(left, top - 3, 1, 9);
+        ctx.fillRect(left + tile * 2 - 5, top - 3, 1, 9);
+        ctx.fillStyle = '#9b7951';
+        ctx.fillRect(left + 1, top - 2, tile * 2 - 6, 1);
+        const cloths = [
+          { x: left + 4, color: '#e7d9ad', width: 7, height: 5 },
+          { x: left + 13, color: '#bdcdd0', width: 6, height: 4 },
+          { x: left + 21, color: '#d9a89a', width: 5, height: 5 },
+        ];
+        for (let index = 0; index < cloths.length; index += 1) {
+          const cloth = cloths[index];
+          const wave = Math.round(sway * (index % 2 ? -1 : 1));
+          ctx.globalAlpha = 0.9 - night * 0.32;
+          ctx.fillStyle = '#594a3b';
+          ctx.fillRect(cloth.x, top - 1, cloth.width, 1);
+          ctx.fillStyle = cloth.color;
+          ctx.fillRect(cloth.x + wave, top, cloth.width - 1, cloth.height - 1);
+          ctx.fillStyle = '#fff2d1';
+          ctx.fillRect(cloth.x + 1 + wave, top + 1, Math.max(1, cloth.width - 3), 1);
+          ctx.fillStyle = '#8b7155';
+          ctx.fillRect(cloth.x + wave, top + cloth.height - 1, cloth.width - 1, 1);
+        }
+      }
+      ctx.restore();
+    }
+
     function drawBuildingMotion(now) {
       const seconds = reduceMotion ? 0 : now / 1000;
       ctx.save();
@@ -2929,6 +2977,7 @@
       drawWoodlandButterflies(now);
       drawStreetLights(state.gameTime, now);
       drawLampMoths(now);
+      drawClotheslines(elapsed);
       drawBuildingMotion(elapsed);
       drawTownEvents(elapsed);
       drawResourceBadges();
