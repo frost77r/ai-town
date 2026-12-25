@@ -160,10 +160,34 @@
 
 **验证：**待运行 `node --check public/app.js`、`node --check public/three-scene.js`、`npm test`、`git diff --check`；未做真实浏览器/设备截图验证。
 
+## 第 78 轮 Canvas 居民到达减速与步态同步（2026-12-25）
+
+- 兼容 Canvas 地图的居民路线不再在最后一帧以恒定速度贴到目标点后瞬停；将路线时间重分配为前段匀速、末段平滑减速，并保持总到达时长与路线插值连续。
+- 步态强度复用同一段到达速度曲线，居民刹车时腿摆同步收小，避免位置已减速但脚步仍满幅；不改变路线拓扑、巡航时长 API、居民状态或 Three.js 场景。
+- 仅修改 `public/app.js` 与本动画记录，未改服务端，未启动常驻服务。
+
+**验证：**待运行 `node --check public/app.js`、`node --check public/three-scene.js`、`npm test`、`git diff --check`；未做真实浏览器/设备截图验证。
+
 ## 第 74 轮 Three.js 步态波形逐帧复用（2026-12-25）
 
 - 居民步行时将同一帧的步态正弦值复用于腿摆与身体起伏，避免对相同步态相位重复求值；不改变步频、步幅、位移、动作混合或视觉结果。
 - 仅修改 `public/three-scene.js` 与本动画记录，未改服务端、Canvas 兼容地图或模拟/API，未启动常驻服务。
+
+**验证：**待运行 `node --check public/three-scene.js`、`node --check public/app.js`、`npm test`、`git diff --check`；未做真实浏览器/设备截图验证。
+
+## 第 77 轮 Three.js 居民影子与抵达步态衔接（2026-12-25）
+
+- 居民地面影子的行走尺寸不再只看服务端 `move` 动作标签；当服务端已切换地点、但客户端仍在平滑移动/步态收尾时，影子继续随本地平滑速度与步态权重自然收敛，避免脚步还在走而影子提前缩小。
+- 睡眠影子仍优先保持睡眠尺寸，暂停/减少动态效果继续使用既有影子直接同步或平滑行为；不改变位置、移动速度、路线、状态、相机或 API。
+- 仅修改 `public/three-scene.js` 与本记录，未改服务端或 Canvas 兼容地图，未启动常驻服务。
+
+**验证：**已运行 `node --check public/three-scene.js`、`node --check public/app.js`、`npm test`（78 项通过）、`git diff --check`；未做真实浏览器/设备截图验证。
+
+## 第 76 轮 Three.js 步态强度与平滑速度同步（2026-12-25）
+
+- 居民步态混合强度不再只由本帧是否发生位移的二值信号决定，而是跟随已平滑的移动速度比例；抵达前刹车时腿摆、身体起伏会同步减弱，避免脚步视觉仍保持满幅却位移很小造成滑步感。
+- 继续沿用帧率无关的步态淡入淡出、路线插值、朝向阻尼、活动姿态门控及暂停/减少动态效果分支；不改变居民位置、巡航速度、路线、状态或 API。
+- 仅修改 `public/three-scene.js` 与本动画记录，未改服务端、模拟/状态或 Canvas 兼容地图，未启动常驻服务。
 
 **验证：**待运行 `node --check public/three-scene.js`、`node --check public/app.js`、`npm test`、`git diff --check`；未做真实浏览器/设备截图验证。
 

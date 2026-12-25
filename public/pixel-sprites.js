@@ -1282,7 +1282,12 @@
 
   function drawActivity(ctx, activity, px, py, scale, frame) {
     if (!ctx || !activity) return;
-    const key = normalizeActivity(activity);
+    // Use the same resident-side adapter for structured snapshots so a standalone
+    // badge does not disappear when the activity is nested under state/behavior.
+    // Plain keys/text keep the lightweight normalization path used historically.
+    const key = typeof activity === 'object'
+      ? (activityFor(activity) || normalizeActivity(activity))
+      : normalizeActivity(activity);
     const icons = {
       fishing: ['#78c7db', '#e9d29a', 'fish'], farming: ['#8fc46e', '#80563b', 'sprout'],
       watering: ['#78c7db', '#d8e8ee', 'drop'], chopping: ['#b88655', '#68503a', 'axe'],
@@ -1303,7 +1308,17 @@
     const icon = icons[key];
     if (!icon) return;
     const s = spriteScale(scale);
-    const phase = loopPhase(frame);
+    const suppliedFrame = Number(frame);
+    const hasSuppliedFrame = frame != null && frame !== '' && Number.isFinite(suppliedFrame);
+    // Keep the standalone badge compatible with the same structured activity
+    // records accepted by drawResident. Callers may pass { activity: '钓鱼',
+    // activityFrame: 1.5 } and omit the separate frame argument; an explicit
+    // finite frame still wins so the public five-argument form remains in
+    // control when both sources are present.
+    const recordFrame = nestedActivityFrame(activity, 0);
+    const phase = hasSuppliedFrame
+      ? loopPhase(suppliedFrame)
+      : recordFrame != null ? loopPhase(recordFrame) : activityPhaseFor(activity, 0);
     // The activity badge follows the same caller-owned continuous clock as the
     // resident pose: a tiny eased hover avoids a static sticker look without
     // introducing a timer or frame-rate-dependent animation.

@@ -392,6 +392,35 @@ function addProps() {
   bridgePiers.castShadow = true;
   bridgePiers.receiveShadow = true;
   world.add(bridgePiers);
+  const bridgeFastenerMaterial = makeMaterial(0x664a35);
+  const bridgeFasteners = new THREE.InstancedMesh(new THREE.BoxGeometry(0.055, 0.025, 0.055), bridgeFastenerMaterial, 16);
+  bridgeFasteners.name = 'bridge-deck-fasteners';
+  let fastenerIndex = 0;
+  for (let board = 0; board < 8; board++) {
+    const z = bridgeCenter.z - 0.72 + board * 0.205;
+    for (const x of [15.48, 20.82]) {
+      instanceTransform.position.set(x, 0.268, z);
+      instanceTransform.rotation.set(0, 0, 0); instanceTransform.scale.set(1, 1, 1); instanceTransform.updateMatrix();
+      bridgeFasteners.setMatrixAt(fastenerIndex++, instanceTransform.matrix);
+    }
+  }
+  bridgeFasteners.instanceMatrix.needsUpdate = true;
+  bridgeFasteners.receiveShadow = true;
+  world.add(bridgeFasteners);
+  const bridgeEndCapMaterial = makeMaterial(0x6f4b32);
+  const bridgeEndCaps = new THREE.InstancedMesh(new THREE.BoxGeometry(0.12, 0.09, 1.58), bridgeEndCapMaterial, 2);
+  bridgeEndCaps.name = 'bridge-deck-end-caps';
+  [15.42, 20.88].forEach((x, index) => {
+    instanceTransform.position.set(x, 0.22, bridgeCenter.z);
+    instanceTransform.rotation.set(0, 0, 0);
+    instanceTransform.scale.set(1, 1, 1);
+    instanceTransform.updateMatrix();
+    bridgeEndCaps.setMatrixAt(index, instanceTransform.matrix);
+  });
+  bridgeEndCaps.instanceMatrix.needsUpdate = true;
+  bridgeEndCaps.castShadow = true;
+  bridgeEndCaps.receiveShadow = true;
+  world.add(bridgeEndCaps);
   const bridgeBraceMaterial = makeMaterial(0x725039);
   const bridgeBraces = new THREE.InstancedMesh(new THREE.BoxGeometry(0.13, 0.13, 0.92), bridgeBraceMaterial, 4);
   bridgeBraces.name = 'bridge-braces';
@@ -585,7 +614,12 @@ function updateResidentShadows(delta = 1 / 60) {
   for (const def of state?.residents || []) {
     const model = residents.get(def.id);
     if (!model) continue;
-    const targetScale = def.action === 'move' ? 1.08 : def.action === 'sleep' ? 0.72 : 0.94;
+    const gaitBlend = THREE.MathUtils.clamp(model.userData.gaitBlend || 0, 0, 1);
+    const speedBlend = THREE.MathUtils.clamp((model.userData.moveSpeed || 0) / 2.6, 0, 1);
+    // Keep the shadow enlarged through the arrival tail, using the same
+    // movement signal as the gait instead of only the server action label.
+    const motionBlend = def.action === 'move' ? 1 : Math.max(gaitBlend, speedBlend);
+    const targetScale = def.action === 'sleep' ? 0.72 : 0.94 + motionBlend * 0.14;
     const currentScale = model.userData.shadowScale ?? targetScale;
     const shadowScale = currentScale + (targetScale - currentScale) * shadowBlendStep;
     model.userData.shadowScale = Math.abs(shadowScale - targetScale) < 0.001 ? targetScale : shadowScale;
@@ -859,8 +893,13 @@ function updateResidents(delta = 1 / 60) {
     model.userData.talkBlend = talkBlend;
     model.userData.restBlend = restBlend;
     model.userData.sleepBlend = sleepBlend;
-    const gaitTarget = walking ? 1 : 0;
-    const gaitBlendRate = gaitTarget ? 18 : 7;
+    // Scale gait intensity from the smoothed velocity rather than the binary
+    // "moved this frame" flag, so braking residents do not keep full strides
+    // while their feet barely advance.
+    const gaitTarget = directPosition || paused
+      ? 0
+      : THREE.MathUtils.clamp((model.userData.moveSpeed || 0) / cruiseSpeed, 0, 1);
+    const gaitBlendRate = gaitTarget > (model.userData.gaitBlend || 0) ? 18 : 7;
     const gaitBlend = directPosition || paused ? 0
       : (model.userData.gaitBlend || 0) + (gaitTarget - (model.userData.gaitBlend || 0)) * (1 - Math.exp(-Math.min(delta, 0.05) * gaitBlendRate));
     model.userData.gaitBlend = gaitBlend;
