@@ -1623,22 +1623,16 @@
             turn = null;
             turns.delete(resident.id);
           } else {
-            turn = { from: priorDirection, to: direction, start: elapsed, duration: turnDistance / (0.09 * speed), speed, distance: turnDistance };
+            turn = { from: priorDirection, to: direction, startDistance: point.distance || 0, distance: turnDistance };
             turns.set(resident.id, turn);
           }
         }
         let turnProgress = 1;
         if (turn) {
-          const speed = [1, 2, 4].includes(Number(state?.speed)) ? Number(state.speed) : 1;
-          if (turn.speed !== speed) {
-            // Preserve the visible blend fraction while changing the remaining
-            // turn time with the same simulation-speed multiplier as walking.
-            const progress = clamp((elapsed - turn.start) / (turn.duration || 110), 0, 1);
-            turn.duration = (turn.distance || tile * .45) / (0.09 * speed);
-            turn.start = elapsed - progress * turn.duration;
-            turn.speed = speed;
-          }
-          turnProgress = clamp((elapsed - turn.start) / (turn.duration || 110), 0, 1);
+          // Measure the blend by the route distance actually travelled, not
+          // wall-clock time. This remains aligned through braking at arrival,
+          // dropped frames, and speed changes without separately retiming turns.
+          turnProgress = clamp(((point.distance || 0) - turn.startDistance) / Math.max(1, turn.distance), 0, 1);
           if (turnProgress >= 1) turns.delete(resident.id);
         }
         if (arrival && settling < 1) {
