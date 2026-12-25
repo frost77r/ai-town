@@ -1272,6 +1272,57 @@
     }
   }
 
+  function drawActivityFace(ctx, activity, dir, actionCycle, activityBlend, rect) {
+    // Let a stopped resident's eyes acknowledge the task without adding a new
+    // animation clock. The gaze is deliberately a tiny cross-fade between
+    // neighboring logical pixels, so reading, fishing, and tool work feel alive
+    // while the face remains crisp at the native sprite scale.
+    if (!activity || activityBlend <= 0.001 || dir === 'up') return;
+    const loop = Number.isFinite(actionCycle) ? actionCycle * Math.PI * 2 : 0;
+    let gaze = 0;
+    if (activity === 'reading') {
+      // Scan the open pages from side to side in the same loop as the page turn.
+      gaze = Math.sin(loop) * 0.8;
+    } else if (activity === 'fishing' || activity === 'chopping' || activity === 'mining'
+      || activity === 'planting' || activity === 'digging' || activity === 'watering'
+      || activity === 'harvesting' || activity === 'gathering' || activity === 'collecting'
+      || activity === 'animalCare') {
+      // Tool and crop work draw the gaze toward the resident's active hand.
+      gaze = actionSideFor(dir) * (0.25 + (Math.sin(loop) + 1) * 0.18);
+    } else if (activity === 'cooking' || activity === 'crafting' || activity === 'building'
+      || activity === 'repairing' || activity === 'sewing' || activity === 'writing') {
+      gaze = Math.sin(loop) * 0.45;
+    } else if (activity === 'socializing') {
+      gaze = Math.sin(loop) * 0.25;
+    } else {
+      return;
+    }
+    const inheritedAlpha = typeof ctx.globalAlpha === 'number' && Number.isFinite(ctx.globalAlpha)
+      ? Math.max(0, Math.min(1, ctx.globalAlpha)) : 1;
+    const faceAlpha = inheritedAlpha * Math.max(0, Math.min(1, activityBlend));
+    const drawEye = (baseX, y) => {
+      const targetX = baseX + gaze;
+      const lower = Math.floor(targetX), upper = Math.ceil(targetX);
+      const upperBlend = targetX - lower;
+      ctx.globalAlpha = faceAlpha * (1 - upperBlend);
+      rect(lower, y, 1, 1, '#3b302e');
+      if (upper !== lower) {
+        ctx.globalAlpha = faceAlpha * upperBlend;
+        rect(upper, y, 1, 1, '#3b302e');
+      }
+    };
+    ctx.save();
+    // The profile painter uses the right-facing coordinate system as its source;
+    // mirror the gaze with that same transform for left-facing residents.
+    if (dir === 'left') ctx.scale(-1, 1);
+    if (dir === 'down') {
+      drawEye(5, 6); drawEye(10, 6);
+    } else {
+      drawEye(10, 6);
+    }
+    ctx.restore();
+  }
+
   function firstBlendValue(source, fields) {
     if (!source || typeof source !== 'object') return null;
     for (const field of fields) {
@@ -2235,6 +2286,8 @@
     if (d === 'left') ctx.scale(-1, 1);
     drawMoodFace(mood, d, rect);
     ctx.restore();
+
+    drawActivityFace(ctx, activity, d, actionCycle, activityBlend, rect);
 
     // Distinctive hair silhouettes and small profession/personality accents.
     // The profile body is mirrored for left-facing residents, so mirror these
