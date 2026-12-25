@@ -147,4 +147,11 @@
 - 本轮仅修改 `public/pixel-map.js` 与 `docs/pixel-map.md`；不改 `server.js`、行为 API、存档或其他文件。
 - 验证：`PixelMap.validate()` 返回 `ok: true`，地图统计保持地点 12 / 建筑 12 / 路径 33 / 桥 3 / 田块 3 / 交互点 25；`npm test` 56/56 通过。
 
+## 第 15 轮 loop 记录（2026-12-25）
+
+- 先核对 `git log`、`server.js` 的 12 个地点 ID 与上一轮地图契约，保留既有 64×48 俯视像素地图、12 栋建筑、33 条路线、3 座桥、25 个交互点和开放式沙盒规则，不重复改动布局或服务端行为。
+- 新增地图候选索引：`landmarksByKind`、`walkableTiles` / `walkableIndex`、`interactionTiles` / `interactionIndex`；新增 `landmarksOfKind`、`walkableAt`、`interactionTileAt`、`neighbors`、`spawnCandidates`、`nearestInteractables` 查询，方便 Canvas 选中、出生点筛选、邻格探测和 AI 在规则内选择最近可达交互点。
+- 本轮仅修改 `public/pixel-map.js` 与 `docs/pixel-map.md`；不改 `server.js`、行为 API、居民/存档状态或其他文件。
+- 验证：`PixelMap.validate()` 返回 `ok: true`，统计保持地点 12 / 建筑 12 / 路径 33 / 桥 3 / 田块 3 / 交互点 25；`npm test` 56/56 通过。
+
 历史审计文档记录了 3D 资产阶段，不代表当前方向；主视图按已定版的 2D Canvas 像素地图契约演进。旧 Three.js 资产不属于本轮修改范围。

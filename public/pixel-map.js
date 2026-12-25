@@ -777,11 +777,36 @@
   ];
   const landmarkById = Object.create(null);
   const landmarksByTile = Object.create(null);
+  const landmarksByKind = Object.create(null);
   for (const landmark of landmarks) {
     landmarkById[landmark.id] = landmark;
     const key = `${landmark.position.x},${landmark.position.y}`;
     if (!landmarksByTile[key]) landmarksByTile[key] = [];
     landmarksByTile[key].push(landmark);
+    if (!landmarksByKind[landmark.kind]) landmarksByKind[landmark.kind] = [];
+    landmarksByKind[landmark.kind].push(landmark);
+  }
+
+  // Cache the static movement surface once so input, scene hover, and future
+  // sandbox planners can enumerate candidates without scanning the full grid.
+  // `walkableTiles` keeps canonical tile coordinates; `walkableIndex` is the
+  // same data keyed for O(1) membership checks and preserves object identity.
+  const walkableTiles = [];
+  const walkableIndex = Object.create(null);
+  const interactionTiles = [];
+  const interactionIndex = Object.create(null);
+  for (let y = 0; y < rows; y += 1) for (let x = 0; x < cols; x += 1) {
+    const tile = tiles[y][x];
+    if (terrainRules.walkable.includes(tile)) {
+      const point = { x, y, tile };
+      walkableTiles.push(point);
+      walkableIndex[`${x},${y}`] = point;
+    }
+    if (terrainRules.interactionOnly.includes(tile)) {
+      const point = { x, y, tile };
+      interactionTiles.push(point);
+      interactionIndex[`${x},${y}`] = point;
+    }
   }
 
   // Coordinate indexes let the interaction layer resolve a clicked resource or
@@ -1158,11 +1183,45 @@
     landmarksAt(x, y) {
       return landmarksByTile[`${x},${y}`] || [];
     },
+    landmarksOfKind(kind) {
+      return landmarksByKind[kind] || [];
+    },
+    walkableAt(x, y) {
+      return walkableIndex[`${x},${y}`] || null;
+    },
+    interactionTileAt(x, y) {
+      return interactionIndex[`${x},${y}`] || null;
+    },
     isWalkable(x, y, allowInteraction = false) {
       const tile = mapQueries.tileAt(x, y);
       return tile !== null && (terrainRules.walkable.includes(tile) || (allowInteraction && terrainRules.interactionOnly.includes(tile)));
     },
-    location(id) { return locationDirectory[id] || null; },
+    neighbors(x, y, mode = 'walkable') {
+      const candidates = [[x, y - 1], [x + 1, y], [x, y + 1], [x - 1, y]];
+      const predicate = mode === 'interaction'
+        ? (nx, ny) => Boolean(interactionIndex[`${nx},${ny}`])
+        : (nx, ny) => Boolean(walkableIndex[`${nx},${ny}`]);
+      return candidates
+        .filter(([nx, ny]) => predicate(nx, ny))
+        .map(([nx, ny]) => mode === 'interaction' ? interactionIndex[`${nx},${ny}`] : walkableIndex[`${nx},${ny}`]);
+    },
+    spawnCandidates(zoneId) {
+      const zone = spawnZones.find((candidate) => candidate.id === zoneId);
+      if (!zone) return [];
+      const { x, y, w, h } = zone.bounds;
+      return walkableTiles.filter((point) => point.x >= x && point.x < x + w && point.y >= y && point.y < y + h
+        && zone.allowed.includes(point.tile));
+    },
+    nearestInteractables(x, y, options = {}) {
+      if (!Number.isFinite(x) || !Number.isFinite(y)) return [];
+      const pool = options.location ? (interactablesByLocation[options.location] || [])
+        : options.action ? (interactablesByAction[options.action] || []) : interactables;
+      return pool
+        .filter((item) => !options.action || item.actions.includes(options.action))
+        .map((item) => ({ item, distance: Math.abs(item.access.x - x) + Math.abs(item.access.y - y) }))
+        .filter(({ distance }) => options.maxDistance == null || distance <= options.maxDistance)
+        .sort((a, b) => a.distance - b.distance || a.item.id.localeCompare(b.item.id));
+    },
     route(from, to) { return locationRouteIndex[from]?.[to] ?? null; },
     pathSteps(id) { return pathStepsById[id] || []; },
     waterAt(x, y) { return waterway.tileIndex[`${x},${y}`] || null; },
@@ -1215,5 +1274,5 @@
     indexes: ['locationDirectory', 'pathTileIndex', 'pathStepIndex', 'interactableById', 'landmarkById', 'waterAt', 'shorelineAt', 'interactionCatalog'],
   };
 
-  window.PixelMap = { tile: 16, cols, rows, tiles, tileVariants, autotileGroups, autotileMasks, renderHints, mapMeta, mapContract, mapQueries, validate, tileLegend, locationOrder, buildings, buildingById, buildingTileIndex, buildingDoorIndex, buildingAccessIndex, anchors, locationAnchorIndex, paths, pathById, pathNodeIndex, pathTileIndex, pathTilesById, pathStepsById, pathStepIndex, pathDistanceById, pathSegmentsById, pathGraph, locationPathIndex, locationRouteIndex, crossings, interactables, landmarks, landmarkById, landmarksByTile, interactionRules, interactionResourceByType, resourceRules, interactableIndex, interactableAccessIndex, interactableById, interactablesByLocation, interactablesByAction, interactablesByType, interactablesByLocationAndAction, interactionCatalog, terrainRules, tileMetadata, decorations, decorationIndex, decorationsByType, spawnZones, districts, districtById, districtsByTile, districtsByLandmark, farmPlots, waterway, locationDirectory, locationProfiles, regions, sandbox, activityWindows };
+  window.PixelMap = { tile: 16, cols, rows, tiles, tileVariants, autotileGroups, autotileMasks, renderHints, mapMeta, mapContract, mapQueries, validate, tileLegend, locationOrder, buildings, buildingById, buildingTileIndex, buildingDoorIndex, buildingAccessIndex, anchors, locationAnchorIndex, paths, pathById, pathNodeIndex, pathTileIndex, pathTilesById, pathStepsById, pathStepIndex, pathDistanceById, pathSegmentsById, pathGraph, locationPathIndex, locationRouteIndex, crossings, interactables, landmarks, landmarkById, landmarksByTile, landmarksByKind, interactionRules, interactionResourceByType, resourceRules, interactableIndex, interactableAccessIndex, interactableById, interactablesByLocation, interactablesByAction, interactablesByType, interactablesByLocationAndAction, interactionCatalog, terrainRules, tileMetadata, decorations, decorationIndex, decorationsByType, spawnZones, districts, districtById, districtsByTile, districtsByLandmark, farmPlots, waterway, locationDirectory, locationProfiles, regions, sandbox, activityWindows, walkableTiles, walkableIndex, interactionTiles, interactionIndex };
 })();
