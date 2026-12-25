@@ -222,11 +222,10 @@ function loadState() {
       own.speechHistory = Array.isArray(own.speechHistory) ? own.speechHistory.filter((line) => typeof line === 'string').slice(-120) : [];
       own.relationshipHistory = Array.isArray(own.relationshipHistory) ? own.relationshipHistory : [];
       own.relationshipScores = own.relationshipScores && typeof own.relationshipScores === 'object' && !Array.isArray(own.relationshipScores) ? own.relationshipScores : {};
-      own.activityEvidence = own.activityEvidence && typeof own.activityEvidence === 'object' && !Array.isArray(own.activityEvidence) ? own.activityEvidence : {};
-      own.activityLog = Array.isArray(own.activityLog) ? own.activityLog : [];
-      own.activityLog = own.activityLog.slice(-24);
-      own.lastAction = own.lastAction && typeof own.lastAction === 'object' && !Array.isArray(own.lastAction) ? own.lastAction : null;
-      own.schedule = own.schedule && typeof own.schedule === 'object' && !Array.isArray(own.schedule) ? own.schedule : null;
+      own.activityEvidence = normalizeActivityEvidence(own.activityEvidence);
+      own.activityLog = normalizeActivityLog(own.activityLog, Number.isSafeInteger(saved.day) && saved.day >= 1 ? saved.day : defaults.day, Number.isSafeInteger(saved.tick) && saved.tick >= 0 ? saved.tick : defaults.tick);
+      own.lastAction = normalizeLastAction(own.lastAction, Number.isSafeInteger(saved.day) && saved.day >= 1 ? saved.day : defaults.day, Number.isSafeInteger(saved.tick) && saved.tick >= 0 ? saved.tick : defaults.tick);
+      own.schedule = normalizeSchedule(own.schedule, Number.isSafeInteger(saved.day) && saved.day >= 1 ? saved.day : defaults.day);
       own.skills = normalizeSkills(own.skills, base.skills);
       own.relationshipScores = Object.fromEntries(Object.entries(own.relationshipScores)
         .filter(([id]) => RESIDENT_IDS.has(id) && id !== r.id)
@@ -411,6 +410,61 @@ function normalizeRecentActivities(value, day, tick) {
     && LOCATION_IDS.has(entry.location) && typeof entry.activity === 'string' && entry.activity.length > 0)
     .slice(-8)
     .map((entry) => ({ day: entry.day, tick: entry.tick, location: entry.location, activity: entry.activity.slice(0, 160) }));
+}
+function normalizeActivityEvidence(value) {
+  const categories = new Set(['gather', 'farming', 'craft', 'trade', 'social', 'needs', 'travel', 'work', 'rest', 'sleep', 'other']);
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
+  return Object.fromEntries(Object.entries(value)
+    .filter(([category, count]) => categories.has(category) && Number.isSafeInteger(count) && count >= 0 && count <= 1_000_000)
+    .map(([category, count]) => [category, count]));
+}
+function normalizeActivityLog(value, day, tick) {
+  const phases = new Set(['night', 'morning', 'work', 'afternoon', 'late-afternoon', 'evening']);
+  const categories = new Set(['gather', 'farming', 'craft', 'trade', 'social', 'needs', 'travel', 'work', 'rest', 'sleep', 'other']);
+  if (!Array.isArray(value)) return [];
+  return value.filter((entry) => entry && typeof entry === 'object' && !Array.isArray(entry)
+    && Number.isSafeInteger(entry.day) && entry.day >= 1 && entry.day <= day
+    && Number.isSafeInteger(entry.tick) && entry.tick >= 0 && entry.tick <= tick
+    && phases.has(entry.phase) && categories.has(entry.category)
+    && LOCATION_IDS.has(entry.location) && typeof entry.activity === 'string' && entry.activity.length > 0)
+    .slice(-24)
+    .map((entry) => ({
+      day: entry.day,
+      tick: entry.tick,
+      phase: entry.phase,
+      category: entry.category,
+      location: entry.location,
+      activity: entry.activity.slice(0, 160),
+    }));
+}
+function normalizeLastAction(value, day, tick) {
+  const actions = new Set(['move', 'talk', 'work', 'rest', 'sleep', 'wake']);
+  const categories = new Set(['gather', 'farming', 'craft', 'trade', 'social', 'needs', 'travel', 'work', 'rest', 'sleep', 'other']);
+  if (!value || typeof value !== 'object' || Array.isArray(value)
+    || !Number.isSafeInteger(value.day) || value.day < 1 || value.day > day
+    || !Number.isSafeInteger(value.tick) || value.tick < 0 || value.tick > tick
+    || !actions.has(value.action) || !categories.has(value.category)
+    || !LOCATION_IDS.has(value.location) || typeof value.activity !== 'string' || value.activity.length === 0
+    || !Number.isSafeInteger(value.durationMinutes) || value.durationMinutes < 0 || value.durationMinutes > 1440
+    || (value.energyCost !== null && (!Number.isSafeInteger(value.energyCost) || value.energyCost < 0 || value.energyCost > 100))) return null;
+  return {
+    day: value.day,
+    tick: value.tick,
+    action: value.action,
+    activity: value.activity.slice(0, 160),
+    location: value.location,
+    durationMinutes: value.durationMinutes,
+    energyCost: value.energyCost,
+    category: value.category,
+  };
+}
+function normalizeSchedule(value, day) {
+  const phases = new Set(['night', 'morning', 'work', 'afternoon', 'late-afternoon', 'evening']);
+  if (!value || typeof value !== 'object' || Array.isArray(value)
+    || !Number.isSafeInteger(value.day) || value.day < 1 || value.day > day
+    || !phases.has(value.phase) || !LOCATION_IDS.has(value.workplace)
+    || typeof value.reason !== 'string' || value.reason.length === 0) return null;
+  return { day: value.day, phase: value.phase, workplace: value.workplace, reason: value.reason.slice(0, 160) };
 }
 function normalizeActiveEvent(value, day) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return null;

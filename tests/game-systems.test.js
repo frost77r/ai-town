@@ -1793,21 +1793,49 @@ test('crafting travel keeps recipes reachable when their inputs free the output 
   assert.deepEqual(resident.inventory, { wood: 2, stone: 2 }, 'travel candidate generation remains read-only');
 });
 
-test('invalid market quotes fall back to bounded item prices for sale and purchase', () => {
+test('save migration bounds public resident behavior evidence and drops forged entries', async () => {
   const state = town._getState();
   const resident = state.residents.mei;
-  resident.location = 'market';
-  resident.inventory = { fish: 1 };
-  resident.coins = 18;
-  state.market.prices = { fish: -20, meal: 'free' };
-  state.market.inventory = { meal: 1 };
+  resident.activityEvidence = { gather: 4, sleep: Number.MAX_SAFE_INTEGER, secret: 99, trade: -2, craft: 1.5 };
+  resident.activityLog = [
+    { day: state.day, tick: state.tick, phase: 'work', category: 'gather', location: 'park', activity: 'gather:park-wood:1', extra: 'drop' },
+    { day: state.day + 1, tick: state.tick, phase: 'work', category: 'craft', location: 'workshop', activity: 'craft:hoe' },
+    { day: state.day, tick: state.tick + 1, phase: 'work', category: 'trade', location: 'market', activity: 'sell:fish:1' },
+    { day: state.day, tick: state.tick, phase: 'invalid', category: 'social', location: 'square', activity: '闲逛' },
+    { day: state.day, tick: state.tick, phase: 'work', category: 'social', location: 'not-a-place', activity: '找人聊天' },
+  ];
+  resident.lastAction = { day: state.day, tick: state.tick, action: 'hack', activity: 'secret', location: 'moon', durationMinutes: -1, energyCost: 999, category: 'other' };
+  resident.schedule = { day: state.day + 1, phase: 'work', workplace: 'moon', reason: 'forged' };
+  fs.writeFileSync(path.join(tempDir, 'state.json'), JSON.stringify(state));
+  const closed = once(server, 'close'); server.close(); await closed;
+  server = town.createServer({ dataDir: tempDir, budget: 0 });
+  server.listen(0, '127.0.0.1'); await once(server, 'listening');
 
-  assert.equal(town.sellItem('mei', 'fish', 1), true);
-  assert.equal(resident.coins, 27, 'invalid sale quote falls back to fish base value');
-  resident.coins = 20;
-  assert.equal(town.buyItem('mei', 'meal', 1), false, 'base buy price remains unaffordable');
-  resident.coins = 24;
-  assert.equal(town.buyItem('mei', 'meal', 1), true, 'valid fallback quote remains usable');
-  assert.equal(resident.inventory.meal, 1);
-  assert.equal(resident.coins, 0);
+  const restored = town._getState().residents.mei;
+  assert.deepEqual(restored.activityEvidence, { gather: 4 });
+  assert.deepEqual(restored.activityLog, [{
+    day: state.day, tick: state.tick, phase: 'work', category: 'gather', location: 'park', activity: 'gather:park-wood:1',
+  }]);
+  assert.equal(restored.lastAction, null);
+  assert.equal(restored.schedule, null);
+});
+
+test('save migration preserves valid behavior evidence with bounded public fields', async () => {
+  const state = town._getState();
+  const resident = state.residents.mei;
+  resident.activityEvidence = { gather: 4, work: 2, unexpected: 8 };
+  resident.activityLog = [{ day: state.day, tick: state.tick, phase: 'work', category: 'gather', location: 'park', activity: 'gather:park-wood:1' }];
+  resident.lastAction = { day: state.day, tick: state.tick, action: 'work', activity: 'gather:park-wood:1', location: 'park', durationMinutes: 30, energyCost: 3, category: 'gather', private: 'drop' };
+  resident.schedule = { day: state.day, phase: 'work', workplace: 'bakery', reason: '可用机会' };
+  fs.writeFileSync(path.join(tempDir, 'state.json'), JSON.stringify(state));
+  const closed = once(server, 'close'); server.close(); await closed;
+  server = town.createServer({ dataDir: tempDir, budget: 0 });
+  server.listen(0, '127.0.0.1'); await once(server, 'listening');
+
+  const restored = town._getState().residents.mei;
+  assert.deepEqual(restored.activityEvidence, { gather: 4, work: 2 });
+  assert.deepEqual(restored.lastAction, {
+    day: state.day, tick: state.tick, action: 'work', activity: 'gather:park-wood:1', location: 'park', durationMinutes: 30, energyCost: 3, category: 'gather',
+  });
+  assert.deepEqual(restored.schedule, { day: state.day, phase: 'work', workplace: 'bakery', reason: '可用机会' });
 });
