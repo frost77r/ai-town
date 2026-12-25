@@ -314,7 +314,8 @@
         ? continueRoute(activeWalk, progress, to)
         : startPoint ? [{ x: startPoint.x, y: startPoint.y }, ...route(from, to)] : route(from, to);
       const length = points.slice(1).reduce((sum, point, index) => sum + Math.hypot(point.x - points[index].x, point.y - points[index].y), 0);
-      walks.set(resident.id, { points, start: elapsed, duration: Math.max(1, length / 0.09), length, destination: to, distanceOffset: activeWalk ? (activeWalk.distanceOffset || 0) + activeWalk.length * easedProgress(progress) : 0 });
+      const speed = [1, 2, 4].includes(Number(state?.speed)) ? Number(state.speed) : 1;
+      walks.set(resident.id, { points, start: elapsed, duration: Math.max(1, length / (0.09 * speed)), length, speed, destination: to, distanceOffset: activeWalk ? (activeWalk.distanceOffset || 0) + activeWalk.length * easedProgress(progress) : 0 });
     }
 
     function easedProgress(progress) {
@@ -1195,8 +1196,14 @@
       }).sort((a, b) => a.depth - b.depth || String(a.resident.id).localeCompare(String(b.resident.id)));
       for (const { resident } of residents) {
         const old = previous.get(resident.id);
+        let activeWalk = walks.get(resident.id);
+        const currentSpeed = [1, 2, 4].includes(Number(state?.speed)) ? Number(state.speed) : 1;
+        if (activeWalk && activeWalk.speed !== currentSpeed) {
+          const progress = clamp((elapsed - activeWalk.start) / activeWalk.duration, 0, 1);
+          beginMove(resident, old || resident.location, activeWalk.destination, pointAt(activeWalk, progress), activeWalk, progress);
+          activeWalk = walks.get(resident.id);
+        }
         if (old && old !== resident.location) {
-          const activeWalk = walks.get(resident.id);
           if (activeWalk) {
             const progress = clamp((elapsed - activeWalk.start) / activeWalk.duration, 0, 1);
             const currentPoint = pointAt(activeWalk, progress);
