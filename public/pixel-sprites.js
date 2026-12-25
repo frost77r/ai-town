@@ -937,6 +937,10 @@
     const stepLift = -gait;
     const bob = -(1 - Math.cos(phase * Math.PI / 2)) / 2 * movementBlend;
     const pose = stopped ? 0 : Math.trunc(phase);
+    // Keep the passing-step blink brief instead of holding closed eyes for the
+    // entire third of the gait cycle. Sleep and meditation remain continuously
+    // closed; this tiny transition window is only a facial accent on a walk.
+    const blink = !stopped && Math.abs(phase - 2) < 0.12;
     const d = normalizeDirection(dir);
     const activity = activityFor(r);
     const actionPhase = activityPhaseFor(r, phase);
@@ -1038,7 +1042,7 @@
           // Quiet poses close the eyes so sleep and meditation read differently
           // from a resident who is merely standing still.
           rect(5, 6, 2, 1, dark); rect(9, 6, 2, 1, dark);
-        } else if (pose === 2) { rect(5, 6, 2, 1, dark); rect(9, 6, 2, 1, dark); }
+        } else if (blink) { rect(5, 6, 2, 1, dark); rect(9, 6, 2, 1, dark); }
         else { rect(5, 6, 1, 1, dark); rect(10, 6, 1, 1, dark); }
         rect(7, 8, 2, 1, '#b66f68');
         // Tiny personal face marks provide another readable cue at close zoom.
