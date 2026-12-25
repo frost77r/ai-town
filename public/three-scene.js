@@ -500,6 +500,23 @@ function addProps() {
     instanceTransform.position.set(x, 0.04, bridgeCenter.z); instanceTransform.rotation.set(0, 0, 0); instanceTransform.scale.set(1, 1, 1); instanceTransform.updateMatrix(); landings.setMatrixAt(index, instanceTransform.matrix);
   });
   landings.instanceMatrix.needsUpdate = true; world.add(landings);
+  const landingBoardMaterial = makeMaterial(0xa87348);
+  const landingBoards = new THREE.InstancedMesh(new THREE.BoxGeometry(1.02, 0.035, 0.16), landingBoardMaterial, 8);
+  landingBoards.name = 'bridge-landing-boards';
+  let landingBoardIndex = 0;
+  for (const x of [bridgeCenter.x - 3.45, bridgeCenter.x + 3.45]) {
+    for (let board = 0; board < 4; board++) {
+      instanceTransform.position.set(x, 0.102, bridgeCenter.z - 0.48 + board * 0.32);
+      instanceTransform.rotation.set(0, 0, 0);
+      instanceTransform.scale.set(1, 1, 1);
+      instanceTransform.updateMatrix();
+      landingBoards.setMatrixAt(landingBoardIndex++, instanceTransform.matrix);
+    }
+  }
+  landingBoards.instanceMatrix.needsUpdate = true;
+  landingBoards.castShadow = true;
+  landingBoards.receiveShadow = true;
+  world.add(landingBoards);
   const reedMaterial = makeMaterial(0x71885a);
   const reeds = new THREE.InstancedMesh(new THREE.ConeGeometry(0.11, 0.76, 5), reedMaterial, 15);
   reeds.name = 'riverbank-reeds';
