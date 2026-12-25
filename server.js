@@ -1032,12 +1032,12 @@ function fallbackDecision(def, own, context = {}) {
   const craftDestinations = [...new Set(Object.values(RECIPES)
     .filter((recipe) => recipe.location !== own.location
       && Object.entries(recipe.inputs).every(([id, amount]) => (inventory[id] || 0) >= amount)
-      && canAddItems(inventory, recipe.output, own.inventoryCapacity))
+      && craftOutputPlan(own, recipe.output).canFit)
     .map((recipe) => recipe.location))];
   for (const location of craftDestinations) {
     const recipesAtLocation = Object.values(RECIPES).filter((recipe) => recipe.location === location
       && Object.entries(recipe.inputs).every(([id, amount]) => (inventory[id] || 0) >= amount)
-      && canAddItems(inventory, recipe.output, own.inventoryCapacity)).length;
+      && craftOutputPlan(own, recipe.output).canFit).length;
     add('move', location, `前往${LOCATIONS.find((place) => place.id === location)?.name || location}制作物品`, (profile.interests.includes(location) ? 0.9 : 0.3) * Math.min(1.5, 1 + (recipesAtLocation - 1) * 0.15));
   }
   const canReachMarket = own.location === 'market' || LOCATION_IDS.has('market');
