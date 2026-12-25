@@ -629,6 +629,9 @@ test('对话互动会推进双方关系等级并写入双方记忆', async () =>
   assert.ok(updated.residents[mei.id].relationshipHistory.some((entry) => entry.resident === jun.id));
   assert.ok(updated.residents[jun.id].memory.some((entry) => entry.type === 'relationship' && entry.source === mei.id));
   assert.equal(updated.residents[jun.id].memory.filter((entry) => entry.type === 'conversation' && entry.source === mei.id).length, 1, 'explicit talk should not also be replayed as an ambient encounter');
+  assert.equal(updated.residents[mei.id].relationshipProgress[jun.id], 1, 'explicit talk should advance relationship progress once');
+  assert.equal(updated.residents[jun.id].relationshipProgress[mei.id], 1, 'explicit talk should advance the listener once');
+  assert.equal(updated.residents[mei.id].relationshipHistory.filter((entry) => entry.type === 'conversation' && entry.resident === jun.id).length, 1, 'explicit talk should add one history record');
   assert.ok(updated.events.some((entry) => entry.type === 'conversation' && entry.text.includes('最近过得怎么样？')), 'the explicit line should be published');
 });
 
