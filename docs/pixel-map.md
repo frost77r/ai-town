@@ -1,3 +1,12 @@
+## 第 27 轮 loop（2026-12-25）：按步行距离发现交互点
+
+- 先检查近期提交、地图说明和 `server.js` 的 12 个地点 ID，沿用现有 96×72 地图、12 栋建筑/anchors、54 条路径、49 个交互点与第 26 轮地点步行距离查询。
+- 新增 `mapQueries.interactablesWithinTravelDistance(locationId, maxTiles, options)`，从地点 anchor 到交互点 access 格按实际可走地形计算路程，返回稳定排序的地点交互目标及路线；可用 `action`、`location` 筛选，水域、建筑、树木等不可穿越格不会被当作捷径。
+- 对未知地点、非法阈值/筛选项安全返回空数组；不改地图布局、server API 或居民系统，只修改 `public/pixel-map.js` 和本文档。
+- 验证脚本语法、完整地图契约、过滤/距离/不可达边界和全量 `npm test`；不启动常驻服务、不 push、不改 `data/`。
+
+---
+
 ## 第 26 轮 loop（2026-12-25）：按步行距离发现地点
 
 - 先读近期提交与地图说明，并核对 `server.js` 的地点 ID；保留现有 96×72 地图、12 栋建筑/anchors、54 条路径、49 个交互点及 14 个分区。

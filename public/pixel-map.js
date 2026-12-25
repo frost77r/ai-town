@@ -2546,6 +2546,30 @@
         .filter((entry) => entry && entry.distance <= maxTiles)
         .sort((a, b) => a.distance - b.distance || locationOrder.indexOf(a.id) - locationOrder.indexOf(b.id));
     },
+    interactablesWithinTravelDistance(locationId, maxTiles = Infinity, options = {}) {
+      if (typeof locationId !== 'string' || !buildingById[locationId]
+        || !(maxTiles === Infinity || (Number.isFinite(maxTiles) && maxTiles >= 0))
+        || !options || typeof options !== 'object' || Array.isArray(options)
+        || (options.action != null && typeof options.action !== 'string')
+        || (options.location != null && !buildingById[options.location])) return [];
+      const origin = anchors[locationId];
+      return interactables
+        .filter((item) => (!options.action || item.actions.includes(options.action))
+          && (!options.location || item.location === options.location))
+        .map((item) => {
+          const motion = tileRouteMotion(origin, item.access);
+          return motion ? {
+            id: item.id,
+            name: item.name,
+            type: item.type,
+            location: item.location,
+            distance: motion.distance,
+            route: motion.steps.map(({ x, y }) => ({ x, y })),
+          } : null;
+        })
+        .filter((entry) => entry && entry.distance <= maxTiles)
+        .sort((a, b) => a.distance - b.distance || a.id.localeCompare(b.id));
+    },
     landmarksOfKind(kind) {
       return landmarksByKind[kind] || [];
     },
