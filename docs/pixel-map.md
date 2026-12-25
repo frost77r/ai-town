@@ -6,6 +6,14 @@
 
 `interactionOptionsInBounds(bounds, options)` 返回 `{item,roles,actions,capabilities}`；`item` 沿用规范对象引用，`roles`、`actions` 与 `capabilities` 是新数组。单数筛选（`location/type/action`）和复数筛选（`locations/types/actions`）均可用；复数值为字符串数组时按“任一匹配”处理。动作筛选会同步裁剪返回的动作标签与能力列表。无效/空数组筛选无匹配结果，未知值也不会命中；查询不修改地图或居民状态。
 
+## 第 16 轮 loop 记录（2026-12-25）
+- 新增 `mapQueries.landmarksInBounds(bounds, options)`，按 tile-space 半开视口返回可见地标；建筑/点位按标记格命中，桥与田块按整个 footprint 相交命中，并支持单值/数组 `kind(s)`、`tag(s)` 筛选。
+- 新增 `landmarksInPixelBounds(px, py, width, height, scale)`，把地图像素视口换算为格坐标后复用同一查询，供 Canvas 相机裁剪和可见地标提示使用。
+- 本轮仅改 `public/pixel-map.js` 与 `docs/pixel-map.md`，不改 `server.js`、行为 API、存档或其他模块。
+- 验证：`node --check public/pixel-map.js`、地图契约/视口命中 smoke check 与 `npm test`。
+
+本轮 smoke check 使用的地图像素 viewport 应覆盖完整 16×16 地块（地标的 tile 边界是半开区间），例如桥起点 `(39,11)` 的像素矩形为 `{x:39*16,y:11*16,width:16,height:16}`。
+
 # 2D 像素地图数据
 
 ## 第 14 轮 loop 记录（2026-12-25）
