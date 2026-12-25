@@ -347,8 +347,9 @@
     const queue = starts.map((pathId) => ({ pathId, pathIds: [pathId], junctions: [] }));
     const best = new Map(starts.map((pathId) => [pathId, 0]));
     const routes = new Map();
-    while (queue.length) {
-      const current = queue.shift();
+    let queueIndex = 0;
+    while (queueIndex < queue.length) {
+      const current = queue[queueIndex++];
       for (const to of Object.keys(anchors)) {
         if (to === from || routes.has(to)) continue;
         const targetPaths = locationPathIndex[to] || [];
