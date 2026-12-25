@@ -1278,6 +1278,31 @@
       ctx = sceneCtx;
       staticDirty = false;
     }
+    function drawTreeShadows(now = elapsed) {
+      const hour = ((smoothClock(now) % 1440) + 1440) % 1440 / 60;
+      // Longest at the low sun, shortest at midday; reduce-motion keeps a
+      // stable dawn-length shadow rather than animating the lighting cue.
+      const lowSun = hour < 6 ? 1
+        : hour < 12 ? 1 - clamp((hour - 6) / 6, 0, 1)
+          : hour < 18 ? clamp((hour - 12) / 6, 0, 1) : 1;
+      const length = reduceMotion ? 1 : 1 + Math.round(lowSun * 2);
+      const alpha = .055 + lowSun * .09;
+      ctx.save();
+      ctx.fillStyle = '#354735';
+      ctx.globalAlpha = alpha;
+      for (const { x, y } of treeTiles) {
+        for (let step = 1; step <= length; step += 1) {
+          const shadowX = x + step;
+          const shadowY = y + (step > 1 ? 1 : 0);
+          const code = canonicalTile(map.tiles?.[shadowY]?.[shadowX]);
+          if (!['g', 'G'].includes(code) || isHomeLand(shadowX, shadowY)
+            || nearBuilding(shadowX, shadowY) || nearAnchor(shadowX, shadowY)
+            || isRoad(shadowX + .5, shadowY + .5)) continue;
+          ctx.fillRect(shadowX * tile + 1, shadowY * tile + 11, tile - 2, 2);
+        }
+      }
+      ctx.restore();
+    }
     function renderTerrainLayer(now) {
       const seconds = reduceMotion ? 0 : now / 1000;
       // Explicit trees are cached in the terrain. Repaint each tiny tree patch
@@ -1467,6 +1492,7 @@
       ctx.save(); ctx.translate(width / 2 + camX, height / 2 + camY); ctx.scale(scale, scale); ctx.translate(-cols * tile / 2, -rows * tile / 2);
       renderStaticLayer();
       ctx.drawImage(staticCanvas, 0, 0);
+      drawTreeShadows(elapsed);
       drawWater(elapsed);
       drawFarmAnimation(elapsed);
       drawTreeMotion(elapsed);
