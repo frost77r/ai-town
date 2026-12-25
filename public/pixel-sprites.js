@@ -1513,6 +1513,26 @@
       ctx.globalAlpha = dustAlpha;
     }
 
+    // Grounded activities leave a tiny, phase-synchronized trace at the feet.
+    // It lives in the anchor space (like the shadow and walking dust), so a
+    // crouching resident can move their torso without lifting soil, water, or
+    // forage feedback off the terrain. The full-cycle raised cosine is seam-safe
+    // at activity phase 4 -> 0 and fades with the same caller-owned envelope.
+    if (groundWorkActivity && activityBlend > 0.001) {
+      const workPulse = (1 - Math.cos(actionCycle * Math.PI * 2)) / 2;
+      const traceDrift = Math.sin(actionCycle * Math.PI * 2) * 1.1;
+      const traceAlpha = typeof ctx.globalAlpha === 'number' && Number.isFinite(ctx.globalAlpha)
+        ? Math.max(0, Math.min(1, ctx.globalAlpha)) : 1;
+      const traceColor = activity === 'watering' ? '#bfe8ee'
+        : activity === 'harvesting' || activity === 'gathering' || activity === 'collecting' ? '#b8d979'
+          : activity === 'animalCare' ? '#e8bf62' : '#b98559';
+      ctx.globalAlpha = traceAlpha * activityBlend * (0.12 + workPulse * 0.22);
+      ctx.fillStyle = traceColor;
+      ctx.fillRect(-7 + traceDrift, 1, 1, 1);
+      ctx.fillRect(6 - traceDrift, 2, 1, 1);
+      ctx.globalAlpha = traceAlpha;
+    }
+
     // Local character canvas: 16x20 logical pixels, anchored at the feet.
     // Walking uses distinct stride and passing poses in every direction.
     // Keep the foot contact layer on the original anchor. Grounded work lowers
