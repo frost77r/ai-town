@@ -1407,6 +1407,25 @@
       }
       ctx.restore();
     }
+    function drawMoonlitCanopy(now = elapsed) {
+      const hour = ((smoothClock(now) % 1440) + 1440) % 1440 / 60;
+      const night = hour >= 19 ? clamp((hour - 19) / 2, 0, 1)
+        : hour < 5 ? 1 : hour < 7 ? 1 - clamp((hour - 5) / 2, 0, 1) : 0;
+      if (night <= .02 || !treeTiles.length) return;
+      // A few cool rim pixels clarify canopy shape under the existing night tint;
+      // keep every mark within the crown and deterministic so it adds no new motion.
+      ctx.save();
+      ctx.fillStyle = '#b4d5cb';
+      ctx.globalAlpha = night * .38;
+      for (const { x, y } of treeTiles) {
+        const seed = (x * 23 + y * 11) % 7;
+        if (seed > 3) continue;
+        const px = x * tile + 4 + seed * 2;
+        ctx.fillRect(px, y * tile - 1 + (seed % 2), 2, 1);
+        if (seed === 1 || seed === 3) ctx.fillRect(px + 2, y * tile + 1, 1, 1);
+      }
+      ctx.restore();
+    }
     function drawTreeShadows(now = elapsed) {
       const hour = ((smoothClock(now) % 1440) + 1440) % 1440 / 60;
       // Longest at the low sun, shortest at midday. Shadows fall away from the
@@ -1686,6 +1705,7 @@
       drawTreeShadows(elapsed);
       drawTreeDapple(elapsed);
       drawCanopyLight(elapsed);
+      drawMoonlitCanopy(elapsed);
       drawMorningDew(elapsed);
       drawFireflies(elapsed);
       drawWater(elapsed);
