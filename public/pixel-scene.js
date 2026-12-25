@@ -3089,6 +3089,32 @@
       }
       ctx.restore();
     }
+    function drawTownClock(now) {
+      const buildingData = (map.buildings || []).find(item => item.id === 'townhall');
+      if (!buildingData) return;
+      const match = String(state?.gameTime || '').match(/(\d{1,2}):(\d{2})/);
+      if (!match) return;
+      const hour = Number(match[1]) % 12, minute = Number(match[2]);
+      if (!Number.isFinite(hour) || !Number.isFinite(minute)) return;
+      const x = Math.round((buildingData.x + buildingData.w - .72) * tile);
+      const y = Math.round((buildingData.y + .72) * tile);
+      const minuteAngle = (minute / 60) * Math.PI * 2 - Math.PI / 2;
+      const hourAngle = ((hour + minute / 60) / 12) * Math.PI * 2 - Math.PI / 2;
+      const pulse = reduceMotion ? 0 : Math.sin(now / 900) * .12;
+      ctx.save();
+      ctx.fillStyle = '#3c4b58'; ctx.fillRect(x - 7, y - 7, 14, 14);
+      ctx.fillStyle = '#f2dfaa'; ctx.fillRect(x - 5, y - 5, 10, 10);
+      ctx.fillStyle = '#856b43';
+      for (let mark = 0; mark < 4; mark += 1) {
+        const angle = mark * Math.PI / 2;
+        ctx.fillRect(Math.round(x + Math.cos(angle) * 3), Math.round(y + Math.sin(angle) * 3), 1, 1);
+      }
+      ctx.strokeStyle = '#526454'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(Math.round(x + Math.cos(hourAngle) * 2.5), Math.round(y + Math.sin(hourAngle) * 2.5)); ctx.stroke();
+      ctx.strokeStyle = '#a45243'; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(Math.round(x + Math.cos(minuteAngle + pulse) * 4), Math.round(y + Math.sin(minuteAngle + pulse) * 4)); ctx.stroke();
+      ctx.fillStyle = '#8c603e'; ctx.fillRect(x, y, 1, 1);
+      ctx.restore();
+    }
     function renderStaticLayer() {
       if (!staticDirty) return;
       if (!staticCanvas) staticCanvas = document.createElement('canvas');
@@ -3564,6 +3590,7 @@
       drawHomeBirdFeeders(elapsed);
       drawHomeYardPinwheels(elapsed);
       drawBuildingMotion(elapsed);
+      drawTownClock(elapsed);
       drawTownEvents(elapsed);
       drawResourceBadges();
       const actors = [];
