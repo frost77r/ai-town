@@ -978,10 +978,22 @@
       const windowTiles = Array.isArray(buildingData.windows) && buildingData.windows.length
         ? buildingData.windows
         : [{ x: buildingData.x + 1, y: buildingData.y + 1 }, { x: buildingData.x + buildingData.w - 2, y: buildingData.y + 1 }];
-      for (const windowTile of windowTiles) {
+      for (const [windowIndex, windowTile] of windowTiles.entries()) {
         const wx = Number(windowTile.x) * tile + 3, wy = Number(windowTile.y) * tile + 4;
+        // Narrow dark casing and a projecting sill give every window a readable
+        // frame at the default zoom. Tiny paired shutters vary by building and
+        // window without changing the building silhouette or pointer target.
+        ctx.fillStyle = '#77543e'; ctx.fillRect(wx - 1, wy - 1, tile - 4, 8);
+        ctx.fillStyle = '#a17a50'; ctx.fillRect(wx - 2, wy + 1, 2, 5);
+        ctx.fillRect(wx + tile - 6, wy + 1, 2, 5);
+        ctx.fillStyle = '#8a6245'; ctx.fillRect(wx - 2, wy + 7, tile - 2, 2);
         ctx.fillStyle = '#e8d28d'; ctx.fillRect(wx, wy, tile - 6, 6);
         ctx.fillStyle = '#fff0b1'; ctx.fillRect(wx + 1, wy + 1, 2, 2);
+        if ((facadeSeed + windowIndex) % 2 === 0) {
+          ctx.fillStyle = '#92704e';
+          ctx.fillRect(wx - 2, wy + 2, 2, 3);
+          ctx.fillRect(wx + tile - 6, wy + 2, 2, 3);
+        }
       }
       ctx.fillStyle = doorData?.color || (typeof buildingData.door === 'string' ? buildingData.door : '#644b35');
       if (doorData) {
