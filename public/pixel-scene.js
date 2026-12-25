@@ -65,6 +65,7 @@
     const previous = new Map(), walks = new Map(), arrivals = new Map(), facing = new Map(), turns = new Map(), bubbles = new Map();
     const drawOrder = [], drawEntryPool = [];
     const travelKeys = new Map();
+    const travelRetryAt = new Map();
     const routeCache = new Map();
     const stationCandidatesCache = new Map(), stationAssignments = new Map(), lastVisualPoints = new Map(), stalledTravelPoints = new Map();
     let lastEvents = new Set(), lastBubbleEvents = null, lastBubbleTick = null, eventLookupSource = null, eventLookup = new Map(), tileset = null, atlasReady = false, characters = null, charactersReady = false;
@@ -513,9 +514,11 @@
         if (isTraveling(resident)) {
           const visiblePoint = startPoint || points[0];
           if (visiblePoint) stalledTravelPoints.set(resident.id, { x: visiblePoint.x, y: visiblePoint.y, location: resident.location });
+          travelRetryAt.set(resident.id, elapsed + 1500);
         }
         return;
       }
+      travelRetryAt.delete(resident.id);
       stalledTravelPoints.delete(resident.id);
       const speed = [1, 2, 4].includes(Number(state?.speed)) ? Number(state.speed) : 1;
       walks.set(resident.id, { points, segments, start: elapsed, duration: Math.max(1, length / (0.09 * speed)), length, speed, destination: to, distanceOffset: activeWalk ? (activeWalk.distanceOffset || 0) + activeWalk.length * easedProgress(progress) : 0 });
@@ -578,6 +581,7 @@
         // same travel status, but release it once travel ends. Otherwise a later
         // trip to that same place can be mistaken for the already-restored trip.
         travelKeys.delete(resident?.id);
+        travelRetryAt.delete(resident?.id);
         return;
       }
       const destination = resident?.location;
@@ -599,7 +603,13 @@
         travelKeys.set(resident.id, destination);
         return;
       }
-      if (travelKeys.get(resident.id) === destination) return;
+      if (travelKeys.get(resident.id) === destination) {
+        // A missing/temporarily disconnected route must not freeze a traveler
+        // forever. Retry at a low cadence in case map state or station slots
+        // changed since the previous safe-path lookup.
+        if (elapsed < (travelRetryAt.get(resident.id) || Infinity)) return;
+        travelRetryAt.delete(resident.id);
+      }
       // A scene can mount after a poll has already changed the API location. Use
       // the resident's last distinct activity location as the visual origin so a
       // "正在路上" resident never appears to have vanished at the destination.
@@ -717,7 +727,7 @@
       // A state refresh can remove a resident while an atlas load or route is in
       // flight. Drop those transient entries so a later resident cannot inherit
       // a stale walk, bubble, facing, or atlas slot.
-      for (const collection of [previous, walks, arrivals, facing, turns, bubbles, spriteSeeds, travelKeys, stationAssignments, lastVisualPoints, stalledTravelPoints]) {
+      for (const collection of [previous, walks, arrivals, facing, turns, bubbles, spriteSeeds, travelKeys, travelRetryAt, stationAssignments, lastVisualPoints, stalledTravelPoints]) {
         for (const id of collection.keys()) if (!active.has(id)) collection.delete(id);
       }
     }
