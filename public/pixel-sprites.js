@@ -108,7 +108,7 @@
     if (level >= 4) return '';
     const fields = ['activity', 'action', 'subActivity', 'currentActivity', 'activityKey', 'actionKey', 'activityType', 'actionType', 'key', 'type', 'name', 'label', 'text', 'value', 'id'];
     for (const field of fields) {
-      const candidate = value[field];
+      const candidate = safeOption(value, field);
       if (candidate == null || candidate === '') continue;
       const text = candidate && typeof candidate === 'object'
         ? activityText(candidate, level + 1)
@@ -266,8 +266,8 @@
       if (text) return text;
       // Some state adapters put the activity record below a generic state node.
       for (const field of ['state', 'behavior', 'currentState', 'statusState']) {
-        const nested = value[field];
-        const result = unwrap(nested, depth + 1);
+        const state = safeOption(value, field);
+        const result = unwrap(state, depth + 1);
         if (result) return result;
       }
       return '';
@@ -306,7 +306,7 @@
     // record rather than flattening it onto the resident. Read that optional
     // metadata without making the renderer depend on a particular state shape.
     const nestedFrame = nestedActivityFrame(
-      r.activity || r.subActivity || r.currentActivity || r.action || r.activityState || r.currentAction || r.task,
+      safeOption(r, 'activity') || safeOption(r, 'subActivity') || safeOption(r, 'currentActivity') || safeOption(r, 'action') || safeOption(r, 'activityState') || safeOption(r, 'currentAction') || safeOption(r, 'task'),
       0
     );
     if (nestedFrame != null) return loopPhase(nestedFrame);
@@ -323,17 +323,18 @@
     if (!value || typeof value !== 'object' || depth >= 3) return null;
     const fields = ['activityFrame', 'actionFrame', 'animationFrame', 'frame', 'phase', 'frameIndex'];
     for (const field of fields) {
-      if (value[field] == null || value[field] === '') continue;
-      const frame = finiteNumber(value[field], NaN);
+      const valueAtField = safeOption(value, field);
+      if (valueAtField == null || valueAtField === '') continue;
+      const frame = finiteNumber(valueAtField, NaN);
       if (Number.isFinite(frame)) return frame;
     }
-    const nested = value.activity || value.subActivity || value.currentActivity || value.action;
+    const nested = safeOption(value, 'activity') || safeOption(value, 'subActivity') || safeOption(value, 'currentActivity') || safeOption(value, 'action');
     const direct = nestedActivityFrame(nested, depth + 1);
     if (direct != null) return direct;
     // Mirror activityFor's tolerant state-node lookup so a wrapped activity's
     // phase stays synchronized with its pose as well as its activity key.
     for (const field of ['state', 'behavior', 'currentState', 'statusState']) {
-      const stateFrame = nestedActivityFrame(value[field], depth + 1);
+      const stateFrame = nestedActivityFrame(safeOption(value, field), depth + 1);
       if (stateFrame != null) return stateFrame;
     }
     return null;
@@ -342,11 +343,12 @@
   function nestedActivityBlend(value, depth) {
     if (!value || typeof value !== 'object' || depth >= 3) return null;
     for (const field of ['activityBlend', 'actionBlend', 'workBlend']) {
-      if (value[field] == null || value[field] === '') continue;
-      const blend = finiteNumber(value[field], NaN);
+      const rawBlend = safeOption(value, field);
+      if (rawBlend == null || rawBlend === '') continue;
+      const blend = finiteNumber(rawBlend, NaN);
       if (Number.isFinite(blend)) return blend;
     }
-    const nested = value.activity || value.subActivity || value.currentActivity || value.action;
+    const nested = safeOption(value, 'activity') || safeOption(value, 'subActivity') || safeOption(value, 'currentActivity') || safeOption(value, 'action');
     const direct = nestedActivityBlend(nested, depth + 1);
     if (direct != null) return direct;
     for (const field of ['state', 'behavior', 'currentState', 'statusState']) {
