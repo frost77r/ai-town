@@ -1125,7 +1125,7 @@ function updateLighting(delta = 1 / 60) {
     let distance = targetMinutes - lightingVisualMinutes;
     if (distance > 720) distance -= 1440;
     if (distance < -720) distance += 1440;
-    lightingVisualMinutes += distance * (1 - Math.exp(-Math.min(delta, 0.05) * 4.5));
+    lightingVisualMinutes += distance * (1 - Math.exp(-Math.max(delta, 0) * 4.5));
     if (Math.abs(distance) < 0.02) lightingVisualMinutes = targetMinutes;
   }
   lightingVisualMinutes = (lightingVisualMinutes + 1440) % 1440;
@@ -1417,7 +1417,7 @@ function render() {
   // of the scene instead of resuming at the correct phase.
   const delta = Math.min(rawDelta, 0.05);
   if (!state?.paused && !reduceMotion) visualTime += rawDelta;
-  updateLighting(delta); updateWeather(delta); updateWaterRipples(); updateResidents(delta);
+  updateLighting(rawDelta); updateWeather(delta); updateWaterRipples(); updateResidents(delta);
   const controlsDelta = Math.max(1 / 240, delta);
   if (controls) controls.dampingFactor = 1 - (1 - cameraDampingAt60Hz) ** (controlsDelta * 60);
   const controlsChanged = controls?.update(controlsDelta) || false;
@@ -1474,7 +1474,11 @@ async function init() {
     camera = new THREE.PerspectiveCamera(38, canvas.clientWidth / Math.max(1, canvas.clientHeight), 0.1, 100); camera.position.set(18, 24, 25); camera.lookAt(0, 0, 0);
     controls = new OrbitControls(camera, canvas); controls.enableDamping = true; controls.zoomToCursor = true; controls.minDistance = 12; controls.maxDistance = 48; controls.maxPolarAngle = Math.PI / 2.15; controls.target.set(0, 0, 0); controls.update(); controls.saveState(); controls.listenToKeyEvents(canvas); controls.addEventListener('change', onControlChange);
     addGround(); addLights(); addProps(); addResidentShadows(); addWeather(); canvas.addEventListener('pointerdown', onPointerDown); canvas.addEventListener('pointermove', onPointerMove); canvas.addEventListener('pointerup', onPointerUp); canvas.addEventListener('pointercancel', onPointerUp); canvas.addEventListener('click', onCanvasClick); const resetButton = document.querySelector('#map-reset'); if (resetButton) { resetButton.hidden = false; resetButton.addEventListener('click', resetCamera); } window.addEventListener('resize', resize); if (window.ResizeObserver) { resizeObserver = new ResizeObserver(resize); resizeObserver.observe(canvas.parentElement); } resize(); motionPreference.addEventListener('change', onMotionPreferenceChange); ready = true; canvas.classList.add('scene-ready'); document.querySelector('#town-canvas')?.classList.add('scene-fallback-hidden'); window.__townSceneReady = true; window.dispatchEvent(new CustomEvent('town-scene-ready'));
-    state = window.__townState || state; if (state) await loadStateAssets(); render();
+    state = window.__townState || state; if (state) await loadStateAssets();
+    // Asset loading happens before the first visible frame; discard that wait so
+    // idle/activity loops start at a stable phase instead of jumping on startup.
+    clock?.getDelta();
+    render();
   } catch (error) { canvas.classList.add('scene-failed'); console.error('Three.js 场景初始化失败', error); setSceneStatus('三维场景不可用，已切换为兼容地图。', true); }
 }
 async function loadStateAssets() {
