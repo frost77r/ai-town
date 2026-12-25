@@ -1212,7 +1212,10 @@ function goalProgressFor(goalActivity, decision, def = null, settledLocation = n
 }
 function goalPriorityMultiplier(goal, own, activity = own?.goalActivity) {
   if (!goal?.activity || goal.activity !== activity) return 1;
-  return own?.goalProgress >= 100 ? 1 : 1.85;
+  const progress = Number.isFinite(own?.goalProgress) ? Math.max(0, Math.min(100, own.goalProgress)) : 0;
+  // Keep goals influential without making residents tunnel on a nearly finished
+  // task; attention gradually returns to needs, relationships, and opportunities.
+  return 1.85 - (0.85 * progress / 100);
 }
 function goalProgressGain(durationMinutes) {
   if (!Number.isFinite(durationMinutes) || durationMinutes <= 0) return 0;

@@ -660,15 +660,25 @@ test('hungry residents do not offer their last food as a gift', () => {
   assert.deepEqual(giver.inventory, { berry: 1 }, 'protected food stays in inventory');
 });
 
-test('daily goal priority drops after completion without changing unfinished goals', () => {
+test('daily goal priority gradually releases as real settled progress accumulates', () => {
   const goal = { activity: '采摘野莓' };
   const own = { goalActivity: goal.activity, goalProgress: 0 };
   assert.equal(town.goalPriorityMultiplier(goal, own, '采摘野莓'), 1.85);
   assert.equal(town.goalPriorityMultiplier(goal, own, '采集木材'), 1);
+  own.goalProgress = 25;
+  assert.ok(Math.abs(town.goalPriorityMultiplier(goal, own, '采摘野莓') - 1.6375) < 1e-12);
   own.goalProgress = 50;
-  assert.equal(town.goalPriorityMultiplier(goal, own, '采摘野莓'), 1.85);
+  assert.ok(Math.abs(town.goalPriorityMultiplier(goal, own, '采摘野莓') - 1.425) < 1e-12);
+  own.goalProgress = 75;
+  assert.ok(Math.abs(town.goalPriorityMultiplier(goal, own, '采摘野莓') - 1.2125) < 1e-12);
   own.goalProgress = 100;
   assert.equal(town.goalPriorityMultiplier(goal, own, '采摘野莓'), 1);
+  own.goalProgress = 1000;
+  assert.equal(town.goalPriorityMultiplier(goal, own, '采摘野莓'), 1);
+  own.goalProgress = -20;
+  assert.equal(town.goalPriorityMultiplier(goal, own, '采摘野莓'), 1.85);
+  own.goalProgress = NaN;
+  assert.equal(town.goalPriorityMultiplier(goal, own, '采摘野莓'), 1.85);
   assert.equal(town.goalPriorityMultiplier({ activity: '其它活动' }, own, goal.activity), 1);
 });
 
