@@ -1126,6 +1126,16 @@
           ctx.fillStyle = '#bce9e2';
           ctx.fillRect(dropX, dropY, 1, 2);
           ctx.globalAlpha /= Math.min(1, canTilt * 1.7) * (1 - dropPhase * .24) || 1;
+          // Let the landing area darken and widen with the same pour phase;
+          // this ties the water effect to the soil instead of leaving the
+          // droplets as an isolated blue decoration beside the resident.
+          const dampness = Math.max(0, canTilt) * (0.35 + dropPhase * 0.25);
+          ctx.globalAlpha *= dampness;
+          ctx.fillStyle = '#536f48';
+          ctx.fillRect(point.x + 7, point.y + 6, 6, 2);
+          ctx.fillStyle = '#8fb79a';
+          ctx.fillRect(point.x + 8, point.y + 6, 4, 1);
+          ctx.globalAlpha /= dampness || 1;
           const splash = (pourCycle * 1.3) % 1;
           ctx.globalAlpha *= (1 - splash) * canTilt;
           ctx.strokeStyle = '#bce9e2'; ctx.lineWidth = 1;
