@@ -388,7 +388,13 @@
       return candidates.length ? candidates[residentSeed(resident?.id) % candidates.length] : null;
     }
     function ensureTravelWalk(resident) {
-      if (!isTraveling(resident)) return;
+      if (!isTraveling(resident)) {
+        // Keep the completed destination key while the resident remains on the
+        // same travel status, but release it once travel ends. Otherwise a later
+        // trip to that same place can be mistaken for the already-restored trip.
+        travelKeys.delete(resident?.id);
+        return;
+      }
       const destination = resident?.location;
       if (!destination) return;
       const activeWalk = walks.get(resident.id);
