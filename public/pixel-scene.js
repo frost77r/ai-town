@@ -365,7 +365,7 @@
         if (age >= 6000) continue;
         for (const id of (Array.isArray(event.people) ? event.people : [])) {
           if (!active.has(id)) continue;
-          bubbles.set(id, { text: String(event.text || '').replace(/^.*?[：:「“]/, '').replace(/[」”]$/, '').slice(0, 32), born: elapsed - age, until: elapsed - age + 6000 });
+          bubbles.set(id, { text: String(event.text || '').replace(/^.*?[：:「“]/, '').replace(/[」”]$/, '').slice(0, 32), born: Date.now() - age, until: Date.now() - age + 6000 });
         }
       }
       lastEvents = new Set((state?.events || []).map(eventKey));
@@ -1170,7 +1170,8 @@
       const bubbleBoxes = [];
       for (const { resident, point } of actors) {
         const bubble = bubbles.get(resident.id);
-        if (!bubble || bubble.until <= elapsed) continue;
+        const now = Date.now();
+        if (!bubble || bubble.until <= now) { if (bubble) bubbles.delete(resident.id); continue; }
         // Several residents can speak from one destination on the same tick.
         // Nudge nearby bubbles into free lanes rather than painting them on top
         // of one another; the resident and the actual dialogue stay unchanged.
@@ -1188,8 +1189,8 @@
         bubbleBoxes.push({ left, right: left + boxWidth, top, bottom: top + boxHeight });
         // Fade in/out over a short window so a newly polled conversation does
         // not pop at full opacity and an expired bubble does not vanish mid-frame.
-        const fadeIn = reduceMotion ? 1 : clamp((elapsed - bubble.born) / 180, 0, 1);
-        const fadeOut = reduceMotion ? 1 : clamp((bubble.until - elapsed) / 420, 0, 1);
+        const fadeIn = reduceMotion ? 1 : clamp((now - bubble.born) / 180, 0, 1);
+        const fadeOut = reduceMotion ? 1 : clamp((bubble.until - now) / 420, 0, 1);
         ctx.save();
         ctx.globalAlpha = Math.min(fadeIn, fadeOut);
         (sprites.drawBubble || ((c, label, x, y) => { c.fillStyle = '#fff5cd'; c.fillRect(x - 38, y - 30, 76, 17); c.fillStyle = '#423a2d'; c.font = '10px sans-serif'; c.textAlign = 'center'; c.fillText(label, x, y - 19, 70); }))(ctx, text, point.x + dx, point.y + dy - 8);
