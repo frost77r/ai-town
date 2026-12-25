@@ -56,7 +56,13 @@
     const maxZoom = Number.isFinite(cameraHints.maxZoom) ? cameraHints.maxZoom : 3;
     const zoomStep = Number.isFinite(cameraHints.zoomStep) && cameraHints.zoomStep > 0 ? cameraHints.zoomStep : 0.125;
     const motionHints = map.renderHints?.motion || {};
+    const tileTravelMs = Number.isFinite(motionHints.tileTravelMs) && motionHints.tileTravelMs > 0 ? motionHints.tileTravelMs : 180;
+    const walkCycleMs = Number.isFinite(motionHints.walkCycleMs) && motionHints.walkCycleMs > 0 ? motionHints.walkCycleMs : 360;
+    const walkFrames = Number.isFinite(motionHints.walkFrames) && motionHints.walkFrames > 0 ? motionHints.walkFrames : 4;
+    const arrivalEaseMs = Number.isFinite(motionHints.arrivalEaseMs) && motionHints.arrivalEaseMs > 0 ? motionHints.arrivalEaseMs : 120;
+    const turnEaseMs = Number.isFinite(motionHints.turnEaseMs) && motionHints.turnEaseMs > 0 ? motionHints.turnEaseMs : 100;
     const cameraEaseMs = Number.isFinite(motionHints.cameraEaseMs) && motionHints.cameraEaseMs > 0 ? motionHints.cameraEaseMs : 180;
+    const gaitFrameDistance = tile * walkCycleMs / tileTravelMs / walkFrames;
     let width = 1, height = 1, dpr = 1, zoom = 1, camX = 0, camY = 0;
     let aimZoom = 1, aimCamX = 0, aimCamY = 0;
     let drag = null, suppressClickUntil = 0, raf = 0, last = 0, elapsed = 0, state;
@@ -320,7 +326,7 @@
         ? continueRoute(activeWalk, progress, to)
         : startPoint ? [{ x: startPoint.x, y: startPoint.y }, ...route(from, to)] : route(from, to);
       const length = points.slice(1).reduce((sum, point, index) => sum + Math.hypot(point.x - points[index].x, point.y - points[index].y), 0);
-      walks.set(resident.id, { points, start: elapsed, duration: Math.max(1, length / 0.09), length, destination: to, distanceOffset: activeWalk ? (activeWalk.distanceOffset || 0) + activeWalk.length * easedProgress(progress) : 0 });
+      walks.set(resident.id, { points, start: elapsed, duration: Math.max(1, length / (tile / tileTravelMs)), length, destination: to, distanceOffset: activeWalk ? (activeWalk.distanceOffset || 0) + activeWalk.length * easedProgress(progress) : 0 });
     }
 
     function easedProgress(progress) {
@@ -1220,14 +1226,14 @@
             arrivals.set(resident.id, {
               start: elapsed,
               direction,
-              frame: Math.floor(((walk.distanceOffset || 0) + walk.length) / 5) % 4,
+              frame: Math.floor(((walk.distanceOffset || 0) + walk.length) / gaitFrameDistance) % walkFrames,
             });
             walks.delete(resident.id); point = pos(resident.location);
           }
         }
         const arrival = arrivals.get(resident.id);
         if (arrival) {
-          settling = clamp((elapsed - arrival.start) / 220, 0, 1);
+          settling = clamp((elapsed - arrival.start) / arrivalEaseMs, 0, 1);
           direction = arrival.direction || direction;
           if (settling >= 1) arrivals.delete(resident.id);
         }
@@ -1241,7 +1247,7 @@
         }
         let turnProgress = 1;
         if (turn) {
-          turnProgress = clamp((elapsed - turn.start) / 110, 0, 1);
+          turnProgress = clamp((elapsed - turn.start) / turnEaseMs, 0, 1);
           if (turnProgress >= 1) turns.delete(resident.id);
         }
         if (arrival && settling < 1) {
