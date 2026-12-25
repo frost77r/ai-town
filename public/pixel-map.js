@@ -70,6 +70,27 @@
   road(7, 25, 5, 23, 2); put(5, 23, 'r'); road(5, 23, 4, 21, 2); road(5, 23, 4, 25, 2); road(18, 30, 18, 39, 2);
   road(40, 12, 40, 17, 2);
 
+  // The expanded eastern wilderness is a traversable district, reached from
+  // the north river bridge and branching into a forest loop around a pond.
+  road(35, 12, 68, 12, 2); road(68, 12, 68, 19, 2);
+  road(68, 19, 89, 19, 2); road(89, 19, 89, 53, 2);
+  road(68, 35, 81, 35, 2); road(81, 35, 81, 53, 2);
+  road(81, 53, 89, 53, 2); road(68, 24, 69, 24, 2); road(69, 24, 69, 25, 2);
+  road(81, 35, 84, 35, 2); road(84, 35, 84, 45, 2); road(81, 42, 77, 42, 2);
+  // The secluded pond has a timber crossing; its other banks remain blocked.
+  patch(73, 27, 7, 6, 'w'); patch(73, 29, 7, 2, 'b');
+  for (const [x, y, w, h] of [[65, 12, 10, 5], [72, 39, 8, 9], [84, 25, 4, 8], [70, 56, 15, 8]]) {
+    patch(x, y, w, h, 'G');
+    for (let yy = y + 1; yy < y + h - 1; yy += 2) for (let xx = x + 1; xx < x + w - 1; xx += 3) {
+      if ((xx * 7 + yy * 13) % 4 === 0) put(xx, yy, 'f');
+    }
+  }
+  for (const [x, y] of [[64, 14], [66, 11], [72, 15], [76, 17], [84, 16], [92, 23], [93, 31], [74, 42], [77, 49], [92, 48], [86, 57], [67, 58], [69, 63], [88, 64]]) put(x, y, 'T');
+  for (const [x, y] of [[70, 24], [71, 24], [70, 25], [71, 25], [85, 44], [86, 44], [85, 45], [86, 45]]) put(x, y, 'm');
+  // Keep resource approaches clear after laying down trees and minerals.
+  for (const [x, y] of [[76, 29], [69, 25], [84, 45], [77, 42]]) put(x, y, 'r');
+
+
   const buildings = [
     { id: 'square', name: '广场亭与公告屋', x: 10, y: 10, w: 5, h: 4, roof: '#c96a4b', wall: '#ead49a', door: { x: 12, y: 13, color: '#70452e' }, entry: { x: 12, y: 13, access: { x: 12, y: 14 } }, sign: '公告', signColor: '#fff0b8', windowColor: '#8bb8bd', trim: '#8e4938', windows: [{ x: 10, y: 12 }, { x: 14, y: 12 }] },
     { id: 'cafe', name: '暖炉咖啡馆', x: 16, y: 2, w: 8, h: 5, roof: '#674b76', wall: '#e4b887', door: { x: 20, y: 6, color: '#633d32' }, entry: { x: 20, y: 6, access: { x: 20, y: 7 } }, sign: '咖啡', signColor: '#ffe3a8', windowColor: '#9bc3bf', trim: '#493a5e', windows: [{ x: 17, y: 5 }, { x: 23, y: 5 }] },
@@ -135,8 +156,10 @@
   for (let x = 49; x <= 59; x += 1) { put(x, 30, 'F'); put(x, 41, 'F'); }
   for (let y = 30; y <= 41; y += 1) { put(48, y, 'F'); put(60, y, 'F'); }
   // West-facing home entrance has a fence gate on the exterior access tile;
-  // the building door remains a solid footprint tile.
+  // the building door remains a solid footprint tile. A short east gate lane
+  // crosses the residential fence and joins the wilderness trail.
   put(48, 35, 'r'); put(49, 35, 'h');
+  for (let x = 50; x <= 60; x += 1) put(x, 35, 'r');
   for (const [x, y] of [[8, 3], [11, 3], [3, 9], [24, 12], [37, 18], [8, 28], [23, 33], [37, 42], [56, 10], [59, 15], [58, 27], [5, 43], [2, 5], [5, 6], [3, 18], [3, 27], [25, 11], [23, 18], [53, 7], [61, 20], [61, 25]]) put(x, y, 'T');
   for (const [x, y] of [[8, 12], [24, 8], [24, 22], [8, 39], [36, 18], [36, 30], [37, 12], [37, 35], [26, 39]]) put(x, y, 'l');
   for (const [x, y] of [[9, 16], [24, 16], [25, 22], [8, 25], [24, 30], [19, 37], [36, 38], [47, 27], [50, 42], [40, 17], [50, 28], [4, 13], [10, 4], [26, 10], [32, 11], [55, 6], [60, 8], [53, 30], [61, 37], [3, 37]]) put(x, y, 'f');
@@ -185,6 +208,11 @@
     { id: 'river-doorstep', nodes: [[41, 21], [48, 21]] },
     { id: 'homes-doorstep', nodes: [[41, 35], [48, 35]] },
     { id: 'townhall-doorstep', nodes: [[20, 39], [20, 40]] },
+    { id: 'east-wilds-trail', nodes: [[35, 12], [43, 12], [48, 12], [68, 12], [68, 19], [89, 19], [89, 53], [81, 53], [81, 35], [68, 35], [68, 12]] },
+    { id: 'east-pond-crossing', nodes: [[68, 35], [68, 29], [73, 29], [80, 29], [80, 35], [81, 35]] },
+    { id: 'eastern-quarry-loop', nodes: [[68, 19], [68, 24], [69, 24], [69, 25]] },
+    { id: 'southern-quarry-loop', nodes: [[81, 35], [84, 35], [84, 45]] },
+    { id: 'wild-meadow-herbs-link', nodes: [[81, 42], [77, 42]] },
   ];
   const buildingById = Object.create(null);
   const buildingTileIndex = Object.create(null);
@@ -1102,6 +1130,10 @@
     { id: 'clinic-entry', type: 'service', name: '诊所接待处', x: 6, y: 33, access: { x: 6, y: 33 }, location: 'clinic', actions: ['check-in', 'talk', 'rest'] },
     { id: 'school-yard', type: 'social', name: '学校院门', x: 14, y: 39, access: { x: 14, y: 39 }, location: 'school', actions: ['learn', 'teach', 'talk'] },
     { id: 'home-porch', type: 'home', name: '住宅门廊', x: 48, y: 35, access: { x: 48, y: 35 }, location: 'homes', actions: ['rest', 'cook', 'talk'] },
+    { id: 'wild-pond-fishing', type: 'fishing', name: '林间池塘钓点', x: 76, y: 30, access: { x: 76, y: 29 }, location: 'river', actions: ['fish'] },
+    { id: 'wild-quarry-east', type: 'mine', name: '东林矿脉', x: 70, y: 25, access: { x: 69, y: 25 }, location: 'park', actions: ['mine', 'inspect'] },
+    { id: 'wild-quarry-south', type: 'mine', name: '南坡露石', x: 85, y: 45, access: { x: 84, y: 45 }, location: 'park', actions: ['mine', 'inspect'] },
+    { id: 'wild-meadow-herbs', type: 'gathering', name: '野地香草', x: 77, y: 43, access: { x: 77, y: 42 }, location: 'park', actions: ['gather'] },
   ];
   const interactablePaths = {
     'town-noticeboard': 'square-doorstep',
@@ -1129,6 +1161,10 @@
     'clinic-entry': 'clinic-doorstep',
     'school-yard': 'school-doorstep',
     'home-porch': 'homes-doorstep',
+    'wild-pond-fishing': 'east-pond-crossing',
+    'wild-quarry-east': 'eastern-quarry-loop',
+    'wild-quarry-south': 'southern-quarry-loop',
+    'wild-meadow-herbs': 'wild-meadow-herbs-link',
   };
   for (const item of interactables) item.path = interactablePaths[item.id];
   for (const item of interactables) {
