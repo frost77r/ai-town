@@ -129,6 +129,23 @@ function phaseForMinutes(minutes) {
   const hour = (minutes / 60) % 24;
   return hour >= 5 && hour < 9 ? 'morning' : hour >= 9 && hour < 17 ? 'day' : hour >= 17 && hour < 20 ? 'dusk' : 'night';
 }
+function activityValue(value, depth = 0) {
+  if (!value || typeof value !== 'object' || depth >= 3) return value;
+  for (const field of ['key', 'id', 'type', 'activity', 'action', 'name', 'label', 'text']) {
+    const candidate = value[field];
+    if (candidate == null || candidate === '') continue;
+    const resolved = typeof candidate === 'object' ? activityValue(candidate, depth + 1) : candidate;
+    if (resolved != null && resolved !== '') return resolved;
+  }
+  return '';
+}
+function activityKey(value) {
+  return String(activityValue(value) ?? '').toLowerCase().trim();
+}
+function activityMatches(value, names) {
+  const key = activityKey(value);
+  return names.includes(key) || names.some((name) => key.startsWith(`${name}:`) || key.startsWith(`${name}-`) || key.startsWith(`${name} `));
+}
 function makeMaterial(color, roughness = 0.9) { return new THREE.MeshStandardMaterial({ color, roughness, metalness: 0.02 }); }
 function addGround() {
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(42, 31), makeMaterial(0x78966b));
@@ -1249,10 +1266,11 @@ function updateResidents(delta = 1 / 60) {
       model.rotation.y += yawDelta * turnBlend;
     }
     const parts = model.userData.parts || {};
-    const working = def.action === 'work';
-    const talking = def.action === 'talk';
-    const resting = def.action === 'rest';
-    const sleeping = def.action === 'sleep';
+    const activity = def.activity || def.action;
+    const working = activityMatches(activity, ['work', 'working']);
+    const talking = activityMatches(activity, ['talk', 'talking', 'chat', 'conversation']);
+    const resting = activityMatches(activity, ['rest', 'resting']);
+    const sleeping = activityMatches(activity, ['sleep', 'sleeping']);
     const activityBlendStep = directPosition || paused ? 1 : 1 - Math.exp(-Math.min(delta, 0.05) * 9);
     const workBlend = (model.userData.workBlend || 0)
       + ((working ? 1 : 0) - (model.userData.workBlend || 0)) * activityBlendStep;
