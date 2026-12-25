@@ -1369,13 +1369,20 @@
       ctx.save();
       ctx.globalAlpha = night * 0.78;
       for (const item of map.buildings || []) {
-        const x = item.x * tile, y = item.y * tile, w = item.w * tile;
-        ctx.fillStyle = '#ffd477';
-        ctx.fillRect(x + 6, y + 13, 5, 5);
-        ctx.fillRect(x + w - 11, y + 13, 5, 5);
-        ctx.fillStyle = '#fff0b0';
-        ctx.fillRect(x + 7, y + 14, 2, 2);
-        ctx.fillRect(x + w - 10, y + 14, 2, 2);
+        const facadeWindows = Array.isArray(item.windows) && item.windows.length
+          ? item.windows
+          : [{ x: item.x + 1, y: item.y + 2 }, { x: item.x + item.w - 2, y: item.y + 2 }];
+        for (const windowData of facadeWindows) {
+          const x = Number(windowData.x) * tile, y = Number(windowData.y) * tile;
+          if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
+          // Glow the actual facade window cells. Fixed offsets from the building
+          // origin landed on roofs/blank walls for buildings whose windows are
+          // explicitly positioned elsewhere in the map contract.
+          ctx.fillStyle = '#ffd477';
+          ctx.fillRect(x + 2, y + 2, tile - 4, tile - 4);
+          ctx.fillStyle = '#fff0b0';
+          ctx.fillRect(x + 4, y + 3, 3, 2);
+        }
       }
       ctx.restore();
     }
