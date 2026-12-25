@@ -1615,7 +1615,7 @@
       const worldX = (pointer.x - width / 2 - aimCamX) / old, worldY = (pointer.y - height / 2 - aimCamY) / old;
       aimZoom = nextZoom; aimCamX = pointer.x - width / 2 - worldX * next; aimCamY = pointer.y - height / 2 - worldY * next;
       if (reduceMotion) { zoom = aimZoom; camX = aimCamX; camY = aimCamY; }
-      clampCamera(); updateZoomLabel(); draw(); scheduleFrame();
+      clampCamera(); updateZoomLabel(); setMapActionStatus(`滚轮缩放至 ${Math.round(aimZoom * 100)}%`); draw(); scheduleFrame();
     };
     const keydown = event => {
       if (event.target.closest?.('button, a, input, select, textarea, [contenteditable="true"]')) return;
