@@ -585,7 +585,12 @@
     return '';
   }
 
-  const genericItemLabels = new Set(['resource', 'item', 'object', 'prop', 'thing', 'unknown', 'generic', 'inventory', 'material', '资源', '物品', '道具', '未知']);
+  const genericItemLabels = new Set([
+    'resource', 'resource item', 'resource record', 'item', 'item record', 'carried item', 'held item',
+    'inventory item', 'object', 'object record', 'prop', 'thing', 'unknown', 'unknown item',
+    'generic', 'generic item', 'inventory', 'material', 'material item',
+    '资源', '资源记录', '物品', '物品记录', '随身物品', '手持物品', '背包物品', '道具', '未知', '未知物品'
+  ]);
 
   function isGenericItemLabel(value) {
     const key = String(value == null ? '' : value).trim().toLowerCase().replace(/[\s_-]+/g, ' ');
@@ -1232,7 +1237,10 @@
       return;
     }
     const p = paletteFor(r);
-    const s = spriteScale(scale);
+    // Scene calls historically pass scale=1. Give that default an unmistakable
+    // 32px-tall silhouette (20 logical pixels × 1.6) so residents remain legible
+    // at the normal town zoom; callers can still scale the complete sprite.
+    const s = spriteScale(scale) * 1.6;
     const rawFrame = Number(frame);
     const phase = Number.isFinite(rawFrame) ? ((rawFrame % 4) + 4) % 4 : 0;
     const movementBlend = movementBlendFor(r);
@@ -1631,7 +1639,7 @@
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     const maxWidth = 84;
-    const label = fitText(ctx, content, maxWidth, 256);
+    const label = fitText(ctx, content, maxWidth, 20);
     const width = Math.max(24, Math.min(96, ctx.measureText(label).width + 12));
     const height = 20;
     const anchorX = Number(px), anchorY = Number(py);
@@ -1674,8 +1682,15 @@
     const anchorX = Number(px), anchorY = Number(py);
     const labelX = Number.isFinite(anchorX) ? anchorX : 0;
     const labelY = Number.isFinite(anchorY) ? anchorY : 0;
-    ctx.fillStyle = 'rgba(41,49,39,.78)'; ctx.fillRect(labelX - w / 2, labelY - 25, w, 12);
-    ctx.fillStyle = '#fff7dc'; ctx.fillText(label, labelX, labelY - 19, maxWidth);
+    // Keep the optional name label as text only; the former dark pill competed
+    // with speech bubbles and visually reduced the sprite to a name bar.
+    if (typeof ctx.strokeText === 'function') {
+      ctx.lineWidth = 3;
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = 'rgba(35,31,28,.88)';
+      ctx.strokeText(label, labelX, labelY - 25, maxWidth);
+    }
+    ctx.fillStyle = '#fff7dc'; ctx.fillText(label, labelX, labelY - 25, maxWidth);
     ctx.restore();
   }
 
