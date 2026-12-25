@@ -589,8 +589,24 @@
       if (!segment) return { ...walk.points[walk.points.length - 1], dir: 'down', distance: targetDistance };
       const ratio = clamp((targetDistance - segment.start) / segment.length, 0, 1);
       const { a, b } = segment;
-      const dir = Math.abs(b.x - a.x) > Math.abs(b.y - a.y)
+      const segmentDirection = Math.abs(b.x - a.x) > Math.abs(b.y - a.y)
         ? (b.x >= a.x ? 'right' : 'left') : (b.y >= a.y ? 'down' : 'up');
+      // Begin the facing blend shortly before a corner. The feet still follow
+      // the exact road polyline, but the sprite has a few pixels to anticipate
+      // the next heading instead of snapping direction at the corner itself.
+      // Tying this to world pixels keeps the anticipation duration consistent
+      // with the constant-distance gait at every simulation speed.
+      const nextSegment = segments[low + 1];
+      const nextDirection = nextSegment
+        ? (Math.abs(nextSegment.b.x - nextSegment.a.x) > Math.abs(nextSegment.b.y - nextSegment.a.y)
+          ? (nextSegment.b.x >= nextSegment.a.x ? 'right' : 'left')
+          : (nextSegment.b.y >= nextSegment.a.y ? 'down' : 'up'))
+        : segmentDirection;
+      const turnLookahead = tile * .45;
+      const dir = nextSegment && nextSegment.a.x === segment.b.x && nextSegment.a.y === segment.b.y
+        && nextDirection !== segmentDirection
+        && segment.end - targetDistance <= turnLookahead
+        ? nextDirection : segmentDirection;
       return { x: a.x + (b.x - a.x) * ratio, y: a.y + (b.y - a.y) * ratio, dir, distance: targetDistance };
     }
     function updateBubbles() {
