@@ -917,7 +917,38 @@
       ctx.fillStyle = '#604a38'; ctx.fillRect(x + 2, y + 8, w, h);
       ctx.fillStyle = buildingData.wall || '#d4bd83'; ctx.fillRect(x, y + 5, w, h - 5);
       ctx.fillStyle = buildingData.roof || '#a65d4d'; ctx.fillRect(x - 3, y, w + 6, 10);
-      ctx.fillStyle = '#6b4939'; ctx.fillRect(x - 1, y + 9, w + 2, 2);
+      ctx.fillStyle = '#ffffff22'; ctx.fillRect(x - 1, y + 2, w + 2, 2);
+      ctx.fillStyle = '#493b37'; ctx.fillRect(x - 2, y + 8, w + 4, 2);
+      // Give each roof a restrained ridge and a compact pictogram badge. The
+      // badge is deliberately inside the roof silhouette so it never intrudes
+      // on the street or the resident's approach tile.
+      ctx.fillStyle = buildingData.trim || '#ead39a';
+      ctx.fillRect(x + 3, y + 5, w - 6, 1);
+      const badgeX = Math.round(x + w / 2 - 4), badgeY = y + 1;
+      ctx.fillStyle = '#302f2b'; ctx.fillRect(badgeX - 1, badgeY, 10, 7);
+      ctx.fillStyle = buildingData.signColor || '#fff0b8'; ctx.fillRect(badgeX, badgeY + 1, 8, 5);
+      ctx.fillStyle = buildingData.trim || '#6b4939';
+      if (id === 'cafe') {
+        ctx.fillRect(badgeX + 1, badgeY + 2, 4, 2); ctx.fillRect(badgeX + 5, badgeY + 2, 2, 1); ctx.fillRect(badgeX + 2, badgeY + 4, 4, 1);
+      } else if (id === 'library') {
+        ctx.fillRect(badgeX + 1, badgeY + 2, 2, 3); ctx.fillRect(badgeX + 5, badgeY + 2, 2, 3); ctx.fillRect(badgeX + 3, badgeY + 3, 2, 1);
+      } else if (id === 'clinic') {
+        ctx.fillRect(badgeX + 3, badgeY + 2, 2, 3); ctx.fillRect(badgeX + 2, badgeY + 3, 4, 1);
+      } else if (id === 'school') {
+        ctx.fillRect(badgeX + 2, badgeY + 2, 4, 2); ctx.fillRect(badgeX + 3, badgeY + 4, 2, 1); ctx.fillRect(badgeX + 4, badgeY + 1, 1, 1);
+      } else if (id === 'workshop') {
+        ctx.fillRect(badgeX + 1, badgeY + 2, 2, 1); ctx.fillRect(badgeX + 3, badgeY + 3, 1, 2); ctx.fillRect(badgeX + 4, badgeY + 2, 3, 1);
+      } else if (id === 'bakery') {
+        ctx.fillRect(badgeX + 2, badgeY + 3, 4, 2); ctx.fillRect(badgeX + 3, badgeY + 2, 2, 1); ctx.fillRect(badgeX + 3, badgeY + 3, 1, 1);
+      } else if (id === 'townhall') {
+        ctx.fillRect(badgeX + 2, badgeY + 2, 4, 3); ctx.fillRect(badgeX + 3, badgeY + 1, 2, 1); ctx.fillRect(badgeX + 4, badgeY + 3, 1, 1);
+      } else if (id === 'market') {
+        ctx.fillRect(badgeX + 2, badgeY + 2, 2, 3); ctx.fillRect(badgeX + 5, badgeY + 2, 2, 3); ctx.fillRect(badgeX + 1, badgeY + 4, 1, 1);
+      } else if (id === 'homes') {
+        ctx.fillRect(badgeX + 1, badgeY + 3, 6, 2); ctx.fillRect(badgeX + 2, badgeY + 2, 4, 1); ctx.fillRect(badgeX + 3, badgeY + 4, 1, 1);
+      } else {
+        ctx.fillRect(badgeX + 1, badgeY + 2, 6, 1); ctx.fillRect(badgeX + 2, badgeY + 3, 1, 2); ctx.fillRect(badgeX + 5, badgeY + 3, 1, 2);
+      }
       ctx.fillStyle = '#e8d28d'; ctx.fillRect(x + 6, y + 13, 5, 5); ctx.fillRect(x + w - 11, y + 13, 5, 5);
       ctx.fillStyle = '#fff0b1'; ctx.fillRect(x + 7, y + 14, 2, 2); ctx.fillRect(x + w - 10, y + 14, 2, 2);
       ctx.fillStyle = doorData?.color || (typeof buildingData.door === 'string' ? buildingData.door : '#644b35');
