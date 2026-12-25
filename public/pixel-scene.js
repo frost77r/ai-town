@@ -62,7 +62,7 @@
     let reduceMotion = !!reduceMotionQuery?.matches;
     let autoFollow = true, followedResident = null, selectedResident = null;
     const previous = new Map(), walks = new Map(), arrivals = new Map(), facing = new Map(), turns = new Map(), bubbles = new Map();
-    let lastEvents = new Set(), lastBubbleSyncKey = null, tileset = null, atlasReady = false, characters = null, charactersReady = false;
+    let lastEvents = new Set(), lastBubbleEvents = null, lastBubbleTick = null, tileset = null, atlasReady = false, characters = null, charactersReady = false;
     const atlasCells = [], spriteGroups = [];
     let characterColumns = 0, characterRows = 0;
     const spriteSeeds = new Map();
@@ -342,13 +342,13 @@
       return { ...walk.points[walk.points.length - 1], dir: 'down' };
     }
     function updateBubbles() {
-      // State is read on every RAF frame, but the event list only changes on API
-      // polls. Avoid rebuilding Date objects and re-scanning the persisted window
-      // at 60 fps; keeping the same key also prevents a paused scene doing work.
+      // The event list is stable between API polls. Compare the array itself
+      // rather than serializing/re-scanning it on every animation frame.
       const events = state?.events || [];
-      const syncKey = `${state?.tick ?? ''}:${events.length}:${eventKey(events[0] || {})}`;
-      if (syncKey === lastBubbleSyncKey) return;
-      lastBubbleSyncKey = syncKey;
+      const tick = state?.tick ?? null;
+      if (events === lastBubbleEvents && tick === lastBubbleTick) return;
+      lastBubbleEvents = events;
+      lastBubbleTick = tick;
       // The state API returns events newest-first. Replay unseen events oldest-first
       // so the newest line for a resident wins when several arrived between polls.
       // On first mount, age bubbles from the event timestamp instead of replaying
