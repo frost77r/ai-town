@@ -378,6 +378,7 @@
   const pathNodeIndex = Object.create(null);
   const pathTileIndex = Object.create(null);
   const pathTilesById = Object.create(null);
+  const pathTilesByRow = Array.from({ length: rows }, () => []);
   let nextPathTileOrder = 0;
   const addPathTile = (path, x, y, segment, step) => {
     const key = `${x},${y}`;
@@ -389,6 +390,7 @@
     pathTileIndex[key].push(entry);
     if (!pathTilesById[path.id]) pathTilesById[path.id] = [];
     pathTilesById[path.id].push(entry);
+    pathTilesByRow[y].push(entry);
     nextPathTileOrder += 1;
   };
   for (const path of paths) {
@@ -410,6 +412,33 @@
       }
     }
   }
+  // Sort each row once so viewport queries can skip empty columns by binary search.
+  for (const row of pathTilesByRow) row.sort((a, b) => a.x - b.x || a.order - b.order);
+  // Keep only occupied rows in a compact y-ordered directory. Most map rows
+  // have no path tiles, so viewport queries can jump over them entirely.
+  const occupiedPathRows = pathTilesByRow
+    .map((entries, y) => entries.length ? { y, entries } : null)
+    .filter(Boolean);
+  const lowerBoundPathRowY = (rows, y) => {
+    let low = 0;
+    let high = rows.length;
+    while (low < high) {
+      const middle = (low + high) >>> 1;
+      if (rows[middle].y < y) low = middle + 1;
+      else high = middle;
+    }
+    return low;
+  };
+  const lowerBoundPathTileX = (row, x) => {
+    let low = 0;
+    let high = row.length;
+    while (low < high) {
+      const middle = (low + high) >>> 1;
+      if (row[middle].x < x) low = middle + 1;
+      else high = middle;
+    }
+    return low;
+  };
   // `pathTilesById` is a coordinate lookup bucket and is intentionally built
   // while indexing nodes. Keep a second, traversal-ordered view for smooth
   // resident movement: consecutive entries are always neighboring tiles, and
@@ -2351,9 +2380,30 @@
       return pathSegmentsAtPixel(pathId, px, py);
     },
     pathsInBounds(bounds) {
-      const visiblePaths = new Set();
-      for (const entry of mapQueries.pathTilesInBounds(bounds)) visiblePaths.add(entry.path);
-      return [...visiblePaths];
+      if (!bounds || ![bounds.x, bounds.y, bounds.w, bounds.h].every(Number.isFinite) || bounds.w <= 0 || bounds.h <= 0) return [];
+      const left = Math.max(0, Math.floor(bounds.x));
+      const top = Math.max(0, Math.floor(bounds.y));
+      const right = Math.min(cols, Math.ceil(bounds.x + bounds.w));
+      const bottom = Math.min(rows, Math.ceil(bounds.y + bounds.h));
+      if (left >= right || top >= bottom) return [];
+      let firstPathId = null;
+      let visibleIds = null;
+      for (let rowIndex = lowerBoundPathRowY(occupiedPathRows, top); rowIndex < occupiedPathRows.length && occupiedPathRows[rowIndex].y < bottom; rowIndex += 1) {
+        const row = occupiedPathRows[rowIndex].entries;
+        for (let index = lowerBoundPathTileX(row, left); index < row.length && row[index].x < right; index += 1) {
+          const pathId = row[index].pathId;
+          if (firstPathId === null) firstPathId = pathId;
+          else if (visibleIds) visibleIds.add(pathId);
+          else if (pathId !== firstPathId) visibleIds = new Set([firstPathId, pathId]);
+        }
+      }
+      if (firstPathId === null) return [];
+      // Most small viewports hit one route. Delay allocating a Set until a
+      // second distinct path actually appears in the sparse row scan.
+      if (!visibleIds) return [pathById[firstPathId]];
+      // Paths are a compact canonical directory; restoring declaration order
+      // here avoids sorting every visible tile when callers only need path IDs.
+      return paths.filter((path) => visibleIds.has(path.id));
     },
     pathsInPixelBounds(px, py, width, height, scale = 1) {
       if (![px, py, width, height, scale].every(Number.isFinite) || width <= 0 || height <= 0 || scale <= 0) return [];
@@ -2368,11 +2418,13 @@
       const bottom = Math.min(rows, Math.ceil(bounds.y + bounds.h));
       if (left >= right || top >= bottom) return [];
       const visible = [];
-      for (let y = top; y < bottom; y += 1) {
-        for (let x = left; x < right; x += 1) {
-          for (const entry of pathTileIndex[`${x},${y}`] || []) visible.push(entry);
+      for (let rowIndex = lowerBoundPathRowY(occupiedPathRows, top); rowIndex < occupiedPathRows.length && occupiedPathRows[rowIndex].y < bottom; rowIndex += 1) {
+        const row = occupiedPathRows[rowIndex].entries;
+        for (let index = lowerBoundPathTileX(row, left); index < row.length && row[index].x < right; index += 1) {
+          visible.push(row[index]);
         }
       }
+      if (visible.length < 2) return visible;
       return visible.sort((a, b) => a.order - b.order);
     },
     pathTilesInPixelBounds(px, py, width, height, scale = 1) {
