@@ -1126,6 +1126,13 @@
       const facadeWindows = Array.isArray(buildingData.windows) && buildingData.windows.length
         ? buildingData.windows
         : [{ x: buildingData.x + 1, y: buildingData.y + 2 }, { x: buildingData.x + buildingData.w - 2, y: buildingData.y + 2 }];
+      // Roof ridges, chimneys, and facade props are decorative only: constrain
+      // them to the building footprint so none can overpaint a neighboring lane,
+      // bridge approach, or plaza even if a style uses an overhanging pixel.
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(x, y, w, h);
+      ctx.clip();
       ctx.fillStyle = '#604a38'; ctx.fillRect(x + 2, y + 8, w, h);
       ctx.fillStyle = buildingData.wall || '#d4bd83'; ctx.fillRect(x, y + 5, w, h - 5);
       // A one-pixel base course and corner posts stop the facade reading as a
@@ -1238,6 +1245,9 @@
         ctx.fillText(signText, x + w / 2, signY + 4.5, signWidth - 4);
         ctx.restore();
       }
+      // Restore the building-footprint clip before drawing the name tag, which
+      // intentionally sits just below the facade as a world-space label.
+      ctx.restore();
       ctx.fillStyle = '#fff0bb'; ctx.font = '10px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(buildingData.name, x + w / 2, y + h + 11);
     }
     function drawPlaceFeatures() {
