@@ -1156,6 +1156,13 @@
       ctx.fillStyle = '#4b6841'; ctx.fillRect(x + 3, y + 12, 10, 2);
       ctx.fillStyle = '#554332'; ctx.fillRect(x + tile / 2 - 2, y + tile / 2, 4, 9);
       ctx.fillStyle = '#806044'; ctx.fillRect(x + tile / 2 - 1, y + tile / 2 + 1, 1, 6);
+      // A few inset bark pixels add a vertical grain cue while staying wholly
+      // within the existing trunk, so neither its silhouette nor tile footprint changes.
+      ctx.fillStyle = variant % 2 ? '#392f29' : '#46352b';
+      ctx.fillRect(x + tile / 2 - 2, y + tile / 2 + 2, 1, 2);
+      ctx.fillRect(x + tile / 2 + 1, y + tile / 2 + 6, 1, 2);
+      ctx.fillStyle = '#9a704b';
+      ctx.fillRect(x + tile / 2 - 1, y + tile / 2 + 3, 1, 2);
       // Two muted root pixels bridge the trunk into its ground shadow, without
       // widening the canopy or changing the tree tile's collision footprint.
       ctx.fillStyle = '#554332';
