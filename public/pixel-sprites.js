@@ -58,6 +58,16 @@
     return typeof value === 'string' ? value.trim() : value;
   }
 
+  const genericActivityLabels = new Set([
+    'activity', 'activity record', 'action', 'action record', 'task', 'task record',
+    'status', 'state', 'behavior', 'record', '活动', '活动记录', '状态', '行为', '任务'
+  ]);
+
+  function isGenericActivityLabel(value) {
+    const key = String(value == null ? '' : value).trim().toLowerCase().replace(/[\s_-]+/g, ' ');
+    return genericActivityLabels.has(key);
+  }
+
   function activityText(value, depth) {
     if (!value || typeof value !== 'object') return value;
     // State adapters can wrap records more than once (for example
@@ -72,7 +82,12 @@
       const text = candidate && typeof candidate === 'object'
         ? activityText(candidate, level + 1)
         : candidate;
-      if (text != null && text !== '') return text;
+      // `type: 'activity'` and similar discriminator fields describe the
+      // wrapper, not the task. Continue to the stable name/key that follows.
+      // This mirrors the item adapter's generic-label guard and prevents a
+      // structured { type: 'activity', name: 'fishing' } snapshot from losing
+      // its actionable activity.
+      if (text != null && text !== '' && !isGenericActivityLabel(text)) return text;
     }
     return '';
   }
@@ -551,7 +566,10 @@
       const text = typeof candidate === 'object'
         ? carriedItemText(candidate, depth + 1)
         : String(candidate);
-      if (text) return text;
+      // State bridges often put a generic discriminator such as
+      // { type: 'resource', name: 'fish' } beside the useful item identity. Do
+      // not let that wrapper token hide the later item name/id fallback.
+      if (text && !isGenericItemLabel(text)) return text;
     }
     // Human-readable aliases remain useful when an older snapshot has no stable
     // item identifier. Keep generic database `id` last so a numeric row id never
@@ -562,9 +580,16 @@
       const text = typeof candidate === 'object'
         ? carriedItemText(candidate, depth + 1)
         : String(candidate);
-      if (text) return text;
+      if (text && !isGenericItemLabel(text)) return text;
     }
     return '';
+  }
+
+  const genericItemLabels = new Set(['resource', 'item', 'object', 'prop', 'thing', 'unknown', 'generic', 'inventory', 'material', '资源', '物品', '道具', '未知']);
+
+  function isGenericItemLabel(value) {
+    const key = String(value == null ? '' : value).trim().toLowerCase().replace(/[\s_-]+/g, ' ');
+    return genericItemLabels.has(key);
   }
 
   const carriedItemFields = ['carriedItem', 'heldItem', 'currentItem', 'holding', 'carrying', 'held', 'holdingItem', 'carryingItem', 'heldObject', 'inventoryItem', 'item'];
@@ -797,7 +822,13 @@
       else if (variant === 'coal') { rect(x + 1, y, 3, 1, '#4b4d50'); rect(x, y + 1, 5, 2, '#292d31'); rect(x + 1, y + 3, 3, 1, '#55595b'); }
       else if (variant === 'copper') { rect(x + 1, y, 3, 1, '#e0a36e'); rect(x, y + 1, 5, 2, '#ae6848'); rect(x + 1, y + 3, 3, 1, '#d58b5d'); }
       else if (variant === 'ore') { rect(x + 1, y, 3, 1, '#788996'); rect(x, y + 1, 5, 2, '#586c79'); rect(x + 1, y + 3, 3, 1, '#82939c'); rect(x + 2, y + 1, 1, 1, '#c2a875'); }
-      else { rect(x + 1, y, 3, 1, '#c9d0d5'); rect(x, y + 1, 5, 3, '#8998a4'); rect(x + 1, y + 2, 2, 1, '#b5c0c6'); }
+      else {
+        // Plain stone uses a cool, angular chipped silhouette; the pale fracture
+        // marks distinguish it from ore's warmer vein without needing a label.
+        rect(x + 1, y, 3, 1, '#aeb9bf'); rect(x, y + 1, 5, 2, '#7f9099');
+        rect(x + 1, y + 3, 3, 1, '#687982'); rect(x + 1, y + 1, 2, 1, '#d1d8d8');
+        rect(x + 4, y + 2, 1, 1, '#53646c'); rect(x + 2, y + 3, 1, 1, '#aeb9bf');
+      }
     } else if (kind === 'shell') {
       rect(x + 1, y + 1, 4, 3, '#f1d3ad'); rect(x + 2, y, 2, 1, '#fff0d5');
       rect(x + 2, y + 2, 1, 2, '#d99891'); rect(x + 4, y + 2, 1, 2, '#d99891');
