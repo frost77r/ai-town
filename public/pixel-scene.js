@@ -4010,6 +4010,7 @@
         ctx.restore();
       }
       drawMoon(state.gameTime, now);
+      drawShootingStar(now);
       const bubbleBoxes = [];
       const bubbleNow = Date.now();
       for (const { resident, point } of actors) {
@@ -4049,6 +4050,34 @@
       drawDistrictPlaques();
       drawSceneHud();
       canvas.dataset.phase = phase(state.gameTime);
+    }
+    function drawShootingStar(now) {
+      const night = tone(state?.gameTime, now).starAlpha;
+      if (reduceMotion || night < 0.35) return;
+      // A rare, short meteor crosses only the open northern sky; its deterministic
+      // cycle keeps motion independent of render cadence and state polling.
+      const cycle = (now / 1000 + 7.5) % 37;
+      const duration = 0.92;
+      if (cycle >= duration) return;
+      const progress = cycle / duration;
+      const eased = progress * progress * (3 - 2 * progress);
+      // The upper 30 world pixels remain open sky above the northern roofs.
+      // Keep the complete trail in that band so it never reads as a roof impact.
+      const x = Math.round((cols * tile + 40) * (1 - eased) - 24);
+      const y = Math.round(12 + eased * 16);
+      const fade = Math.sin(progress * Math.PI) * night;
+      ctx.save();
+      ctx.globalAlpha = fade * 0.7;
+      ctx.strokeStyle = '#f6e8bd';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x + 17, y - 7);
+      ctx.stroke();
+      ctx.fillStyle = '#fff9dc';
+      ctx.globalAlpha = fade;
+      ctx.fillRect(x - 1, y - 1, 3, 3);
+      ctx.restore();
     }
     function cameraMoving() {
       return !!panInertia || Math.abs(aimZoom - zoom) >= .001 || Math.abs(aimCamX - camX) >= .1 || Math.abs(aimCamY - camY) >= .1;
