@@ -344,7 +344,25 @@ function normalizeExploration(value) {
     && Number.isInteger(entry.day) && typeof entry.spotId === 'string').slice(0, 100);
 }
 function normalizeWorldState(saved, defaults) {
-  saved.season = seasonForDay(Number.isInteger(saved.day) ? saved.day : 1);
+  const safeInteger = (value, fallback, minimum = 0) => Number.isSafeInteger(value) && value >= minimum ? value : fallback;
+  // Top-level clock fields are part of the save contract. Do not let a malformed
+  // JSON value turn the next tick into string concatenation, a negative day, or
+  // an unsupported simulation speed.
+  saved.tick = safeInteger(saved.tick, defaults.tick, 0);
+  saved.day = safeInteger(saved.day, defaults.day, 1);
+  saved.gameMinutes = Number.isSafeInteger(saved.gameMinutes) && saved.gameMinutes >= 0 && saved.gameMinutes < 1440 ? saved.gameMinutes : defaults.gameMinutes;
+  saved.paused = typeof saved.paused === 'boolean' ? saved.paused : defaults.paused;
+  saved.speed = [1, 2, 4].includes(saved.speed) ? saved.speed : defaults.speed;
+  saved.daily = saved.daily && typeof saved.daily === 'object' && !Array.isArray(saved.daily) ? saved.daily : { ...defaults.daily };
+  saved.daily = {
+    ...defaults.daily,
+    ...saved.daily,
+    date: typeof saved.daily.date === 'string' ? saved.daily.date : defaults.daily.date,
+    tokens: safeInteger(saved.daily.tokens, defaults.daily.tokens, 0),
+    calls: safeInteger(saved.daily.calls, defaults.daily.calls, 0),
+    pausedByBudget: typeof saved.daily.pausedByBudget === 'boolean' ? saved.daily.pausedByBudget : defaults.daily.pausedByBudget,
+  };
+  saved.season = seasonForDay(saved.day);
   saved.resources = saved.resources && typeof saved.resources === 'object' && !Array.isArray(saved.resources) ? saved.resources : defaults.resources;
   for (const node of RESOURCE_DEFINITIONS) {
     const entry = saved.resources[node.id];
