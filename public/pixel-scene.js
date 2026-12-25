@@ -1169,6 +1169,17 @@
         // collision, or the neighboring tile where residents may walk.
         ctx.fillRect(left + 4 + seed, top + 1 + seed % 2, 2, 1);
         ctx.fillRect(left + 9 - seed % 2, top + 5, 1, 1);
+        // A restrained inner-rim tint gives the existing crown a layered edge
+        // in side light; keep every pixel strictly inside the canopy tile.
+        const rim = normalized === 'spring'
+          ? (seed % 2 ? '#8eaa63' : '#a9bd70')
+          : normalized === 'autumn'
+            ? (seed % 2 ? '#9a603d' : '#b77a43')
+            : '#8da99f';
+        ctx.globalAlpha = normalized === 'winter' ? .2 : .27;
+        ctx.fillStyle = rim;
+        ctx.fillRect(left + 3, top + 10, 4 + seed % 2, 1);
+        ctx.fillRect(left + 9, top + 9 + seed % 2, 3, 1);
       }
       ctx.restore();
     }
