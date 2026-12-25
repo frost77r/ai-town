@@ -1054,11 +1054,15 @@ function narrativeContextFits(text, weather = state.weather, gameMinutes = state
     { pattern: /午餐之前/, start: 10, end: 12 },
     { pattern: /午后/, start: 12, end: 17 },
     { pattern: /下午/, start: 13, end: 18 },
-    { pattern: /傍晚|夕阳/, start: 17, end: 20 },
-    { pattern: /晚上|夜色/, start: 19, end: 24 },
+    { pattern: /傍晚/, start: 17, end: 20 },
+    { pattern: /夕阳/, start: 17, end: 18 },
+    { pattern: /晚上|夜色/, start: 19, end: 26 },
     { pattern: /深夜/, start: 22, end: 29 },
   ];
-  if (timeClaims.some(({ pattern, start, end }) => pattern.test(text) && (hour < start || hour >= end))) return false;
+  const timeInBand = (hour, start, end) => end <= 24
+    ? hour >= start && hour < end
+    : hour >= start || hour < end - 24;
+  if (timeClaims.some(({ pattern, start, end }) => pattern.test(text) && !timeInBand(hour, start, end))) return false;
   return true;
 }
 function cleanNarrativeForContext(value, maxLength = 240, weather = state.weather, gameMinutes = state.gameMinutes) {

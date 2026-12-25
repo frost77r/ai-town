@@ -922,6 +922,9 @@ test('narrative time filters use narrow clock bands instead of allowing stale da
   assert.equal(fits('傍晚去广场走走。', 17), true);
   assert.equal(fits('夕阳下慢慢回家。', 18), false);
   assert.equal(fits('夜色里收拾工具。', 20), true);
+  assert.equal(fits('晚上收拾工具。', 0), true, 'late-evening language remains valid just after midnight');
+  assert.equal(fits('夜色里收拾工具。', 1), true, 'time checks respect the repeating game clock');
+  assert.equal(fits('晚上收拾工具。', 5), false, 'the overnight wrap does not extend into dawn');
   assert.equal(fits('深夜终于安静下来。', 20), false);
   assert.equal(fits('深夜终于安静下来。', 22), true);
   assert.equal(fits('傍晚还没到就出门。', 22), false);
