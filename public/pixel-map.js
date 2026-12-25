@@ -2199,10 +2199,31 @@
         if (!ids.includes(item.id)) add(`location profile ${locationId} is missing interactable ${item.id}`);
       }
     }
-    for (const region of regions) for (const id of region.interactables || []) {
-      if (!interactableById[id]) add(`region ${region.id} references unknown interactable ${id}`);
+    const regionIds = new Set();
+    for (const region of regions) {
+      if (regionIds.has(region.id)) add(`duplicate region ${region.id}`);
+      regionIds.add(region.id);
+      const bounds = region.bounds;
+      const boundsValid = bounds && Number.isInteger(bounds.x) && Number.isInteger(bounds.y)
+        && Number.isInteger(bounds.w) && Number.isInteger(bounds.h)
+        && bounds.w > 0 && bounds.h > 0
+        && inBounds(bounds.x, bounds.y)
+        && inBounds(bounds.x + bounds.w - 1, bounds.y + bounds.h - 1);
+      if (!boundsValid) add(`region ${region.id} has invalid bounds`);
+      const ids = region.interactables || [];
+      if (new Set(ids).size !== ids.length) add(`region ${region.id} contains duplicate interactables`);
+      for (const id of ids) {
+        const item = interactableById[id];
+        if (!item) {
+          add(`region ${region.id} references unknown interactable ${id}`);
+          continue;
+        }
+        if (boundsValid && (item.x < bounds.x || item.y < bounds.y || item.x >= bounds.x + bounds.w || item.y >= bounds.y + bounds.h)) {
+          add(`region ${region.id} does not contain interactable ${id}`);
+        }
+      }
     }
-    return { ok: errors.length === 0, errors, checked: { locations: locationIds.length, buildings: buildings.length, paths: paths.length, crossings: crossings.length, farmPlots: farmPlots.length, interactables: interactables.length } };
+    return { ok: errors.length === 0, errors, checked: { locations: locationIds.length, buildings: buildings.length, paths: paths.length, crossings: crossings.length, farmPlots: farmPlots.length, interactables: interactables.length, regions: regions.length } };
   };
   const mapQueries = {
     tileAt(x, y) {
