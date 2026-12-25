@@ -1207,7 +1207,8 @@ async function runTick(fetchImpl = global.fetch) {
       own.goal = d.goal || own.goal; own.goalActivity = d.goalActivity || own.goalActivity;
       if (own.goalActivity && own.activity === own.goalActivity) own.goalProgress = clamp((own.goalProgress ?? 0) + 1);
       own.energy = needClamp((own.energy ?? 75) + (systemResult ? 0 : (d.action === 'sleep' ? 5 : d.action === 'rest' ? 5 : d.action === 'work' ? -6 : -3)) + ((55 - (own.energy ?? 75)) * 0.025), needCeiling(def.id));
-      own.hunger = needClamp((own.hunger ?? 25) + (d.activity === '吃点东西' ? -24 : d.action === 'work' ? 3 : 1.5) + (((own.hunger ?? 25) < 45 ? 45 : 0) - (own.hunger ?? 25)) * 0.025, needCeiling(def.id));
+      const ateSystemFood = !!systemResult && activityCategory(d.action, d.activity) === 'needs';
+      own.hunger = needClamp((own.hunger ?? 25) + (ateSystemFood ? 0 : (d.action === 'work' ? 3 : 1.5)) + (((own.hunger ?? 25) < 45 ? 45 : 0) - (own.hunger ?? 25)) * 0.025, needCeiling(def.id));
       own.social = needClamp((own.social ?? 35) + (d.action === 'talk' ? -18 : ['sleep', 'rest'].includes(d.action) ? 1 : 2) + (((own.social ?? 35) < 42 ? 42 : 0) - (own.social ?? 35)) * 0.035, needCeiling(def.id));
       const moodDelta = (d.action === 'talk' ? 2 : d.action === 'work' ? -2 : d.action === 'rest' ? 1 : 0) + (d.action === 'rest' && state.weather === '晴' ? 1 : 0) - (state.weather === '雨' && d.action === 'move' ? 1 : 0);
       own.mood = clamp((own.mood ?? 60) + (55 - (own.mood ?? 60)) * 0.06 + moodDelta);

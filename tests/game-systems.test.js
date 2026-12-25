@@ -1030,6 +1030,39 @@ test('resident food action is categorized as a need and settles hunger recovery 
   assert.equal(town.executeSystemActivity('mei', 'eat:best'), null, 'no food means no free recovery');
 });
 
+test('tick does not add ordinary hunger drift after a system meal', async () => {
+  const state = town._getState();
+  const resident = state.residents.mei;
+  const definition = town.RESIDENTS.find((entry) => entry.id === 'mei');
+  resident.location = 'homes';
+  resident.inventory = { meal: 1 };
+  resident.energy = 70;
+  resident.hunger = 78;
+  resident.mood = 60;
+  resident.social = 20;
+  resident.recentActivities = [];
+  for (const other of town.RESIDENTS) {
+    if (other.id !== resident.id) state.residents[other.id].location = 'park';
+  }
+
+  let chosenSeed;
+  for (let seed = 1; seed < 10000; seed += 1) {
+    const decision = town.fallbackDecision(definition, resident, {
+      gameMinutes: 12 * 60, day: state.day, weather: state.weather, seed,
+      snapshot: state.residents, residents: town.RESIDENTS, world: state,
+    });
+    if (decision.activity === 'eat:best') { chosenSeed = seed; break; }
+  }
+  assert.ok(chosenSeed, 'find a deterministic seed that chooses eating');
+  state.tick = chosenSeed - 1;
+  state.gameMinutes = 12 * 60;
+  await town.runTick();
+
+  assert.equal(resident.activity, 'eat:best');
+  assert.equal(resident.inventory.meal, 0);
+  assert.ok(resident.hunger < 46.1, `food should not receive an extra ordinary hunger increase: ${resident.hunger}`);
+});
+
 test('exploration spots give deterministic daily discoveries atomically and prevent repeats', () => {
   const state = town._getState();
   const resident = state.residents.mei;
