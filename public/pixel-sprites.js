@@ -712,6 +712,8 @@
     else if (/bean_seed|豆种/.test(item)) { kind = 'produce'; variant = 'beanSeed'; }
     else if (/香草|药草|herb|mint/.test(item)) { kind = 'produce'; variant = 'herb'; }
     else if (/种子|seed/.test(item)) { kind = 'produce'; variant = 'seed'; }
+    else if (/向日葵|sunflower/.test(item)) { kind = 'produce'; variant = 'sunflower'; }
+    else if (/郁金香|tulip/.test(item)) { kind = 'produce'; variant = 'tulip'; }
     else if (/花|flower|blossom/.test(item)) { kind = 'produce'; variant = 'flower'; }
     else if (/苹果|apple/.test(item)) { kind = 'produce'; variant = 'apple'; }
     else if (/胡萝卜|carrot/.test(item)) { kind = 'produce'; variant = 'carrot'; }
@@ -832,6 +834,14 @@
       } else if (variant === 'flower') {
         rect(x + 2, y + 1, 1, 3, '#5f8e4d'); rect(x + 1, y, 1, 1, '#e78b91');
         rect(x + 3, y, 1, 1, '#e78b91'); rect(x + 2, y - 1, 1, 1, '#f3d66b');
+      } else if (variant === 'sunflower') {
+        rect(x + 2, y + 1, 1, 4, '#5f8e4d'); rect(x, y, 2, 2, '#e8bf62');
+        rect(x + 3, y, 2, 2, '#e8bf62'); rect(x + 1, y - 1, 3, 1, '#f3d66b');
+        rect(x + 2, y, 1, 1, '#76513b');
+      } else if (variant === 'tulip') {
+        rect(x + 2, y + 1, 1, 4, '#5f8e4d'); rect(x + 1, y - 1, 3, 2, '#d97887');
+        rect(x, y, 2, 1, '#e78b91'); rect(x + 3, y, 2, 1, '#c96b7c');
+        rect(x + 1, y + 2, 1, 1, '#78a85e');
       } else if (variant === 'apple') {
         rect(x + 1, y + 1, 3, 3, '#d86d55'); rect(x + 2, y, 1, 1, '#6b4935'); rect(x + 3, y, 2, 1, '#78a85e');
       } else if (variant === 'carrot') {
@@ -1518,7 +1528,7 @@
     // crouching resident can move their torso without lifting soil, water, or
     // forage feedback off the terrain. The full-cycle raised cosine is seam-safe
     // at activity phase 4 -> 0 and fades with the same caller-owned envelope.
-    if ((groundWorkActivity || activity === 'cooking' || activity === 'building' || activity === 'crafting' || activity === 'reading' || activity === 'socializing' || activity === 'resting' || activity === 'sleeping' || activity === 'sewing') && activityBlend > 0.001) {
+    if ((groundWorkActivity || activity === 'cooking' || activity === 'building' || activity === 'crafting' || activity === 'reading' || activity === 'socializing' || activity === 'resting' || activity === 'sleeping' || activity === 'sewing' || activity === 'writing' || activity === 'painting' || activity === 'exercising' || activity === 'dancing' || activity === 'meditating' || activity === 'swimming' || activity === 'playing' || activity === 'healing' || activity === 'gifting' || activity === 'eating' || activity === 'drinking' || activity === 'cleaning' || activity === 'repairing' || activity === 'exploring') && activityBlend > 0.001) {
       const workPulse = (1 - Math.cos(actionCycle * Math.PI * 2)) / 2;
       const traceDrift = Math.sin(actionCycle * Math.PI * 2) * 1.1;
       const traceAlpha = typeof ctx.globalAlpha === 'number' && Number.isFinite(ctx.globalAlpha)
@@ -1623,6 +1633,110 @@
         ctx.fillRect(markX + 1, 0, 1, 1);
         ctx.fillRect(markX + 2, 1, 1, 1);
         ctx.fillRect(markX + 3, 2, 1, 1);
+      } else if (activity === 'writing') {
+        // A paper slip, ink line, and phase-switched quill tip mark note taking.
+        ctx.fillStyle = '#ead9b4';
+        ctx.fillRect(markX - 3, 0, 6, 3);
+        ctx.fillStyle = '#8b6248';
+        ctx.fillRect(markX - 2, 1, 3, 1);
+        ctx.fillStyle = workPulse > 0.5 ? '#f4d66f' : '#b7c3cc';
+        ctx.fillRect(markX + 2, -1, 1, 1);
+      } else if (activity === 'painting') {
+        // A small palette with a moving paint dab distinguishes visual arts.
+        ctx.fillStyle = '#9b6b48';
+        ctx.fillRect(markX - 3, 1, 5, 2);
+        ctx.fillStyle = '#e87570';
+        ctx.fillRect(markX - 2, 1, 1, 1);
+        ctx.fillStyle = '#78a85e';
+        ctx.fillRect(markX, 2, 1, 1);
+        ctx.fillStyle = '#78c7db';
+        ctx.fillRect(markX + 2, workPulse > 0.5 ? 0 : 2, 1, 1);
+      } else if (activity === 'exercising' || activity === 'dancing') {
+        // Alternating shoe marks and a bright beat make movement activities legible.
+        ctx.fillStyle = activity === 'dancing' ? '#b48bc3' : '#8da2ad';
+        ctx.fillRect(markX - 4 + traceDrift, 1, 2, 1);
+        ctx.fillRect(markX + 2 - traceDrift, 2, 2, 1);
+        ctx.fillStyle = activity === 'dancing' ? '#f4d66f' : '#d5e2dc';
+        ctx.fillRect(markX + (workPulse > 0.5 ? 2 : -2), -1, 1, 1);
+      } else if (activity === 'meditating') {
+        // A calm centered cushion and paired breath lights avoid an energetic cue.
+        ctx.fillStyle = '#8e83aa';
+        ctx.fillRect(markX - 3, 1, 6, 2);
+        ctx.fillStyle = '#d7cbe8';
+        ctx.fillRect(markX - 1, 0, 1, 1);
+        ctx.fillRect(markX + 1, workPulse > 0.5 ? 0 : -1, 1, 1);
+      } else if (activity === 'swimming') {
+        // Parallel water bands ripple in opposite directions under a swimmer.
+        ctx.fillStyle = '#78c7db';
+        ctx.fillRect(markX - 4 + traceDrift, 0, 3, 1);
+        ctx.fillRect(markX + 1 - traceDrift, 2, 3, 1);
+        ctx.fillStyle = '#c4edf0';
+        ctx.fillRect(markX + (workPulse > 0.5 ? 3 : -3), 1, 1, 1);
+      } else if (activity === 'playing') {
+        // A compact instrument silhouette with a periodic note sparkle.
+        ctx.fillStyle = '#9b6b48';
+        ctx.fillRect(markX - 2, 1, 4, 2);
+        ctx.fillStyle = '#d7b475';
+        ctx.fillRect(markX - 1, 0, 2, 1);
+        ctx.fillStyle = workPulse > 0.5 ? '#f4d66f' : '#b48bc3';
+        ctx.fillRect(markX + 3, workPulse > 0.5 ? -1 : 0, 1, 1);
+      } else if (activity === 'healing') {
+        // A soft clinic cross and clean dressing mark identify care work.
+        ctx.fillStyle = '#ead9b4';
+        ctx.fillRect(markX - 3, 1, 6, 2);
+        ctx.fillStyle = '#e87570';
+        ctx.fillRect(markX - 1, 0, 2, 1);
+        ctx.fillRect(markX, -1, 1, 3);
+        ctx.fillStyle = '#fff0c2';
+        ctx.fillRect(markX + 3, workPulse > 0.5 ? 0 : 2, 1, 1);
+      } else if (activity === 'gifting') {
+        // A tied parcel rests at the feet while the resident offers a present.
+        ctx.fillStyle = '#e8bf62';
+        ctx.fillRect(markX - 3, 0, 6, 4);
+        ctx.fillStyle = '#e87570';
+        ctx.fillRect(markX - 1, 0, 2, 4);
+        ctx.fillRect(markX - 2, -1, 2, 1);
+        ctx.fillRect(markX + 1, -1, 2, 1);
+      } else if (activity === 'eating') {
+        // Bowl and spoon distinguish a meal break from cooking at a hearth.
+        ctx.fillStyle = '#b9784c';
+        ctx.fillRect(markX - 3, 1, 6, 2);
+        ctx.fillRect(markX - 2, 3, 4, 1);
+        ctx.fillStyle = '#e8d39b';
+        ctx.fillRect(markX - 2, 0, 4, 1);
+        ctx.fillStyle = '#d86d55';
+        ctx.fillRect(markX + 1, -1, 1, 1);
+      } else if (activity === 'drinking') {
+        // A small cup and alternating glint mark a drink pause.
+        ctx.fillStyle = '#78c7db';
+        ctx.fillRect(markX - 2, 0, 4, 4);
+        ctx.fillRect(markX + 2, 1, 2, 2);
+        ctx.fillStyle = '#d8e8ee';
+        ctx.fillRect(markX - 1, workPulse > 0.5 ? 0 : 1, 2, 1);
+      } else if (activity === 'cleaning') {
+        // A short broom head and swept dust trail point toward tidying.
+        ctx.fillStyle = '#76513b';
+        ctx.fillRect(markX, -1, 1, 4);
+        ctx.fillStyle = '#c9d0b5';
+        ctx.fillRect(markX - 3, 2, 6, 2);
+        ctx.fillStyle = '#ead9b4';
+        ctx.fillRect(markX - 5 + traceDrift, 1, 1, 1);
+      } else if (activity === 'repairing') {
+        // A fixed plank with a bright nail reads as repair rather than building.
+        ctx.fillStyle = '#a9774d';
+        ctx.fillRect(markX - 4, 1, 8, 3);
+        ctx.fillStyle = '#d6ae76';
+        ctx.fillRect(markX - 3, 2, 6, 1);
+        ctx.fillStyle = '#c9d0b5';
+        ctx.fillRect(markX + 1, workPulse > 0.5 ? 0 : 1, 1, 2);
+      } else if (activity === 'exploring') {
+        // A tiny compass rose marks an intentional look-around or exploration.
+        ctx.fillStyle = '#91b9cf';
+        ctx.fillRect(markX - 3, 0, 6, 4);
+        ctx.fillStyle = '#4f6572';
+        ctx.fillRect(markX - 1, 1, 2, 2);
+        ctx.fillStyle = '#f4d66b';
+        ctx.fillRect(markX, workPulse > 0.5 ? 0 : 1, 1, 2);
       }
       ctx.globalAlpha = traceAlpha;
     } else if ((activity === 'fishing' || activity === 'chopping' || activity === 'mining') && activityBlend > 0.001) {
