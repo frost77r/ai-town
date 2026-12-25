@@ -4011,6 +4011,7 @@
       }
       drawMoon(state.gameTime, now);
       drawShootingStar(now);
+      drawResidentBreath(now, actors);
       const bubbleBoxes = [];
       const bubbleNow = Date.now();
       for (const { resident, point } of actors) {
@@ -4051,6 +4052,34 @@
       drawSceneHud();
       canvas.dataset.phase = phase(state.gameTime);
     }
+    function drawResidentBreath(now, actors) {
+      const season = String(state?.season || '').toLowerCase();
+      const coldAir = season === 'winter' || season === 'snow' || String(state?.weather || '') === '雪';
+      if (!coldAir || reduceMotion) return;
+      const seconds = now / 1000;
+      ctx.save();
+      for (const { resident, point } of actors) {
+        if (walks.has(resident.id) || resident.action === 'sleep' || resident.action === 'move') continue;
+        // Breath is only visible in open-air destinations; indoor routines do
+        // not get an implausible plume outside the building facade.
+        if ((map.buildings || []).some(building => building.id === resident.location)) continue;
+        const phase = (seconds * 0.38 + residentPhase(resident.id) * 5) % 1;
+        if (phase > 0.42) continue;
+        const progress = phase / 0.42;
+        const opacity = Math.sin(Math.PI * progress) * 0.24;
+        const rise = progress * 5;
+        const side = residentSeed(resident.id) % 2 ? 1 : -1;
+        const faceOffset = point.dir === 'left' ? -3 : point.dir === 'right' ? 3 : 0;
+        const x = Math.round(point.x + faceOffset + side * (1 + progress * 2));
+        const y = Math.round(point.y - 12 - rise);
+        ctx.globalAlpha = opacity;
+        ctx.fillStyle = '#eff6e9';
+        ctx.fillRect(x, y, 2, 2);
+        ctx.fillRect(x + side, y - 1, 1, 1);
+      }
+      ctx.restore();
+    }
+
     function drawShootingStar(now) {
       const night = tone(state?.gameTime, now).starAlpha;
       if (reduceMotion || night < 0.35) return;
