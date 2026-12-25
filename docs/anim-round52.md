@@ -70,9 +70,11 @@
 
 **验证：**`node --check public/app.js`、`node --check public/three-scene.js`、`npm test`（78 项通过）、`git diff --check`。未做真实浏览器/设备截图验证。
 
-## 第 62 轮 Canvas 云朵循环边界淡入淡出（2026-12-25）
-
-- 云朵横向循环经过画布左右边界时按边缘距离淡出/淡入，避免从右侧离场后立刻在左侧出现造成明显跳闪；云朵速度、间距、昼夜颜色与减少动态效果行为不变。
-- 仅修改 `public/app.js` 与本动画记录，未改服务端、Three.js 场景或模拟/API，未启动常驻服务。
-
 **验证：**`node --check public/app.js`、`node --check public/three-scene.js`、`npm test`（78 项通过）、`git diff --check`。未做真实浏览器/设备截图验证。
+
+## 第 63 轮 Canvas 云层边缘淡化曲线（2026-12-25）
+
+- 云层进出画布边界时，将线性透明度改为 smoothstep 缓入缓出，降低淡化起止处的视觉速度折点；不改变循环周期、云层位置、颜色或减少动态效果行为。
+- 仅修改 `public/app.js` 与本记录，未改服务端、Three.js 场景或模拟/API，未启动常驻服务。
+
+**验证：**`node --check public/app.js`、`node --check public/three-scene.js`、`npm test`、`git diff --check`。未做真实浏览器/设备截图验证。
