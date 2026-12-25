@@ -1284,12 +1284,14 @@
       if (!document.hidden && !reduceMotion && (!state?.paused || cameraMoving() || hasBubbles)) raf = requestAnimationFrame(frame);
     }
     const resumeFrame = () => {
-      if (document.hidden || reduceMotion || state?.paused) {
+      if (document.hidden || reduceMotion) {
         if (raf) cancelAnimationFrame(raf);
         raf = 0;
         return;
       }
-      // Do not let a long background-tab gap become a teleport or a camera jump.
+      // Pausing the simulation must not strand a camera ease or a dialogue
+      // bubble when a hidden tab becomes visible again. `scheduleFrame` keeps
+      // the paused loop limited to camera motion and live bubbles.
       last = performance.now();
       scheduleFrame();
     };
