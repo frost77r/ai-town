@@ -2443,6 +2443,18 @@
       // declaration/traversal order; avoid row lookup and result sorting for
       // pixel picking and other point-sized viewport queries.
       if (right - left === 1 && bottom - top === 1) return (pathTileIndex[`${left},${top}`] || []).slice();
+      // A one-column viewport is cheaper to resolve from the coordinate index
+      // than to binary-search every occupied row. Merge the column buckets and
+      // restore canonical path/traversal order with their precomputed ordinal.
+      if (right - left === 1) {
+        const visible = [];
+        for (let y = top; y < bottom; y += 1) {
+          const bucket = pathTileIndex[`${left},${y}`];
+          if (bucket) for (const entry of bucket) visible.push(entry);
+        }
+        if (visible.length < 2) return visible;
+        return visible.sort((a, b) => a.order - b.order);
+      }
       // Every canonical path tile is visible in a whole-map viewport. Keep the
       // result array isolated while reusing the pre-flattened traversal order.
       if (left === 0 && top === 0 && right === cols && bottom === rows) return allPathTileRecords.slice();
