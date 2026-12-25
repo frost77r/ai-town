@@ -12,6 +12,10 @@
   };
 
   function mount(canvas, getState) {
+    // The app normally mounts once, but hot reloads or an embedding page may
+    // mount the same canvas again. Tear down the prior owner before attaching
+    // listeners/observers so pointer and animation handlers cannot multiply.
+    canvas.__pixelSceneCleanup?.();
     let ctx = canvas.getContext('2d', { alpha: false });
     if (!ctx) return () => {};
     const map = window.PixelMap || fallback;
@@ -912,7 +916,9 @@
     if (reduceMotionQuery?.addEventListener) reduceMotionQuery.addEventListener('change', motionChanged);
     document.addEventListener('visibilitychange', resumeFrame);
     canvas.__pixelSceneRefresh = refresh;
-    return () => { disposed = true; cancelAnimationFrame(raf); observer.disconnect(); window.removeEventListener('resize', resize); document.removeEventListener('visibilitychange', resumeFrame); resetButton?.removeEventListener('click', resetCamera); if (reduceMotionQuery?.removeEventListener) reduceMotionQuery.removeEventListener('change', motionChanged); canvas.removeEventListener('pointerdown', down); canvas.removeEventListener('pointermove', move); canvas.removeEventListener('pointerup', up); canvas.removeEventListener('pointercancel', cancel); canvas.removeEventListener('click', click); canvas.removeEventListener('wheel', wheel); delete canvas.__pixelSceneRefresh; };
+    const cleanup = () => { disposed = true; cancelAnimationFrame(raf); observer.disconnect(); window.removeEventListener('resize', resize); document.removeEventListener('visibilitychange', resumeFrame); resetButton?.removeEventListener('click', resetCamera); if (reduceMotionQuery?.removeEventListener) reduceMotionQuery.removeEventListener('change', motionChanged); canvas.removeEventListener('pointerdown', down); canvas.removeEventListener('pointermove', move); canvas.removeEventListener('pointerup', up); canvas.removeEventListener('pointercancel', cancel); canvas.removeEventListener('click', click); canvas.removeEventListener('wheel', wheel); delete canvas.__pixelSceneRefresh; if (canvas.__pixelSceneCleanup === cleanup) delete canvas.__pixelSceneCleanup; };
+    canvas.__pixelSceneCleanup = cleanup;
+    return cleanup;
   }
   window.PixelScene = { mount, refresh: canvas => canvas?.__pixelSceneRefresh?.() };
 })();
