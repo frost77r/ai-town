@@ -795,9 +795,17 @@
     const wave = (Math.sin(cycle * Math.PI / 2) + 1) / 2;
     const pulse = Math.sin(cycle * Math.PI / 2);
     const side = actionSideFor(dir);
+    // Effects are often drawn inside drawResident's activity transition envelope.
+    // Preserve that inherited opacity when each crisp pixel temporarily saves its
+    // own local alpha; otherwise sparks, water drops, and sleep cues would remain
+    // fully visible after the pose and tool had already faded out.
+    const inheritedAlpha = typeof ctx.globalAlpha === 'number' && Number.isFinite(ctx.globalAlpha)
+      ? Math.max(0, Math.min(1, ctx.globalAlpha))
+      : 1;
     const mark = (x, y, color, size, alpha) => {
       ctx.save();
-      ctx.globalAlpha = alpha == null ? 1 : alpha;
+      const effectAlpha = alpha == null ? 1 : alpha;
+      ctx.globalAlpha = inheritedAlpha * effectAlpha;
       rect(x, y, size || 1, size || 1, color);
       ctx.restore();
     };
