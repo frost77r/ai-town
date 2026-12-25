@@ -1217,6 +1217,67 @@ test('settled system action records public lastAction metadata without duplicate
   assert.equal(own.lastAction.category, 'gather');
   assert.equal(own.inventory.wood, 1);
 });
+test('tool durability is migrated, consumed by use, and broken tools remain unusable until repaired', async () => {
+  const state = town._getState();
+  const own = state.residents.mei;
+  own.location = 'river';
+  own.inventory = { wooden_rod: 1 };
+  own.toolDurability = { wooden_rod: 1 };
+  state.resources['river-fish'] = { remaining: 2, nextDay: state.day };
+  assert.equal(town.collectResource('mei', 'river-fish', 1), true);
+  assert.equal(own.toolDurability.wooden_rod, 0);
+  assert.equal(town.collectResource('mei', 'river-fish', 1), false);
+  own.location = 'market';
+  own.coins = 20;
+  state.market.inventory.wooden_rod = 1;
+  assert.equal(town.buyItem('mei', 'wooden_rod', 1), true);
+  assert.equal(own.toolDurability.wooden_rod, 24);
+  const savePath = path.join(tempDir, 'state.json');
+  fs.writeFileSync(savePath, JSON.stringify(state));
+  const closed = once(server, 'close'); server.close(); await closed;
+  server = town.createServer({ dataDir: tempDir, budget: 0 });
+  server.listen(0, '127.0.0.1'); await once(server, 'listening');
+  assert.equal(town._getState().residents.mei.toolDurability.wooden_rod, 24);
+});
+
+test('broken farm tools are excluded from candidates and cannot perform atomic work', () => {
+  const state = town._getState();
+  const own = state.residents.ning;
+  const def = town.RESIDENTS.find((resident) => resident.id === 'ning');
+  own.location = 'park'; own.inventory = { hoe: 1, watering_can: 1, turnip_seed: 1 };
+  own.toolDurability = { hoe: 0, watering_can: 0 };
+  const plot = state.farmland[0];
+  plot.soil = 'untilled'; plot.cropId = null; plot.ready = false;
+  const decision = town.fallbackDecision(def, own, { gameMinutes: 12 * 60, day: state.day, weather: '晴', seed: 'broken-farm-tools', world: state, residents: town.RESIDENTS, snapshot: state.residents });
+  assert.ok(!decision.candidates.some((candidate) => candidate.activity.startsWith('till:')));
+  assert.equal(town.tillPlot('ning', plot.id), false);
+  assert.equal(plot.soil, 'untilled');
+});
+test('crafting repairs a broken tool without requiring a second inventory slot', () => {
+  const state = town._getState();
+  const own = state.residents.jun;
+  own.location = 'workshop';
+  own.inventory = { hoe: 1, wood: 2, stone: 2 };
+  own.toolDurability = { hoe: 0 };
+  own.inventoryCapacity = 3;
+  assert.equal(town.craftItem('jun', 'hoe'), true);
+  assert.deepEqual(own.inventory, { hoe: 1, wood: 0, stone: 0 });
+  assert.equal(own.toolDurability.hoe, 40);
+  assert.equal(state.events[0].type, 'craft');
+  assert.deepEqual(state.events[0].repaired, ['hoe']);
+});
+test('market candidates offer a one-item repair for broken tools', () => {
+  const state = town._getState();
+  const own = state.residents.mei;
+  const def = town.RESIDENTS.find((resident) => resident.id === 'mei');
+  own.location = 'market'; own.inventory = { hoe: 1 }; own.toolDurability = { hoe: 0 }; own.coins = 40;
+  state.market.inventory = { hoe: 2 };
+  const decision = town.fallbackDecision(def, own, { gameMinutes: 12 * 60, day: state.day, weather: '晴', seed: 'repair-candidate', world: state, residents: town.RESIDENTS, snapshot: state.residents });
+  assert.ok(decision.candidates.some((candidate) => candidate.activity === 'buy:hoe:1'));
+  assert.equal(town.executeSystemActivity('mei', 'buy:hoe:1').item, 'hoe');
+  assert.equal(own.toolDurability.hoe, 40);
+  assert.equal(own.inventory.hoe, 1, 'repair reuses the existing tool slot');
+});
 test('invalid market quotes fall back to bounded item prices for sale and purchase', () => {
   const state = town._getState();
   const resident = state.residents.mei;
