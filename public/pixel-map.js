@@ -1934,16 +1934,27 @@
     // Returned item references stay canonical; action arrays are copied so UI
     // code can safely add temporary presentation state.
     interactionOptionsInBounds(bounds, options = {}) {
-      const mode = options.mode === 'target' || options.mode === 'access' ? options.mode : 'both';
+      const query = options && typeof options === 'object' ? options : {};
+      const mode = query.mode === 'target' || query.mode === 'access' ? query.mode : 'both';
+      const asFilter = (plural, singular) => {
+        const value = query[plural] !== undefined ? query[plural] : query[singular];
+        if (value == null || value === '') return null;
+        if (Array.isArray(value)) return new Set(value.filter((entry) => typeof entry === 'string' && entry.length));
+        return typeof value === 'string' ? new Set([value]) : new Set();
+      };
+      const locations = asFilter('locations', 'location');
+      const types = asFilter('types', 'type');
+      const actions = asFilter('actions', 'action');
+      if ([locations, types, actions].some((filter) => filter && filter.size === 0)) return [];
       return mapQueries.interactablesInBounds(bounds, mode)
-        .filter(({ item }) => (!options.location || item.location === options.location)
-          && (!options.type || item.type === options.type)
-          && (!options.action || item.actions.includes(options.action)))
+        .filter(({ item }) => (!locations || locations.has(item.location))
+          && (!types || types.has(item.type))
+          && (!actions || item.actions.some((action) => actions.has(action))))
         .map(({ item, roles }) => ({
           item,
           roles: roles.slice(),
-          actions: item.actions.slice(),
-          capabilities: (item.capabilities || []).filter((capability) => !options.action || capability.action === options.action).slice(),
+          actions: item.actions.filter((action) => !actions || actions.has(action)),
+          capabilities: (item.capabilities || []).filter((capability) => !actions || actions.has(capability.action)).slice(),
         }));
     },
     // Resolve a place's available affordances without making callers know the

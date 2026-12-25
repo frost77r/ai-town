@@ -1,3 +1,11 @@
+## 第 15 轮 loop 记录（2026-12-25）
+- 扩展 `mapQueries.interactionOptionsInBounds(bounds, options)`：`location/type/action` 单值筛选向后兼容，并新增 `locations/types/actions` 字符串数组筛选；多动作筛选只返回匹配动作及其能力，空数组表示不匹配任何选项。
+- 过滤参数不是字符串或字符串数组时稳健回退为空匹配；空字符串按未指定处理。无效 `options` 作为空筛选处理，`mode` 仍仅接受 `target` / `access`，其他值回退 `both`。
+- 本轮仅修改 `public/pixel-map.js` 与 `docs/pixel-map.md`；不改服务器行为、居民状态或地图布局。
+- 验证：`node --check public/pixel-map.js`、多维视口筛选 smoke check 与 `npm test`。
+
+`interactionOptionsInBounds(bounds, options)` 返回 `{item,roles,actions,capabilities}`；`item` 沿用规范对象引用，`roles`、`actions` 与 `capabilities` 是新数组。单数筛选（`location/type/action`）和复数筛选（`locations/types/actions`）均可用；复数值为字符串数组时按“任一匹配”处理。动作筛选会同步裁剪返回的动作标签与能力列表。无效/空数组筛选无匹配结果，未知值也不会命中；查询不修改地图或居民状态。
+
 # 2D 像素地图数据
 
 ## 第 14 轮 loop 记录（2026-12-25）
