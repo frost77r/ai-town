@@ -2944,7 +2944,10 @@
     // Collect affordances in a tile-space viewport without scanning every
     // interactable. Targets and resident access tiles are reported separately,
     // while a per-item role list prevents duplicate entries when both fall in
-    // the same viewport.
+    // the same viewport. The authored affordance catalog is compact, so sort
+    // only visible role hits by their first row-major tile; this preserves the
+    // old spatial order while making large-map queries independent of viewport
+    // area.
     interactablesInBounds(bounds, mode = 'both') {
       if (!bounds || ![bounds.x, bounds.y, bounds.w, bounds.h].every(Number.isFinite) || bounds.w <= 0 || bounds.h <= 0) return [];
       const resolvedMode = mode === 'target' || mode === 'access' ? mode : 'both';
@@ -2953,22 +2956,35 @@
       const right = Math.min(cols, Math.ceil(bounds.x + bounds.w));
       const bottom = Math.min(rows, Math.ceil(bounds.y + bounds.h));
       if (left >= right || top >= bottom) return [];
-      const found = new Map();
-      for (let y = top; y < bottom; y += 1) for (let x = left; x < right; x += 1) {
-        const key = `${x},${y}`;
-        const matches = [];
-        if (resolvedMode !== 'access') for (const item of interactableIndex[key] || []) matches.push([item, 'target']);
-        if (resolvedMode !== 'target') for (const item of interactableAccessIndex[key] || []) matches.push([item, 'access']);
-        for (const [item, role] of matches) {
-          let result = found.get(item.id);
-          if (!result) {
-            result = { item, roles: [] };
-            found.set(item.id, result);
-          }
-          if (!result.roles.includes(role)) result.roles.push(role);
+      const roleHits = [];
+      for (let itemIndex = 0; itemIndex < interactables.length; itemIndex += 1) {
+        const item = interactables[itemIndex];
+        if (resolvedMode !== 'access' && item.x >= left && item.x < right && item.y >= top && item.y < bottom) {
+          roleHits.push({ item, role: 'target', itemIndex, x: item.x, y: item.y });
+        }
+        if (resolvedMode !== 'target' && item.access.x >= left && item.access.x < right
+          && item.access.y >= top && item.access.y < bottom) {
+          roleHits.push({ item, role: 'access', itemIndex, x: item.access.x, y: item.access.y });
         }
       }
+      roleHits.sort((a, b) => a.y - b.y || a.x - b.x
+        || (a.role === 'target' ? 0 : 1) - (b.role === 'target' ? 0 : 1)
+        || a.itemIndex - b.itemIndex);
+      const found = new Map();
+      for (const { item, role } of roleHits) {
+        let result = found.get(item.id);
+        if (!result) {
+          result = { item, roles: [] };
+          found.set(item.id, result);
+        }
+        if (!result.roles.includes(role)) result.roles.push(role);
+      }
       return [...found.values()];
+    },
+    interactablesInPixelBounds(px, py, width, height, scale = 1, mode = 'both') {
+      if (![px, py, width, height, scale].every(Number.isFinite) || width <= 0 || height <= 0 || scale <= 0) return [];
+      const tileSize = mapMeta.tileSize * scale;
+      return mapQueries.interactablesInBounds({ x: px / tileSize, y: py / tileSize, w: width / tileSize, h: height / tileSize }, mode);
     },
     // Select visible landmarks by their marker tile or footprint. Bounds use
     // The landmark directory is compact and stable, so filtering its authored
@@ -3106,7 +3122,7 @@
       residentAnchorsAreOutdoor: true,
       sandboxChoicesAreOpenEnded: true,
     },
-    indexes: ['locationDirectory', 'pathTileIndex', 'pathStepPositionsById', 'pathStepIndex', 'pathTilesAt', 'pathTilesAtPixel', 'pathStepsAt', 'pathStepsAtPixel', 'pathStepAt', 'pathStepAtPixel', 'pathSegmentsAt', 'pathSegmentsAtPixel', 'pathSegmentsInBounds', 'pathSegmentsInPixelBounds', 'routeSteps', 'routeStepAt', 'routeStepsAt', 'routeStepsAtPixel', 'routeHitAtPixel', 'routeSegments', 'routeSegmentAt', 'routeSegmentsAt', 'routeSegmentsAtPixel', 'routeSegmentsInBounds', 'routeSegmentsInPixelBounds', 'tileRouteHit', 'tileRouteHitAtPixel', 'interactableById', 'landmarkById', 'landmarkTileIndex', 'decorationTileIndex', 'decorationsInBounds', 'decorationsInPixelBounds', 'tilesInBounds', 'tilesInPixelBounds', 'pathsInBounds', 'pathsInPixelBounds', 'pathTilesInBounds', 'pathTilesInPixelBounds', 'viewportInBounds', 'viewportInPixelBounds', 'landmarksInBounds', 'landmarksInPixelBounds', 'regionsAt', 'regionsInBounds', 'region', 'districtsAt', 'districtsInBounds', 'district', 'districtsForLandmark', 'districtsForLocation', 'locationsInBounds', 'crossingsInBounds', 'waterwayInBounds', 'farmPlotsInBounds', 'locationsWithinTravelDistance', 'waterAt', 'shorelineAt', 'interactionCatalog', 'pathSampleAtTime', 'routeSampleAtTime', 'tileRouteMotion', 'tileRouteSampleAtTime', 'interactableRoute', 'interactableRouteSampleAtTime', 'nearestReachableInteractables', 'interactionApproachesAt', 'interactionApproachesAtPixel', 'interactionOptionsAt', 'interactionOptionsAtPixel', 'interactablesInBounds', 'interactionOptionsInBounds', 'travelDurationMs'],
+    indexes: ['locationDirectory', 'pathTileIndex', 'pathStepPositionsById', 'pathStepIndex', 'pathTilesAt', 'pathTilesAtPixel', 'pathStepsAt', 'pathStepsAtPixel', 'pathStepAt', 'pathStepAtPixel', 'pathSegmentsAt', 'pathSegmentsAtPixel', 'pathSegmentsInBounds', 'pathSegmentsInPixelBounds', 'routeSteps', 'routeStepAt', 'routeStepsAt', 'routeStepsAtPixel', 'routeHitAtPixel', 'routeSegments', 'routeSegmentAt', 'routeSegmentsAt', 'routeSegmentsAtPixel', 'routeSegmentsInBounds', 'routeSegmentsInPixelBounds', 'tileRouteHit', 'tileRouteHitAtPixel', 'interactableById', 'landmarkById', 'landmarkTileIndex', 'decorationTileIndex', 'decorationsInBounds', 'decorationsInPixelBounds', 'tilesInBounds', 'tilesInPixelBounds', 'pathsInBounds', 'pathsInPixelBounds', 'pathTilesInBounds', 'pathTilesInPixelBounds', 'viewportInBounds', 'viewportInPixelBounds', 'landmarksInBounds', 'landmarksInPixelBounds', 'regionsAt', 'regionsInBounds', 'region', 'districtsAt', 'districtsInBounds', 'district', 'districtsForLandmark', 'districtsForLocation', 'locationsInBounds', 'crossingsInBounds', 'waterwayInBounds', 'farmPlotsInBounds', 'locationsWithinTravelDistance', 'waterAt', 'shorelineAt', 'interactionCatalog', 'pathSampleAtTime', 'routeSampleAtTime', 'tileRouteMotion', 'tileRouteSampleAtTime', 'interactableRoute', 'interactableRouteSampleAtTime', 'nearestReachableInteractables', 'interactionApproachesAt', 'interactionApproachesAtPixel', 'interactionOptionsAt', 'interactionOptionsAtPixel', 'interactablesInBounds', 'interactablesInPixelBounds', 'interactionOptionsInBounds', 'travelDurationMs'],
   };
 
   window.PixelMap = { tile: 16, cols, rows, tiles, tileVariants, autotileGroups, autotileMasks, renderHints, mapMeta, mapContract, mapQueries, validate, tileLegend, locationOrder, buildings, buildingById, buildingTileIndex, buildingDoorIndex, buildingAccessIndex, anchors, locationAnchorIndex, paths, pathById, pathNodeIndex, pathTileIndex, pathTilesById, pathStepsById, pathStepIndex, pathDistanceById, pathSegmentsById, pathGraph, locationPathIndex, locationRouteIndex, routeMotionByKey, crossings, interactables, landmarks, landmarkById, landmarksByTile, landmarksByKind, landmarkTileIndex, decorationTileIndex, interactionRules, activityMotion, interactionResourceByType, resourceRules, interactableIndex, interactableAccessIndex, interactableById, interactablesByLocation, interactablesByAction, interactablesByType, interactablesByLocationAndAction, interactionCatalog, terrainRules, tileMetadata, decorations, decorationIndex, decorationsByType, spawnZones, districts, districtById, districtsByTile, districtsByLandmark, farmPlots, waterway, locationDirectory, locationProfiles, regions, sandbox, activityWindows, walkableTiles, walkableIndex, interactionTiles, interactionIndex, sampleMotionAtTime, samplePathAtTime, sampleRouteAtTime };
