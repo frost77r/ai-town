@@ -438,7 +438,12 @@ function updateResidentShadows(delta = 1 / 60) {
   for (const def of state?.residents || []) {
     const model = residents.get(def.id);
     if (!model) continue;
-    const targetScale = def.action === 'move' ? 1.08 : def.action === 'sleep' ? 0.72 : 0.94;
+    const gaitBlend = THREE.MathUtils.clamp(model.userData.gaitBlend || 0, 0, 1);
+    const speedBlend = THREE.MathUtils.clamp((model.userData.moveSpeed || 0) / 2.6, 0, 1);
+    // Keep the shadow enlarged through the arrival tail, using the same
+    // movement signal as the gait instead of only the server action label.
+    const motionBlend = def.action === 'move' ? 1 : Math.max(gaitBlend, speedBlend);
+    const targetScale = def.action === 'sleep' ? 0.72 : 0.94 + motionBlend * 0.14;
     const currentScale = model.userData.shadowScale ?? targetScale;
     const shadowScale = currentScale + (targetScale - currentScale) * shadowBlendStep;
     model.userData.shadowScale = Math.abs(shadowScale - targetScale) < 0.001 ? targetScale : shadowScale;
