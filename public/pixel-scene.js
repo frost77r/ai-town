@@ -1881,12 +1881,12 @@
     function frame(now) {
       raf = 0;
       const current = getState?.(); if (current) state = current;
-      // Keep a stalled frame from moving a resident by more than about one
-      // and a half tiles, including at 4x. The ordinary 20 Hz case remains
-      // uncapped at 1x, while higher simulation speeds get a proportionally
-      // tighter bound so a hitch does not become a visible multi-tile jump.
+      // Keep a stalled frame from moving a resident by more than about three
+      // quarters of a tile, including at 4x. This makes route corners and
+      // depth-order changes less likely to read as a teleport after a hitch;
+      // ordinary frames remain uncapped at every simulation speed.
       const speed = [1, 2, 4].includes(Number(state?.speed)) ? Number(state.speed) : 1;
-      const maxFrameDelta = Math.min(100, (tile * 1.5) / (0.09 * speed));
+      const maxFrameDelta = Math.min(100, (tile * .75) / (0.09 * speed));
       const rawDelta = last ? Math.max(0, now - last) : 0;
       const delta = Math.min(rawDelta, maxFrameDelta); last = now;
       if (!state?.paused && !document.hidden && !reduceMotion) elapsed += delta;
