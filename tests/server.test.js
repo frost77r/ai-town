@@ -628,6 +628,8 @@ test('对话互动会推进双方关系等级并写入双方记忆', async () =>
   assert.equal(updated.residents[mei.id].relationships[jun.id], '好友');
   assert.ok(updated.residents[mei.id].relationshipHistory.some((entry) => entry.resident === jun.id));
   assert.ok(updated.residents[jun.id].memory.some((entry) => entry.type === 'relationship' && entry.source === mei.id));
+  assert.equal(updated.residents[jun.id].memory.filter((entry) => entry.type === 'conversation' && entry.source === mei.id).length, 1, 'explicit talk should not also be replayed as an ambient encounter');
+  assert.ok(updated.events.some((entry) => entry.type === 'conversation' && entry.text.includes('最近过得怎么样？')), 'the explicit line should be published');
 });
 
 test('活动事件在居民已到场时仍产生具体子活动', () => {
