@@ -2472,7 +2472,11 @@
       }
       if (!firstVisibleRecord) return [];
       if (!secondVisibleRecord) return [firstVisibleRecord];
-      if (!visible) return [firstVisibleRecord, secondVisibleRecord].sort((a, b) => a.order - b.order);
+      if (!visible) {
+        return firstVisibleRecord.order < secondVisibleRecord.order
+          ? [firstVisibleRecord, secondVisibleRecord]
+          : [secondVisibleRecord, firstVisibleRecord];
+      }
       // The hit subset is usually much smaller than the complete path catalog;
       // sort by the precomputed declaration/traversal order instead of scanning
       // every segment after collecting visible tiles.
