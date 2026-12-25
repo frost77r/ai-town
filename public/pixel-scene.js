@@ -1241,8 +1241,11 @@
           const at = pointAt(walk, progress);
           point = at; direction = at.dir; walking = progress < 1;
           if (!walking) {
+            const speed = [1, 2, 4].includes(Number(state?.speed)) ? Number(state.speed) : 1;
             arrivals.set(resident.id, {
               start: elapsed,
+              duration: 220 / speed,
+              speed,
               direction,
               frame: Math.floor(((walk.distanceOffset || 0) + walk.length) / 5) % 4,
             });
@@ -1251,7 +1254,14 @@
         }
         const arrival = arrivals.get(resident.id);
         if (arrival) {
-          settling = clamp((elapsed - arrival.start) / 220, 0, 1);
+          const speed = [1, 2, 4].includes(Number(state?.speed)) ? Number(state.speed) : 1;
+          if (arrival.speed !== speed) {
+            const progress = clamp((elapsed - arrival.start) / (arrival.duration || 220), 0, 1);
+            arrival.duration = 220 / speed;
+            arrival.start = elapsed - progress * arrival.duration;
+            arrival.speed = speed;
+          }
+          settling = clamp((elapsed - arrival.start) / (arrival.duration || 220), 0, 1);
           direction = arrival.direction || direction;
           if (settling >= 1) arrivals.delete(resident.id);
         }
