@@ -2180,7 +2180,6 @@
       if (lighting.alpha) { ctx.fillStyle = lighting.color; ctx.globalAlpha = lighting.alpha; ctx.fillRect(0, 0, cols * tile, rows * tile); ctx.globalAlpha = 1; } // preserve the continuous day/night wash
       // Weather haze and precipitation were rendered before residents; avoid a
       // second pass here that painted sharp legacy particles over sprites.
-      drawResidentGrounding(actors, elapsed);
 
       if (lighting.starAlpha > .01) {
         ctx.save();
