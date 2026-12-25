@@ -1374,6 +1374,16 @@
           if (settling >= 1) arrivals.delete(resident.id);
         }
         const spritePoint = settling < 1 ? { ...point, y: point.y - (1 - settling) * 2 } : point;
+        // A compact stepped ground shadow keeps residents visually grounded over
+        // roads, grass and water-side tiles. It follows the interpolated feet,
+        // but never changes the walk grid or the resident's hit target.
+        ctx.save();
+        ctx.globalAlpha = .22;
+        ctx.fillStyle = '#352f28';
+        ctx.fillRect(Math.round(spritePoint.x - 4), Math.round(spritePoint.y + 4), 8, 1);
+        ctx.fillRect(Math.round(spritePoint.x - 6), Math.round(spritePoint.y + 5), 12, 2);
+        ctx.fillRect(Math.round(spritePoint.x - 4), Math.round(spritePoint.y + 7), 8, 1);
+        ctx.restore();
         const frame = walking ? Math.floor(((walk.distanceOffset || 0) + (point.distance || 0)) / 5) % 4 : 0;
         const priorDirection = facing.get(resident.id) || direction;
         let turn = turns.get(resident.id);
