@@ -373,6 +373,18 @@ function addProps() {
   bridgeUnderbeams.instanceMatrix.needsUpdate = true;
   bridgeUnderbeams.castShadow = true;
   world.add(bridgeUnderbeams);
+  const bridgePierMaterial = makeMaterial(0x664a35);
+  const bridgePiers = new THREE.InstancedMesh(new THREE.BoxGeometry(0.3, 0.34, 0.78), bridgePierMaterial, 2);
+  bridgePiers.name = 'bridge-piers';
+  [17.0, 19.3].forEach((x, index) => {
+    instanceTransform.position.set(x, 0.02, bridgeCenter.z);
+    instanceTransform.rotation.set(0, 0, 0); instanceTransform.scale.set(1, 1, 1); instanceTransform.updateMatrix();
+    bridgePiers.setMatrixAt(index, instanceTransform.matrix);
+  });
+  bridgePiers.instanceMatrix.needsUpdate = true;
+  bridgePiers.castShadow = true;
+  bridgePiers.receiveShadow = true;
+  world.add(bridgePiers);
   const boardMaterial = makeMaterial(0xb17c4c);
   const bridgeBoards = new THREE.InstancedMesh(new THREE.BoxGeometry(5.68, 0.035, 0.16), boardMaterial, 8);
   bridgeBoards.name = 'bridge-deck-boards';
