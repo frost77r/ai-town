@@ -78,7 +78,7 @@
 - `items`、`tools`、`recipes`、`crops` 声明物品、工具动作、合成配方、作物季节和生长规则。
 - `activityMotion` 为每个交互动作提供非状态化的动作表现提示（姿态、循环时长、帧数、朝向与粒子效果）；`interactable.capabilities[].motion` 已绑定对应提示，`mapQueries.activitySample(action, elapsedMs)` 按单调经过时间返回循环相位/帧与表现提示，未知动作会回退到 `default` 并同时返回 `requestedAction`，不修改居民/服务器状态。PixelScene 可用真实时间循环活动动作而不把居民行为写死。服务端 `duration` 仍是游戏时间，不能用渲染帧代替。
 - `mapQueries.seasonAtDay(day)`、`dayNightAt(minutes)`、`weatherVisual(weather)` 和 `visualState(day, minutes, weather)` 将服务端的日、游戏分钟和中文天气值解析为连续渲染所需的季节主题、昼夜阶段/进度与粒子叠加；`dayNightAt()` 额外返回归一化的 `daylight` / `nightIntensity`，`weatherVisual()` 保留 `requested` 与标准化后的 `resolved` 天气 ID，便于未知或本地化天气回退时显示正确状态。这些查询是纯函数，`dayNightAt` 会把跨午夜分钟归一化，`seasonAtDay` 按 28 天季节循环返回季内天数，未知天气回退晴天，不改变服务器时间或存档。
-- `mapQueries.animationState(elapsedMs, day, minutes, weather)` 将同一组视觉状态与连续动画相位组合起来：水面 shimmer、树叶 sway、路灯 glow 和天气粒子均以真实经过毫秒数循环，返回 `phase` / `intensity` 等渲染提示；调用方应在 `requestAnimationFrame` 中传入时间差累计值，不按帧固定递增，以保持 60fps 与低帧率下速度一致。它只提供视觉采样，不生成粒子、不改变地图或服务端状态。
+- `mapQueries.animationState(elapsedMs, day, minutes, weather)` 将同一组视觉状态与连续动画相位组合起来：水面 shimmer、树叶 sway、路灯 glow 和天气粒子均以真实经过毫秒数循环，返回 `phase` / `intensity` 等渲染提示；调用方应在 `requestAnimationFrame` 中传入真实时间戳或经过毫秒数，不按帧固定递增，以保持 60fps 与低帧率下速度一致。`weatherParticleAt(index, elapsedMs, weather)` 以稳定哈希为每个粒子提供可复现的归一化位置、相位、速度、透明度和大小；相同输入总是同一粒子样本，跨帧连续推进，不需要每帧随机重建粒子，也不会改变天气/服务端状态。它们只提供视觉采样，不生成粒子、不改变地图或服务端状态。
 - `economy`、`relationshipRules`、`buildingRules`、`exploration` 声明经济、好感、建造、寻路和探索能力；`seasons`、`events` 提供天气/季节和可选事件模板；`rules` 提供时间、交互距离、资源再生、能量消耗和天气修正等默认值。
 
 这些只是地图侧的数据约定；库存、资源变化、作物推进、奖励和存档仍由服务器规则/API 决定。居民可在既有行为系统中自由选择地点与活动。
@@ -235,17 +235,15 @@
 - 更新地图文档，说明活动兜底与连续视觉状态查询；本轮仅修改 `public/pixel-map.js` 和 `docs/pixel-map.md`。
 - 验证：`PixelMap.validate()` 返回 `ok: true`，`npm test` 56/56 通过；检查春/夏/秋/冬边界、跨午夜时钟、未知天气和未知动作兜底。
 
-## 第 24 轮 loop 记录（2026-12-25）
+## 第 25 轮 loop 记录（2026-12-25）
 
-- 复核上一轮地图契约与 `server.js` 的 12 个地点 ID，沿用既有 64×48 俯视地图、12 栋建筑、33 条路径、3 座桥、25 个交互点和开放式沙盒规则，不重复改动静态布局。
-- 扩展纯视觉查询：`dayNightAt()` 增加连续 `daylight` / `nightIntensity`，`weatherVisual()` 返回本地化天气的 `requested` / 标准化 `resolved` ID；新增 `animationState(elapsedMs, day, minutes, weather)`，统一采样水面 shimmer、树叶摆动、路灯呼吸和天气粒子相位，供 `requestAnimationFrame` 以真实经过时间驱动，保持帧率无关。
-- `renderHints.animation` 增加天气粒子周期；本轮仅修改 `public/pixel-map.js` 与 `docs/pixel-map.md`，不改服务端、居民行为 API、存档或其他文件。
-- 验证：`PixelMap.validate()` 返回 `ok: true`；地图统计保持地点 12 / 建筑 12 / 路径 33 / 桥 3 / 田块 3 / 交互点 25；Node 语法检查与动画/天气 smoke check 通过。
-
-历史审计文档记录了 3D 资产阶段，不代表当前方向；主视图按已定版的 2D Canvas 像素地图契约演进。旧 Three.js 资产不属于本轮修改范围。
+- 先核对最近提交、地图文档与 `server.js` 地点 ID；沿用既有地图、路线、建筑和交互能力，不重复扩充静态布局。
+- 新增 `mapQueries.weatherParticleAt(index, elapsedMs, weather)`，为天气粒子提供确定性、随时间连续变化的归一化坐标/相位/速度/透明度/尺寸，避免 Canvas 每帧随机重置粒子造成跳动；无粒子天气或无效输入返回 `null`。
+- 仅修改 `public/pixel-map.js` 与 `docs/pixel-map.md`；不动服务端、居民行为 API 或其他文件。
+- 验证：`node --check public/pixel-map.js` 通过，地图 smoke check 返回 `ok: true`，晴/雨/雪/雾粒子查询及边界符合约定，`npm test` 56/56 通过。
 
 ## 验证
 
-本轮复核地图数据与上一轮的服务器地点契约：`PixelMap.validate()` 检查 64×48 地形/变体网格、图例、12 个地点/建筑 ID、建筑完整占地与朝外门口、33 条路线逐格相邻可走且正交、3 座完整木桥及两岸接驳、3 块菜畦操作门、25 个交互点 access 可走相邻且位于声明路径、河流中心线逐行覆盖且与水面/两岸索引一致；本轮 smoke check 返回 `{ok:true, errors:[], checked:{locations:12, buildings:12, paths:33, crossings:3, farmPlots:3, interactables:25}}`。本轮 `npm test` 需在提交前通过。
+本轮复核地图数据与 `server.js` 地点契约：`PixelMap.validate()` 返回 `{ok:true, errors:[], checked:{locations:12, buildings:12, paths:33, crossings:3, farmPlots:3, interactables:25}}`。天气粒子按索引与时间确定采样，晴天返回 `null`；`npm test` 通过（56 项）。
 
 历史审计文档记录了 3D 资产阶段，不代表当前方向；主视图按已定版的 2D Canvas 像素地图契约演进。旧 Three.js 资产不属于本轮修改范围。

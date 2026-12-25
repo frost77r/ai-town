@@ -1591,6 +1591,32 @@
         },
       };
     },
+    // Stable particle samples let Canvas redraw weather on every RAF without
+    // allocating a new random layout or making particle speed frame-dependent.
+    weatherParticleAt(index, elapsedMs, weather) {
+      if (!Number.isInteger(index) || index < 0 || !Number.isFinite(elapsedMs)) return null;
+      const visual = mapQueries.weatherVisual(weather);
+      if (index >= visual.particles || visual.id === 'clear') return null;
+      const hash = (value) => {
+        const n = Math.sin((value + 1) * 127.1) * 43758.5453;
+        return n - Math.floor(n);
+      };
+      const seed = index + (visual.id === 'rain' ? 11 : visual.id === 'snow' ? 29 : 47);
+      const periodMs = visual.id === 'rain' ? 1150 : visual.id === 'snow' ? 5200 : 7800;
+      const phase = ((elapsedMs / periodMs + hash(seed)) % 1 + 1) % 1;
+      const drift = visual.id === 'rain' ? 0.055 : visual.id === 'snow' ? 0.018 : 0.006;
+      const sway = visual.id === 'snow' ? Math.sin((elapsedMs / 900 + seed) * Math.PI * 2) * 0.012 : 0;
+      return {
+        index,
+        kind: visual.id,
+        x: ((hash(seed + 1) + phase * drift + sway) % 1 + 1) % 1,
+        y: phase,
+        phase,
+        speed: 1 / periodMs,
+        opacity: visual.id === 'fog' ? 0.16 + hash(seed + 2) * 0.18 : 0.42 + hash(seed + 2) * 0.38,
+        size: visual.id === 'rain' ? 1 : 1 + hash(seed + 3) * 2,
+      };
+    },
     shorelineAt(x, y) { return waterway.shorelineIndex[`${x},${y}`] || null; },
     interactablesAt(x, y, mode = 'target') {
       const index = mode === 'access' ? interactableAccessIndex : interactableIndex;
