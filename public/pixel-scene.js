@@ -1945,9 +1945,11 @@
         // gap behind a continuously moving target. Scale the chase with the
         // square root of the simulation speed so 4x travel does not pull the
         // resident toward the edge while keeping enough damping to avoid shake.
-        const followingWalk = autoFollow && followedResident && walks.get(followedResident);
-        const followSpeed = followingWalk ? followingWalk.speed : 1;
-        const cameraEase = followingWalk ? Math.max(28, 55 / Math.sqrt(followSpeed)) : 85;
+        const followedWalk = followedResident && walks.get(followedResident);
+        const followedArrival = followedResident && arrivals.get(followedResident);
+        const followSpeed = followedWalk?.speed || followedArrival?.speed || 1;
+        const followingMotion = autoFollow && Boolean(followedWalk || followedArrival);
+        const cameraEase = followingMotion ? Math.max(28, 55 / Math.sqrt(followSpeed)) : 85;
         const blend = 1 - Math.exp(-delta / cameraEase);
         zoom += (aimZoom - zoom) * blend;
         camX += (aimCamX - camX) * blend;
