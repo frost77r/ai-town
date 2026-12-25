@@ -58,6 +58,16 @@
     return typeof value === 'string' ? value.trim() : value;
   }
 
+  const genericActivityLabels = new Set([
+    'activity', 'activity record', 'action', 'action record', 'task', 'task record',
+    'status', 'state', 'behavior', 'record', '活动', '活动记录', '状态', '行为', '任务'
+  ]);
+
+  function isGenericActivityLabel(value) {
+    const key = String(value == null ? '' : value).trim().toLowerCase().replace(/[\s_-]+/g, ' ');
+    return genericActivityLabels.has(key);
+  }
+
   function activityText(value, depth) {
     if (!value || typeof value !== 'object') return value;
     // State adapters can wrap records more than once (for example
@@ -72,7 +82,12 @@
       const text = candidate && typeof candidate === 'object'
         ? activityText(candidate, level + 1)
         : candidate;
-      if (text != null && text !== '') return text;
+      // `type: 'activity'` and similar discriminator fields describe the
+      // wrapper, not the task. Continue to the stable name/key that follows.
+      // This mirrors the item adapter's generic-label guard and prevents a
+      // structured { type: 'activity', name: 'fishing' } snapshot from losing
+      // its actionable activity.
+      if (text != null && text !== '' && !isGenericActivityLabel(text)) return text;
     }
     return '';
   }

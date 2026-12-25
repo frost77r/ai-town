@@ -323,3 +323,7 @@ sprites.drawResident(ctx, resident, x, y, direction, gaitPhase, scale);
 ### 第 78 轮：对话文本分段器复用
 
 气泡和名字牌会在动画画面里反复进行字素截断；现在脚本加载时只创建一次 `Intl.Segmenter` 并由所有绘制复用，避免每个居民每帧都重新构造分段器。旧运行时仍使用原有 Unicode 码点回退，文本宽度、截断规则和绘制接口不变。
+
+### 第 10 轮：忽略活动记录的通用类型标签
+
+活动记录适配现在会跳过 `type: 'activity'`、`type: 'task'`、`label: 'state'` 等仅描述记录外壳的通用标签，继续读取同一记录中的 `name`、`key` 或其它稳定活动标识。例如 `{ type: 'activity', name: 'fishing' }` 仍显示钓鱼姿态与道具，不会因为先读到 `activity` 而把活动归一化成未知值；真正未知的活动仍不擅自推断。改动只影响只读活动文本归一化，不改变行为状态、服务端 API 或动画时钟。
