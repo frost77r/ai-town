@@ -264,6 +264,23 @@
     return null;
   }
 
+  function nestedActivityBlend(value, depth) {
+    if (!value || typeof value !== 'object' || depth >= 3) return null;
+    for (const field of ['activityBlend', 'actionBlend', 'workBlend']) {
+      if (value[field] == null || value[field] === '') continue;
+      const blend = Number(value[field]);
+      if (Number.isFinite(blend)) return blend;
+    }
+    const nested = value.activity || value.subActivity || value.currentActivity || value.action;
+    const direct = nestedActivityBlend(nested, depth + 1);
+    if (direct != null) return direct;
+    for (const field of ['state', 'behavior', 'currentState', 'statusState']) {
+      const stateBlend = nestedActivityBlend(value[field], depth + 1);
+      if (stateBlend != null) return stateBlend;
+    }
+    return null;
+  }
+
   function actionSideFor(dir) {
     // Keep held props on the resident's right hand in every view. That hand
     // appears on screen-left while facing up or left, and screen-right while
@@ -962,6 +979,12 @@
         if (value != null && value !== '') break;
       }
     }
+    if (value == null || value === '') {
+      value = nestedActivityBlend(
+        r.activity || r.subActivity || r.currentActivity || r.action || r.activityState || r.currentAction || r.task,
+        0
+      );
+    }
     if (value == null || value === '') return 1;
     const blend = Number(value);
     if (!Number.isFinite(blend)) return 1;
@@ -1009,9 +1032,8 @@
     // distance-driven caller can blend the body and limbs without frame pops.
     // The optional movement envelope softens starts/stops without a sprite clock.
     const gait = Math.sin(phase * Math.PI / 2) * movementBlend;
-    // A continuous opposing foot lift keeps the step readable while avoiding
-    // a one-pixel snap when a walk phase crosses an integer boundary.
-    const stepLift = -gait;
+    // The body bob remains tied to the distance phase; grounded and seated
+    // transitions only ease the leg-specific lift below.
     const bob = -(1 - Math.cos(phase * Math.PI / 2)) / 2 * movementBlend;
     const pose = stopped ? 0 : Math.trunc(phase);
     // Keep the passing-step blink brief instead of holding closed eyes for the
@@ -1034,13 +1056,28 @@
     const activitySway = (activity === 'dancing' ? Math.sin(actionCycle * Math.PI * 2) * 0.65
       : activity === 'exercising' ? Math.sin(actionCycle * Math.PI * 2) * 0.3
         : activity === 'swimming' ? Math.sin(actionCycle * Math.PI * 2) * 0.22 : 0) * activityBlend;
-    const seated = activityBlend > 0.001 && ['reading', 'writing', 'resting', 'sleeping', 'meditating'].includes(activity);
-    const groundWork = activityBlend > 0.001 && ['planting', 'digging', 'watering', 'harvesting', 'gathering', 'collecting', 'animalCare'].includes(activity);
-    const groundCrouch = groundWork ? (1 - Math.cos(actionCycle * Math.PI * 2)) * 0.55 * activityBlend : 0;
+    const seatedActivity = ['reading', 'writing', 'resting', 'sleeping', 'meditating'].includes(activity);
+    const groundWorkActivity = ['planting', 'digging', 'watering', 'harvesting', 'gathering', 'collecting', 'animalCare'].includes(activity);
+    // Keep posture categories separate from their transition amount. A task blend
+    // can start at a tiny non-zero value; using that as a boolean would snap the
+    // feet and arms into a seated/crouched pose on the first frame.
+    const seatedBlend = seatedActivity ? activityBlend : 0;
+    const groundWorkBlend = groundWorkActivity ? activityBlend : 0;
+    const postureBlend = Math.max(seatedBlend, groundWorkBlend);
+    const movingLegFactor = 1 - postureBlend;
+    // Walking feet ease into a planted work/seated pose instead of switching
+    // off at the final frame of an activity transition.
+    const stepLift = -gait * movingLegFactor;
+    // Switch to the compact seated/crouched geometry only after the transition
+    // has visually converged. Before then, the shared walking geometry is eased
+    // toward it so the first non-zero activity blend cannot freeze a leg or arm.
+    const seated = seatedActivity && seatedBlend >= 0.999;
+    const groundWork = groundWorkActivity && groundWorkBlend >= 0.999;
+    const groundCrouch = groundWorkActivity ? (1 - Math.cos(actionCycle * Math.PI * 2)) * 0.55 * groundWorkBlend : 0;
     const activityBob = (['dancing', 'exercising', 'swimming', 'playing'].includes(activity)
       ? (1 - Math.cos(actionCycle * Math.PI * 4)) * -0.22
-      : groundWork ? (1 - Math.cos(actionCycle * Math.PI * 2)) * 0.38
-        : seated ? Math.sin(actionCycle * Math.PI * 2) * 0.18 : 0) * activityBlend;
+      : groundWorkActivity ? (1 - Math.cos(actionCycle * Math.PI * 2)) * 0.38
+        : seatedActivity ? Math.sin(actionCycle * Math.PI * 2) * 0.18 : 0) * activityBlend;
     // Heavy tools dip on the downstroke, when the tool returns to its low
     // position at the activity-loop seam. A rounded periodic pulse keeps the
     // strike weighted while matching pose and velocity across phase 4 -> 0.
@@ -1061,7 +1098,7 @@
     // phase 2 while both position and velocity return to the same value at the
     // 0/4 loop seam. This avoids a tiny foot-speed reversal when a distance
     // phase wraps from 3.99 back to 0.
-    const passStep = seated ? 0 : (1 - Math.cos(phase * Math.PI / 2)) * movementBlend * 0.325;
+    const passStep = (1 - Math.cos(phase * Math.PI / 2)) * movementBlend * 0.325 * movingLegFactor;
     // Let the contact shadow breathe with the stride instead of leaving a
     // perfectly static oval under a moving body. The small range keeps feet
     // grounded while making the gait read continuously between logical frames.
@@ -1120,9 +1157,9 @@
     ctx.translate(workLean, bob + activityBob + toolImpact);
     const rect = (x, y, w, h, color) => { ctx.fillStyle = color; ctx.fillRect(x - 8, y - 20, w, h); };
     const outlineRect = (x, y, w, h) => rect(x, y, w, h, contour);
-    const leg = seated || groundWork ? 0 : gait + activitySway;
-    const footLeg = seated || groundWork ? 0 : leg + passStep;
-    const arm = seated ? 0 : -gait + workReach - activitySway * 0.5;
+    const leg = (gait + activitySway) * movingLegFactor;
+    const footLeg = leg + passStep;
+    const arm = seated ? 0 : (-gait + workReach - activitySway * 0.5) * movingLegFactor;
     // Ground-work crouches lower the torso, head, arms and props as one unit,
     // while the shoes stay on the contact plane above. This keeps the oval
     // shadow attached to the feet and makes tending actions read as a bend.

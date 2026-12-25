@@ -262,6 +262,31 @@ test('save migration clamps relationship scores and progress to known residents'
   assert.equal(Object.hasOwn(resident.relationshipProgress, 'ghost'), false);
 });
 
+test('save migration validates exploration history against known residents, spots, clock and deterministic rewards', async () => {
+  const state = town._getState();
+  state.day = 4;
+  state.tick = 20;
+  state.exploration = [
+    { day: 2, tick: 4, residentId: 'mei', spotId: 'park-trail', reward: { coins: 99999, items: { meal: 99 } }, unexpected: 'drop' },
+    { day: 1, tick: 2, residentId: 'ghost', spotId: 'park-trail' },
+    { day: 1, tick: 3, residentId: 'mei', spotId: 'unknown-spot' },
+    { day: 5, tick: 4, residentId: 'mei', spotId: 'park-trail' },
+    { day: 2, tick: 21, residentId: 'mei', spotId: 'park-trail' },
+    null,
+  ];
+  fs.writeFileSync(path.join(tempDir, 'state.json'), JSON.stringify(state));
+  const closed = once(server, 'close'); server.close(); await closed;
+  server = town.createServer({ dataDir: tempDir, budget: 0 });
+  server.listen(0, '127.0.0.1'); await once(server, 'listening');
+
+  const history = town._getState().exploration;
+  assert.equal(history.length, 1);
+  assert.deepEqual(history[0], {
+    day: 2, tick: 4, residentId: 'mei', spotId: 'park-trail',
+    reward: town.explorationReward('mei', 'park-trail', 2),
+  }, 'stored reward and unexpected fields are replaced by the deterministic authoritative reward');
+});
+
 test('resource collection is location-, tool-, capacity- and stock-checked atomically', () => {
   const state = town._getState(); const own = state.residents.mei;
   own.location = 'park'; own.inventory = {}; own.inventoryCapacity = 1;

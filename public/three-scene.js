@@ -1069,10 +1069,16 @@ function updateResidents(delta = 1 / 60) {
     const desiredSpeed = cruiseSpeed * THREE.MathUtils.smoothstep(arrivalRatio, 0, 1);
     const settleDistance = 0.006;
     const settling = !directPosition && !paused && distance <= settleDistance;
-    if (directPosition || paused || settling) model.userData.moveSpeed = 0;
-    else model.userData.moveSpeed = (model.userData.moveSpeed || 0)
+    if (directPosition || paused) model.userData.moveSpeed = 0;
+    else if (settling) {
+      // Close the final sub-millimetre gap instead of zeroing speed before travel;
+      // this keeps overlays and shadows on the exact same location anchor.
+      model.position.x = target.x;
+      model.position.z = target.z;
+      model.userData.moveSpeed = 0;
+    } else model.userData.moveSpeed = (model.userData.moveSpeed || 0)
       + (desiredSpeed - (model.userData.moveSpeed || 0)) * (1 - Math.exp(-Math.min(delta, 0.05) * 14));
-    const travel = Math.min(distance, directPosition ? distance : paused ? 0 : settling ? distance : (model.userData.moveSpeed || 0) * delta);
+    const travel = Math.min(distance, directPosition ? distance : paused ? 0 : settling ? 0 : (model.userData.moveSpeed || 0) * delta);
     if (distance > 1e-5 && travel > 0) {
       model.position.x += dx / distance * travel;
       model.position.z += dz / distance * travel;

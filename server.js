@@ -367,10 +367,26 @@ function normalizeInventory(value, capacity = 24) {
   return result;
 }
 function normalizeMarketInventory(value) { if (!value || typeof value !== 'object' || Array.isArray(value)) return {}; return Object.fromEntries(Object.entries(value).filter(([id, count]) => ITEMS[id] && Number.isInteger(count) && count >= 0)); }
-function normalizeExploration(value) {
+function normalizeExploration(value, day = 1, tick = 0) {
   if (!Array.isArray(value)) return [];
-  return value.filter((entry) => entry && typeof entry === 'object' && typeof entry.residentId === 'string'
-    && Number.isInteger(entry.day) && typeof entry.spotId === 'string').slice(0, 100);
+  return value.filter((entry) => {
+    if (!entry || typeof entry !== 'object' || Array.isArray(entry)) return false;
+    if (!RESIDENT_IDS.has(entry.residentId) || !EXPLORATION_DEFINITIONS.some((spot) => spot.id === entry.spotId)) return false;
+    if (!Number.isSafeInteger(entry.day) || entry.day < 1 || entry.day > day) return false;
+    if (!Number.isSafeInteger(entry.tick) || entry.tick < 0 || entry.tick > tick) return false;
+    return true;
+  }).slice(0, 100).map((entry) => {
+    // The reward is deterministic from the authoritative spot, resident and day.
+    // Re-derive it instead of trusting forged save data in the public history.
+    const reward = explorationReward(entry.residentId, entry.spotId, entry.day);
+    return {
+      day: entry.day,
+      tick: entry.tick,
+      residentId: entry.residentId,
+      spotId: entry.spotId,
+      ...(reward ? { reward: { ...reward, ...(reward.items ? { items: { ...reward.items } } : {}) } } : {}),
+    };
+  });
 }
 function normalizeActiveEvent(value, day) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
@@ -442,7 +458,7 @@ function normalizeWorldState(saved, defaults) {
       ready,
     };
   });
-  saved.exploration = normalizeExploration(saved.exploration);
+  saved.exploration = normalizeExploration(saved.exploration, saved.day, saved.tick);
   saved.market = saved.market && typeof saved.market === 'object' && !Array.isArray(saved.market) ? { ...defaults.market, ...saved.market } : { ...defaults.market };
   saved.market.inventory = { ...defaults.market.inventory, ...normalizeMarketInventory(saved.market.inventory) };
   saved.market.prices = saved.market.prices && typeof saved.market.prices === 'object' && !Array.isArray(saved.market.prices) ? saved.market.prices : {};
