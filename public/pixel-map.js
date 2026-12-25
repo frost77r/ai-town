@@ -2177,6 +2177,34 @@
         add(`anchor ${id} is not connected to a path`);
       }
     }
+    // Local anchor/path membership does not prove the whole town network is
+    // connected: a missing bridge or broken junction can strand a district.
+    // Validate every directed location pair against the composed route used by
+    // residents, including endpoints and every step's walkability/adjacency.
+    for (const from of locationIds) for (const to of locationIds) {
+      if (from === to) continue;
+      const motion = routeMotionByKey[`${from}:${to}`];
+      if (!motion) {
+        add(`location route ${from} to ${to} is missing`);
+        continue;
+      }
+      const start = motion.steps[0];
+      const end = motion.steps.at(-1);
+      if (!start || start.x !== anchors[from].x || start.y !== anchors[from].y
+        || !end || end.x !== anchors[to].x || end.y !== anchors[to].y) {
+        add(`location route ${from} to ${to} has invalid endpoints`);
+      }
+      for (let index = 0; index < motion.steps.length; index += 1) {
+        const step = motion.steps[index];
+        if (!inBounds(step.x, step.y) || !mapQueries.isWalkable(step.x, step.y)) {
+          add(`location route ${from} to ${to} crosses blocked tile ${step.x},${step.y}`);
+        }
+        const previous = motion.steps[index - 1];
+        if (previous && Math.abs(step.x - previous.x) + Math.abs(step.y - previous.y) !== 1) {
+          add(`location route ${from} to ${to} has a non-adjacent step`);
+        }
+      }
+    }
     for (const building of buildings) {
       const { door, entry } = building;
       const footprintValid = inBounds(building.x, building.y) && inBounds(building.x + building.w - 1, building.y + building.h - 1);

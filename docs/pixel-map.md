@@ -1,3 +1,11 @@
+## 第 9 轮 loop（2026-12-25）：地图契约校验全地点路网连通
+
+- 阅读最近地图记录与提交，确认主地图已扩展为 96×72 格，含 12 个服务端地点、12 栋建筑及 anchors、54 条路径、3 座木桥、6 块菜畦和 49 个交互点；从 `server.js` 复核地点 ID 顺序为 `square`、`cafe`、`library`、`park`、`market`、`bakery`、`clinic`、`school`、`workshop`、`river`、`homes`、`townhall`，不重复扩图或装饰。
+- 之前 `validate()` 只确认每个 anchor 各自落在某条路径上，但这不能保证路径图整体连通；断桥或断开的交叉口可能让居民目的地互不可达而契约仍通过。本轮逐对检查 12 个地点的有向合成路线，验证路线存在、端点匹配 anchors、每格可走且相邻连续，确保 132 个地点对都可达。
+- 仅修改 `public/pixel-map.js` 和本文档；验证地图契约、132 条路线与步行连续性、JS 语法、`git diff --check` 及全量 `npm test`。不启动常驻服务、不 push、不改 `data/`。
+
+---
+
 ## 第 36 轮 loop（2026-12-25）：单格交互菜单直接读取空间桶
 
 - 查看第 35 轮单格交互动作缓存记录与近期提交，并从 `server.js` 复核 12 个地点 ID：`square`、`cafe`、`library`、`park`、`market`、`bakery`、`clinic`、`school`、`workshop`、`river`、`homes`、`townhall`；沿用既有 96×72 地图、12 个建筑/anchors、54 条路径及 49 个交互点。
