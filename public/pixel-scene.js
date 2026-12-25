@@ -1087,29 +1087,31 @@
       }
       ctx.restore();
     }
+    const activityMotionAliases = [
+      [/fish|钓|捕鱼|观察水流|修补渔网/, 'fish'],
+      [/min(e|ing)|ore|采矿|挖矿/, 'mine'],
+      [/gather|forage|采集|采摘/, 'gather'],
+      [/harvest|收获|收割/, 'harvest'],
+      [/craft|制作|合成|建造|修理|打磨|整理工具/, 'craft'],
+      [/cook|烘焙|做饭|烹饪|准备明日食材|招待客人|清洁烤炉|喝咖啡|尝试新品|吃点东西/, 'cook'],
+      [/read|study|阅读|学习|读报|整理书架|给人推荐书|备课学习|画画做题|阅读来信/, 'read'],
+      [/water|浇水|照料花草/, 'water'],
+      [/plant|farm|种/, 'plant'],
+      [/wood|tree|砍|木/, 'chop'],
+      [/talk|chat|聊|conversation|接待居民|和邻居闲聊|找人聊天/, 'talk'],
+      [/rest|休|sit|坐/, 'rest'],
+    ];
     function activityMotionFor(activity, action) {
-      const keys = [activity, action].filter(Boolean).map(value => String(value).toLowerCase().trim());
-      for (const key of keys) {
+      const activityKey = activity ? String(activity).toLowerCase().trim() : '';
+      const actionKey = action ? String(action).toLowerCase().trim() : '';
+      for (const key of [activityKey, actionKey]) {
+        if (!key) continue;
         const exact = map.activityMotion?.[key];
         if (exact) return exact;
         const prefix = key.split(':', 1)[0];
         if (map.activityMotion?.[prefix]) return map.activityMotion[prefix];
       }
-      const aliases = [
-        [/fish|钓|捕鱼|观察水流|修补渔网/, 'fish'],
-        [/min(e|ing)|ore|采矿|挖矿/, 'mine'],
-        [/gather|forage|采集|采摘/, 'gather'],
-        [/harvest|收获|收割/, 'harvest'],
-        [/craft|制作|合成|建造|修理|打磨|整理工具/, 'craft'],
-        [/cook|烘焙|做饭|烹饪|准备明日食材|招待客人|清洁烤炉|喝咖啡|尝试新品|吃点东西/, 'cook'],
-        [/read|study|阅读|学习|读报|整理书架|给人推荐书|备课学习|画画做题|阅读来信/, 'read'],
-        [/water|浇水|照料花草/, 'water'],
-        [/plant|farm|种/, 'plant'],
-        [/wood|tree|砍|木/, 'chop'],
-        [/talk|chat|聊|conversation|接待居民|和邻居闲聊|找人聊天/, 'talk'],
-        [/rest|休|sit|坐/, 'rest'],
-      ];
-      const match = aliases.find(([pattern]) => keys.some(key => pattern.test(key)));
+      const match = activityMotionAliases.find(([pattern]) => pattern.test(activityKey) || pattern.test(actionKey));
       return map.activityMotion?.[match?.[1]] || map.activityMotion?.default;
     }
     function drawActivityVisual(resident, point, walking, forcedActivity = null, forcedAction = null, direction = 'down') {
