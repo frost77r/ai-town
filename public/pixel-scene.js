@@ -1471,6 +1471,32 @@
       ctx.imageSmoothingEnabled = false;
       ctx.clearRect(0, 0, pixelWidth, pixelHeight);
       for (let y = 0; y < rows; y += 1) for (let x = 0; x < cols; x += 1) drawTile(map.tiles?.[y]?.[x] || 'G', x, y);
+      // Broken, low-contrast contour pixels give the large meadow clearings a
+      // little elevation rhythm at town-view scale. They stay inside ordinary
+      // grass cells and never cover paths, structures, landmarks, or water.
+      ctx.save();
+      ctx.globalAlpha = .11;
+      for (let y = 2; y < rows - 2; y += 1) {
+        for (let x = 2; x < cols - 2; x += 1) {
+          const code = canonicalTile(map.tiles?.[y]?.[x]);
+          if (!['g', 'G'].includes(code) || isHomeLand(x, y) || nearBuilding(x, y)
+            || nearAnchor(x, y) || isRoad(x + .5, y + .5)) continue;
+          const grassNeighbors = [[-1, 0], [1, 0], [0, -1], [0, 1]]
+            .filter(([dx, dy]) => ['g', 'G'].includes(canonicalTile(map.tiles?.[y + dy]?.[x + dx]))).length;
+          const seed = (x * 43 + y * 71 + x * y * 5) % 47;
+          if (grassNeighbors < 3 || seed > 1) continue;
+          const left = x * tile, top = y * tile;
+          ctx.fillStyle = seed === 0 ? '#456d47' : '#b5c77e';
+          if ((x + y) % 2 === 0) {
+            ctx.fillRect(left + 3, top + 11, 5, 1);
+            ctx.fillRect(left + 7, top + 10, 3, 1);
+          } else {
+            ctx.fillRect(left + 5, top + 12, 5, 1);
+            ctx.fillRect(left + 8, top + 11, 2, 1);
+          }
+        }
+      }
+      ctx.restore();
       for (let y = 2; y < rows - 2; y += 1) {
         for (let x = 2; x < cols - 2; x += 1) {
           const seed = (x * 47 + y * 83 + x * y * 13) % 97;
