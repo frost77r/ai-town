@@ -378,7 +378,10 @@
       return appendStationApproach(points, resident);
     }
     function routeFromPoint(startPoint, from, to, resident) {
-      const destination = pos(to);
+      // Route to the resident's assigned walkable station, not the landmark's
+      // nominal anchor: anchors can sit inside a building footprint and are not
+      // guaranteed to be valid A* endpoints on expanded maps.
+      const destination = stationFor(resident);
       const startTile = { x: Math.floor(startPoint.x / tile), y: Math.floor(startPoint.y / tile) };
       const destinationTile = { x: Math.floor(destination.x / tile), y: Math.floor(destination.y / tile) };
       const tileMotion = map.tileRouteMotion?.(startTile, destinationTile);
