@@ -740,12 +740,25 @@
       for (const mark of shoreMarks) {
         if ((mark.x * 23 + mark.y * 11 + mark.phase) % 3 === 0) continue;
         const left = mark.x * tile, top = mark.y * tile;
+        const lap = reduceMotion ? 0 : Math.round(Math.sin(now / 720 + mark.phase) * 1);
+        const lapGlow = reduceMotion ? .08 : .05 + (Math.sin(now / 720 + mark.phase) + 1) * .035;
         ctx.globalAlpha = .24 + shallowWarmth;
         ctx.fillStyle = shallowWarmth > .03 ? '#9ebc91' : '#8db7a7';
         if (mark.side === 'left') ctx.fillRect(left + 2, top + 3 + mark.phase % 5, 2, 5);
         else if (mark.side === 'right') ctx.fillRect(left + tile - 4, top + 3 + mark.phase % 5, 2, 5);
         else if (mark.side === 'top') ctx.fillRect(left + 3 + mark.phase % 5, top + 2, 5, 2);
         else ctx.fillRect(left + 3 + mark.phase % 5, top + tile - 4, 5, 2);
+        // A few moving, one-pixel waterline glints suggest a soft lap against
+        // the bank. Keep them inside water and off bridge tiles so navigation
+        // geometry and the authored shoreline stay unchanged.
+        if ((mark.phase + mark.x + mark.y) % 4 === 0) {
+          ctx.globalAlpha = lapGlow;
+          ctx.fillStyle = warmGlow > .01 ? '#f0d39a' : moonlight > .01 ? '#d1e6dc' : '#d7eee0';
+          if (mark.side === 'left') ctx.fillRect(left + 1 + lap, top + 5 + mark.phase % 4, 1, 2);
+          else if (mark.side === 'right') ctx.fillRect(left + tile - 2 - lap, top + 5 + mark.phase % 4, 1, 2);
+          else if (mark.side === 'top') ctx.fillRect(left + 5 + mark.phase % 4, top + 1 + lap, 2, 1);
+          else ctx.fillRect(left + 5 + mark.phase % 4, top + tile - 2 - lap, 2, 1);
+        }
       }
       // A muted inner-bank contour adds depth between the grass and water. It
       // stays one pixel inside the water tile, leaving bridge tiles untouched.
