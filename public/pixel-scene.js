@@ -1049,6 +1049,12 @@
       aimCamX = (cols * tile / 2 - point.x) * scale;
       aimCamY = (rows * tile / 2 - point.y) * scale;
       clampCamera();
+      // A moving followed resident continuously changes the target. Keep the
+      // camera translation on that same interpolated position instead of
+      // applying the normal 85 ms ease a second time; otherwise the resident
+      // visibly drifts away from screen center while they are walking.
+      camX = aimCamX;
+      camY = aimCamY;
     }
     function assignResidentSprites() {
       if (!spriteGroups.length || !state?.residents) return;
