@@ -1332,6 +1332,11 @@
       // already taken over the gesture, so its last velocity is not meaningful.
       drag = null; panInertia = null; suppressClickUntil = performance.now() + 100;
     };
+    const lostCapture = event => cancel(event);
+    const blur = () => {
+      if (!drag) return;
+      drag = null; panInertia = null; suppressClickUntil = performance.now() + 100;
+    };
     const click = event => {
       if (performance.now() < suppressClickUntil || event.target.closest?.('button')) return;
       const scale = Math.min(width / (cols * tile), height / (rows * tile)) * zoom;
@@ -1369,7 +1374,7 @@
       if (reduceMotion) { zoom = aimZoom; camX = aimCamX; camY = aimCamY; }
       clampCamera(); draw(); scheduleFrame();
     };
-    canvas.addEventListener('pointerdown', down); canvas.addEventListener('pointermove', move); canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', cancel); canvas.addEventListener('click', click); canvas.addEventListener('wheel', wheel, { passive: false }); canvas.addEventListener('keydown', keydown);
+    canvas.addEventListener('pointerdown', down); canvas.addEventListener('pointermove', move); canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', cancel); canvas.addEventListener('lostpointercapture', lostCapture); window.addEventListener('blur', blur); canvas.addEventListener('click', click); canvas.addEventListener('wheel', wheel, { passive: false }); canvas.addEventListener('keydown', keydown);
     const resetButton = document.querySelector('#map-reset');
     resetButton?.addEventListener('click', resetCamera);
     const motionChanged = event => { reduceMotion = event.matches; if (reduceMotion) { walks.clear(); arrivals.clear(); } draw(); if (!reduceMotion) scheduleFrame(); };
@@ -1381,7 +1386,7 @@
     if (reduceMotionQuery?.addEventListener) reduceMotionQuery.addEventListener('change', motionChanged);
     document.addEventListener('visibilitychange', resumeFrame);
     canvas.__pixelSceneRefresh = refresh;
-    const cleanup = () => { disposed = true; cancelAnimationFrame(raf); resizeObserver?.disconnect(); window.removeEventListener('resize', resize); document.removeEventListener('visibilitychange', resumeFrame); resetButton?.removeEventListener('click', resetCamera); if (reduceMotionQuery?.removeEventListener) reduceMotionQuery.removeEventListener('change', motionChanged); canvas.removeEventListener('pointerdown', down); canvas.removeEventListener('pointermove', move); canvas.removeEventListener('pointerup', up); canvas.removeEventListener('pointercancel', cancel); canvas.removeEventListener('click', click); canvas.removeEventListener('wheel', wheel); canvas.removeEventListener('keydown', keydown); delete canvas.__pixelSceneRefresh; if (canvas.__pixelSceneCleanup === cleanup) delete canvas.__pixelSceneCleanup; };
+    const cleanup = () => { disposed = true; cancelAnimationFrame(raf); resizeObserver?.disconnect(); window.removeEventListener('resize', resize); document.removeEventListener('visibilitychange', resumeFrame); resetButton?.removeEventListener('click', resetCamera); if (reduceMotionQuery?.removeEventListener) reduceMotionQuery.removeEventListener('change', motionChanged); canvas.removeEventListener('pointerdown', down); canvas.removeEventListener('pointermove', move); canvas.removeEventListener('pointerup', up); canvas.removeEventListener('pointercancel', cancel); canvas.removeEventListener('lostpointercapture', lostCapture); window.removeEventListener('blur', blur); canvas.removeEventListener('click', click); canvas.removeEventListener('wheel', wheel); canvas.removeEventListener('keydown', keydown); delete canvas.__pixelSceneRefresh; if (canvas.__pixelSceneCleanup === cleanup) delete canvas.__pixelSceneCleanup; };
     canvas.__pixelSceneCleanup = cleanup;
     return cleanup;
   }
