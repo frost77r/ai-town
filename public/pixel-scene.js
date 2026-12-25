@@ -1426,7 +1426,10 @@
     const wheel = event => {
       event.preventDefault();
       const base = Math.min(width / (cols * tile), height / (rows * tile));
-      const old = base * aimZoom, nextZoom = clamp(aimZoom * Math.exp(-event.deltaY * .0012), .75, 2.5), next = base * nextZoom;
+      // Wheel devices report pixels, lines, or pages. Normalize before applying
+      // the exponential zoom so equivalent gestures have comparable speed.
+      const wheelPixels = event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? height : 1);
+      const old = base * aimZoom, nextZoom = clamp(aimZoom * Math.exp(-wheelPixels * .0012), .75, 2.5), next = base * nextZoom;
       const worldX = (event.offsetX - width / 2 - aimCamX) / old, worldY = (event.offsetY - height / 2 - aimCamY) / old;
       aimZoom = nextZoom; aimCamX = event.offsetX - width / 2 - worldX * next; aimCamY = event.offsetY - height / 2 - worldY * next;
       if (reduceMotion) { zoom = aimZoom; camX = aimCamX; camY = aimCamY; }
