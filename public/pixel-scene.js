@@ -1419,10 +1419,14 @@
       if (reduceMotion) { zoom = aimZoom; camX = aimCamX; camY = aimCamY; }
       clampCamera(); draw(); scheduleFrame();
     }
+    function residentPoint(resident) {
+      const walk = walks.get(resident.id);
+      return walk ? pointAt(walk, clamp((elapsed - walk.start) / walk.duration, 0, 1)) : pos(resident.location);
+    }
     function locateResident() {
       const resident = (state?.residents || []).find(item => item.action !== 'sleep') || state?.residents?.[0];
       if (!resident) return false;
-      const point = pos(resident.location);
+      const point = residentPoint(resident);
       followedResident = resident.id; selectedResident = resident.id; autoFollow = true; panInertia = null;
       aimZoom = Math.max(aimZoom, 1.35);
       const followScale = Math.min(width / (cols * tile), height / (rows * tile)) * aimZoom;
@@ -1431,6 +1435,21 @@
       clampCamera(); draw(); scheduleFrame();
       return true;
     }
+    const hitResident = (worldX, worldY) => (state?.residents || []).find(resident => {
+      const point = residentPoint(resident);
+      return Math.abs(worldX - point.x) < tile * .95 && Math.abs(worldY - point.y) < tile * 1.4;
+    });
+    const hitBuilding = (worldX, worldY) => (map.buildings || []).find(item => worldX >= item.x * tile - 4
+      && worldX <= (item.x + item.w) * tile + 4 && worldY >= item.y * tile - 10
+      && worldY <= (item.y + item.h + 1) * tile);
+    const hitPlace = (worldX, worldY) => Object.entries(anchors).find(([, point]) => Math.abs(worldX - point.x * tile) <= tile * 1.5
+      && Math.abs(worldY - point.y * tile) <= tile * 1.5);
+    const worldPoint = event => {
+      const rect = canvas.getBoundingClientRect();
+      const scale = Math.min(width / (cols * tile), height / (rows * tile)) * zoom;
+      return { x: (event.clientX - rect.left - width / 2 - camX) / scale + cols * tile / 2,
+        y: (event.clientY - rect.top - height / 2 - camY) / scale + rows * tile / 2 };
+    };
     const down = event => {
       if (event.target.closest?.('button')) return;
       autoFollow = false; panInertia = null;
@@ -1439,21 +1458,8 @@
     };
     const move = event => {
       if (drag?.id !== event.pointerId) {
-        const scale = Math.min(width / (cols * tile), height / (rows * tile)) * zoom;
-        const worldX = (event.offsetX - width / 2 - camX) / scale + cols * tile / 2;
-        const worldY = (event.offsetY - height / 2 - camY) / scale + rows * tile / 2;
-        const overResident = (state?.residents || []).some(resident => {
-          let point = pos(resident.location);
-          const walk = walks.get(resident.id);
-          if (walk) point = pointAt(walk, clamp((elapsed - walk.start) / walk.duration, 0, 1));
-          return Math.abs(worldX - point.x) < tile * .95 && Math.abs(worldY - point.y) < tile * 1.4;
-        });
-        const overBuilding = (map.buildings || []).some(item => worldX >= item.x * tile - 4
-          && worldX <= (item.x + item.w) * tile + 4 && worldY >= item.y * tile - 10
-          && worldY <= (item.y + item.h + 1) * tile);
-        const overPlace = Object.values(anchors).some(point => Math.abs(worldX - point.x * tile) <= tile * 1.5
-          && Math.abs(worldY - point.y * tile) <= tile * 1.5);
-        canvas.style.cursor = overResident || overBuilding || overPlace ? 'pointer' : 'grab';
+        const { x, y } = worldPoint(event);
+        canvas.style.cursor = hitResident(x, y) || hitBuilding(x, y) || hitPlace(x, y) ? 'pointer' : 'grab';
         return;
       }
       const now = performance.now(), dx = event.clientX - drag.x, dy = event.clientY - drag.y;
@@ -1489,13 +1495,22 @@
     };
     const click = event => {
       if (performance.now() < suppressClickUntil || event.target.closest?.('button')) return;
-      const scale = Math.min(width / (cols * tile), height / (rows * tile)) * zoom;
-      const worldX = (event.offsetX - width / 2 - camX) / scale + cols * tile / 2, worldY = (event.offsetY - height / 2 - camY) / scale + rows * tile / 2;
-      for (const resident of state?.residents || []) { let point = pos(resident.location); const walk = walks.get(resident.id); if (walk) point = pointAt(walk, clamp((elapsed - walk.start) / walk.duration, 0, 1)); if (Math.abs(worldX - point.x) < tile * .95 && Math.abs(worldY - point.y) < tile * 1.4) { followedResident = resident.id; selectedResident = resident.id; autoFollow = true; if (aimZoom < 1.35) aimZoom = 1.35; const followScale = Math.min(width / (cols * tile), height / (rows * tile)) * aimZoom; aimCamX = (cols * tile / 2 - point.x) * followScale; aimCamY = (rows * tile / 2 - point.y) * followScale; clampCamera(); canvas.dispatchEvent(new CustomEvent('pixel-resident', { detail: resident.id, bubbles: true })); scheduleFrame(); return; } }
+      const { x: worldX, y: worldY } = worldPoint(event);
+      const resident = hitResident(worldX, worldY);
+      if (resident) {
+        const point = residentPoint(resident);
+        followedResident = resident.id; selectedResident = resident.id; autoFollow = true;
+        if (aimZoom < 1.35) aimZoom = 1.35;
+        const followScale = Math.min(width / (cols * tile), height / (rows * tile)) * aimZoom;
+        aimCamX = (cols * tile / 2 - point.x) * followScale;
+        aimCamY = (rows * tile / 2 - point.y) * followScale;
+        clampCamera(); canvas.dispatchEvent(new CustomEvent('pixel-resident', { detail: resident.id, bubbles: true })); scheduleFrame(); return;
+      }
       selectedResident = null;
-      for (const buildingData of map.buildings || []) if (worldX >= buildingData.x * tile - 4 && worldX <= (buildingData.x + buildingData.w) * tile + 4 && worldY >= buildingData.y * tile - 10 && worldY <= (buildingData.y + buildingData.h + 1) * tile) { canvas.dispatchEvent(new CustomEvent('pixel-location', { detail: buildingData.id, bubbles: true })); return; }
-      // Non-building places such as the park and river still need a Canvas hit target.
-      for (const [id, point] of Object.entries(anchors)) if (Math.abs(worldX - point.x * tile) <= tile * 1.5 && Math.abs(worldY - point.y * tile) <= tile * 1.5) { canvas.dispatchEvent(new CustomEvent('pixel-location', { detail: id, bubbles: true })); return; }
+      const building = hitBuilding(worldX, worldY);
+      if (building) { canvas.dispatchEvent(new CustomEvent('pixel-location', { detail: building.id, bubbles: true })); return; }
+      const place = hitPlace(worldX, worldY);
+      if (place) canvas.dispatchEvent(new CustomEvent('pixel-location', { detail: place[0], bubbles: true }));
     };
     const wheel = event => {
       event.preventDefault();
