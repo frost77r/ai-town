@@ -607,10 +607,23 @@
         else if (mark.side === 'top') ctx.fillRect(left + 4 + wave, top + 1, 8, 2);
         else ctx.fillRect(left + 4 + wave, top + tile - 3, 8, 2);
       }
+      const moonlight = tone(state?.gameTime, now).starAlpha;
+      // Add a second, wider reflection band alongside the pinprick glints.
+      // Its tile-local drift and gentle opacity pulse suggest moonlight broken
+      // by the current, while keeping every pixel safely inside its water cell.
+      if (moonlight > 0.01) {
+        for (let index = 2; index < waterMarks.length; index += 11) {
+          const mark = waterMarks[index];
+          const phase = seconds * 0.46 + mark.offset * 0.9 + mark.row * 0.6;
+          const drift = Math.sin(phase) * 2;
+          ctx.fillStyle = '#c8e2d8';
+          ctx.globalAlpha = moonlight * (0.07 + (Math.sin(phase * 0.8) + 1) * 0.045);
+          ctx.fillRect(Math.round(mark.x * tile + 4 + drift), mark.y * tile + 7, 7, 1);
+        }
+      }
       // A sparse moonlit ribbon gives the river a distinct night depth cue.
       // Keep the glints inside water tiles and fade them continuously with the
       // existing day/night clock; the static marks avoid any frame-rate stepping.
-      const moonlight = tone(state?.gameTime, now).starAlpha;
       if (moonlight > 0.01) {
         ctx.fillStyle = '#d6e8dc';
         for (let index = 0; index < waterMarks.length; index += 7) {
