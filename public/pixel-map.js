@@ -2458,12 +2458,27 @@
       // A one-row viewport can read only its occupied coordinate buckets, rather
       // than entering the sparse-row directory and binary-searching x bounds.
       if (bottom - top === 1 && right - left <= 8) {
-        const visible = [];
+        let firstVisible = null;
+        let secondVisible = null;
+        let visible = null;
         for (let x = left; x < right; x += 1) {
           const bucket = pathTileIndex[`${x},${top}`];
-          if (bucket) for (const entry of bucket) visible.push(entry);
+          if (bucket) for (const entry of bucket) {
+            if (!firstVisible) firstVisible = entry;
+            else if (!secondVisible) secondVisible = entry;
+            else {
+              if (!visible) visible = [firstVisible, secondVisible];
+              visible.push(entry);
+            }
+          }
         }
-        if (visible.length < 2) return visible;
+        if (!firstVisible) return [];
+        if (!secondVisible) return [firstVisible];
+        if (!visible) {
+          return firstVisible.order < secondVisible.order
+            ? [firstVisible, secondVisible]
+            : [secondVisible, firstVisible];
+        }
         return visible.sort((a, b) => a.order - b.order);
       }
       // Every canonical path tile is visible in a whole-map viewport. Keep the
