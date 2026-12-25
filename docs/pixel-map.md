@@ -76,9 +76,9 @@
 - `locationProfiles` 将各地点与实际可用的 `interactables` 关联，供居民活动选择；每个地点至少映射一个对应点位（如咖啡馆外摆桌、图书归还口、诊所接待处和学校院门）。这些只是静态能力提示，不会自行改变服务器状态。
 - `pathMotionById` 按路径缓存逐格运动描述，包含总距离、规范化步骤和连续方向段；`pathMotion(id)` 返回该描述，`pathSample(id, distance)` 将距离夹在路径首尾并在相邻格之间线性插值，同时给出像素中心、方向和当前/下一步。采样结果包含 `moving`、`walkCycle`（0–1 连续步态相位）与 `walkFrame`（按 `renderHints.motion.walkFrames` 映射的循环帧）；相位由绝对路线距离和 `tileTravelMs / walkCycleMs` 推导，停止/抵达时 `moving` 为 false，步态帧回到站立帧 0，避免居民到点后仍原地踏步。采样还返回 `heading:{x,y,angle}`：它是朝向向量/弧度角；在 `turnFrom` → `turnTo` 的预转弯窗口内用平滑步进函数归一化向量插值，直线和抵达时保持当前方向，渲染层可直接用于连续转身而无需自行处理四方向枚举。`routeSample` 使用相同规则。场景层仍应按时间差推进距离，不要每帧累加固定步长。
 - `items`、`tools`、`recipes`、`crops` 声明物品、工具动作、合成配方、作物季节和生长规则。
-- `activityMotion` 为每个交互动作提供非状态化的动作表现提示（姿态、循环时长、帧数、朝向与粒子效果）；`interactable.capabilities[].motion` 已绑定对应提示，`mapQueries.activitySample(action, elapsedMs)` 按单调经过时间返回循环相位/帧与表现提示，未知动作回退到 default，不修改居民/服务器状态。PixelScene 可用真实时间循环活动动作而不把居民行为写死。服务端 `duration` 仍是游戏时间，不能用渲染帧代替。
-- `economy`、`relationshipRules`、`buildingRules`、`exploration` 声明经济、好感、建造、寻路和探索能力；`seasons`、`events` 提供天气/季节和可选事件模板。
-- `rules` 提供时间、交互距离、资源再生、能量消耗和天气修正等默认值。
+- `activityMotion` 为每个交互动作提供非状态化的动作表现提示（姿态、循环时长、帧数、朝向与粒子效果）；`interactable.capabilities[].motion` 已绑定对应提示，`mapQueries.activitySample(action, elapsedMs)` 按单调经过时间返回循环相位/帧与表现提示，未知动作会回退到 `default` 并同时返回 `requestedAction`，不修改居民/服务器状态。PixelScene 可用真实时间循环活动动作而不把居民行为写死。服务端 `duration` 仍是游戏时间，不能用渲染帧代替。
+- `mapQueries.seasonAtDay(day)`、`dayNightAt(minutes)`、`weatherVisual(weather)` 和 `visualState(day, minutes, weather)` 将服务端的日、游戏分钟和中文天气值解析为连续渲染所需的季节主题、昼夜阶段/进度与粒子叠加；这些查询是纯函数，`dayNightAt` 会把跨午夜分钟归一化，`seasonAtDay` 按 28 天季节循环返回季内天数，未知天气回退晴天，不改变服务器时间或存档。
+- `economy`、`relationshipRules`、`buildingRules`、`exploration` 声明经济、好感、建造、寻路和探索能力；`seasons`、`events` 提供天气/季节和可选事件模板；`rules` 提供时间、交互距离、资源再生、能量消耗和天气修正等默认值。
 
 这些只是地图侧的数据约定；库存、资源变化、作物推进、奖励和存档仍由服务器规则/API 决定。居民可在既有行为系统中自由选择地点与活动。
 
@@ -226,5 +226,12 @@
 - `validate()` 现在校验交互动作表现提示的循环时长和帧数，避免渲染层拿到不可播放的动作元数据。
 - 本轮仅修改 `public/pixel-map.js` 与 `docs/pixel-map.md`；不改服务端、行为 API、居民/存档状态或其他文件。
 - 验证：`PixelMap.validate()` 返回 `ok: true`，地点 12 / 建筑 12 / 路径 33 / 桥 3 / 田块 3 / 交互点 25；`npm test` 通过。
+
+## 第 23 轮 loop 记录（2026-12-25）
+
+- 复核最近提交、地图文档与 `server.js` 的 12 个地点 ID，沿用既有 64×48 地图、12 个地点/建筑、33 条路径、3 座桥、25 个交互点与开放式沙盒数据，不重复改动静态布局。
+- 扩展纯查询层：`activitySample()` 对未知动作显式返回 `default` 与 `requestedAction`；新增 `seasonAtDay()`、`dayNightAt()`、`weatherVisual()`、`visualState()`，把服务端日历、游戏分钟和中文天气转换成渲染器可直接使用的季节/昼夜/天气元数据，保持状态 API 不变。
+- 更新地图文档，说明活动兜底与连续视觉状态查询；本轮仅修改 `public/pixel-map.js` 和 `docs/pixel-map.md`。
+- 验证：`PixelMap.validate()` 返回 `ok: true`，`npm test` 56/56 通过；检查春/夏/秋/冬边界、跨午夜时钟、未知天气和未知动作兜底。
 
 历史审计文档记录了 3D 资产阶段，不代表当前方向；主视图按已定版的 2D Canvas 像素地图契约演进。旧 Three.js 资产不属于本轮修改范围。

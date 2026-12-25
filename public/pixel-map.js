@@ -1506,10 +1506,63 @@
     routeMotion(from, to) { return routeMotion(from, to); },
     routeSample(from, to, distance) { return sampleRoute(from, to, distance); },
     activitySample(action, elapsedMs) {
-      const motion = activityMotion[action] || activityMotion.default;
+      const resolvedAction = activityMotion[action] ? action : 'default';
+      const motion = activityMotion[resolvedAction];
       if (!Number.isFinite(elapsedMs)) return null;
       const phase = ((elapsedMs % motion.loopMs) + motion.loopMs) % motion.loopMs / motion.loopMs;
-      return { action, pose: motion.pose, phase, frame: Math.floor(phase * motion.frames), frames: motion.frames, facing: motion.facing, effect: motion.effect };
+      return { action: resolvedAction, requestedAction: action, pose: motion.pose, phase, frame: Math.floor(phase * motion.frames), frames: motion.frames, facing: motion.facing, effect: motion.effect };
+    },
+    // Resolve the server-facing clock, season, and weather vocabulary into
+    // renderer-ready visual metadata. These helpers remain pure so a scene can
+    // sample them every frame without copying calendar or localization rules.
+    seasonAtDay(day) {
+      if (!Number.isFinite(day) || !seasons.length) return null;
+      const cycleDays = seasons.reduce((sum, season) => sum + (season.days || 0), 0)
+        || renderHints.seasons.cycleDays * seasons.length
+        || 1;
+      if (!cycleDays) return null;
+      const cycleDay = ((Math.max(1, Math.floor(day)) - 1) % cycleDays + cycleDays) % cycleDays;
+      let elapsed = 0;
+      for (let index = 0; index < seasons.length; index += 1) {
+        const length = seasons[index].days || cycleDays / seasons.length;
+        if (cycleDay < elapsed + length) {
+          const season = seasons[index];
+          return { ...season, index, dayInSeason: cycleDay - elapsed + 1, progress: (cycleDay - elapsed) / Math.max(1, length) };
+        }
+        elapsed += length;
+      }
+      const season = seasons.at(-1);
+      return { ...season, index: seasons.length - 1, dayInSeason: season.days || 1, progress: 1 };
+    },
+    dayNightAt(minutes) {
+      if (!Number.isFinite(minutes)) return null;
+      const phases = renderHints.dayNight.phases || [];
+      if (!phases.length) return null;
+      const clockMinutes = renderHints.dayNight.clockMinutes || 1440;
+      const normalized = ((minutes % clockMinutes) + clockMinutes) % clockMinutes;
+      const index = phases.findIndex((phase) => normalized >= phase.from && normalized < phase.to);
+      const phaseIndex = index < 0 ? phases.length - 1 : index;
+      const phase = phases[phaseIndex];
+      const duration = Math.max(1, phase.to - phase.from);
+      return {
+        id: phase.id,
+        overlay: phase.overlay,
+        minutes: normalized,
+        from: phase.from,
+        to: phase.to,
+        progress: Math.max(0, Math.min(1, (normalized - phase.from) / duration)),
+        next: phases[(phaseIndex + 1) % phases.length].id,
+      };
+    },
+    weatherVisual(weather) {
+      const aliases = { 晴: 'clear', 小雨: 'rain', 雨: 'rain', 雷雨: 'rain', 大雨: 'rain', 雪: 'snow', 雾: 'fog' };
+      const id = aliases[weather] || weather;
+      return renderHints.weather[id] || renderHints.weather.clear;
+    },
+    visualState(day, minutes, weather) {
+      const season = mapQueries.seasonAtDay(day);
+      const theme = season ? renderHints.seasons.themes[season.id] || null : null;
+      return { season, theme, dayNight: mapQueries.dayNightAt(minutes), weather: mapQueries.weatherVisual(weather) };
     },
     waterAt(x, y) { return waterway.tileIndex[`${x},${y}`] || null; },
     shorelineAt(x, y) { return waterway.shorelineIndex[`${x},${y}`] || null; },
