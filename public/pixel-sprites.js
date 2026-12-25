@@ -1705,6 +1705,10 @@
     ctx.moveTo(x + 6, y + 2); ctx.lineTo(x + width - 6, y + 2);
     ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 1; ctx.stroke();
     ctx.beginPath(); ctx.moveTo(bubbleX - 3, y + height - 1); ctx.lineTo(bubbleX, y + height + 4); ctx.lineTo(bubbleX + 3, y + height - 1);
+    // Match the balloon's subtle outer keyline on the pointer too; a dark
+    // one-pixel tail alone can disappear against grass or pale path tiles.
+    ctx.strokeStyle = 'rgba(49,42,35,.42)'; ctx.lineWidth = 4; ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(bubbleX - 3, y + height - 1); ctx.lineTo(bubbleX, y + height + 4); ctx.lineTo(bubbleX + 3, y + height - 1);
     ctx.fillStyle = '#fffdf4'; ctx.fill();
     // Stroke only the two tail edges, then mask the bubble's bottom border at
     // the join so the pointer reads as one clean speech balloon, not a diamond.
