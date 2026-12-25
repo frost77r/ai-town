@@ -1101,12 +1101,13 @@
         // phase. This keeps Kenney's preferred art while preventing a visible
         // foot/arm snap at each gait boundary; the procedural fallback already
         // supports the same fractional phase directly.
+        ctx.save();
+        const parentAlpha = ctx.globalAlpha;
         const drawGait = (column, alpha) => {
-          ctx.globalAlpha = alpha;
+          ctx.globalAlpha = parentAlpha * alpha;
           ctx.drawImage(characters, (group.x + column) * 17, sourceY, 16, 16, -8, -8, 16, 16);
         };
         const bob = Math.round(Math.sin(gaitPhase * Math.PI / 2) * .5 + .5);
-        ctx.save();
         // Keep the destination origin fractional. Rounding it here quantizes it
         // to whole canvas pixels and makes slow interpolation visibly stutter.
         ctx.translate(point.x, point.y - 4 + bob);
