@@ -2394,6 +2394,9 @@
       const right = Math.min(cols, Math.ceil(bounds.x + bounds.w));
       const bottom = Math.min(rows, Math.ceil(bounds.y + bounds.h));
       if (left >= right || top >= bottom) return [];
+      // Every canonical path is visible in a whole-map viewport; the directory
+      // is already in declaration order, so skip sparse row scans and dedup.
+      if (left === 0 && top === 0 && right === cols && bottom === rows) return paths.slice();
       let firstPathId = null;
       let secondPathId = null;
       let visibleIds = null;
