@@ -1710,9 +1710,27 @@
           walk.start = elapsed - progress * walk.duration;
           walk.speed = currentSpeed;
         }
-        const point = walk
+        let point = walk
           ? pointAt(walk, clamp((elapsed - walk.start) / walk.duration, 0, 1))
           : visualPointFor(resident);
+        // Keep the camera's target on the same short landing blend that the
+        // sprite uses after a route ends, rather than chasing the stale station
+        // point for one extra arrival transition.
+        const arrival = !walk && arrivals.get(resident.id);
+        if (arrival) {
+          if (arrival.speed !== currentSpeed) {
+            const progress = clamp((elapsed - arrival.start) / (arrival.duration || 220), 0, 1);
+            arrival.duration = 220 / currentSpeed;
+            arrival.start = elapsed - progress * arrival.duration;
+            arrival.speed = currentSpeed;
+          }
+          const settling = clamp((elapsed - arrival.start) / (arrival.duration || 220), 0, 1);
+          const blend = settling * settling * (3 - 2 * settling);
+          point = {
+            x: arrival.from.x + (arrival.to.x - arrival.from.x) * blend,
+            y: arrival.from.y + (arrival.to.y - arrival.from.y) * blend,
+          };
+        }
         let entry = drawEntryPool[entryIndex];
         if (!entry) drawEntryPool[entryIndex] = entry = { resident: null, idKey: '', depth: 0, point: null };
         if (entry.resident !== resident) entry.idKey = String(resident.id);
@@ -1724,7 +1742,6 @@
       }
       const followedEntry = followedResident && drawOrder.find(entry => entry.resident.id === followedResident);
       followPoint = followedEntry?.point || null;
-      followTarget();
       drawOrder.sort((a, b) => a.depth - b.depth || a.idKey.localeCompare(b.idKey));
       for (const { resident, point: orderedPoint } of drawOrder) {
         const old = previous.get(resident.id);
@@ -1744,7 +1761,8 @@
             arrivals.set(resident.id, {
               start: elapsed,
               duration: 220 / currentSpeed,
-              speed: currentSpeed,              direction,
+              speed: currentSpeed,
+              direction,
               from: { x: point.x, y: point.y },
               to: stationFor(resident),
               frame: Math.floor(((walk.distanceOffset || 0) + walk.length) / 5) % 4,
@@ -1820,6 +1838,10 @@
         drawActivityVisual(resident, spritePoint, walking, null, null, direction);
         drawResidentFocus(resident, spritePoint, walking);
         actors.push({ resident, point: spritePoint });
+      }
+      if (followedResident) {
+        followPoint = actors.find(actor => actor.resident.id === followedResident)?.point || followPoint;
+        followTarget();
       }
       const lighting = tone(state.gameTime, now); // visual clock is eased across state polls
       if (lighting.alpha) { ctx.fillStyle = lighting.color; ctx.globalAlpha = lighting.alpha; ctx.fillRect(0, 0, cols * tile, rows * tile); ctx.globalAlpha = 1; } // preserve the continuous day/night wash
