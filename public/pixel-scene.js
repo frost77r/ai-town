@@ -450,6 +450,41 @@
         ctx.fillStyle = '#d1a16a'; ctx.fillRect(left + 4, top, 2, 4); ctx.fillRect(left + 11, top, 2, 4);
       }
     }
+    function drawFenceTile(x, y) {
+      const left = x * tile, top = y * tile;
+      const isFence = (xx, yy) => canonicalTile(map.tiles?.[yy]?.[xx]) === 'F';
+      const horizontal = isFence(x - 1, y) || isFence(x + 1, y);
+      const vertical = isFence(x, y - 1) || isFence(x, y + 1);
+      // The atlas has a generic prop cell for fences, but a directional wooden
+      // rail reads much more clearly at the default zoom. Keep every stroke
+      // inside this terrain cell so a fence can never visually cover a lane.
+      ctx.fillStyle = '#4a3428';
+      if (horizontal) {
+        ctx.fillRect(left, top + 4, tile, 2);
+        ctx.fillRect(left, top + 10, tile, 2);
+      }
+      if (vertical) {
+        ctx.fillRect(left + 4, top, 2, tile);
+        ctx.fillRect(left + 10, top, 2, tile);
+      }
+      ctx.fillStyle = '#9b6b43';
+      if (horizontal) {
+        ctx.fillRect(left + 1, top + 5, tile - 2, 1);
+        ctx.fillRect(left + 1, top + 11, tile - 2, 1);
+      }
+      if (vertical) {
+        ctx.fillRect(left + 5, top + 1, 1, tile - 2);
+        ctx.fillRect(left + 11, top + 1, 1, tile - 2);
+      }
+      ctx.fillStyle = '#c18a55';
+      ctx.fillRect(left + 6, top + 2, 4, 3);
+      ctx.fillRect(left + 6, top + 9, 4, 3);
+      ctx.fillStyle = '#704932';
+      ctx.fillRect(left + 7, top + 1, 2, 13);
+      if (vertical) {
+        ctx.fillRect(left + 1, top + 7, 13, 2);
+      }
+    }
     function drawTile(code, x, y) {
       code = canonicalTile(code);
       if (code === 'W' && isHomeLand(x, y)) code = 'G';
@@ -466,6 +501,7 @@
         ctx.fillStyle = colors[code] || colors.G; ctx.fillRect(x * tile, y * tile, tile, tile);
       }
       if (code === 'B') drawBridgeTile(x, y);
+      if (code === 'F') drawFenceTile(x, y);
       // Tree tiles are explicit terrain objects. They are drawn from their tile
       // cell here and are excluded from the legacy scatter pass below, so a
       // richer map cannot accidentally grow a second tree on top of them.
