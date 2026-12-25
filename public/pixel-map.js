@@ -3101,6 +3101,20 @@
       const right = Math.min(cols, Math.ceil(bounds.x + bounds.w));
       const bottom = Math.min(rows, Math.ceil(bounds.y + bounds.h));
       if (left >= right || top >= bottom) return [];
+      if (resolvedMode === 'target' || resolvedMode === 'access') {
+        const rowsByRole = resolvedMode === 'target' ? interactablesByTargetRow : interactablesByAccessRow;
+        const role = resolvedMode;
+        const visible = [];
+        for (let y = top; y < bottom; y += 1) {
+          const row = rowsByRole[y];
+          let index = lowerBoundInteractableX(row, left);
+          while (index < row.length && row[index].x < right) {
+            visible.push({ item: row[index].item, roles: [role] });
+            index += 1;
+          }
+        }
+        return visible;
+      }
       const found = new Map();
       const addRole = (item, role) => {
         let result = found.get(item.id);
