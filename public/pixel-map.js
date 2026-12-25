@@ -2971,9 +2971,10 @@
       return [...found.values()];
     },
     // Select visible landmarks by their marker tile or footprint. Bounds use
-    // half-open tile rectangles, matching interactablesInBounds; larger
-    // landmarks (bridges and farm plots) remain discoverable when only part of
-    // their footprint is visible.
+    // The landmark directory is compact and stable, so filtering its authored
+    // extents is cheaper than walking every visible tile and deduplicating the
+    // same bridge/building/field landmark across its footprint. Keep declaration
+    // order and half-open bounds semantics for predictable overlays.
     landmarksInBounds(bounds, options = {}) {
       if (!bounds || ![bounds.x, bounds.y, bounds.w, bounds.h].every(Number.isFinite) || bounds.w <= 0 || bounds.h <= 0) return [];
       const query = options && typeof options === 'object' ? options : {};
@@ -2991,13 +2992,7 @@
       const right = Math.min(cols, bounds.x + bounds.w);
       const bottom = Math.min(rows, bounds.y + bounds.h);
       if (left >= right || top >= bottom) return [];
-      const candidates = new Set();
-      for (let y = Math.floor(top); y < Math.ceil(bottom); y += 1) {
-        for (let x = Math.floor(left); x < Math.ceil(right); x += 1) {
-          for (const landmark of landmarkTileIndex[`${x},${y}`] || []) candidates.add(landmark);
-        }
-      }
-      return [...candidates].filter((landmark) => {
+      return landmarks.filter((landmark) => {
         if (kinds && !kinds.has(landmark.kind)) return false;
         if (tags && !landmark.tags.some((tag) => tags.has(tag))) return false;
         const extent = landmark.bounds || { x: landmark.position.x, y: landmark.position.y, w: 1, h: 1 };
