@@ -1,3 +1,12 @@
+## 第 1 轮 loop 记录（2026-12-25）
+
+- 复核近期地图提交、地图契约文档和 `server.js` 的 12 个地点 ID；保留既有 64×48 地图、建筑、路线、交互点与时间驱动移动，不重做已完成布局。
+- 新增 `mapQueries.tileRouteHitAtPixel(from,to,px,py,options)`，将 Canvas 像素命中解析为 tile-to-tile A* 路线、当前格逐步记录和经过该格的连续路线段；无效像素返回 `null`，合法但不可达路线保留 tile 命中并返回空路线字段。
+- 更新 `mapContract.indexes`；只修改 `public/pixel-map.js` 与 `docs/pixel-map.md`，不改服务端、居民行为 API 或存档。
+- 验证：语法检查、路线起点/中途/越界命中 smoke check、地图契约与 `npm test`。
+
+`tileRouteHitAtPixel()` 使用同一像素换格规则与确定性 A* 缓存。可达结果包含 `motion` 原对象、当前格 `steps`（含 step 索引与前后步）及覆盖该格的 `segments`；无效/越界坐标返回 `null`，有效格但路线无效或不可达时返回 `{x,y,tile,motion:null,steps:[],segments:[]}`。该接口只读静态地图并复用路线，不修改地图或居民状态。
+
 ## 第 7 轮 loop 记录（2026-12-25）
 
 - 先核对最近提交、地图说明及 `server.js` 的 12 个地点 ID；保持既有 64×48 地图、建筑、交互点和路线数据不变。
