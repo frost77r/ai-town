@@ -1002,10 +1002,11 @@
       if (event.target.closest?.('button, a, input, select, textarea, [contenteditable="true"]')) return;
       const step = event.shiftKey ? 96 : 48;
       let handled = true;
-      if (event.key === 'ArrowLeft' || event.key.toLowerCase() === 'a') aimCamX += step;
-      else if (event.key === 'ArrowRight' || event.key.toLowerCase() === 'd') aimCamX -= step;
-      else if (event.key === 'ArrowUp' || event.key.toLowerCase() === 'w') aimCamY += step;
-      else if (event.key === 'ArrowDown' || event.key.toLowerCase() === 's') aimCamY -= step;
+      const key = event.key.toLowerCase();
+      if (event.key === 'ArrowLeft' || key === 'a') aimCamX += step;
+      else if (event.key === 'ArrowRight' || key === 'd') aimCamX -= step;
+      else if (event.key === 'ArrowUp' || key === 'w') aimCamY += step;
+      else if (event.key === 'ArrowDown' || key === 's') aimCamY -= step;
       else if (event.key === '+' || event.key === '=') aimZoom = clamp(aimZoom * 1.2, .75, 2.5);
       else if (event.key === '-' || event.key === '_') aimZoom = clamp(aimZoom / 1.2, .75, 2.5);
       else if (event.key === 'Home') { resetCamera(); event.preventDefault(); return; }
