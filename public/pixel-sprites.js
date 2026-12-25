@@ -565,7 +565,7 @@
     }
     return null;
   }
-  function drawCarriedItem(ctx, resident, dir, rect, frame, carriedValue, movementBlend, activityBlend) {
+  function drawCarriedItem(ctx, resident, dir, rect, frame, carriedValue, movementBlend, itemBlend) {
     if (!resident || typeof resident !== 'object') return;
     // The caller may provide the already-normalized item snapshot. Keeping the
     // fallback preserves this helper's defensive behavior while drawResident can
@@ -643,11 +643,8 @@
       ? Math.sin(loopPhase(motion) * Math.PI / 2) * 0.35 * gaitEnvelope
       : 0;
     ctx.save();
-    // A carried item belongs to the same visual task hand-off as the activity
-    // pose. In particular, do not leave a basket/tool fully opaque while the
-    // resident's work pose is already easing out at a destination.
-    const taskEnvelope = Number.isFinite(Number(activityBlend))
-      ? Math.max(0, Math.min(1, Number(activityBlend)))
+    const taskEnvelope = Number.isFinite(Number(itemBlend))
+      ? Math.max(0, Math.min(1, Number(itemBlend)))
       : 1;
     const inheritedAlpha = typeof ctx.globalAlpha === 'number' && Number.isFinite(ctx.globalAlpha)
       ? Math.max(0, Math.min(1, ctx.globalAlpha))
@@ -1023,6 +1020,26 @@
     return t * t * (3 - 2 * t);
   }
 
+  function itemBlendFor(r, activityBlend) {
+    if (!r || typeof r !== 'object') return activityBlend;
+    let value = r.carriedItemBlend != null ? r.carriedItemBlend : r.itemBlend;
+    if (value == null || value === '') {
+      for (const field of ['state', 'behavior', 'currentState', 'statusState']) {
+        const state = r[field];
+        if (!state || typeof state !== 'object') continue;
+        value = state.carriedItemBlend != null ? state.carriedItemBlend : state.itemBlend;
+        if (value != null && value !== '') break;
+      }
+    }
+    // Preserve the original activity-synchronized fade unless the caller
+    // explicitly supplies an item-specific transition envelope.
+    if (value == null || value === '') return activityBlend;
+    const blend = Number(value);
+    if (!Number.isFinite(blend)) return 1;
+    const t = Math.max(0, Math.min(1, blend));
+    return t * t * (3 - 2 * t);
+  }
+
   function normalizeDirection(value, depth) {
     const level = Number(depth) || 0;
     // Some state adapters expose a direction record instead of the bare
@@ -1112,6 +1129,7 @@
     const carriedItem = carriedItemFor(r);
     const mood = moodFor(r);
     const activityBlend = activityBlendFor(r);
+    const itemBlend = itemBlendFor(r, activityBlend);
     const actionSwing = Math.sin(loopPhase(actionPhase) * Math.PI / 2);
     const actionCycle = loopPhase(actionPhase) / 4;
     // A smooth center-of-mass loop gives stationary expressive activities a
@@ -1442,7 +1460,7 @@
     drawActionPose(ctx, activity, d, actionPhase, p, rect);
     drawActionEffects(ctx, activity, d, actionPhase, rect);
     ctx.restore();
-    drawCarriedItem(ctx, r, d, rect, phase, carriedItem, movementBlend, activityBlend);
+    drawCarriedItem(ctx, r, d, rect, phase, carriedItem, movementBlend, itemBlend);
     ctx.restore();
     ctx.restore();
   }
