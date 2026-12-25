@@ -1357,7 +1357,10 @@
     // distance so wrapping the phase does not create an extra open-eye frame.
     const idleBlinkDistance = Math.min(idlePhase, 4 - idlePhase);
     const idleBlinkWindow = 0.20;
-    const idleBlink = !activity && stopped && idleBlinkDistance < idleBlinkWindow;
+    const idleBlinkAmount = !activity && stopped
+      ? Math.max(0, 1 - idleBlinkDistance / idleBlinkWindow)
+      : 0;
+    const idleBlink = idleBlinkAmount > 0;
     const blink = (!stopped && Math.abs(phase - 2) < 0.12) || idleBlink;
     const d = transition
       ? (transition.blend >= 1 ? transition.to : transition.from)
