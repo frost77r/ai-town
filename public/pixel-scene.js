@@ -127,7 +127,7 @@
     const modernLegend = rawPaths.some(path => !Array.isArray(path) || path.some?.(value => typeof value !== 'string'))
       || (map.tiles || []).some(row => row?.some(code => ['g', 'r', 'w', 'b', 'h', 't', 'c'].includes(code)));
     const canonicalTile = code => modernLegend
-      ? ({ g: 'G', G: 'G', f: 'G', r: 'D', w: 'W', b: 'B', t: 'F', c: 'F', F: 'f', T: 'T', m: 'S', l: 'S', p: 'S', h: 'G' }[code] || code)
+      ? ({ g: 'G', G: 'G', f: 'G', r: 'D', w: 'W', b: 'B', t: 'F', c: 'F', F: 'f', T: 'T', m: 'S', l: 'L', p: 'S', h: 'G' }[code] || code)
       : code;
     const isHomeLand = (x, y) => !modernLegend && ((x >= 34 && x <= 39 && y >= 3 && y <= 12)
       || (x >= 34 && x <= 36 && y >= 13 && y <= 24));
@@ -164,7 +164,7 @@
       return [start, ...points.map(mapPoint), finish]
         .filter((point, index, all) => !index || point.x !== all[index - 1].x || point.y !== all[index - 1].y);
     };
-    const waterMarks = [], shoreMarks = [], farmTiles = [], treeTiles = [];
+    const waterMarks = [], shoreMarks = [], farmTiles = [], treeTiles = [], lampTiles = [];
     for (let y = 0; y < rows; y += 1) for (let x = 0; x < cols; x += 1) {
       const code = canonicalTile(map.tiles?.[y]?.[x]);
       if (code === 'W' && !isHomeLand(x, y) && (x * 7 + y * 11) % 5 <= 1) {
@@ -179,6 +179,7 @@
       }
       if (code === 'F') farmTiles.push({ x, y });
       if (code === 'T') treeTiles.push({ x, y });
+      if (['L', 'l'].includes(code)) lampTiles.push({ x, y });
     }
     const tileAtlas = { G: [5, 0], D: [6, 0], W: [0, 0], B: [8, 0], F: [5, 1], f: [8, 0], S: [7, 0], T: [5, 0] };
 
@@ -596,7 +597,8 @@
       const dusk = value >= 17 ? clamp((value - 17) / 3, 0, 1)
         : value >= 5 && value < 9 ? 1 - clamp((value - 5) / 4, 0, 1) : 0;
       if (dusk <= .01) return;
-      const lights = [[10, 10], [20, 10], [29, 16], [13, 18], [22, 18], [31, 23]];
+      const fallbackLights = [[10, 10], [20, 10], [29, 16], [13, 18], [22, 18], [31, 23]];
+      const lights = lampTiles.length ? lampTiles.map(({ x, y }) => [x, y]) : fallbackLights;
       ctx.save();
       for (const [x, y] of lights) {
         ctx.globalAlpha = dusk * .85;
@@ -898,7 +900,13 @@
       for (let y = 0; y < rows; y += 1) for (let x = 0; x < cols; x += 1) drawTile(map.tiles?.[y]?.[x] || 'G', x, y);
       for (let i = 0; i < 12; i += 1) {
         const x = (i * 19 + 3) % cols, y = (i * 11 + 8) % rows;
-        if (canonicalTile(map.tiles?.[y]?.[x]) === 'W' || canonicalTile(map.tiles?.[y]?.[x]) === 'T' || isHomeLand(x, y) || (x > 14 && x < 30 && y > 3 && y < 24)) continue;
+        const code = canonicalTile(map.tiles?.[y]?.[x]);
+        // The decorative scatter is only for empty ground. Keep it out of
+        // explicit terrain, road corridors, anchors and arbitrary building
+        // footprints so a richer map cannot grow a tree through a roof, bridge
+        // or named destination when its layout changes.
+        if (['W', 'B', 'T'].includes(code) || isHomeLand(x, y) || nearBuilding(x, y)
+          || nearAnchor(x, y) || isRoad(x + .5, y + .5) || (x > 14 && x < 30 && y > 3 && y < 24)) continue;
         tree(x * tile, y * tile, i % 3);
       }
       // Render the map's marked bridge tiles as a crossing over the eastern river.
