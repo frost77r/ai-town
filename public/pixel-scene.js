@@ -166,7 +166,7 @@
       return [start, ...points.map(mapPoint), finish]
         .filter((point, index, all) => !index || point.x !== all[index - 1].x || point.y !== all[index - 1].y);
     };
-    const waterMarks = [], shoreMarks = [], bankPebbles = [], farmTiles = [], tilledTiles = [], cropTiles = [], treeTiles = [], lampTiles = [], lampReflections = [], dewMarks = [];
+    const waterMarks = [], shoreMarks = [], bankPebbles = [], farmTiles = [], tilledTiles = [], cropTiles = [], treeTiles = [], lampTiles = [], lampReflections = [], dewMarks = [], fireflyMarks = [];
     for (let y = 0; y < rows; y += 1) for (let x = 0; x < cols; x += 1) {
       const code = canonicalTile(map.tiles?.[y]?.[x]);
       if (['g', 'G'].includes(code) && !isHomeLand(x, y) && !nearBuilding(x, y)
@@ -199,6 +199,13 @@
       if (code === 'C') cropTiles.push({ x, y });
       if (code === 'F' && !modernLegend) farmTiles.push({ x, y });
       if (code === 'T') treeTiles.push({ x, y });
+      // Seed a few stable firefly paths in walkable meadow only. These are
+      // decorative screen-space pixels, never map entities or hit targets.
+      if (['g', 'G'].includes(code) && !isHomeLand(x, y) && !nearBuilding(x, y)
+        && !nearAnchor(x, y) && !isRoad(x + .5, y + .5)
+        && (x * 37 + y * 23 + x * y * 3) % 43 === 0) {
+        fireflyMarks.push({ x, y, seed: (x * 11 + y * 17) % 29 });
+      }
       if (['L', 'l'].includes(code)) lampTiles.push({ x, y });
       if (code === 'W' && !isHomeLand(x, y)) {
         const bankLamp = [[-1, 0], [1, 0], [0, -1], [0, 1]].some(([dx, dy]) => ['L', 'l'].includes(canonicalTile(map.tiles?.[y + dy]?.[x + dx])));
@@ -1446,6 +1453,29 @@
         ctx.fillRect(x * tile + 5 + sway, y * tile - 1, 3, 2);
       }
     }
+    function drawFireflies(now = elapsed) {
+      const hour = ((smoothClock(now) % 1440) + 1440) % 1440 / 60;
+      const night = hour >= 19 ? clamp((hour - 19) / 2, 0, 1)
+        : hour < 5 ? 1 : hour < 7 ? 1 - clamp((hour - 5) / 2, 0, 1) : 0;
+      if (night <= .01 || !fireflyMarks.length) return;
+      const seconds = reduceMotion ? 0 : now / 1000;
+      ctx.save();
+      for (const mark of fireflyMarks) {
+        const pulse = reduceMotion ? .45 : .5 + .5 * Math.sin(seconds * 1.35 + mark.seed);
+        if (pulse < .3) continue;
+        const drift = reduceMotion ? 0 : Math.sin(seconds * .42 + mark.seed) * 2;
+        const x = mark.x * tile + 5 + (mark.seed % 5) + drift;
+        const y = mark.y * tile + 6 + (mark.seed % 7);
+        ctx.globalAlpha = night * (.25 + pulse * .55);
+        ctx.fillStyle = mark.seed % 3 ? '#f4e78b' : '#bde9a2';
+        ctx.fillRect(Math.round(x), Math.round(y), 2, 2);
+        if (pulse > .78) {
+          ctx.globalAlpha = night * .12;
+          ctx.fillRect(Math.round(x) - 2, Math.round(y) - 1, 6, 4);
+        }
+      }
+      ctx.restore();
+    }
     function tone(gameTime, now = elapsed) {
       const value = ((smoothClock(now) % 1440) + 1440) % 1440 / 60;
       const stops = [[0, [24, 42, 77], .36], [5, [239, 170, 114], .24], [9, [255, 240, 191], 0], [17, [255, 230, 199], .04], [20, [24, 42, 77], .36], [24, [24, 42, 77], .36]];
@@ -1634,6 +1664,7 @@
       drawTreeShadows(elapsed);
       drawTreeDapple(elapsed);
       drawMorningDew(elapsed);
+      drawFireflies(elapsed);
       drawWater(elapsed);
       drawFarmAnimation(elapsed);
       drawTreeMotion(elapsed);
