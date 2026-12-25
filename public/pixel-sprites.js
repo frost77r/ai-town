@@ -954,9 +954,11 @@
       : activity === 'exercising' ? Math.sin(actionCycle * Math.PI * 2) * 0.3
         : activity === 'swimming' ? Math.sin(actionCycle * Math.PI * 2) * 0.22 : 0;
     const seated = ['reading', 'writing', 'resting', 'sleeping', 'meditating'].includes(activity);
+    const groundWork = ['planting', 'watering', 'harvesting', 'gathering', 'collecting'].includes(activity);
     const activityBob = ['dancing', 'exercising', 'swimming', 'playing'].includes(activity)
       ? (1 - Math.cos(actionCycle * Math.PI * 4)) * -0.22
-      : seated ? Math.sin(actionCycle * Math.PI * 2) * 0.18 : 0;
+      : groundWork ? (1 - Math.cos(actionCycle * Math.PI * 2)) * 0.38
+        : seated ? Math.sin(actionCycle * Math.PI * 2) * 0.18 : 0;
     // Stationary work gets a small continuous reach/return in the arms. It is
     // driven by the same caller-provided activity phase as the tools below, so
     // a 60fps renderer does not need its own timer or frame-step animation.
@@ -1026,8 +1028,8 @@
     ctx.translate(workLean, bob + activityBob);
     const rect = (x, y, w, h, color) => { ctx.fillStyle = color; ctx.fillRect(x - 8, y - 20, w, h); };
     const outlineRect = (x, y, w, h) => rect(x, y, w, h, contour);
-    const leg = seated ? 0 : gait + activitySway;
-    const footLeg = seated ? 0 : leg + passStep;
+    const leg = seated || groundWork ? 0 : gait + activitySway;
+    const footLeg = seated || groundWork ? 0 : leg + passStep;
     const arm = seated ? 0 : -gait + workReach - activitySway * 0.5;
     // A one-logical-pixel warm outline separates hair, sleeves, and shoes from
     // busy map tiles while keeping the silhouette soft enough for the top-down
