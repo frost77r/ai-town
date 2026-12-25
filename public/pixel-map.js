@@ -1104,6 +1104,24 @@
       const index = mode === 'access' ? interactableAccessIndex : interactableIndex;
       return index[`${x},${y}`] || [];
     },
+    // Resolve a place's available affordances without making callers know the
+    // internal index key format. An unknown place/action is intentionally empty
+    // so AI choice code can treat it as an unavailable option.
+    interactablesFor(locationId, action = null) {
+      if (action == null) return interactablesByLocation[locationId] || [];
+      return interactablesByLocationAndAction[`${locationId}:${action}`] || [];
+    },
+    actionsAt(x, y, mode = 'access') {
+      const items = mapQueries.interactablesAt(x, y, mode);
+      return [...new Set(items.flatMap((item) => item.actions))];
+    },
+    locationActions(locationId) {
+      return [...new Set((interactablesByLocation[locationId] || []).flatMap((item) => item.actions))];
+    },
+    isInteractable(x, y, action = null, mode = 'access') {
+      const items = mapQueries.interactablesAt(x, y, mode);
+      return action == null ? items.length > 0 : items.some((item) => item.actions.includes(action));
+    },
     decorationsAt(type) { return decorationsByType[type] || []; },
   };
   const mapContract = {

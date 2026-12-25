@@ -86,7 +86,7 @@
 
 `mapContract` 是可供其他前端模块读取的轻量契约摘要：包含尺寸、12 个地点 ID、地形符号、桥-only 过河、建筑门格保持实体等保证，以及常用索引名称。它不复制地图状态，适合场景初始化时做兼容检查。
 
-`mapQueries` 提供不改变数据的安全查询：`tileAt(x,y)` 越界返回 `null`；`isWalkable(x,y,allowInteraction)` 按 `terrainRules` 判断可走格（可选将耕地/作物作为交互格）；`location(id)`、`route(from,to)`、`pathSteps(id)` 返回地点目录、建议路线或逐格路径；`waterAt(x,y)` 与 `shorelineAt(x,y)` 直接反查河水/西东岸坐标；`interactablesAt(x,y,'access'|'target')` 反查操作站立格或资源格；`decorationsAt(type)` 按 `tree`、`fence`、`flower`、`lamp`、`mineral` 取装饰。查询结果沿用原对象引用，未知 ID 返回 `null` 或空数组，Canvas/输入层无需重复边界判断。
+`mapQueries` 提供不改变数据的安全查询：`tileAt(x,y)` 越界返回 `null`；`isWalkable(x,y,allowInteraction)` 按 `terrainRules` 判断可走格（可选将耕地/作物作为交互格）；`location(id)`、`route(from,to)`、`pathSteps(id)` 返回地点目录、建议路线或逐格路径；`waterAt(x,y)` 与 `shorelineAt(x,y)` 直接反查河水/西东岸坐标；`interactablesAt(x,y,'access'|'target')` 反查操作站立格或资源格；`interactablesFor(locationId, action?)` 按地点和可选动作筛选点位；`actionsAt(x,y,mode)` 返回某格去重后的可用动作；`locationActions(locationId)` 汇总地点动作；`isInteractable(x,y,action?,mode)` 判断某格是否有交互点或动作；`decorationsAt(type)` 按 `tree`、`fence`、`flower`、`lamp`、`mineral` 取装饰。查询结果沿用原对象引用，未知 ID 返回 `null` 或空数组，Canvas/输入层无需重复边界判断。
 
 `validate()` 还会比较这 12 个 ID 与服务端地点表的固定顺序，并检查网格/变体网格尺寸、每格变体范围、图例与图块元数据符号一致、anchor/建筑 ID 精确对齐、建筑完整占地与门外接驳、门口朝向指向室外、显式路线正交且逐格相邻可走、三座桥的完整桥面及其路径覆盖两岸、河流中心线逐行覆盖且与水面/两岸索引一致、菜畦操作门、交互点 access 相邻可走且位于所声明路径以及地点引用有效。它不会在加载时自动运行或修改地图；结果形如 `{ok,errors,checked}`，开发期或自动化 smoke test 可用 `errors` 定位地图契约回归，运行时不应把该检查当作服务器存档/状态校验。
 
@@ -124,5 +124,12 @@
 - 将掩码网格尺寸、0–15 范围、邻格一致性和非自动拼接格为零纳入 `validate()`；更新接口说明。
 - 本轮仅修改 `public/pixel-map.js` 与 `docs/pixel-map.md`；不改服务端、行为 API、存档或其他文件。
 - 验证：`PixelMap.validate()` 返回 `ok: true`，地点 12 / 建筑 12 / 路径 33 / 桥 3 / 田块 3 / 交互点 25；自动拼接掩码为 48×64 且逐邻格校验通过；`npm test` 56/56 通过。
+
+## 第 12 轮 loop 记录（2026-12-25）
+
+- 先核对最近提交与 `server.js` 的 12 个地点 ID；保留既有 64×48 俯视像素地图、12 栋建筑、33 条路径、3 座木桥、25 个交互点和完整沙盒规则目录，不重复改动布局或服务端行为。
+- 扩展 `mapQueries` 的地图侧交互查询：按地点/动作筛选点位、汇总地点动作、读取格子动作并判断指定动作是否可用，继续返回静态对象引用，不引入剧本或状态。
+- 本轮仅修改 `public/pixel-map.js` 与 `docs/pixel-map.md`；不改 `server.js`、行为 API、存档或其他文件。
+- 验证：`PixelMap.validate()` 返回 `ok: true`，地点 12 / 建筑 12 / 路径 33 / 桥 3 / 田块 3 / 交互点 25；`npm test` 56/56 通过。
 
 历史审计文档记录了 3D 资产阶段，不代表当前方向；主视图按已定版的 2D Canvas 像素地图契约演进。旧 Three.js 资产不属于本轮修改范围。
