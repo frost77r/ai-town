@@ -166,9 +166,11 @@
       return [start, ...points.map(mapPoint), finish]
         .filter((point, index, all) => !index || point.x !== all[index - 1].x || point.y !== all[index - 1].y);
     };
-    const waterMarks = [], shoreMarks = [], bankPebbles = [], waterweedMarks = [], farmTiles = [], tilledTiles = [], cropTiles = [], treeTiles = [], lampTiles = [], lampReflections = [], dewMarks = [], fireflyMarks = [];
+    const waterMarks = [], shoreMarks = [], bankPebbles = [], waterweedMarks = [], farmTiles = [], tilledTiles = [], cropTiles = [], flowerTiles = [], treeTiles = [], lampTiles = [], lampReflections = [], dewMarks = [], fireflyMarks = [];
     for (let y = 0; y < rows; y += 1) for (let x = 0; x < cols; x += 1) {
-      const code = canonicalTile(map.tiles?.[y]?.[x]);
+      const rawCode = map.tiles?.[y]?.[x];
+      const code = canonicalTile(rawCode);
+      if (rawCode === 'f' && modernLegend) flowerTiles.push({ x, y, seed: (x * 17 + y * 29) % 7 });
       if (['g', 'G'].includes(code) && !isHomeLand(x, y) && !nearBuilding(x, y)
         && !nearAnchor(x, y) && !isRoad(x + .5, y + .5) && (x * 31 + y * 19 + x * y * 7) % 41 === 0) {
         dewMarks.push({ x, y, side: (x + y) % 2 });
@@ -725,6 +727,30 @@
         else if (mark.side === 'right') ctx.fillRect(left + tile - 4, top + 4 + wave, 2, 8);
         else if (mark.side === 'top') ctx.fillRect(left + 4 + wave, top + 2, 8, 2);
         else ctx.fillRect(left + 4 + wave, top + tile - 4, 8, 2);
+      }
+      ctx.restore();
+    }
+    function drawFlowerLayer(now = elapsed) {
+      if (!flowerTiles.length) return;
+      const hour = ((smoothClock(now) % 1440) + 1440) % 1440 / 60;
+      const night = hour >= 20 || hour < 5;
+      const breeze = reduceMotion ? 0 : Math.round(Math.sin(now / 950) * .7);
+      ctx.save();
+      for (const { x, y, seed } of flowerTiles) {
+        const left = x * tile, top = y * tile;
+        // Preserve authored flower tiles, but keep the bloom compact and clear
+        // of structures, paths, and landmarks so decoration never masks access.
+        if (nearBuilding(x, y) || nearAnchor(x, y) || isRoad(x + .5, y + .5)) continue;
+        const stemX = left + 7 + seed % 3;
+        const bloomY = top + 7 + seed % 3;
+        ctx.globalAlpha = night ? .68 : .9;
+        ctx.fillStyle = night ? '#729363' : '#557a46';
+        ctx.fillRect(stemX, bloomY + 2, 1, 4);
+        ctx.fillRect(stemX - 2, bloomY + 4, 2, 1);
+        ctx.fillStyle = night ? '#c6b87c' : ['#f0d98a', '#e5a3a0', '#d8e4b2'][seed % 3];
+        ctx.fillRect(stemX - 1 + breeze, bloomY, 3, 2);
+        ctx.fillStyle = night ? '#e8d89c' : '#fff0c1';
+        ctx.fillRect(stemX + breeze, bloomY, 1, 1);
       }
       ctx.restore();
     }
@@ -1926,6 +1952,7 @@
       drawMorningDew(elapsed);
       drawFireflies(elapsed);
       drawWater(elapsed);
+      drawFlowerLayer(elapsed);
       drawFarmAnimation(elapsed);
       drawTreeMotion(elapsed);
       drawWindowGlow(state.gameTime, now);
