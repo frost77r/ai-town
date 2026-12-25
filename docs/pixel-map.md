@@ -246,9 +246,12 @@
 - 仅修改 `public/pixel-map.js` 与 `docs/pixel-map.md`；不动服务端、居民行为 API 或其他文件。
 - 验证：`node --check public/pixel-map.js` 通过，地图 smoke check 返回 `ok: true`，晴/雨/雪/雾粒子查询及边界符合约定，`npm test` 56/56 通过。
 
-## 验证
+## 第 7 轮 loop 记录（2026-12-25）
 
-本轮复核地图数据与 `server.js` 地点契约：`PixelMap.validate()` 返回 `{ok:true, errors:[], checked:{locations:12, buildings:12, paths:33, crossings:3, farmPlots:3, interactables:25}}`。天气粒子按索引与时间确定采样，晴天返回 `null`；`npm test` 通过（56 项）。
+- 先复核近期 `git log`、本说明与 `server.js` 的 12 个地点 ID；保留既有 64×48 地图、12 栋建筑、33 条路线、3 座桥、25 个交互点和开放式沙盒目录，不重复扩充静态布局。
+- 修复地图查询契约遗漏：`mapQueries.waterAt(x,y)` 现在直接从河流水面索引返回水格坐标，和文档、`mapContract` 已声明的 `waterAt` 能力一致；未知/非水格返回 `null`，不改变地形或服务端状态。
+- 本轮仅修改 `public/pixel-map.js` 与 `docs/pixel-map.md`；不改 `server.js`、行为 API、居民/存档状态或其他模块。
+- 验证：`node --check public/pixel-map.js`、地图契约 smoke check 与 `npm test` 通过；检查水面中心点可查询、岸边点不误报、越界点返回 `null`。
 
 
 ## 第 27 轮 loop 记录（2026-12-25）

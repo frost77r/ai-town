@@ -1797,6 +1797,7 @@
       };
     },
     shorelineAt(x, y) { return waterway.shorelineIndex[`${x},${y}`] || null; },
+    waterAt(x, y) { return waterway.tileIndex[`${x},${y}`] || null; },
     interactablesAt(x, y, mode = 'target') {
       const index = mode === 'access' ? interactableAccessIndex : interactableIndex;
       return index[`${x},${y}`] || [];
