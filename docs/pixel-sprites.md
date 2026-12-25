@@ -1,5 +1,13 @@
 # 2D 像素居民精灵
 
+### 第 26 轮：居民专属动态袖口
+
+上一轮完成了裤脚纹样后，本轮把个人辨识细节延伸到会随走路摆动的袖口：12 位居民分别使用花瓣、双线、十字、点列、叶片、蝴蝶结、波纹、月牙、缝线、嫩芽或条纹像素。袖口跟随两侧手臂的步态偏移与左右镜像，活动姿势仍使用各自现有动作层；不改精灵尺寸、动画时钟、公开接口或状态适配。纯 Canvas 绘制。
+
+#### 验证
+
+`node --check public/pixel-sprites.js`、`npm test` 与 `git diff --check`。
+
 `public/pixel-sprites.js` 提供纯 Canvas 的居民、活动姿态、活动反馈像素、活动图标、对话泡泡与可选名字牌，不加载外部素材或第三方库。脚本暴露 `window.PixelSprites`；无 `window` 的测试环境也能通过 `globalThis.PixelSprites` 访问。
 
 ## 接口
