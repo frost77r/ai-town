@@ -2461,6 +2461,8 @@
         tiles: mapQueries.tilesInBounds(clipped),
         paths: mapQueries.pathsInBounds(clipped),
         landmarks: mapQueries.landmarksInBounds(clipped),
+        locations: mapQueries.locationsInBounds(clipped),
+        districts: mapQueries.districtsInBounds(clipped),
         decorations: mapQueries.decorationsInBounds(clipped),
         interactables: mapQueries.interactablesInBounds(clipped),
       };
