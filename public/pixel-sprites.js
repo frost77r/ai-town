@@ -565,7 +565,7 @@
     }
     return null;
   }
-  function drawCarriedItem(ctx, resident, dir, rect, frame, carriedValue, movementBlend) {
+  function drawCarriedItem(ctx, resident, dir, rect, frame, carriedValue, movementBlend, activityBlend) {
     if (!resident || typeof resident !== 'object') return;
     // The caller may provide the already-normalized item snapshot. Keeping the
     // fallback preserves this helper's defensive behavior while drawResident can
@@ -643,6 +643,16 @@
       ? Math.sin(loopPhase(motion) * Math.PI / 2) * 0.35 * gaitEnvelope
       : 0;
     ctx.save();
+    // A carried item belongs to the same visual task hand-off as the activity
+    // pose. In particular, do not leave a basket/tool fully opaque while the
+    // resident's work pose is already easing out at a destination.
+    const taskEnvelope = Number.isFinite(Number(activityBlend))
+      ? Math.max(0, Math.min(1, Number(activityBlend)))
+      : 1;
+    const inheritedAlpha = typeof ctx.globalAlpha === 'number' && Number.isFinite(ctx.globalAlpha)
+      ? Math.max(0, Math.min(1, ctx.globalAlpha))
+      : 1;
+    ctx.globalAlpha = inheritedAlpha * taskEnvelope;
     ctx.translate(0, itemBob);
 
     // A tiny held prop is independent of the activity pose; state owners can
@@ -1432,7 +1442,7 @@
     drawActionPose(ctx, activity, d, actionPhase, p, rect);
     drawActionEffects(ctx, activity, d, actionPhase, rect);
     ctx.restore();
-    drawCarriedItem(ctx, r, d, rect, phase, carriedItem, movementBlend);
+    drawCarriedItem(ctx, r, d, rect, phase, carriedItem, movementBlend, activityBlend);
     ctx.restore();
     ctx.restore();
   }
