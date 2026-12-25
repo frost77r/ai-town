@@ -969,7 +969,11 @@ function updateResidentShadows(delta = 1 / 60) {
     // Keep the shadow tied to measured motion through the arrival tail; a stale
     // server-side "move" label must not keep an idle resident's shadow enlarged.
     const motionBlend = Math.max(gaitBlend, speedBlend);
-    const targetScale = def.action === 'sleep' ? 0.72 : 0.94 + motionBlend * 0.14;
+    // Reuse the same smoothed sleep pose as the body animation so the shadow
+    // settles into the sleeping footprint instead of snapping on an action label.
+    const sleepBlend = THREE.MathUtils.clamp(model.userData.sleepBlend || 0, 0, 1);
+    const movingShadowScale = 0.94 + motionBlend * 0.14;
+    const targetScale = THREE.MathUtils.lerp(movingShadowScale, 0.72, sleepBlend);
     const currentScale = model.userData.shadowScale ?? targetScale;
     const shadowScale = currentScale + (targetScale - currentScale) * shadowBlendStep;
     model.userData.shadowScale = Math.abs(shadowScale - targetScale) < 0.001 ? targetScale : shadowScale;
