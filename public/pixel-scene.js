@@ -1092,28 +1092,6 @@
       ctx.fillRect(x + 2, y + 8, 2, h - 13); ctx.fillRect(x + w - 4, y + 8, 2, h - 13);
       drawBuildingRoof(buildingData, x, y, w);
       drawBuildingEmblem(id, Math.round(x + w / 2), y + 1);
-      // The map already provides short, function-specific sign text and colors,
-      // but they were never used by the Canvas renderer. Add a compact fascia
-      // plaque below the roof so the place remains recognizable when its tiny
-      // roof emblem is not legible at overview zoom. Keep the plaque inside the
-      // facade and above the window row to avoid covering doors or road tiles.
-      const signText = String(buildingData.sign || '').trim();
-      if (signText) {
-        ctx.save();
-        ctx.font = '8px sans-serif';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        const signWidth = Math.min(w - 12, Math.max(24, Math.ceil(ctx.measureText(signText).width) + 8));
-        const signX = Math.round(x + (w - signWidth) / 2);
-        const signY = y + 15;
-        ctx.fillStyle = buildingData.trim || '#594838';
-        ctx.fillRect(signX - 1, signY - 1, signWidth + 2, 11);
-        ctx.fillStyle = buildingData.signColor || '#fff0b8';
-        ctx.fillRect(signX, signY, signWidth, 9);
-        ctx.fillStyle = buildingData.trim || '#594838';
-        ctx.fillText(signText, x + w / 2, signY + 4.5, signWidth - 4);
-        ctx.restore();
-      }
       // Windows use the map contract's tile coordinates when supplied, making
       // the facade layout explicit and keeping each building's identity legible.
       // A dark outer frame gives the glass a clear silhouette at overview zoom.
@@ -1160,6 +1138,28 @@
       } else if (id === 'homes') {
         ctx.fillStyle = '#d8be7a'; ctx.fillRect(x + 4, y + 21, w - 8, 2);
         ctx.fillStyle = '#55704d'; ctx.fillRect(x + 3, y + h - 4, 3, 3); ctx.fillRect(x + w - 6, y + h - 4, 3, 3);
+      }
+      // Put the function-specific fascia on top of every facade accent. In
+      // particular, the clinic's red cross and the town hall's columns occupy
+      // the same vertical band as the plaque; drawing the sign first made those
+      // details punch through the text and turned the sign into an unreadable
+      // beige block at overview zoom.
+      const signText = String(buildingData.sign || '').trim();
+      if (signText) {
+        ctx.save();
+        ctx.font = '8px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        const signWidth = Math.max(24, Math.min(Math.max(24, w - 12), Math.ceil(ctx.measureText(signText).width) + 8));
+        const signX = Math.round(x + (w - signWidth) / 2);
+        const signY = y + 15;
+        ctx.fillStyle = buildingData.trim || '#594838';
+        ctx.fillRect(signX - 1, signY - 1, signWidth + 2, 11);
+        ctx.fillStyle = buildingData.signColor || '#fff0b8';
+        ctx.fillRect(signX, signY, signWidth, 9);
+        ctx.fillStyle = buildingData.trim || '#594838';
+        ctx.fillText(signText, x + w / 2, signY + 4.5, signWidth - 4);
+        ctx.restore();
       }
       ctx.fillStyle = '#fff0bb'; ctx.font = '10px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(buildingData.name, x + w / 2, y + h + 11);
     }
