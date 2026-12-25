@@ -51,6 +51,12 @@
     const map = window.PixelMap || fallback;
     const sprites = window.PixelSprites || {};
     const tile = map.tile || 16, cols = map.cols || 40, rows = map.rows || 28;
+    const cameraHints = map.renderHints?.camera || {};
+    const minZoom = Number.isFinite(cameraHints.minZoom) ? cameraHints.minZoom : 0.75;
+    const maxZoom = Number.isFinite(cameraHints.maxZoom) ? cameraHints.maxZoom : 3;
+    const zoomStep = Number.isFinite(cameraHints.zoomStep) && cameraHints.zoomStep > 0 ? cameraHints.zoomStep : 0.125;
+    const motionHints = map.renderHints?.motion || {};
+    const cameraEaseMs = Number.isFinite(motionHints.cameraEaseMs) && motionHints.cameraEaseMs > 0 ? motionHints.cameraEaseMs : 180;
     let width = 1, height = 1, dpr = 1, zoom = 1, camX = 0, camY = 0;
     let aimZoom = 1, aimCamX = 0, aimCamY = 0;
     let drag = null, suppressClickUntil = 0, raf = 0, last = 0, elapsed = 0, state;
@@ -1366,7 +1372,7 @@
           if (Math.hypot(panInertia.vx, panInertia.vy) < .08) panInertia = null;
           clampCamera();
         }
-        const blend = 1 - Math.exp(-delta / 85);
+        const blend = 1 - Math.exp(-delta / cameraEaseMs);
         zoom += (aimZoom - zoom) * blend;
         camX += (aimCamX - camX) * blend;
         camY += (aimCamY - camY) * blend;
@@ -1448,7 +1454,7 @@
     const wheel = event => {
       event.preventDefault();
       const base = Math.min(width / (cols * tile), height / (rows * tile));
-      const old = base * aimZoom, nextZoom = clamp(aimZoom * Math.exp(-event.deltaY * .0012), .75, 2.5), next = base * nextZoom;
+      const old = base * aimZoom, nextZoom = clamp(aimZoom * Math.exp(-event.deltaY * .0012), minZoom, maxZoom), next = base * nextZoom;
       const worldX = (event.offsetX - width / 2 - aimCamX) / old, worldY = (event.offsetY - height / 2 - aimCamY) / old;
       aimZoom = nextZoom; aimCamX = event.offsetX - width / 2 - worldX * next; aimCamY = event.offsetY - height / 2 - worldY * next;
       if (reduceMotion) { zoom = aimZoom; camX = aimCamX; camY = aimCamY; }
@@ -1463,8 +1469,8 @@
       else if (event.key === 'ArrowRight' || key === 'd') aimCamX -= step;
       else if (event.key === 'ArrowUp' || key === 'w') aimCamY += step;
       else if (event.key === 'ArrowDown' || key === 's') aimCamY -= step;
-      else if (event.key === '+' || event.key === '=') aimZoom = clamp(aimZoom * 1.2, .75, 2.5);
-      else if (event.key === '-' || event.key === '_') aimZoom = clamp(aimZoom / 1.2, .75, 2.5);
+      else if (event.key === '+' || event.key === '=') aimZoom = clamp(aimZoom + zoomStep, minZoom, maxZoom);
+      else if (event.key === '-' || event.key === '_') aimZoom = clamp(aimZoom - zoomStep, minZoom, maxZoom);
       else if (event.key === 'Home') { resetCamera(); event.preventDefault(); return; }
       else handled = false;
       if (!handled) return;
