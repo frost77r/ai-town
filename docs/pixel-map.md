@@ -1,9 +1,15 @@
-## 第 3 轮 loop 记录（2026-12-25）
-- 沿用上一轮路线命中缓存与地图布局；新增格坐标入口 `mapQueries.tileRouteHit(from,to,x,y,options)`，供非 Canvas 输入及居民当前位置恢复直接查询。
-- tile/pixel 入口共用同一命中解析与 WeakMap 反向索引；更新 `mapContract.indexes`。仅改 `public/pixel-map.js` 与本说明，不改布局或服务器。
-- 验证：语法检查、格/像素结果等价与边界 smoke check，以及 `npm test`。
+## 第 4 轮 loop 记录（2026-12-25）
 
-`tileRouteHit(from,to,x,y,options)` 只接受地图内整数格坐标；非法/越界输入返回 `null`，合法格但路线不可用时返回带 `motion:null` 和空 `steps` / `segments` 的命中对象。可达路线结果与 `tileRouteHitAtPixel()` 完全一致：保留原始 motion，step 与 segment 均复用路线规范引用，交叉格的多个命中都不会丢失。两个入口按同一地图坐标索引缓存，不改变地图或居民状态。
+- 复核上一轮提交与 `server.js` 的 12 个地点 ID；沿用既有地图布局、建筑、路网、交互点及路线查询，不重复静态地图工作。
+- 新增 `mapQueries.pathStepAtPixel(pathId, px, py)`，从 Canvas 像素位置直接取得指定路径的规范逐格记录。
+- 更新 `mapContract.indexes`；本轮只修改 `public/pixel-map.js` 和本说明，不改服务端、居民行为/API、存档或其他模块。
+- 验证：语法检查、像素中心/边界/无效输入 smoke check、地图契约与 `npm test`。
+
+`pathStepAtPixel()` 按 `tileAtPixel()` 的 16px 格和半开边界处理；路径经过命中格时返回规范 step 记录（含 index、previous、next 与进出方向），否则返回 `null`。越界/无效像素或未知路径也返回 `null`，不复制路线记录、不修改地图或居民状态。
+
+---
+
+## 第 3 轮 loop 记录（2026-12-25）
 
 
 - 复核近期地图提交、地图契约文档和 `server.js` 的 12 个地点 ID；保留既有 64×48 地图、建筑、路线、交互点与时间驱动移动，不重做已完成布局。
