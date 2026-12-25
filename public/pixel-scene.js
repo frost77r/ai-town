@@ -687,6 +687,21 @@
           ctx.globalAlpha = moonlight * (.12 + (phase - drift) * .1);
           ctx.fillRect(left + 3 + drift, top + 10 + mark.row % 3, 3, 1);
         }
+        // Sparse broken moon-path flecks give the river a second, cooler
+        // highlight scale without turning the whole surface into a stripe.
+        for (const mark of waterMarks) {
+          if ((mark.x * 13 + mark.y * 7 + mark.row) % 11 !== 0) continue;
+          const left = mark.x * tile, top = mark.y * tile;
+          const phase = reduceMotion ? .5 : Math.sin(now / 1250 + mark.row * .8 + mark.offset) * .5 + .5;
+          ctx.globalAlpha = moonlight * (.08 + phase * .16);
+          ctx.fillStyle = '#eef3d2';
+          const offset = Math.round(phase * 4);
+          ctx.fillRect(left + 5 + offset, top + 5 + mark.row % 4, 2, 1);
+          if (phase > .82) {
+            ctx.globalAlpha *= .65;
+            ctx.fillRect(left + 7 + offset, top + 6 + mark.row % 4, 1, 1);
+          }
+        }
       }
       // A translucent shallow-water shelf softens the hard land/water seam.
       // Keep it inside the water tile so paths, bridge planks, and bank props
