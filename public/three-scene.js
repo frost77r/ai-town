@@ -685,7 +685,7 @@ function updateResidents(delta = 1 / 60) {
     const settling = !directPosition && !paused && distance <= settleDistance;
     if (directPosition || paused) model.userData.moveSpeed = 0;
     else if (settling) {
-      // Close the final sub-millimetre gap instead of zeroing speed before travel;
+      // Close the final small gap instead of zeroing speed before travel;
       // this keeps overlays and shadows on the exact same location anchor.
       model.position.x = target.x;
       model.position.z = target.z;
