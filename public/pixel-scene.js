@@ -1002,6 +1002,19 @@
         ctx.fillStyle = '#d6a55a'; ctx.fillRect(point.x + 6, point.y - 2 - lift, 5, 4);
         ctx.fillStyle = '#fff0bd'; ctx.fillRect(point.x + 7, point.y - 5 - lift, 3, 2);
         ctx.fillStyle = '#d8e8d2'; ctx.fillRect(point.x + 10, point.y - 8 - lift, 2, 3);
+        // Steam follows the resident's stable activity phase: two staggered
+        // wisps rise and dissolve continuously instead of restarting per frame.
+        if (!reduceMotion) {
+          for (let wisp = 0; wisp < 2; wisp += 1) {
+            const steamPhase = (phase / (Math.PI * 2) + wisp * .5) % 1;
+            const drift = Math.sin(steamPhase * Math.PI * 2) * 1.5;
+            const priorAlpha = ctx.globalAlpha;
+            ctx.globalAlpha = priorAlpha * steamAlpha;
+            ctx.fillStyle = '#f4f0dc';
+            ctx.fillRect(point.x + 11 + drift, point.y - 10 - lift - steamPhase * 5, 1, 2);
+            ctx.globalAlpha = priorAlpha;
+          }
+        }
       } else if (/read|study|阅读|学习|读报|整理书架|查找资料|给人推荐书|备课学习|画画做题|阅读来信/.test(activity)) {
         ctx.fillStyle = '#e7d39a'; ctx.fillRect(point.x + 4, point.y - 3 - lift, 7, 5);
         ctx.fillStyle = '#8a6a4c'; ctx.fillRect(point.x + 7, point.y - 3 - lift, 1, 5);
