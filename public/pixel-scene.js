@@ -55,6 +55,7 @@
     let aimZoom = 1, aimCamX = 0, aimCamY = 0;
     let drag = null, suppressClickUntil = 0, raf = 0, last = 0, elapsed = 0, state;
     let panInertia = null;
+    let visualClock = null, visualClockTarget = null, visualClockStart = 0, visualClockChangedAt = 0;
     let staticCanvas = null, staticCtx = null, staticDirty = true;
     let disposed = false;
     const reduceMotionQuery = window.matchMedia?.('(prefers-reduced-motion: reduce)');
@@ -440,6 +441,35 @@
         for (let post = 2; post < tile; post += 6) ctx.fillRect(x * tile + post, y * tile + 2, 2, 12);
       }
     }
+    function stateClockMinutes(value) {
+      const fullMatch = String(value || '').match(/第\s*(\d+)\s*天\s+(\d{1,2}):(\d{2})/);
+      const shortMatch = String(value || '').match(/(\d{1,2}):(\d{2})/);
+      const match = fullMatch || shortMatch;
+      if (!match) return null;
+      const day = fullMatch ? Number(match[1]) : Math.max(1, Number(state?.day) || 1);
+      const offset = fullMatch ? 2 : 1;
+      const hours = Number(match[offset]), minutes = Number(match[offset + 1]);
+      return Number.isFinite(day) && Number.isFinite(hours) && Number.isFinite(minutes)
+        ? (day - 1) * 1440 + hours * 60 + minutes : null;
+    }
+    function smoothClock(now) {
+      const target = stateClockMinutes(state?.gameTime);
+      if (target === null) return elapsed / 1000;
+      if (visualClockTarget === null || visualClockTarget !== target) {
+        visualClock = visualClock === null ? target : visualClock;
+        visualClockTarget = target;
+        visualClockStart = visualClock;
+        visualClockChangedAt = now;
+      }
+      // State polls are coarse (and manual ticks can jump several minutes). Keep
+      // the sun, tint and window glow continuous by easing only the visual clock;
+      // simulation decisions still use the exact API clock above.
+      const duration = 900;
+      const progress = clamp((now - visualClockChangedAt) / duration, 0, 1);
+      const eased = progress * progress * (3 - 2 * progress);
+      visualClock = visualClockStart + (visualClockTarget - visualClockStart) * eased;
+      return visualClock;
+    }
     function drawWater(now) {
       const shimmer = reduceMotion ? 0 : now / 1000 * 3;
       ctx.save();
@@ -539,9 +569,9 @@
         ctx.restore();
       }
     }
-    function drawStreetLights(gameTime) {
-      const match = String(gameTime || '').match(/(\d{2}):(\d{2})/);
-      const value = Number(match?.[1] || 12) + Number(match?.[2] || 0) / 60;
+    function drawStreetLights(gameTime, now = elapsed) {
+      const rawMinutes = smoothClock(now);
+      const value = ((rawMinutes % 1440) + 1440) % 1440 / 60;
       const dusk = value >= 17 ? clamp((value - 17) / 3, 0, 1)
         : value >= 5 && value < 9 ? 1 - clamp((value - 5) / 4, 0, 1) : 0;
       if (dusk <= .01) return;
@@ -905,9 +935,8 @@
         ctx.fillRect(x * tile + 5 + sway, y * tile - 1, 3, 2);
       }
     }
-    function tone(gameTime) {
-      const match = String(gameTime || '').match(/(\d{2}):(\d{2})/);
-      const value = Number(match?.[1] || 12) + Number(match?.[2] || 0) / 60;
+    function tone(gameTime, now = elapsed) {
+      const value = ((smoothClock(now) % 1440) + 1440) % 1440 / 60;
       const stops = [[0, [24, 42, 77], .36], [5, [239, 170, 114], .24], [9, [255, 240, 191], 0], [17, [255, 230, 199], .04], [20, [24, 42, 77], .36], [24, [24, 42, 77], .36]];
       let index = stops.findIndex(stop => stop[0] >= value);
       if (index < 1) index = 1;
@@ -915,9 +944,8 @@
       const color = `rgb(${a[1].map((channel, i) => Math.round(channel + (b[1][i] - channel) * t)).join(',')})`;
       return { color, alpha: a[2] + (b[2] - a[2]) * t, stars: value < 5 || value >= 20 };
     }
-    function drawWindowGlow(gameTime) {
-      const match = String(gameTime || '').match(/(\d{2}):(\d{2})/);
-      const value = Number(match?.[1] || 12) + Number(match?.[2] || 0) / 60;
+    function drawWindowGlow(gameTime, now = elapsed) {
+      const value = ((smoothClock(now) % 1440) + 1440) % 1440 / 60;
       // Keep windows dim through the day, then fade them in/out over the same
       // dawn and dusk bands as the scene tint rather than switching at an hour.
       const night = value >= 20 || value < 5 ? 1
@@ -997,7 +1025,7 @@
       ctx.fillStyle = shirt; ctx.fillRect(point.x - 4, point.y - 2, 8, 8); ctx.fillRect(point.x - 6, point.y - 1 - stride, 2, 5); ctx.fillRect(point.x + 4, point.y - 1 + stride, 2, 5);
       ctx.fillStyle = '#f0c298'; ctx.fillRect(point.x - 3, point.y - 7, 6, 5); ctx.fillStyle = '#443a32'; ctx.fillRect(point.x - 4, point.y - 8, 8, 3);
     }
-    function draw() {
+    function draw(now = performance.now()) {
       state = getState?.() || state; if (!state) return; syncResidentState(); updateBubbles(); assignResidentSprites();
       followTarget();
       const base = Math.min(width / (cols * tile), height / (rows * tile)), scale = base * zoom;
@@ -1009,9 +1037,9 @@
       drawWater(elapsed);
       drawFarmAnimation(elapsed);
       drawTreeMotion(elapsed);
-      drawWindowGlow(state.gameTime);
+      drawWindowGlow(state.gameTime, now);
       drawAmbient(elapsed);
-      drawStreetLights(state.gameTime);
+      drawStreetLights(state.gameTime, now);
       drawBuildingMotion(elapsed);
       drawTownEvents(elapsed);
       const actors = [];
@@ -1092,9 +1120,9 @@
         drawResidentFocus(resident, spritePoint, walking);
         actors.push({ resident, point: spritePoint });
       }
-      const lighting = tone(state.gameTime);
-      if (lighting.alpha) { ctx.fillStyle = lighting.color; ctx.globalAlpha = lighting.alpha; ctx.fillRect(0, 0, cols * tile, rows * tile); ctx.globalAlpha = 1; }
-      drawWeather(state.weather, elapsed);
+      const lighting = tone(state.gameTime, now); // visual clock is eased across state polls
+      if (lighting.alpha) { ctx.fillStyle = lighting.color; ctx.globalAlpha = lighting.alpha; ctx.fillRect(0, 0, cols * tile, rows * tile); ctx.globalAlpha = 1; } // preserve the continuous day/night wash
+      drawWeather(state.weather, elapsed); // weather particles remain on the animation clock
       if (lighting.stars) {
         ctx.fillStyle = '#ffe8a6';
         for (let i = 0; i < 16; i += 1) { const x = (i * 47 + 13) % (cols * tile), y = (i * 29 + 9) % Math.max(1, rows * tile - 42); ctx.fillRect(x, y, i % 3 ? 1 : 2, i % 3 ? 1 : 2); }
