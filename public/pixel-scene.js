@@ -1641,9 +1641,12 @@
           drawResidentSprite(resident, spritePoint, direction, 0);
           ctx.restore();
         } else if (turn && turnProgress < 1) {
-          ctx.save(); ctx.globalAlpha = 1 - turnProgress;
+          // Ease the sprite crossfade at both ends so the distance-based corner
+          // lookahead does not introduce a visible opacity pop on its first frame.
+          const turnBlend = turnProgress * turnProgress * (3 - 2 * turnProgress);
+          ctx.save(); ctx.globalAlpha = 1 - turnBlend;
           drawResidentSprite(resident, spritePoint, turn.from, frame);
-          ctx.globalAlpha = turnProgress;
+          ctx.globalAlpha = turnBlend;
           drawResidentSprite(resident, spritePoint, turn.to, frame);
           ctx.restore();
         } else drawResidentSprite(resident, spritePoint, direction, frame);
