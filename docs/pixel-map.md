@@ -1,5 +1,13 @@
+## 第 22 轮 loop 记录（2026-12-25）
+- 先复核上一轮提交、地图文档和 `server.js` 的地点 ID；沿用现有地图、路径与交互布局，不重复扩充静态内容。
+- 增加 `mapQueries.pathsInPixelBounds(...)`，让 Canvas 按像素视口与缩放直接获取可见路径，复用格坐标查询及规范路径引用。
+- 本轮仅修改 `public/pixel-map.js` 与 `docs/pixel-map.md`，不改服务端、行为 API、存档或其他文件。
+- 验证：语法检查、地图验证、像素路径视口边界 smoke check 与 `npm test`。
+
+`pathsInPixelBounds(px,py,width,height,scale)` 将像素矩形按 `mapMeta.tileSize * scale` 换算为格坐标，并复用 `pathsInBounds()` 的半开视口、边界裁剪、去重和声明顺序语义；无效、非正尺寸/缩放或完全越界时返回空数组。它只返回 `paths` 中的规范对象引用，不改动地图数据。
+
 ## 第 21 轮 loop 记录（2026-12-25）
-- 复核上一轮提交、地图说明与 `server.js` 的 12 个地点 ID；沿用现有 64×48 地图、12 栋建筑、33 条路径、3 座桥和 25 个交互点，不重复扩充静态布局。
+
 - 为 Canvas 视口查询补齐路径层：`mapQueries.pathsInBounds(bounds)` 通过 `pathTileIndex` 收集可见路径，并按 `paths` 声明顺序返回规范路径对象；`viewportInBounds()` 现在同时返回 `paths`，而 `tileInfo()` 也带有该格的 `paths` 引用，方便路面绘制、路径高亮和调试复用同一索引。
 - 本轮仅修改 `public/pixel-map.js` 与 `docs/pixel-map.md`，不改 `server.js`、居民行为 API、存档或其他模块。
 - 验证：语法检查、地图契约/路径视口 smoke check 与 `npm test`。
