@@ -166,7 +166,7 @@
       return [start, ...points.map(mapPoint), finish]
         .filter((point, index, all) => !index || point.x !== all[index - 1].x || point.y !== all[index - 1].y);
     };
-    const waterMarks = [], shoreMarks = [], bankPebbles = [], farmTiles = [], tilledTiles = [], cropTiles = [], treeTiles = [], lampTiles = [], lampReflections = [], dewMarks = [], fireflyMarks = [];
+    const waterMarks = [], shoreMarks = [], bankPebbles = [], waterweedMarks = [], farmTiles = [], tilledTiles = [], cropTiles = [], treeTiles = [], lampTiles = [], lampReflections = [], dewMarks = [], fireflyMarks = [];
     for (let y = 0; y < rows; y += 1) for (let x = 0; x < cols; x += 1) {
       const code = canonicalTile(map.tiles?.[y]?.[x]);
       if (['g', 'G'].includes(code) && !isHomeLand(x, y) && !nearBuilding(x, y)
@@ -175,6 +175,12 @@
       }
       if (code === 'W' && !isHomeLand(x, y) && (x * 7 + y * 11) % 5 <= 1) {
         waterMarks.push({ x, y, offset: (x * 2 + y) % 4, row: (x + y) % 8, color: (x + y) % 3 ? '#a7d9ca' : '#c1e4d0', glint: (x * 5 + y * 3) % 4 === 0 });
+      }
+      if (code === 'W' && !isHomeLand(x, y)
+        && (x * 23 + y * 17 + x * y * 5) % 37 === 0) {
+        const hasBridgeNeighbor = [[-1, 0], [1, 0], [0, -1], [0, 1]]
+          .some(([dx, dy]) => canonicalTile(map.tiles?.[y + dy]?.[x + dx]) === 'B');
+        if (!hasBridgeNeighbor) waterweedMarks.push({ x, y, bend: (x * 3 + y) % 3 });
       }
       if (code === 'W' && !isHomeLand(x, y)) {
         const edges = [[-1, 0, 'left'], [1, 0, 'right'], [0, -1, 'top'], [0, 1, 'bottom']];
@@ -589,6 +595,19 @@
           ctx.fillRect(left + 5 + mark.phase % 5, top + tile - 8, 3, 1);
           ctx.fillRect(left + 6 + mark.phase % 5, top + tile - 7, 2, 1);
         }
+      }
+      // A few submerged reed-like strokes add depth to broad water interiors.
+      // Keep them sparse, inset, and away from bridge tiles; shimmer is subtle
+      // and deterministic so the river remains calm rather than visually noisy.
+      for (const mark of waterweedMarks) {
+        const left = mark.x * tile, top = mark.y * tile;
+        const sway = reduceMotion ? 0 : Math.round(Math.sin(now / 1100 + mark.bend) * 1);
+        ctx.globalAlpha = moonlight > .01 ? .28 : warmGlow > .01 ? .35 : .3;
+        ctx.fillStyle = moonlight > .01 ? '#719b91' : '#668c75';
+        ctx.fillRect(left + 5 + sway, top + 7, 1, 4);
+        ctx.fillRect(left + 6 + sway, top + 8, 2, 1);
+        ctx.fillRect(left + 9 - sway, top + 5, 1, 5);
+        ctx.fillRect(left + 8 - sway, top + 6, 2, 1);
       }
       if (warmGlow > .01) {
         ctx.fillStyle = '#e8a968';
