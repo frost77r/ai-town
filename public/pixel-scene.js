@@ -26,7 +26,7 @@
         ['school', 'workshop'], ['workshop', 'river'], ['park', 'market'], ['market', 'townhall']],
     };
   })();
-  const colors = { G: '#78a95e', D: '#b89a68', W: '#57989a', B: '#8d6845', F: '#7da34e', T: '#397247', f: '#d6c38b', S: '#91a477' };
+  const colors = { G: '#78a95e', D: '#b89a68', W: '#57989a', B: '#8d6845', A: '#7da34e', C: '#7da34e', T: '#397247', f: '#d6c38b', Q: '#91a477', H: '#d4bd83', S: '#91a477', L: '#91a477' };
   const palette = { mei: '#e9a878', jun: '#6d9db1', an: '#a38ab4', bo: '#6da894', qing: '#e2bf69', lin: '#91a77d', wei: '#d87e70', tao: '#64a8b3', yue: '#aa86c0', ke: '#83ae8f', ning: '#a5c277', mo: '#c89867' };
   const placeNames = { square: '广场', cafe: '咖啡馆', library: '图书馆', park: '公园', market: '市场', bakery: '面包房', clinic: '诊所', school: '学校', workshop: '工坊', river: '河岸', homes: '住宅区', townhall: '镇公所' };
   const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
@@ -144,7 +144,7 @@
     const modernLegend = rawPaths.some(path => !Array.isArray(path) || path.some?.(value => typeof value !== 'string'))
       || (map.tiles || []).some(row => row?.some(code => ['g', 'r', 'w', 'b', 'h', 't', 'c'].includes(code)));
     const canonicalTile = code => modernLegend
-      ? ({ g: 'G', G: 'G', f: 'G', r: 'D', w: 'W', b: 'B', t: 'F', c: 'F', F: 'f', T: 'T', m: 'S', l: 'L', p: 'S', h: 'G' }[code] || code)
+      ? ({ g: 'G', G: 'G', f: 'G', r: 'D', w: 'W', b: 'B', t: 'A', c: 'C', F: 'Q', T: 'T', m: 'S', l: 'L', p: 'S', h: 'H' }[code] || code)
       : code;
     const isHomeLand = (x, y) => !modernLegend && ((x >= 34 && x <= 39 && y >= 3 && y <= 12)
       || (x >= 34 && x <= 36 && y >= 13 && y <= 24));
@@ -351,8 +351,8 @@
       }
       if (code === 'B') bridgeTiles.push({ x, y });
       if (modernLegend && rawCode === 'm') mineralTiles.push({ x, y, variant: (x * 3 + y) % 3 });
-      if (code === 'F') farmTiles.push({ x, y });
-      if (code === 'c') cropTiles.push({ x, y });
+      if (code === 'A') farmTiles.push({ x, y });
+      if (code === 'C') cropTiles.push({ x, y });
       if (code === 'T') {
         treeTiles.push({ x, y });
         // Stable per-tree seed positions keep tiny canopy visitors sparse and
@@ -688,7 +688,7 @@
     }
     function drawFenceTile(x, y) {
       const left = x * tile, top = y * tile;
-      const isFence = (xx, yy) => canonicalTile(map.tiles?.[yy]?.[xx]) === 'F';
+      const isFence = (xx, yy) => canonicalTile(map.tiles?.[yy]?.[xx]) === (modernLegend ? 'Q' : 'F');
       const horizontal = isFence(x - 1, y) || isFence(x + 1, y);
       const vertical = isFence(x, y - 1) || isFence(x, y + 1);
       // The atlas has a generic prop cell for fences, but a directional wooden
@@ -737,7 +737,21 @@
         ctx.fillStyle = colors[code] || colors.G; ctx.fillRect(x * tile, y * tile, tile, tile);
       }
       if (code === 'B') drawBridgeTile(x, y);
-      if (code === 'F') drawFenceTile(x, y);
+      if (code === 'Q' || code === 'F') drawFenceTile(x, y);
+      if (code === 'A' || code === 'C') {
+        ctx.fillStyle = code === 'A' ? '#79563a' : '#6f5138';
+        ctx.fillRect(x * tile, y * tile + 3, tile, 10);
+        ctx.fillStyle = code === 'A' ? '#aa8052' : '#987047';
+        ctx.fillRect(x * tile + 1, y * tile + 4, tile - 2, 1);
+        if (code === 'C') {
+          ctx.fillStyle = '#76ad58';
+          ctx.fillRect(x * tile + 4, y * tile + 6, 2, 6);
+          ctx.fillRect(x * tile + 10, y * tile + 5, 2, 7);
+          ctx.fillStyle = '#e8ca68';
+          ctx.fillRect(x * tile + 3, y * tile + 5, 3, 2);
+          ctx.fillRect(x * tile + 10, y * tile + 4, 3, 2);
+        }
+      }
       // Tree tiles are explicit terrain objects. They are drawn from their tile
       // cell here and are excluded from the legacy scatter pass below, so a
       // richer map cannot accidentally grow a second tree on top of them.
