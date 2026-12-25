@@ -3,18 +3,18 @@
   'use strict';
 
   const residentPalette = {
-    mei:  { hair: '#49302b', hairLight: '#755044', skin: '#efbf91', shirt: '#e78b68', trim: '#f5d36f', accent: '#d46a52', pin: 'flower', pants: '#76514a', shoes: '#49352f', style: 'bob', detail: 'apron', face: 'freckles', eye: '#5a3d32', earMark: 'pearl', legMark: 'stitch', hairMark: 'clip', collarMark: 'scallop', shoeMark: 'buckle', cuffMark: 'petal', sleeveMark: 'petal', clothMark: 'sprig' },
-    jun:  { hair: '#302b2b', hairLight: '#55433a', skin: '#dba77f', shirt: '#7898ad', trim: '#a9653e', accent: '#d4a35f', pin: 'ribbon', pants: '#4d5960', shoes: '#34383a', style: 'short', detail: 'vest', face: 'brow', eye: '#374a5a', earMark: 'bar', legMark: 'stripe', hairMark: 'part', collarMark: 'double', shoeMark: 'sole', cuffMark: 'double', sleeveMark: 'bar', clothMark: 'pocket' },
-    an:   { hair: '#352b43', hairLight: '#685477', skin: '#e8bd9f', shirt: '#aa91b8', trim: '#426754', accent: '#8ec2a0', pin: 'diamond', pants: '#55506e', shoes: '#43394a', style: 'long', detail: 'satchel', face: 'glasses', eye: '#5a3c6f', earMark: 'gem', legMark: 'patch', hairMark: 'star', collarMark: 'cross', shoeMark: 'lace', cuffMark: 'cross', sleeveMark: 'cross', clothMark: 'book' },
-    bo:   { hair: '#34302a', hairLight: '#625341', skin: '#c98f6d', shirt: '#5a9a87', trim: '#eee7d5', accent: '#d7b56e', pin: 'cross', pants: '#475456', shoes: '#383933', style: 'crop', detail: 'scarf', face: 'stubble', eye: '#315e59', earMark: 'notch', legMark: 'wrap', hairMark: 'crest', collarMark: 'stripe', shoeMark: 'patch', cuffMark: 'block', sleeveMark: 'double', clothMark: 'wave' },
-    qing: { hair: '#59402e', hairLight: '#8a6845', skin: '#efc49c', shirt: '#e8c878', trim: '#758da3', accent: '#d18a5c', pin: 'dot', pants: '#65758a', shoes: '#584639', style: 'part', detail: 'collar', face: 'wink', eye: '#6e4b2d', earMark: 'stud', legMark: 'hem', hairMark: 'dot', collarMark: 'diamond', shoeMark: 'ribbon', cuffMark: 'dots', sleeveMark: 'dots', clothMark: 'sun' },
-    lin:  { hair: '#47392e', hairLight: '#74563c', skin: '#e7b892', shirt: '#92a982', trim: '#466d4d', accent: '#d8c86a', pin: 'leaf', pants: '#59634d', shoes: '#453b32', style: 'tie', detail: 'brooch', face: 'beautyMark', eye: '#3f6343', earMark: 'leaf', legMark: 'knee', hairMark: 'leaf', collarMark: 'notch', shoeMark: 'leaf', cuffMark: 'leaf', sleeveMark: 'leaf', clothMark: 'vine' },
-    wei:  { hair: '#38272c', hairLight: '#68414b', skin: '#f0c29c', shirt: '#e87570', trim: '#788b4c', accent: '#d5b35a', pin: 'star', pants: '#5c4b56', shoes: '#45333a', style: 'pony', detail: 'apron', face: 'lashes', eye: '#6a3748', earMark: 'bow', legMark: 'tape', hairMark: 'bow', collarMark: 'bowtie', shoeMark: 'star', cuffMark: 'bow', sleeveMark: 'bow', clothMark: 'heart' },
-    tao:  { hair: '#382f2a', hairLight: '#655046', skin: '#d29a75', shirt: '#6396a2', trim: '#315b62', accent: '#e2bd68', pin: 'wave', pants: '#46565b', shoes: '#343b3c', style: 'cap', detail: 'scarf', face: 'sunglasses', eye: '#2d5666', earMark: 'ring', legMark: 'boot', hairMark: 'band', collarMark: 'wave', shoeMark: 'stripe', cuffMark: 'wave', sleeveMark: 'wave', clothMark: 'anchor' },
-    yue:  { hair: '#4b3438', hairLight: '#81515d', skin: '#f0c5a5', shirt: '#b48bc3', trim: '#e27c78', accent: '#78c7db', pin: 'moon', pants: '#655d86', shoes: '#4a3e55', style: 'fluff', detail: 'satchel', face: 'blush', eye: '#53668f', earMark: 'star', legMark: 'dots', hairMark: 'spark', collarMark: 'moon', shoeMark: 'moon', cuffMark: 'moon', sleeveMark: 'moon', clothMark: 'sparkle' },
-    ke:   { hair: '#49362a', hairLight: '#806044', skin: '#dfae85', shirt: '#82b69b', trim: '#a86c3d', accent: '#d7b475', pin: 'square', pants: '#526b62', shoes: '#3c443d', style: 'spike', detail: 'toolbelt', face: 'bandage', eye: '#59472d', earMark: 'tag', legMark: 'ladder', hairMark: 'clip', collarMark: 'tabs', shoeMark: 'stud', cuffMark: 'stitch', sleeveMark: 'stitch', clothMark: 'gear' },
-    ning: { hair: '#66503a', hairLight: '#96734e', skin: '#e8bd99', shirt: '#9dba79', trim: '#416b45', accent: '#e8c66a', pin: 'sprout', pants: '#64734f', shoes: '#4a4935', style: 'curl', detail: 'hat', face: 'dimples', eye: '#4b713e', earMark: 'sprout', legMark: 'leaf', hairMark: 'sprout', collarMark: 'leaf', shoeMark: 'petal', cuffMark: 'sprout', sleeveMark: 'sprout', clothMark: 'seed' },
-    mo:   { hair: '#3d2926', hairLight: '#6a4036', skin: '#deb18e', shirt: '#c99b73', trim: '#68463b', accent: '#e5b868', pin: 'bar', pants: '#594849', shoes: '#3d302d', style: 'wave', detail: 'apron', face: 'monocle', eye: '#5a322b', earMark: 'chain', legMark: 'double', hairMark: 'streak', collarMark: 'apron', shoeMark: 'heel', cuffMark: 'bar', sleeveMark: 'stripe', clothMark: 'thread' }
+    mei:  { hair: '#49302b', hairLight: '#755044', skin: '#efbf91', shirt: '#e78b68', trim: '#f5d36f', accent: '#d46a52', pin: 'flower', pants: '#76514a', shoes: '#49352f', style: 'bob', detail: 'apron', face: 'freckles', eye: '#5a3d32', earMark: 'pearl', legMark: 'stitch', hairMark: 'clip', collarMark: 'scallop', shoeMark: 'buckle', cuffMark: 'petal', sleeveMark: 'petal', clothMark: 'sprig', beltMark: 'flower' },
+    jun:  { hair: '#302b2b', hairLight: '#55433a', skin: '#dba77f', shirt: '#7898ad', trim: '#a9653e', accent: '#d4a35f', pin: 'ribbon', pants: '#4d5960', shoes: '#34383a', style: 'short', detail: 'vest', face: 'brow', eye: '#374a5a', earMark: 'bar', legMark: 'stripe', hairMark: 'part', collarMark: 'double', shoeMark: 'sole', cuffMark: 'double', sleeveMark: 'bar', clothMark: 'pocket', beltMark: 'knot' },
+    an:   { hair: '#352b43', hairLight: '#685477', skin: '#e8bd9f', shirt: '#aa91b8', trim: '#426754', accent: '#8ec2a0', pin: 'diamond', pants: '#55506e', shoes: '#43394a', style: 'long', detail: 'satchel', face: 'glasses', eye: '#5a3c6f', earMark: 'gem', legMark: 'patch', hairMark: 'star', collarMark: 'cross', shoeMark: 'lace', cuffMark: 'cross', sleeveMark: 'cross', clothMark: 'book', beltMark: 'leaf' },
+    bo:   { hair: '#34302a', hairLight: '#625341', skin: '#c98f6d', shirt: '#5a9a87', trim: '#eee7d5', accent: '#d7b56e', pin: 'cross', pants: '#475456', shoes: '#383933', style: 'crop', detail: 'scarf', face: 'stubble', eye: '#315e59', earMark: 'notch', legMark: 'wrap', hairMark: 'crest', collarMark: 'stripe', shoeMark: 'patch', cuffMark: 'block', sleeveMark: 'double', clothMark: 'wave', beltMark: 'double' },
+    qing: { hair: '#59402e', hairLight: '#8a6845', skin: '#efc49c', shirt: '#e8c878', trim: '#758da3', accent: '#d18a5c', pin: 'dot', pants: '#65758a', shoes: '#584639', style: 'part', detail: 'collar', face: 'wink', eye: '#6e4b2d', earMark: 'stud', legMark: 'hem', hairMark: 'dot', collarMark: 'diamond', shoeMark: 'ribbon', cuffMark: 'dots', sleeveMark: 'dots', clothMark: 'sun', beltMark: 'gem' },
+    lin:  { hair: '#47392e', hairLight: '#74563c', skin: '#e7b892', shirt: '#92a982', trim: '#466d4d', accent: '#d8c86a', pin: 'leaf', pants: '#59634d', shoes: '#453b32', style: 'tie', detail: 'brooch', face: 'beautyMark', eye: '#3f6343', earMark: 'leaf', legMark: 'knee', hairMark: 'leaf', collarMark: 'notch', shoeMark: 'leaf', cuffMark: 'leaf', sleeveMark: 'leaf', clothMark: 'vine', beltMark: 'wave' },
+    wei:  { hair: '#38272c', hairLight: '#68414b', skin: '#f0c29c', shirt: '#e87570', trim: '#788b4c', accent: '#d5b35a', pin: 'star', pants: '#5c4b56', shoes: '#45333a', style: 'pony', detail: 'apron', face: 'lashes', eye: '#6a3748', earMark: 'bow', legMark: 'tape', hairMark: 'bow', collarMark: 'bowtie', shoeMark: 'star', cuffMark: 'bow', sleeveMark: 'bow', clothMark: 'heart', beltMark: 'bow' },
+    tao:  { hair: '#382f2a', hairLight: '#655046', skin: '#d29a75', shirt: '#6396a2', trim: '#315b62', accent: '#e2bd68', pin: 'wave', pants: '#46565b', shoes: '#343b3c', style: 'cap', detail: 'scarf', face: 'sunglasses', eye: '#2d5666', earMark: 'ring', legMark: 'boot', hairMark: 'band', collarMark: 'wave', shoeMark: 'stripe', cuffMark: 'wave', sleeveMark: 'wave', clothMark: 'anchor', beltMark: 'bar' },
+    yue:  { hair: '#4b3438', hairLight: '#81515d', skin: '#f0c5a5', shirt: '#b48bc3', trim: '#e27c78', accent: '#78c7db', pin: 'moon', pants: '#655d86', shoes: '#4a3e55', style: 'fluff', detail: 'satchel', face: 'blush', eye: '#53668f', earMark: 'star', legMark: 'dots', hairMark: 'spark', collarMark: 'moon', shoeMark: 'moon', cuffMark: 'moon', sleeveMark: 'moon', clothMark: 'sparkle', beltMark: 'moon' },
+    ke:   { hair: '#49362a', hairLight: '#806044', skin: '#dfae85', shirt: '#82b69b', trim: '#a86c3d', accent: '#d7b475', pin: 'square', pants: '#526b62', shoes: '#3c443d', style: 'spike', detail: 'toolbelt', face: 'bandage', eye: '#59472d', earMark: 'tag', legMark: 'ladder', hairMark: 'clip', collarMark: 'tabs', shoeMark: 'stud', cuffMark: 'stitch', sleeveMark: 'stitch', clothMark: 'gear', beltMark: 'gear' },
+    ning: { hair: '#66503a', hairLight: '#96734e', skin: '#e8bd99', shirt: '#9dba79', trim: '#416b45', accent: '#e8c66a', pin: 'sprout', pants: '#64734f', shoes: '#4a4935', style: 'curl', detail: 'hat', face: 'dimples', eye: '#4b713e', earMark: 'sprout', legMark: 'leaf', hairMark: 'sprout', collarMark: 'leaf', shoeMark: 'petal', cuffMark: 'sprout', sleeveMark: 'sprout', clothMark: 'seed', beltMark: 'sprout' },
+    mo:   { hair: '#3d2926', hairLight: '#6a4036', skin: '#deb18e', shirt: '#c99b73', trim: '#68463b', accent: '#e5b868', pin: 'bar', pants: '#594849', shoes: '#3d302d', style: 'wave', detail: 'apron', face: 'monocle', eye: '#5a322b', earMark: 'chain', legMark: 'double', hairMark: 'streak', collarMark: 'apron', shoeMark: 'heel', cuffMark: 'bar', sleeveMark: 'stripe', clothMark: 'thread', beltMark: 'stitch' }
   };
 
   const byName = {
@@ -1916,6 +1916,33 @@
     rect(5, 16, 6, 1, p.trim);
     rect(7, 16, 2, 1, p.accent);
     rect(7, 16, 1, 1, '#fff0c2');
+    // Each resident gets a small belt/sash motif in addition to the shared
+    // waistband and buckle. These low pixels stay inside the shirt/pants join,
+    // adding a new identity cue without changing the silhouette or foot anchor.
+    const drawBeltMark = () => {
+      if (p.beltMark === 'flower') { rect(5, 16, 1, 1, p.accent); rect(6, 15, 1, 1, p.trim); rect(6, 16, 1, 1, p.accent); }
+      else if (p.beltMark === 'knot') { rect(6, 16, 2, 1, p.accent); rect(7, 15, 1, 1, p.trim); rect(8, 16, 2, 1, p.accent); }
+      else if (p.beltMark === 'leaf') { rect(5, 16, 2, 1, p.trim); rect(6, 15, 1, 1, p.accent); rect(7, 16, 2, 1, p.trim); }
+      else if (p.beltMark === 'double') { rect(5, 15, 2, 1, p.accent); rect(9, 15, 2, 1, p.trim); rect(6, 16, 1, 1, p.accent); rect(9, 16, 1, 1, p.trim); }
+      else if (p.beltMark === 'gem') { rect(6, 15, 3, 1, p.trim); rect(7, 16, 1, 1, p.accent); rect(8, 15, 1, 1, '#fff0c2'); }
+      else if (p.beltMark === 'wave') { rect(5, 16, 1, 1, p.accent); rect(6, 15, 1, 1, p.trim); rect(7, 16, 1, 1, p.accent); rect(8, 15, 1, 1, p.trim); rect(9, 16, 1, 1, p.accent); }
+      else if (p.beltMark === 'bow') { rect(5, 15, 2, 1, p.accent); rect(8, 15, 2, 1, p.accent); rect(7, 16, 1, 1, p.trim); }
+      else if (p.beltMark === 'bar') { rect(5, 15, 2, 1, p.trim); rect(9, 15, 2, 1, p.trim); rect(6, 16, 4, 1, p.accent); }
+      else if (p.beltMark === 'moon') { rect(6, 15, 1, 1, p.trim); rect(7, 16, 2, 1, p.accent); rect(9, 15, 1, 1, p.trim); }
+      else if (p.beltMark === 'gear') { rect(5, 15, 1, 1, p.trim); rect(6, 16, 4, 1, p.accent); rect(10, 15, 1, 1, p.trim); }
+      else if (p.beltMark === 'sprout') { rect(6, 16, 1, 1, p.trim); rect(7, 15, 1, 1, p.accent); rect(8, 16, 1, 1, p.trim); }
+      else if (p.beltMark === 'stitch') { rect(5, 15, 1, 1, p.accent); rect(7, 15, 1, 1, p.trim); rect(9, 15, 1, 1, p.accent); rect(6, 16, 1, 1, p.trim); rect(8, 16, 1, 1, p.trim); }
+    };
+    const drawProfileBeltMark = () => {
+      const markColor = p.accent;
+      if (p.beltMark === 'flower' || p.beltMark === 'sprout') { rect(9, 15, 1, 1, p.trim); rect(10, 16, 1, 1, markColor); }
+      else if (p.beltMark === 'knot' || p.beltMark === 'bow') { rect(9, 15, 2, 1, markColor); rect(10, 16, 1, 1, p.trim); }
+      else if (p.beltMark === 'leaf' || p.beltMark === 'wave') { rect(10, 15, 1, 1, markColor); rect(10, 16, 1, 1, p.trim); }
+      else if (p.beltMark === 'double' || p.beltMark === 'bar' || p.beltMark === 'gear') { rect(9, 15, 2, 1, p.trim); rect(10, 16, 1, 1, markColor); }
+      else if (p.beltMark === 'gem' || p.beltMark === 'moon') { rect(10, 15, 1, 1, '#fff0c2'); rect(10, 16, 1, 1, markColor); }
+      else { rect(9, 15, 1, 1, p.trim); rect(10, 16, 1, 1, markColor); }
+    };
+    if (d === 'down' || d === 'up') drawBeltMark();
     const skinTone = (hex, amount) => {
       const value = Number.parseInt(String(hex).slice(1), 16);
       if (!Number.isFinite(value)) return hex;
@@ -1994,6 +2021,7 @@
         rect(5, 16, 7, 1, p.trim);
         rect(9, 16, 2, 1, p.accent);
         rect(9, 16, 1, 1, '#fff0c2');
+        drawProfileBeltMark();
         rect(3 + arm - gestureLeft * 0.35, 12 + leg - gestureLeft, 2, 4, p.shirt); rect(11 - arm + gestureRight * 0.35, 11 - leg - gestureRight, 2, 4, p.shirt);
       }
       rect(4, 11, 8, 1, p.trim);
