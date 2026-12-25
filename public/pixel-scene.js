@@ -62,7 +62,7 @@
     let reduceMotion = !!reduceMotionQuery?.matches;
     let autoFollow = true, followedResident = null, selectedResident = null;
     const previous = new Map(), walks = new Map(), arrivals = new Map(), facing = new Map(), turns = new Map(), bubbles = new Map();
-    let lastEvents = new Set(), tileset = null, atlasReady = false, characters = null, charactersReady = false;
+    let lastEvents = new Set(), lastBubbleSyncKey = null, tileset = null, atlasReady = false, characters = null, charactersReady = false;
     const atlasCells = [], spriteGroups = [];
     let characterColumns = 0, characterRows = 0;
     const spriteSeeds = new Map();
@@ -342,13 +342,20 @@
       return { ...walk.points[walk.points.length - 1], dir: 'down' };
     }
     function updateBubbles() {
+      // State is read on every RAF frame, but the event list only changes on API
+      // polls. Avoid rebuilding Date objects and re-scanning the persisted window
+      // at 60 fps; keeping the same key also prevents a paused scene doing work.
+      const events = state?.events || [];
+      const syncKey = `${state?.tick ?? ''}:${events.length}:${eventKey(events[0] || {})}`;
+      if (syncKey === lastBubbleSyncKey) return;
+      lastBubbleSyncKey = syncKey;
       // The state API returns events newest-first. Replay unseen events oldest-first
       // so the newest line for a resident wins when several arrived between polls.
       // On first mount, age bubbles from the event timestamp instead of replaying
       // the whole persisted event window as if every line had just been spoken.
       const active = new Set((state?.residents || []).map(resident => resident.id));
       const firstReplay = lastEvents.size === 0;
-      for (const event of [...(state?.events || [])].reverse()) {
+      for (const event of [...events].reverse()) {
         if (!['speech', 'conversation'].includes(event.type) || lastEvents.has(eventKey(event))) continue;
         const timestamp = Date.parse(event.at);
         let age = Number.isFinite(timestamp) ? clamp(Date.now() - timestamp, 0, 6000) : null;
@@ -365,10 +372,11 @@
         if (age >= 6000) continue;
         for (const id of (Array.isArray(event.people) ? event.people : [])) {
           if (!active.has(id)) continue;
-          bubbles.set(id, { text: String(event.text || '').replace(/^.*?[：:「“]/, '').replace(/[」”]$/, '').slice(0, 32), born: Date.now() - age, until: Date.now() - age + 6000 });
+          const now = Date.now();
+          bubbles.set(id, { text: String(event.text || '').replace(/^.*?[：:「“]/, '').replace(/[」”]$/, '').slice(0, 32), born: now - age, until: now - age + 6000 });
         }
       }
-      lastEvents = new Set((state?.events || []).map(eventKey));
+      lastEvents = new Set(events.map(eventKey));
     }
     function syncResidentState() {
       const active = new Set((state?.residents || []).map(resident => resident.id));
@@ -1201,8 +1209,15 @@
     function cameraMoving() {
       return !!panInertia || Math.abs(aimZoom - zoom) >= .001 || Math.abs(aimCamX - camX) >= .1 || Math.abs(aimCamY - camY) >= .1;
     }
+    function hasLiveBubbles() {
+      const now = Date.now();
+      for (const [id, bubble] of bubbles) {
+        if (bubble.until <= now) bubbles.delete(id);
+      }
+      return bubbles.size > 0;
+    }
     function scheduleFrame() {
-      if (!raf && !document.hidden && !reduceMotion && (!state?.paused || cameraMoving())) {
+      if (!raf && !document.hidden && !reduceMotion && (!state?.paused || cameraMoving() || hasLiveBubbles())) {
         // Camera easing remains interactive while the simulation is paused.
         last = performance.now();
         raf = requestAnimationFrame(frame);
@@ -1244,7 +1259,8 @@
         clampCamera();
       } else if (reduceMotion) { panInertia = null; zoom = aimZoom; camX = aimCamX; camY = aimCamY; }
       draw();
-      if (!document.hidden && !reduceMotion && (!state?.paused || cameraMoving())) raf = requestAnimationFrame(frame);
+      const hasBubbles = hasLiveBubbles();
+      if (!document.hidden && !reduceMotion && (!state?.paused || cameraMoving() || hasBubbles)) raf = requestAnimationFrame(frame);
     }
     const resumeFrame = () => {
       if (document.hidden || reduceMotion || state?.paused) {
