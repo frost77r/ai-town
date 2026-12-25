@@ -1032,9 +1032,8 @@
     // distance-driven caller can blend the body and limbs without frame pops.
     // The optional movement envelope softens starts/stops without a sprite clock.
     const gait = Math.sin(phase * Math.PI / 2) * movementBlend;
-    // A continuous opposing foot lift keeps the step readable while avoiding
-    // a one-pixel snap when a walk phase crosses an integer boundary.
-    const stepLift = -gait;
+    // The body bob remains tied to the distance phase; grounded and seated
+    // transitions only ease the leg-specific lift below.
     const bob = -(1 - Math.cos(phase * Math.PI / 2)) / 2 * movementBlend;
     const pose = stopped ? 0 : Math.trunc(phase);
     // Keep the passing-step blink brief instead of holding closed eyes for the
@@ -1066,6 +1065,9 @@
     const groundWorkBlend = groundWorkActivity ? activityBlend : 0;
     const postureBlend = Math.max(seatedBlend, groundWorkBlend);
     const movingLegFactor = 1 - postureBlend;
+    // Walking feet ease into a planted work/seated pose instead of switching
+    // off at the final frame of an activity transition.
+    const stepLift = -gait * movingLegFactor;
     // Switch to the compact seated/crouched geometry only after the transition
     // has visually converged. Before then, the shared walking geometry is eased
     // toward it so the first non-zero activity blend cannot freeze a leg or arm.
