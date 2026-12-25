@@ -1012,7 +1012,34 @@
             }
           }
         }
-      } else if (/gather|forage|采集|采摘|harvest|收/.test(activity)) {
+      } else if (/harvest|收获|采收|摘果|摘菜/.test(activity)) {
+        // Harvesting uses a calm reach-and-gather loop: the hand dips toward a
+        // crop, lifts the produce, then returns to a neutral pose. The pickup
+        // accent is phase-based rather than a frame-counted burst, so it stays
+        // continuous across refresh rates and activity transitions.
+        const harvestCycle = (elapsed / 2800 + residentPhase(resident.id)) % 1;
+        const reach = Math.sin(harvestCycle * Math.PI * 2 - Math.PI / 2) * .5 + .5;
+        const lift = Math.max(0, Math.sin(harvestCycle * Math.PI * 2 - .25) * 1.5);
+        ctx.fillStyle = '#86b95c';
+        ctx.fillRect(point.x + 12, point.y + 2, 2, 4);
+        ctx.fillRect(point.x + 10, point.y + 3, 2, 2);
+        ctx.fillStyle = '#d9bd6e';
+        ctx.fillRect(point.x + 11, point.y + 6, 4, 2);
+        ctx.fillStyle = '#b77b4f';
+        ctx.fillRect(point.x + 5, point.y - 2 - reach * 2, 2, 7);
+        ctx.fillStyle = '#d76f62';
+        ctx.fillRect(point.x + 7 + reach * 4, point.y + 1 - reach * 3 - lift, 3, 3);
+        ctx.fillStyle = '#7ca653';
+        ctx.fillRect(point.x + 8 + reach * 4, point.y - reach * 3 - lift, 2, 2);
+        if (!reduceMotion && harvestCycle > .62 && harvestCycle < .82) {
+          const pickup = (harvestCycle - .62) / .2;
+          ctx.globalAlpha *= 1 - pickup;
+          ctx.fillStyle = '#fff0b0';
+          ctx.fillRect(point.x + 10 + pickup * 3, point.y - 3 - pickup * 5, 1, 1);
+          ctx.fillRect(point.x + 13 + pickup * 2, point.y - 1 - pickup * 4, 1, 1);
+          ctx.globalAlpha /= 1 - pickup || 1;
+        }
+      } else if (/gather|forage|采集|采摘/.test(activity)) {
         ctx.fillStyle = '#9b6a48'; ctx.fillRect(point.x + 5, point.y - 2 - lift, 2, 7);
         ctx.fillStyle = '#d76f62'; ctx.fillRect(point.x + 7 + Math.round(swing), point.y - 6 - lift, 3, 3);
         ctx.fillStyle = '#7ca653'; ctx.fillRect(point.x + 8, point.y - 3 - lift, 2, 3);
