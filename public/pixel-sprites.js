@@ -955,6 +955,7 @@
         : activity === 'swimming' ? Math.sin(actionCycle * Math.PI * 2) * 0.22 : 0;
     const seated = ['reading', 'writing', 'resting', 'sleeping', 'meditating'].includes(activity);
     const groundWork = ['planting', 'watering', 'harvesting', 'gathering', 'collecting'].includes(activity);
+    const groundCrouch = groundWork ? (1 - Math.cos(actionCycle * Math.PI * 2)) * 0.55 : 0;
     const activityBob = ['dancing', 'exercising', 'swimming', 'playing'].includes(activity)
       ? (1 - Math.cos(actionCycle * Math.PI * 4)) * -0.22
       : groundWork ? (1 - Math.cos(actionCycle * Math.PI * 2)) * 0.38
@@ -1025,7 +1026,7 @@
 
     // Local character canvas: 16x20 logical pixels, anchored at the feet.
     // Walking uses distinct stride and passing poses in every direction.
-    ctx.translate(workLean, bob + activityBob);
+    ctx.translate(workLean, bob + activityBob + groundCrouch);
     const rect = (x, y, w, h, color) => { ctx.fillStyle = color; ctx.fillRect(x - 8, y - 20, w, h); };
     const outlineRect = (x, y, w, h) => rect(x, y, w, h, contour);
     const leg = seated || groundWork ? 0 : gait + activitySway;
