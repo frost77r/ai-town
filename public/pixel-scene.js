@@ -516,6 +516,10 @@
     }
     function drawWater(now) {
       const shimmer = reduceMotion ? 0 : now / 1000 * 3;
+      const hour = ((smoothClock(now) % 1440) + 1440) % 1440 / 60;
+      const moonlight = hour >= 20 || hour < 5 ? 1
+        : hour >= 18 ? clamp((hour - 18) / 2, 0, 1)
+          : hour >= 5 && hour < 7 ? 1 - clamp((hour - 5) / 2, 0, 1) : 0;
       ctx.save();
       for (const mark of waterMarks) {
         const phase = (shimmer + mark.offset) % 4;
@@ -537,12 +541,25 @@
       }
       for (const mark of lampReflections) {
         const left = mark.x * tile, top = mark.y * tile;
-        const shimmer = reduceMotion ? 0 : Math.sin(now / 780 + mark.phase) * .5 + .5;
-        ctx.globalAlpha = .14 + shimmer * .12;
+        const pulse = reduceMotion ? .5 : Math.sin(now / 780 + mark.phase) * .5 + .5;
+        const glint = moonlight * (.55 + pulse * .45);
+        ctx.globalAlpha = .14 + pulse * .12 + glint * .12;
         ctx.fillStyle = '#f1cf79';
-        ctx.fillRect(left + 5 + Math.round(shimmer * 2), top + 4, 3, 1);
-        ctx.globalAlpha = .08 + shimmer * .08;
-        ctx.fillRect(left + 7 - Math.round(shimmer), top + 7, 2, 1);
+        ctx.fillRect(left + 5 + Math.round(pulse * 2), top + 4, 3, 1);
+        ctx.globalAlpha = .08 + pulse * .08 + glint * .09;
+        ctx.fillStyle = moonlight > .01 ? '#c7e6e3' : '#f1cf79';
+        ctx.fillRect(left + 7 - Math.round(pulse), top + 7, 2, 1);
+      }
+      if (moonlight > .01) {
+        ctx.fillStyle = '#d6eee8';
+        for (const mark of waterMarks) {
+          if ((mark.row + mark.offset) % 3 !== 0) continue;
+          const left = mark.x * tile, top = mark.y * tile;
+          const phase = (shimmer * .38 + mark.offset + mark.row) % 4;
+          const drift = Math.floor(phase);
+          ctx.globalAlpha = moonlight * (.12 + (phase - drift) * .1);
+          ctx.fillRect(left + 3 + drift, top + 10 + mark.row % 3, 3, 1);
+        }
       }
       // A muted inner-bank contour adds depth between the grass and water. It
       // stays one pixel inside the water tile, leaving bridge tiles untouched.
