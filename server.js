@@ -1803,11 +1803,11 @@ function fallbackDecision(def, own, context = {}) {
       .map((resident) => snapshot[resident.id].location))];
     for (const location of companionLocations) {
       const companionsAtLocation = residents.filter((resident) => resident.id !== def.id && snapshot[resident.id]?.location === location);
-      const strongestBond = Math.max(...companionsAtLocation.map((resident) => relationScore(own, resident.id)));
-      const relationshipFactor = 0.75 + (strongestBond / 100) * 0.75;
       for (const companion of companionsAtLocation) {
-        const targetFactor = 0.8 + (relationScore(own, companion.id) / 100) * 0.4;
-        add('talk', location, `找人聊天:${companion.id}`, (socialNeed / 13) * profile.social * relationshipFactor * targetFactor * 1.8);
+        // Relationship preference belongs to the named conversation partner;
+        // another resident's bond must not boost this candidate indirectly.
+        const relationshipFactor = 0.2 + (relationScore(own, companion.id) / 100) * 3;
+        add('talk', location, `找人聊天:${companion.id}`, (socialNeed / 13) * profile.social * relationshipFactor * 1.8);
       }
     }
   }
