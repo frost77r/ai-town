@@ -1157,6 +1157,10 @@
     // limbs. The tiny continuous drift adds life to the silhouette without
     // introducing a sprite-owned clock or changing the resident's anchor.
     const hairDrift = gait * 0.3;
+    // Loose accessories share the movement envelope rather than staying pasted to
+    // the torso. Keep the sway subtle so a walking bag/scarf follows the same
+    // continuous gait without changing the resident's foot anchor.
+    const accessorySway = gait * 0.38 + (working ? workReach * 0.16 : 0);
     if (p.style === 'bob' || p.style === 'long') rect(2, 6 + hairDrift, 2, 5, p.hair);
     if (p.style === 'long') rect(12, 6 - hairDrift, 2, 5, p.hair);
     if (p.style === 'pony') rect(12, 4 + hairDrift, 2, 4, p.hair);
@@ -1196,8 +1200,8 @@
     // Outfit signatures are deliberately tiny, high-contrast pixel motifs.
     if (p.detail === 'apron') { rect(6, 13, 4, 4, p.trim); rect(6, 16, 1, 1, '#fff0c2'); }
     if (p.detail === 'vest') { rect(6, 11, 1, 3, p.trim); rect(9, 11, 1, 3, p.trim); }
-    if (p.detail === 'satchel') { rect(2, 12, 2, 4, p.trim); rect(3, 12, 2, 1, '#eee0bd'); }
-    if (p.detail === 'scarf') { rect(6, 10, 4, 2, p.trim); rect(9, 11, 1, 2, p.trim); }
+    if (p.detail === 'satchel') { rect(2 + accessorySway, 12, 2, 4, p.trim); rect(3 + accessorySway, 12, 2, 1, '#eee0bd'); }
+    if (p.detail === 'scarf') { rect(6, 10, 4, 2, p.trim); rect(9 + accessorySway, 11, 1, 2, p.trim); }
     if (p.detail === 'collar') { rect(5, 10, 2, 1, '#fff1c7'); rect(9, 10, 2, 1, '#fff1c7'); }
     if (p.detail === 'brooch') { rect(10, 11, 1, 1, '#f4d66f'); rect(10, 12, 1, 1, '#fff2a8'); }
     if (p.detail === 'toolbelt') { rect(5, 15, 6, 1, p.trim); rect(10, 14, 2, 2, '#6d523a'); }
@@ -1212,9 +1216,9 @@
       rect(7, 12, 1, 1, '#f0d39c'); rect(7, 14, 1, 1, '#f0d39c');
       rect(5, 16, 1, 1, p.trim); rect(10, 16, 1, 1, p.trim);
     } else if (p.detail === 'satchel') {
-      rect(5, 11, 1, 3, p.trim); rect(10, 15, 1, 1, '#eee0bd');
+      rect(5, 11, 1, 3, p.trim); rect(10 + accessorySway, 15, 1, 1, '#eee0bd');
     } else if (p.detail === 'scarf') {
-      rect(7, 12, 2, 1, '#fff0c2'); rect(10, 16, 1, 1, p.trim);
+      rect(7, 12, 2, 1, '#fff0c2'); rect(10 + accessorySway, 16, 1, 1, p.trim);
     } else if (p.detail === 'collar') {
       rect(7, 12, 2, 2, '#f3e5bd'); rect(7, 14, 2, 1, p.trim);
     } else if (p.detail === 'brooch') {
