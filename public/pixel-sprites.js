@@ -1091,7 +1091,6 @@
       if (p.face === 'bandage') { rect(9, 5, 3, 1, '#fff0c2'); rect(10, 4, 1, 1, '#fff0c2'); }
       if (p.face === 'monocle') { rect(9, 5, 3, 3, '#d7b475'); rect(10, 6, 1, 1, '#efbf91'); rect(11, 7, 1, 2, '#d7b475'); }
       if (p.style === 'cap') rect(3, 2, 10, 2, p.trim);
-      if (p.style === 'pony') rect(12, 5, 2, 4, p.hair);
       ctx.restore();
     }
 
@@ -1100,8 +1099,15 @@
     // overlays too; otherwise ponytails, satchels, and badges stay on the wrong side.
     ctx.save();
     if (d === 'left') ctx.scale(-1, 1);
-    if (p.style === 'bob' || p.style === 'long') rect(2, 6, 2, 5, p.hair);
-    if (p.style === 'long') rect(12, 6, 2, 5, p.hair);
+    // Hair tips and loose accessories follow the same distance-driven gait as
+    // limbs. The tiny continuous drift adds life to the silhouette without
+    // introducing a sprite-owned clock or changing the resident's anchor.
+    const hairDrift = gait * 0.3;
+    if (p.style === 'bob' || p.style === 'long') rect(2, 6 + hairDrift, 2, 5, p.hair);
+    if (p.style === 'long') rect(12, 6 - hairDrift, 2, 5, p.hair);
+    if (p.style === 'pony') rect(12, 4 + hairDrift, 2, 4, p.hair);
+    if (p.style === 'bob') { rect(3, 8 + hairDrift, 2, 3, p.hairLight); rect(11, 8 - hairDrift, 2, 3, p.hair); }
+    if (p.style === 'long') { rect(2, 9 + hairDrift, 2, 3, p.hairLight); rect(12, 9 - hairDrift, 2, 3, p.hairLight); }
     // Give the simpler cuts a silhouette cue too; these details remain visible
     // from the back and profile without depending on face pixels.
     if (p.style === 'short') { rect(3, 3, 2, 2, p.hairLight); rect(11, 3, 2, 2, p.hair); }
@@ -1109,8 +1115,6 @@
     if (p.style === 'part') { rect(9, 1, 3, 2, p.hairLight); rect(11, 3, 2, 2, p.hair); }
     if (p.style === 'tie') { rect(6, 1, 4, 2, p.hairLight); rect(7, 3, 2, 2, p.hair); }
     if (p.style === 'wave') { rect(3, 2, 2, 2, p.hairLight); rect(11, 5, 2, 2, p.hair); }
-    if (p.style === 'bob') { rect(3, 8, 2, 3, p.hairLight); rect(11, 8, 2, 3, p.hair); }
-    if (p.style === 'long') { rect(2, 9, 2, 3, p.hairLight); rect(12, 9, 2, 3, p.hairLight); }
     if (p.style === 'fluff') { rect(2, 3, 2, 3, p.hair); rect(12, 3, 2, 3, p.hair); rect(5, 1, 2, 2, p.hair); rect(9, 1, 2, 2, p.hair); }
     if (p.style === 'curl') { rect(2, 3, 2, 3, p.hair); rect(12, 3, 2, 3, p.hair); rect(3, 1, 2, 2, p.hair); rect(11, 1, 2, 2, p.hair); }
     if (p.style === 'spike') { rect(5, 0, 2, 2, p.hair); rect(9, 0, 2, 2, p.hair); }
