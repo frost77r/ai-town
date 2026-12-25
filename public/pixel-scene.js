@@ -1677,11 +1677,13 @@
     function frame(now) {
       raf = 0;
       const current = getState?.(); if (current) state = current;
-      // Drive all motion from the monotonic RAF timestamp, not a capped per-frame
-      // increment. Capping at 50 ms makes residents and ambient animation run
-      // slower on 20 Hz devices; a long hidden-tab gap is already excluded by
-      // resumeFrame resetting `last` before the loop resumes.
-      const delta = last ? Math.max(0, now - last) : 0; last = now;
+      // Preserve real-time motion at ordinary 20 Hz frames, but do not let a
+      // single foreground hitch move every resident by an entire screenful.
+      // Hidden-tab gaps are excluded by resumeFrame resetting `last`; this cap
+      // is only for a genuine visible-frame stall, trading a brief time stretch
+      // for continuity instead of a perceptible teleport.
+      const rawDelta = last ? Math.max(0, now - last) : 0;
+      const delta = Math.min(rawDelta, 100); last = now;
       if (!state?.paused && !document.hidden && !reduceMotion) elapsed += delta;
       if (!drag && !reduceMotion) {
         if (panInertia) {
