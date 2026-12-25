@@ -3,18 +3,18 @@
   'use strict';
 
   const residentPalette = {
-    mei:  { hair: '#49302b', hairLight: '#755044', skin: '#efbf91', shirt: '#e78b68', trim: '#f5d36f', accent: '#d46a52', pin: 'flower', pants: '#76514a', shoes: '#49352f', style: 'bob', detail: 'apron', face: 'freckles', legMark: 'stitch', hairMark: 'clip', collarMark: 'scallop' },
-    jun:  { hair: '#302b2b', hairLight: '#55433a', skin: '#dba77f', shirt: '#7898ad', trim: '#a9653e', accent: '#d4a35f', pin: 'ribbon', pants: '#4d5960', shoes: '#34383a', style: 'short', detail: 'vest', face: 'brow', legMark: 'stripe', hairMark: 'part', collarMark: 'double' },
-    an:   { hair: '#352b43', hairLight: '#685477', skin: '#e8bd9f', shirt: '#aa91b8', trim: '#426754', accent: '#8ec2a0', pin: 'diamond', pants: '#55506e', shoes: '#43394a', style: 'long', detail: 'satchel', face: 'glasses', legMark: 'patch', hairMark: 'star', collarMark: 'cross' },
-    bo:   { hair: '#34302a', hairLight: '#625341', skin: '#c98f6d', shirt: '#5a9a87', trim: '#eee7d5', accent: '#d7b56e', pin: 'cross', pants: '#475456', shoes: '#383933', style: 'crop', detail: 'scarf', face: 'stubble', legMark: 'wrap', hairMark: 'crest', collarMark: 'stripe' },
-    qing: { hair: '#59402e', hairLight: '#8a6845', skin: '#efc49c', shirt: '#e8c878', trim: '#758da3', accent: '#d18a5c', pin: 'dot', pants: '#65758a', shoes: '#584639', style: 'part', detail: 'collar', face: 'wink', legMark: 'hem', hairMark: 'dot', collarMark: 'diamond' },
-    lin:  { hair: '#47392e', hairLight: '#74563c', skin: '#e7b892', shirt: '#92a982', trim: '#466d4d', accent: '#d8c86a', pin: 'leaf', pants: '#59634d', shoes: '#453b32', style: 'tie', detail: 'brooch', face: 'beautyMark', legMark: 'knee', hairMark: 'leaf', collarMark: 'notch' },
-    wei:  { hair: '#38272c', hairLight: '#68414b', skin: '#f0c29c', shirt: '#e87570', trim: '#788b4c', accent: '#d5b35a', pin: 'star', pants: '#5c4b56', shoes: '#45333a', style: 'pony', detail: 'apron', face: 'lashes', legMark: 'tape', hairMark: 'bow', collarMark: 'bowtie' },
-    tao:  { hair: '#382f2a', hairLight: '#655046', skin: '#d29a75', shirt: '#6396a2', trim: '#315b62', accent: '#e2bd68', pin: 'wave', pants: '#46565b', shoes: '#343b3c', style: 'cap', detail: 'scarf', face: 'sunglasses', legMark: 'boot', hairMark: 'band', collarMark: 'wave' },
-    yue:  { hair: '#4b3438', hairLight: '#81515d', skin: '#f0c5a5', shirt: '#b48bc3', trim: '#e27c78', accent: '#78c7db', pin: 'moon', pants: '#655d86', shoes: '#4a3e55', style: 'fluff', detail: 'satchel', face: 'blush', legMark: 'dots', hairMark: 'spark', collarMark: 'moon' },
-    ke:   { hair: '#49362a', hairLight: '#806044', skin: '#dfae85', shirt: '#82b69b', trim: '#a86c3d', accent: '#d7b475', pin: 'square', pants: '#526b62', shoes: '#3c443d', style: 'spike', detail: 'toolbelt', face: 'bandage', legMark: 'ladder', hairMark: 'clip', collarMark: 'tabs' },
-    ning: { hair: '#66503a', hairLight: '#96734e', skin: '#e8bd99', shirt: '#9dba79', trim: '#416b45', accent: '#e8c66a', pin: 'sprout', pants: '#64734f', shoes: '#4a4935', style: 'curl', detail: 'hat', face: 'dimples', legMark: 'leaf', hairMark: 'sprout', collarMark: 'leaf' },
-    mo:   { hair: '#3d2926', hairLight: '#6a4036', skin: '#deb18e', shirt: '#c99b73', trim: '#68463b', accent: '#e5b868', pin: 'bar', pants: '#594849', shoes: '#3d302d', style: 'wave', detail: 'apron', face: 'monocle', legMark: 'double', hairMark: 'streak', collarMark: 'apron' }
+    mei:  { hair: '#49302b', hairLight: '#755044', skin: '#efbf91', shirt: '#e78b68', trim: '#f5d36f', accent: '#d46a52', pin: 'flower', pants: '#76514a', shoes: '#49352f', style: 'bob', detail: 'apron', face: 'freckles', eye: '#5a3d32', earMark: 'pearl', legMark: 'stitch', hairMark: 'clip', collarMark: 'scallop', shoeMark: 'buckle', cuffMark: 'petal', sleeveMark: 'petal', clothMark: 'sprig' },
+    jun:  { hair: '#302b2b', hairLight: '#55433a', skin: '#dba77f', shirt: '#7898ad', trim: '#a9653e', accent: '#d4a35f', pin: 'ribbon', pants: '#4d5960', shoes: '#34383a', style: 'short', detail: 'vest', face: 'brow', eye: '#374a5a', earMark: 'bar', legMark: 'stripe', hairMark: 'part', collarMark: 'double', shoeMark: 'sole', cuffMark: 'double', sleeveMark: 'bar', clothMark: 'pocket' },
+    an:   { hair: '#352b43', hairLight: '#685477', skin: '#e8bd9f', shirt: '#aa91b8', trim: '#426754', accent: '#8ec2a0', pin: 'diamond', pants: '#55506e', shoes: '#43394a', style: 'long', detail: 'satchel', face: 'glasses', eye: '#5a3c6f', earMark: 'gem', legMark: 'patch', hairMark: 'star', collarMark: 'cross', shoeMark: 'lace', cuffMark: 'cross', sleeveMark: 'cross', clothMark: 'book' },
+    bo:   { hair: '#34302a', hairLight: '#625341', skin: '#c98f6d', shirt: '#5a9a87', trim: '#eee7d5', accent: '#d7b56e', pin: 'cross', pants: '#475456', shoes: '#383933', style: 'crop', detail: 'scarf', face: 'stubble', eye: '#315e59', earMark: 'notch', legMark: 'wrap', hairMark: 'crest', collarMark: 'stripe', shoeMark: 'patch', cuffMark: 'block', sleeveMark: 'double', clothMark: 'wave' },
+    qing: { hair: '#59402e', hairLight: '#8a6845', skin: '#efc49c', shirt: '#e8c878', trim: '#758da3', accent: '#d18a5c', pin: 'dot', pants: '#65758a', shoes: '#584639', style: 'part', detail: 'collar', face: 'wink', eye: '#6e4b2d', earMark: 'stud', legMark: 'hem', hairMark: 'dot', collarMark: 'diamond', shoeMark: 'ribbon', cuffMark: 'dots', sleeveMark: 'dots', clothMark: 'sun' },
+    lin:  { hair: '#47392e', hairLight: '#74563c', skin: '#e7b892', shirt: '#92a982', trim: '#466d4d', accent: '#d8c86a', pin: 'leaf', pants: '#59634d', shoes: '#453b32', style: 'tie', detail: 'brooch', face: 'beautyMark', eye: '#3f6343', earMark: 'leaf', legMark: 'knee', hairMark: 'leaf', collarMark: 'notch', shoeMark: 'leaf', cuffMark: 'leaf', sleeveMark: 'leaf', clothMark: 'vine' },
+    wei:  { hair: '#38272c', hairLight: '#68414b', skin: '#f0c29c', shirt: '#e87570', trim: '#788b4c', accent: '#d5b35a', pin: 'star', pants: '#5c4b56', shoes: '#45333a', style: 'pony', detail: 'apron', face: 'lashes', eye: '#6a3748', earMark: 'bow', legMark: 'tape', hairMark: 'bow', collarMark: 'bowtie', shoeMark: 'star', cuffMark: 'bow', sleeveMark: 'bow', clothMark: 'heart' },
+    tao:  { hair: '#382f2a', hairLight: '#655046', skin: '#d29a75', shirt: '#6396a2', trim: '#315b62', accent: '#e2bd68', pin: 'wave', pants: '#46565b', shoes: '#343b3c', style: 'cap', detail: 'scarf', face: 'sunglasses', eye: '#2d5666', earMark: 'ring', legMark: 'boot', hairMark: 'band', collarMark: 'wave', shoeMark: 'stripe', cuffMark: 'wave', sleeveMark: 'wave', clothMark: 'anchor' },
+    yue:  { hair: '#4b3438', hairLight: '#81515d', skin: '#f0c5a5', shirt: '#b48bc3', trim: '#e27c78', accent: '#78c7db', pin: 'moon', pants: '#655d86', shoes: '#4a3e55', style: 'fluff', detail: 'satchel', face: 'blush', eye: '#53668f', earMark: 'star', legMark: 'dots', hairMark: 'spark', collarMark: 'moon', shoeMark: 'moon', cuffMark: 'moon', sleeveMark: 'moon', clothMark: 'sparkle' },
+    ke:   { hair: '#49362a', hairLight: '#806044', skin: '#dfae85', shirt: '#82b69b', trim: '#a86c3d', accent: '#d7b475', pin: 'square', pants: '#526b62', shoes: '#3c443d', style: 'spike', detail: 'toolbelt', face: 'bandage', eye: '#59472d', earMark: 'tag', legMark: 'ladder', hairMark: 'clip', collarMark: 'tabs', shoeMark: 'stud', cuffMark: 'stitch', sleeveMark: 'stitch', clothMark: 'gear' },
+    ning: { hair: '#66503a', hairLight: '#96734e', skin: '#e8bd99', shirt: '#9dba79', trim: '#416b45', accent: '#e8c66a', pin: 'sprout', pants: '#64734f', shoes: '#4a4935', style: 'curl', detail: 'hat', face: 'dimples', eye: '#4b713e', earMark: 'sprout', legMark: 'leaf', hairMark: 'sprout', collarMark: 'leaf', shoeMark: 'petal', cuffMark: 'sprout', sleeveMark: 'sprout', clothMark: 'seed' },
+    mo:   { hair: '#3d2926', hairLight: '#6a4036', skin: '#deb18e', shirt: '#c99b73', trim: '#68463b', accent: '#e5b868', pin: 'bar', pants: '#594849', shoes: '#3d302d', style: 'wave', detail: 'apron', face: 'monocle', eye: '#5a322b', earMark: 'chain', legMark: 'double', hairMark: 'streak', collarMark: 'apron', shoeMark: 'heel', cuffMark: 'bar', sleeveMark: 'stripe', clothMark: 'thread' }
   };
 
   const byName = {
@@ -46,6 +46,7 @@
     ? new Intl.Segmenter(undefined, { granularity: 'grapheme' })
     : null;
   const stateAdapterFields = ['state', 'behavior', 'currentState', 'statusState'];
+  const idleFrameFields = ['idleFrame', 'idlePhase', 'breathingFrame'];
   const activityFrameFields = ['activityFrame', 'actionFrame', 'animationFrame', 'frame', 'phase', 'frameIndex'];
   const nestedActivityFields = ['activity', 'subActivity', 'currentActivity', 'action'];
   const activityBlendFields = ['activityBlend', 'actionBlend', 'workBlend'];
@@ -94,6 +95,15 @@
     // transform. Keep the public default simple while making renderer fallbacks
     // deterministic for stale state adapters and test doubles.
     return Number.isFinite(scale) && scale > 0 ? scale : 1;
+  }
+
+  function outlineFor(palette) {
+    // Keep the silhouette darker than the resident's hair while letting each
+    // character retain a subtly personal edge color instead of a shared brown.
+    const value = Number.parseInt(String(palette.hair).slice(1), 16);
+    if (!Number.isFinite(value)) return contour;
+    const channel = (shift) => Math.max(20, ((value >> shift) & 255) - 26);
+    return `rgb(${channel(16)},${channel(8)},${channel(0)})`;
   }
 
   function residentKey(value) {
@@ -1152,6 +1162,23 @@
     return null;
   }
 
+  function idlePhaseFor(r) {
+    if (!r || typeof r !== 'object') return 0;
+    // Idle breathing is caller-phased, just like gait and activity animation;
+    // accept the existing compact aliases at the resident or known state nodes.
+    let value = firstBlendValue(r, idleFrameFields);
+    if (value == null) {
+      for (const field of stateAdapterFields) {
+        const state = safeOption(r, field);
+        if (!state || typeof state !== 'object') continue;
+        value = firstBlendValue(state, idleFrameFields);
+        if (value != null) break;
+      }
+    }
+    const phase = finiteNumber(value, 0);
+    return ((phase % 4) + 4) % 4;
+  }
+
   function movementBlendFor(r) {
     if (!r || typeof r !== 'object') return 1;
     // Movement owners may provide a smoothed stop/start envelope. Keep this
@@ -1307,6 +1334,9 @@
     const rawFrame = finiteNumber(frame, NaN);
     const phase = Number.isFinite(rawFrame) ? ((rawFrame % 4) + 4) % 4 : 0;
     const movementBlend = movementBlendFor(r);
+    const idlePhase = idlePhaseFor(r);
+    // A restrained breathing loop keeps stopped residents from looking like
+    // static cutouts. It vanishes while moving or doing an activity pose.
     // A fully eased stop should be visually identical to the canonical standing
     // frame, even if the caller's distance phase is still at a walking beat. This
     // prevents a stopped resident from briefly blinking on frame 2 while the
@@ -1330,6 +1360,7 @@
       ? (transition.blend >= 1 ? transition.to : transition.from)
       : normalizeDirection(dir);
     const activity = activityFor(r);
+    const idleBreath = Math.sin(idlePhase * Math.PI / 2) * (1 - movementBlend) * (activity ? 0 : 0.12);
     const actionPhase = activityPhaseFor(r, phase);
     const carriedItem = carriedItemFor(r);
     const mood = moodFor(r);
@@ -1443,9 +1474,10 @@
     // Keep the foot contact layer on the original anchor. Grounded work lowers
     // only the upper body below, rather than translating shoes away from the
     // contact shadow during the crouch.
-    ctx.translate(workLean, bob + activityBob + toolImpact);
+    ctx.translate(workLean, bob + activityBob + toolImpact - idleBreath);
     const rect = (x, y, w, h, color) => { ctx.fillStyle = color; ctx.fillRect(x - 8, y - 20, w, h); };
-    const outlineRect = (x, y, w, h) => rect(x, y, w, h, contour);
+    const outlineColor = outlineFor(p);
+    const outlineRect = (x, y, w, h) => rect(x, y, w, h, outlineColor);
     const leg = (gait + activitySway) * movingLegFactor;
     const footLeg = leg + passStep;
     const arm = seated ? 0 : (-gait + workReach - activitySway * 0.5) * movingLegFactor;
@@ -1474,6 +1506,51 @@
     // Keep the front/back torso solid; profile gets the same planted core.
     if (d === 'down' || d === 'up') rect(4, 10, 8, 7, p.shirt);
     else rect(4, 10, 9, 7, p.shirt);
+    // A restrained directional cloth-light pass gives the torso volume at game
+    // zoom without changing its outline or competing with resident-specific marks.
+    // The lit shoulder follows the facing while the lower hem stays softly shaded.
+    const clothTone = (hex, amount) => {
+      const value = Number.parseInt(String(hex).slice(1), 16);
+      if (!Number.isFinite(value)) return hex;
+      const channel = (shift) => Math.max(0, Math.min(255, ((value >> shift) & 255) + amount));
+      return `rgb(${channel(16)},${channel(8)},${channel(0)})`;
+    };
+    const clothShade = clothTone(p.shirt, -24);
+    const clothLight = clothTone(p.shirt, 20);
+    if (d === 'down') {
+      rect(4, 15, 8, 2, clothShade); rect(4, 10, 2, 1, clothLight);
+    } else if (d === 'up') {
+      rect(4, 15, 8, 2, clothShade); rect(10, 10, 2, 1, clothLight);
+    } else {
+      rect(4, 15, 9, 2, clothShade); rect(d === 'right' ? 4 : 11, 10, 2, 1, clothLight);
+    }
+    // A tiny alternating hem flick gives the outfit a second, independent
+    // motion cue: it follows the weight shift but settles with the gait blend.
+    // Keep the pixels inside the existing shirt silhouette so no character's
+    // footprint, outfit identity or ground-contact anchor changes.
+    const hemSway = (gait * 0.45 + activitySway * 0.3 + workReach * 0.12) * (1 - postureBlend * 0.45);
+    const hemY = 16 + groundCrouch * 0.35;
+    if (d === 'down' || d === 'up') {
+      rect(5 + hemSway, hemY, 2, 1, p.accent);
+      rect(9 - hemSway, hemY, 2, 1, p.trim);
+    } else {
+      rect(5 + hemSway, hemY, 2, 1, p.accent);
+      rect(10 - hemSway, hemY, 2, 1, p.trim);
+    }
+    // Two restrained fabric-fold pixels add a second depth cue above the hem.
+    // They follow the same caller-owned gait/activity phase, so the shirt does
+    // not shimmer on its own clock and the fold motion settles with the body.
+    const foldSway = gait * 0.28 + activitySway * 0.18 + workReach * 0.16 + idleBreath * 0.35;
+    if (d === 'down') {
+      rect(5 + foldSway, 13, 1, 2, clothLight);
+      rect(10 - foldSway, 14, 1, 2, clothShade);
+    } else if (d === 'up') {
+      rect(10 - foldSway, 13, 1, 2, clothLight);
+      rect(5 + foldSway, 14, 1, 2, clothShade);
+    } else {
+      rect(5 + foldSway, 13, 1, 2, clothLight);
+      rect(11 - foldSway, 14, 1, 2, clothShade);
+    }
     if (seated) {
       rect(2, 13, 3, 3, p.shirt); rect(11, 13, 3, 3, p.shirt);
       rect(3, 15, 2, 2, p.skin); rect(11, 15, 2, 2, p.skin);
@@ -1485,6 +1562,14 @@
       rect(2 + arm, 15 + leg, 2, 2, p.skin); rect(13 - arm, 14 - leg, 2, 2, p.skin);
     }
     rect(4, 11, 8, 1, p.trim);
+    const skinTone = (hex, amount) => {
+      const value = Number.parseInt(String(hex).slice(1), 16);
+      if (!Number.isFinite(value)) return hex;
+      const channel = (shift) => Math.max(0, Math.min(255, ((value >> shift) & 255) + amount));
+      return `rgb(${channel(16)},${channel(8)},${channel(0)})`;
+    };
+    const skinShade = skinTone(p.skin, -16);
+    const skinLight = skinTone(p.skin, 14);
     if (d === 'down' || d === 'up') {
       if (d === 'down') {
         rect(3, 2, 10, 8, p.hair); rect(4, 3, 8, 7, p.skin);
@@ -1494,8 +1579,13 @@
           // from a resident who is merely standing still.
           rect(5, 6, 2, 1, dark); rect(9, 6, 2, 1, dark);
         } else if (blink) { rect(5, 6, 2, 1, dark); rect(9, 6, 2, 1, dark); }
-        else { rect(5, 6, 1, 1, dark); rect(10, 6, 1, 1, dark); }
+        else { rect(5, 6, 1, 1, p.eye || dark); rect(10, 6, 1, 1, p.eye || dark); }
         rect(7, 8, 2, 1, '#b66f68');
+        // A small directional skin-light pass gives the face a readable plane at
+        // the enlarged town zoom. Keep it inside the existing head silhouette so
+        // resident-specific hair, eyes and face marks remain the stronger cues.
+        rect(4, 9, 8, 1, skinShade);
+        rect(4, 3, 2, 1, skinLight);
         // Tiny personal face marks provide another readable cue at close zoom.
         if (p.face === 'freckles') { rect(4, 7, 1, 1, '#bd806c'); rect(11, 7, 1, 1, '#bd806c'); }
         if (p.face === 'brow') { rect(5, 5, 2, 1, p.hair); rect(10, 5, 2, 1, p.hair); }
@@ -1532,7 +1622,7 @@
       }
       rect(4, 11, 8, 1, p.trim);
       rect(4, 2, 9, 8, p.hair); rect(5, 3, 7, 7, p.skin); rect(4, 2, 8, 2, p.hair); rect(4, 4, 2, 4, p.hair);
-      rect(10, 6, 1, 1, dark);
+      rect(10, 6, 1, 1, p.eye || dark);
       // Keep a few signature facial cues legible in profile, not only when the
       // resident happens to face the camera. These stay within the head pixels.
       if (p.face === 'glasses') { rect(9, 5, 3, 2, '#7a6250'); rect(10, 6, 1, 1, '#e8bd9f'); }
@@ -1550,10 +1640,18 @@
     // overlays too; otherwise ponytails, satchels, and badges stay on the wrong side.
     ctx.save();
     if (d === 'left') ctx.scale(-1, 1);
-    // Hair tips and loose accessories follow the same distance-driven gait as
-    // limbs. The tiny continuous drift adds life to the silhouette without
-    // introducing a sprite-owned clock or changing the resident's anchor.
-    const hairDrift = gait * 0.3;
+    // Hair tips respond to both travel and a resident's active weight shift. The
+    // activity terms are already blended by the caller's task envelope, so hair
+    // settles into an idle silhouette as work ends instead of stopping abruptly.
+    const hairResponse = p.style === 'pony' || p.style === 'long' ? 1.2
+      : p.style === 'curl' || p.style === 'fluff' ? 0.72 : 0.48;
+    // Loose hair follows the body's local acceleration rather than only its
+    // position. This small velocity-shaped lag is zero at standing and gait
+    // extrema, so it adds a soft overshoot between steps without introducing a
+    // renderer clock or a discontinuity at the 0/4 phase seam.
+    const hairFollowThrough = Math.sin(phase * Math.PI) * movementBlend * 0.22;
+    const hairRecovery = Math.sin(phase * Math.PI * 2) * movementBlend * 0.09;
+    const hairDrift = gait * 0.3 + hairFollowThrough + hairRecovery + (activitySway * 0.45 + workReach * 0.22) * hairResponse + idleBreath * hairResponse * 0.7;
     // Loose accessories share the movement envelope rather than staying pasted to
     // the torso. Keep the sway subtle so a walking bag/scarf follows the same
     // continuous gait without changing the resident's foot anchor.
@@ -1561,6 +1659,15 @@
     if (p.style === 'bob' || p.style === 'long') rect(2, 6 + hairDrift, 2, 5, p.hair);
     if (p.style === 'long') rect(12, 6 - hairDrift, 2, 5, p.hair);
     if (p.style === 'pony') rect(12, 4 + hairDrift, 2, 4, p.hair);
+    // Loose ends get a style-specific gait response so long cuts, curls, and
+    // tied hair feel like different silhouettes in motion, not just recolors.
+    // `hairDrift` comes from the same interpolated gait envelope as the limbs.
+    if (p.style === 'pony') { rect(13 + hairDrift * 0.35, 7 + hairDrift, 2, 3, p.hair); rect(14 + hairDrift * 0.35, 8 + hairDrift, 1, 1, p.hairLight); }
+    if (p.style === 'long') { rect(2, 10 + hairDrift, 1, 2, p.hairLight); rect(13, 10 - hairDrift, 1, 2, p.hair); }
+    if (p.style === 'bob') { rect(2, 10 + hairDrift, 1, 1, p.hairLight); rect(13, 10 - hairDrift, 1, 1, p.hair); }
+    if (p.style === 'curl') { rect(2, 7 + hairDrift, 2, 2, p.hair); rect(12, 7 - hairDrift, 2, 2, p.hairLight); }
+    if (p.style === 'fluff') { rect(2, 5 + hairDrift, 2, 2, p.hairLight); rect(12, 5 - hairDrift, 2, 2, p.hair); }
+    if (p.style === 'wave') { rect(2, 5 + hairDrift, 1, 2, p.hair); rect(12, 6 - hairDrift, 2, 2, p.hairLight); }
     if (p.style === 'bob') { rect(3, 8 + hairDrift, 2, 3, p.hairLight); rect(11, 8 - hairDrift, 2, 3, p.hair); }
     if (p.style === 'long') { rect(2, 9 + hairDrift, 2, 3, p.hairLight); rect(12, 9 - hairDrift, 2, 3, p.hairLight); }
     // Give the simpler cuts a silhouette cue too; these details remain visible
@@ -1609,6 +1716,22 @@
     else if (p.hairMark === 'sprout') { rect(7, 1, 1, 2, p.accent); rect(6, 1, 1, 1, p.trim); rect(8, 0, 1, 1, p.trim); }
     else if (p.hairMark === 'streak') { rect(4, 3, 4, 1, p.accent); rect(5, 4, 3, 1, p.trim); }
 
+    // A tiny ear-side ornament gives the side silhouette one more personal cue.
+    // It is intentionally placed after the head/hair pass so the mark stays crisp
+    // at the enlarged default zoom, but remains inside the character footprint.
+    if (p.earMark === 'pearl') rect(12, 7, 1, 1, p.trim);
+    else if (p.earMark === 'bar') { rect(12, 6, 1, 2, p.accent); rect(13, 7, 1, 1, p.trim); }
+    else if (p.earMark === 'gem') { rect(12, 7, 1, 1, p.accent); rect(13, 8, 1, 1, p.trim); }
+    else if (p.earMark === 'notch') rect(12, 7, 1, 1, p.hairLight);
+    else if (p.earMark === 'stud') rect(12, 8, 1, 1, p.accent);
+    else if (p.earMark === 'leaf') { rect(12, 6, 1, 2, p.accent); rect(13, 6, 1, 1, p.trim); }
+    else if (p.earMark === 'bow') { rect(12, 6, 2, 1, p.accent); rect(13, 7, 1, 1, p.trim); }
+    else if (p.earMark === 'ring') { rect(12, 7, 1, 2, p.trim); rect(13, 8, 1, 1, p.accent); }
+    else if (p.earMark === 'star') { rect(12, 6, 1, 1, p.trim); rect(13, 7, 1, 1, p.accent); rect(12, 8, 1, 1, p.trim); }
+    else if (p.earMark === 'tag') { rect(12, 6, 2, 1, p.trim); rect(13, 7, 1, 2, p.accent); }
+    else if (p.earMark === 'sprout') { rect(12, 7, 1, 2, p.accent); rect(13, 6, 1, 1, p.trim); }
+    else if (p.earMark === 'chain') { rect(12, 6, 1, 1, p.trim); rect(12, 8, 1, 1, p.accent); rect(13, 9, 1, 1, p.trim); }
+
     // A resident-specific shoulder stitch gives every outfit a readable accent
     // even when the torso pin is hidden by a tool or the resident faces away.
     // The surrounding trim keeps the small color mark legible at normal zoom.
@@ -1631,6 +1754,24 @@
     else if (p.collarMark === 'tabs') { rect(6, 10, 1, 3, p.trim); rect(9, 10, 1, 3, p.accent); rect(7, 11, 2, 1, '#f0d39c'); }
     else if (p.collarMark === 'leaf') { rect(6, 10, 2, 1, p.trim); rect(7, 11, 2, 1, p.accent); rect(8, 12, 2, 1, p.trim); }
     else if (p.collarMark === 'apron') { rect(6, 10, 4, 1, p.trim); rect(7, 11, 2, 2, p.accent); rect(8, 12, 1, 1, '#fff0c2'); }
+
+    // Small woven garment marks sit below the collar and above the waist so
+    // each resident keeps a readable textile signature in front, rear and profile.
+    // They ride the torso's existing movement rather than starting another clock.
+    const weaveY = 13 + groundCrouch * 0.4;
+    const weaveShift = accessorySway * 0.35;
+    if (p.clothMark === 'sprig') { rect(7 + weaveShift, weaveY, 1, 3, p.trim); rect(6 + weaveShift, weaveY + 1, 1, 1, p.accent); rect(8 + weaveShift, weaveY + 2, 1, 1, p.accent); }
+    else if (p.clothMark === 'pocket') { rect(9 + weaveShift, weaveY, 3, 2, p.trim); rect(10 + weaveShift, weaveY + 1, 1, 1, p.accent); }
+    else if (p.clothMark === 'book') { rect(6 + weaveShift, weaveY, 2, 3, p.trim); rect(8 + weaveShift, weaveY + 1, 2, 2, p.accent); rect(7 + weaveShift, weaveY + 1, 1, 1, '#fff0c2'); }
+    else if (p.clothMark === 'wave') { rect(5 + weaveShift, weaveY, 2, 1, p.trim); rect(7 + weaveShift, weaveY + 1, 2, 1, p.accent); rect(9 + weaveShift, weaveY, 2, 1, p.trim); }
+    else if (p.clothMark === 'sun') { rect(7 + weaveShift, weaveY, 2, 2, p.accent); rect(6 + weaveShift, weaveY + 1, 1, 1, p.trim); rect(9 + weaveShift, weaveY + 1, 1, 1, p.trim); }
+    else if (p.clothMark === 'vine') { rect(5 + weaveShift, weaveY, 1, 3, p.trim); rect(6 + weaveShift, weaveY + 1, 2, 1, p.accent); rect(8 + weaveShift, weaveY + 2, 2, 1, p.trim); }
+    else if (p.clothMark === 'heart') { rect(7 + weaveShift, weaveY, 1, 1, p.trim); rect(9 + weaveShift, weaveY, 1, 1, p.trim); rect(7 + weaveShift, weaveY + 1, 3, 1, p.accent); rect(8 + weaveShift, weaveY + 2, 1, 1, p.accent); }
+    else if (p.clothMark === 'anchor') { rect(7 + weaveShift, weaveY, 1, 3, p.trim); rect(5 + weaveShift, weaveY + 1, 5, 1, p.accent); rect(6 + weaveShift, weaveY + 2, 1, 1, p.trim); rect(8 + weaveShift, weaveY + 2, 1, 1, p.trim); }
+    else if (p.clothMark === 'sparkle') { rect(7 + weaveShift, weaveY, 1, 3, p.accent); rect(6 + weaveShift, weaveY + 1, 3, 1, p.trim); rect(10 + weaveShift, weaveY + 2, 1, 1, p.accent); }
+    else if (p.clothMark === 'gear') { rect(6 + weaveShift, weaveY, 3, 1, p.trim); rect(5 + weaveShift, weaveY + 1, 1, 2, p.accent); rect(7 + weaveShift, weaveY + 1, 2, 2, p.accent); rect(9 + weaveShift, weaveY + 1, 1, 2, p.trim); }
+    else if (p.clothMark === 'seed') { rect(7 + weaveShift, weaveY, 2, 2, p.trim); rect(8 + weaveShift, weaveY + 1, 1, 2, p.accent); }
+    else if (p.clothMark === 'thread') { rect(5 + weaveShift, weaveY, 1, 1, p.accent); rect(6 + weaveShift, weaveY + 1, 1, 1, p.trim); rect(7 + weaveShift, weaveY + 2, 1, 1, p.accent); rect(8 + weaveShift, weaveY + 1, 1, 1, p.trim); rect(9 + weaveShift, weaveY, 1, 1, p.accent); }
 
     // Outfit signatures are deliberately tiny, high-contrast pixel motifs.
     if (p.detail === 'apron') { rect(6, 13, 4, 4, p.trim); rect(6, 16, 1, 1, '#fff0c2'); }
@@ -1694,6 +1835,24 @@
     // A shared pair of tiny sleeve pixels gives the shirt a finished edge;
     // resident-specific trim color keeps the cue consistent with each palette.
     rect(3, 14, 1, 1, p.trim); rect(12, 14, 1, 1, p.trim);
+    // Personal sleeve cuffs are placed on the moving arm pixels, making each
+    // outfit readable in motion as well as at rest. The enclosing profile
+    // transform mirrors these marks for left-facing residents.
+    const sleeveY = 13 + leg;
+    const sleeveLeftX = 3 + arm, sleeveRightX = d === 'down' || d === 'up' ? 12 - arm : 11 - arm;
+    if (p.sleeveMark === 'petal') { rect(sleeveLeftX, sleeveY, 2, 1, p.accent); rect(sleeveRightX, sleeveY, 2, 1, p.trim); }
+    else if (p.sleeveMark === 'bar') { rect(sleeveLeftX, sleeveY, 2, 1, p.trim); rect(sleeveRightX, sleeveY, 2, 1, p.accent); }
+    else if (p.sleeveMark === 'cross') { rect(sleeveLeftX, sleeveY, 1, 2, p.trim); rect(sleeveLeftX - .5, sleeveY + .5, 2, 1, p.accent); rect(sleeveRightX, sleeveY, 1, 2, p.accent); }
+    else if (p.sleeveMark === 'double') { rect(sleeveLeftX, sleeveY, 2, 1, p.trim); rect(sleeveLeftX, sleeveY + 1, 2, 1, p.accent); rect(sleeveRightX, sleeveY, 2, 1, p.accent); }
+    else if (p.sleeveMark === 'dots') { rect(sleeveLeftX, sleeveY, 1, 1, p.accent); rect(sleeveRightX + 1, sleeveY, 1, 1, p.trim); }
+    else if (p.sleeveMark === 'leaf') { rect(sleeveLeftX, sleeveY, 1, 1, p.trim); rect(sleeveLeftX + 1, sleeveY + 1, 1, 1, p.accent); rect(sleeveRightX, sleeveY, 1, 1, p.accent); }
+    else if (p.sleeveMark === 'bow') { rect(sleeveLeftX, sleeveY, 1, 1, p.trim); rect(sleeveLeftX + 1, sleeveY + 1, 1, 1, p.accent); rect(sleeveRightX, sleeveY, 1, 1, p.accent); }
+    else if (p.sleeveMark === 'wave') { rect(sleeveLeftX, sleeveY, 2, 1, p.accent); rect(sleeveLeftX + 1, sleeveY + 1, 2, 1, p.trim); rect(sleeveRightX, sleeveY, 2, 1, p.trim); }
+    else if (p.sleeveMark === 'moon') { rect(sleeveLeftX, sleeveY, 2, 1, p.trim); rect(sleeveLeftX + 1, sleeveY + 1, 1, 1, p.accent); rect(sleeveRightX, sleeveY, 1, 1, p.accent); }
+    else if (p.sleeveMark === 'stitch') { rect(sleeveLeftX, sleeveY, 1, 1, p.trim); rect(sleeveLeftX + 1, sleeveY + 1, 1, 1, p.accent); rect(sleeveRightX, sleeveY, 1, 1, p.accent); }
+    else if (p.sleeveMark === 'sprout') { rect(sleeveLeftX, sleeveY + 1, 1, 1, p.accent); rect(sleeveLeftX + 1, sleeveY, 1, 1, p.trim); rect(sleeveRightX, sleeveY, 1, 1, p.trim); }
+    else if (p.sleeveMark === 'stripe') { rect(sleeveLeftX, sleeveY, 1, 2, p.accent); rect(sleeveRightX + 1, sleeveY, 1, 2, p.trim); }
+
     // A tiny resident-specific trouser seam/patch adds a second silhouette cue
     // below the shared shirt details, visible at ordinary game zoom without
     // widening the sprite or changing its walk cycle.
@@ -1710,6 +1869,41 @@
     else if (p.legMark === 'ladder') { rect(5 + footLeg, 15 + stepLift, 2, 1, p.trim); rect(5 + footLeg, 17 + stepLift, 2, 1, p.accent); rect(9 - footLeg, 15 - stepLift, 2, 1, p.accent); rect(9 - footLeg, 17 - stepLift, 2, 1, p.trim); }
     else if (p.legMark === 'leaf') { rect(5 + footLeg, 16 + stepLift, 2, 1, p.accent); rect(6 + footLeg, 15 + stepLift, 1, 1, p.trim); rect(9 - footLeg, 16 - stepLift, 2, 1, p.trim); }
     else if (p.legMark === 'double') { rect(4 + footLeg, 16 + stepLift, 1, 2, p.accent); rect(6 + footLeg, 17 + stepLift, 1, 1, p.trim); rect(10 - footLeg, 16 - stepLift, 1, 2, p.trim); rect(12 - footLeg, 17 - stepLift, 1, 1, p.accent); }
+    // Footwear marks finish each resident's silhouette at ground level. They
+    // follow the moving shoe coordinates, so the identity detail never slides
+    // independently of the step or the planted contact shadow.
+    const shoeLeftX = seated ? 2 : 3 + footLeg;
+    const shoeRightX = seated ? 9 : 9 - footLeg;
+    const shoeLeftY = seated ? 18 : 18 + stepLift;
+    const shoeRightY = seated ? 18 : 18 - stepLift;
+    if (p.shoeMark === 'buckle') { rect(shoeLeftX + 1, shoeLeftY, 1, 1, p.trim); rect(shoeRightX + 1, shoeRightY, 1, 1, p.accent); }
+    else if (p.shoeMark === 'sole') { rect(shoeLeftX, shoeLeftY + 1, 4, 1, p.trim); rect(shoeRightX, shoeRightY + 1, 4, 1, p.accent); }
+    else if (p.shoeMark === 'lace') { rect(shoeLeftX + 1, shoeLeftY, 2, 1, p.trim); rect(shoeRightX + 1, shoeRightY, 2, 1, p.accent); }
+    else if (p.shoeMark === 'patch') { rect(shoeLeftX + 1, shoeLeftY, 2, 1, p.accent); rect(shoeRightX + 1, shoeRightY, 2, 1, p.trim); }
+    else if (p.shoeMark === 'ribbon') { rect(shoeLeftX + 1, shoeLeftY, 1, 1, p.accent); rect(shoeRightX + 2, shoeRightY, 1, 1, p.trim); }
+    else if (p.shoeMark === 'leaf') { rect(shoeLeftX + 1, shoeLeftY, 2, 1, p.trim); rect(shoeRightX + 1, shoeRightY, 1, 1, p.accent); }
+    else if (p.shoeMark === 'star') { rect(shoeLeftX + 1, shoeLeftY, 1, 1, p.trim); rect(shoeRightX + 2, shoeRightY, 1, 1, p.accent); }
+    else if (p.shoeMark === 'stripe') { rect(shoeLeftX, shoeLeftY, 1, 2, p.accent); rect(shoeRightX + 3, shoeRightY, 1, 2, p.trim); }
+    else if (p.shoeMark === 'moon') { rect(shoeLeftX + 1, shoeLeftY, 2, 1, p.accent); rect(shoeRightX + 1, shoeRightY, 1, 1, p.trim); }
+    else if (p.shoeMark === 'stud') { rect(shoeLeftX + 2, shoeLeftY, 1, 1, p.trim); rect(shoeRightX + 1, shoeRightY, 1, 1, p.accent); }
+    else if (p.shoeMark === 'petal') { rect(shoeLeftX + 1, shoeLeftY, 1, 1, p.accent); rect(shoeLeftX + 2, shoeLeftY + 1, 1, 1, p.trim); rect(shoeRightX + 1, shoeRightY, 1, 1, p.trim); }
+    else if (p.shoeMark === 'heel') { rect(shoeLeftX, shoeLeftY + 1, 1, 1, p.accent); rect(shoeRightX + 3, shoeRightY + 1, 1, 1, p.trim); }
+    // A contrasting ankle/cuff treatment completes the outfit silhouette. These
+    // marks ride the trouser legs with the same stride offsets as their shoes.
+    const cuffLeftX = 4 + footLeg, cuffRightX = 9 - footLeg;
+    const cuffLeftY = 16 + stepLift, cuffRightY = 16 - stepLift;
+    if (p.cuffMark === 'petal') { rect(cuffLeftX + 1, cuffLeftY, 1, 1, p.accent); rect(cuffRightX + 1, cuffRightY, 1, 1, p.trim); }
+    else if (p.cuffMark === 'double') { rect(cuffLeftX, cuffLeftY + 1, 3, 1, p.trim); rect(cuffRightX, cuffRightY + 1, 3, 1, p.accent); }
+    else if (p.cuffMark === 'cross') { rect(cuffLeftX + 1, cuffLeftY, 1, 2, p.accent); rect(cuffLeftX, cuffLeftY + 1, 3, 1, p.trim); }
+    else if (p.cuffMark === 'block') { rect(cuffLeftX, cuffLeftY, 2, 2, p.trim); rect(cuffRightX + 1, cuffRightY, 2, 2, p.accent); }
+    else if (p.cuffMark === 'dots') { rect(cuffLeftX + 1, cuffLeftY + 1, 1, 1, p.accent); rect(cuffRightX + 1, cuffRightY + 1, 1, 1, p.trim); }
+    else if (p.cuffMark === 'leaf') { rect(cuffLeftX + 1, cuffLeftY, 2, 1, p.trim); rect(cuffRightX, cuffRightY + 1, 2, 1, p.accent); }
+    else if (p.cuffMark === 'bow') { rect(cuffLeftX, cuffLeftY, 1, 1, p.trim); rect(cuffLeftX + 2, cuffLeftY, 1, 1, p.accent); rect(cuffLeftX + 1, cuffLeftY + 1, 1, 1, p.trim); }
+    else if (p.cuffMark === 'wave') { rect(cuffLeftX, cuffLeftY, 2, 1, p.accent); rect(cuffLeftX + 1, cuffLeftY + 1, 2, 1, p.trim); }
+    else if (p.cuffMark === 'moon') { rect(cuffLeftX + 1, cuffLeftY, 1, 1, p.accent); rect(cuffLeftX + 2, cuffLeftY + 1, 1, 1, p.trim); }
+    else if (p.cuffMark === 'stitch') { rect(cuffLeftX, cuffLeftY, 1, 1, p.trim); rect(cuffLeftX + 2, cuffLeftY + 1, 1, 1, p.accent); rect(cuffRightX + 1, cuffRightY, 1, 1, p.accent); }
+    else if (p.cuffMark === 'sprout') { rect(cuffLeftX + 1, cuffLeftY + 1, 1, 1, p.accent); rect(cuffLeftX, cuffLeftY, 1, 1, p.trim); }
+    else if (p.cuffMark === 'bar') { rect(cuffLeftX, cuffLeftY, 3, 1, p.accent); rect(cuffRightX, cuffRightY + 1, 3, 1, p.trim); }
     // Reuse the normalized snapshot for every layered draw. Besides avoiding
     // repeated adapter walks, this keeps pose, carried props, and effects on
     // the same activity if a live state bridge updates during rendering.
