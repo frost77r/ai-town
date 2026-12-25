@@ -797,7 +797,13 @@
       else if (variant === 'coal') { rect(x + 1, y, 3, 1, '#4b4d50'); rect(x, y + 1, 5, 2, '#292d31'); rect(x + 1, y + 3, 3, 1, '#55595b'); }
       else if (variant === 'copper') { rect(x + 1, y, 3, 1, '#e0a36e'); rect(x, y + 1, 5, 2, '#ae6848'); rect(x + 1, y + 3, 3, 1, '#d58b5d'); }
       else if (variant === 'ore') { rect(x + 1, y, 3, 1, '#788996'); rect(x, y + 1, 5, 2, '#586c79'); rect(x + 1, y + 3, 3, 1, '#82939c'); rect(x + 2, y + 1, 1, 1, '#c2a875'); }
-      else { rect(x + 1, y, 3, 1, '#c9d0d5'); rect(x, y + 1, 5, 3, '#8998a4'); rect(x + 1, y + 2, 2, 1, '#b5c0c6'); }
+      else {
+        // Plain stone uses a cool, angular chipped silhouette; the pale fracture
+        // marks distinguish it from ore's warmer vein without needing a label.
+        rect(x + 1, y, 3, 1, '#aeb9bf'); rect(x, y + 1, 5, 2, '#7f9099');
+        rect(x + 1, y + 3, 3, 1, '#687982'); rect(x + 1, y + 1, 2, 1, '#d1d8d8');
+        rect(x + 4, y + 2, 1, 1, '#53646c'); rect(x + 2, y + 3, 1, 1, '#aeb9bf');
+      }
     } else if (kind === 'shell') {
       rect(x + 1, y + 1, 4, 3, '#f1d3ad'); rect(x + 2, y, 2, 1, '#fff0d5');
       rect(x + 2, y + 2, 1, 2, '#d99891'); rect(x + 4, y + 2, 1, 2, '#d99891');
