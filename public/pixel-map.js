@@ -70,6 +70,15 @@
   road(7, 25, 5, 23, 2); put(5, 23, 'r'); road(5, 23, 4, 21, 2); road(5, 23, 4, 25, 2); road(18, 30, 18, 39, 2);
   road(40, 12, 40, 17, 2);
 
+  // A northern ridge loop opens the previously quiet upper-east margin. It
+  // links back to the east-bank trail at both ends and frames a small overlook.
+  road(68, 12, 68, 7, 2); road(68, 7, 80, 7, 2); road(80, 7, 80, 12, 2);
+  patch(70, 2, 9, 4, 'G');
+  for (let y = 3; y <= 5; y += 1) for (let x = 71; x <= 77; x += 2) {
+    if ((x + y) % 3 === 0) put(x, y, 'f');
+  }
+  for (const [x, y] of [[66, 5], [70, 9], [74, 9], [78, 10], [82, 5], [83, 9]]) put(x, y, 'T');
+
   // The expanded eastern wilderness is a traversable district, reached from
   // the north river bridge and branching into a forest loop around a pond.
   road(35, 12, 68, 12, 2); road(68, 12, 68, 19, 2);
@@ -275,6 +284,7 @@
     { id: 'townhall-doorstep', nodes: [[20, 39], [20, 40]] },
     { id: 'east-wilds-trail', nodes: [[35, 12], [43, 12], [48, 12], [68, 12], [68, 19], [89, 19], [89, 53], [81, 53], [81, 35], [68, 35], [68, 12]] },
     { id: 'east-pond-crossing', nodes: [[68, 35], [68, 29], [73, 29], [80, 29], [80, 35], [81, 35]] },
+    { id: 'east-north-ridge-loop', nodes: [[68, 12], [68, 7], [80, 7], [80, 12]] },
     { id: 'eastern-quarry-loop', nodes: [[68, 19], [68, 24], [69, 24], [69, 25]] },
     { id: 'southern-quarry-loop', nodes: [[81, 35], [84, 35], [84, 45]] },
     { id: 'wild-meadow-herbs-link', nodes: [[81, 42], [77, 42]] },
