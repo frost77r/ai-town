@@ -1541,6 +1541,7 @@
       // map appear to ignore the original pointer until it is released.
       if (event.button !== 0 || event.isPrimary === false) return;
       autoFollow = false; panInertia = null;
+      canvas.style.cursor = 'grabbing';
       drag = { x: event.clientX, y: event.clientY, cx: camX, cy: camY, id: event.pointerId, moved: false, lastX: event.clientX, lastY: event.clientY, lastTime: performance.now(), vx: 0, vy: 0 };
       canvas.setPointerCapture?.(event.pointerId);
     };
@@ -1569,18 +1570,18 @@
         if (!reduceMotion && speed > .12) panInertia = { vx: drag.vx, vy: drag.vy };
         setMapActionStatus('地图已平移');
       }
-      drag = null; scheduleFrame();
+      drag = null; canvas.style.cursor = 'grab'; scheduleFrame();
     };
     const cancel = event => {
       if (drag?.id !== event.pointerId) return;
       // A cancelled touch/pointer must never become a fling: the browser has
       // already taken over the gesture, so its last velocity is not meaningful.
-      drag = null; panInertia = null; suppressClickUntil = performance.now() + 100;
+      drag = null; panInertia = null; suppressClickUntil = performance.now() + 100; canvas.style.cursor = 'grab';
     };
     const lostCapture = event => cancel(event);
     const blur = () => {
       if (!drag) return;
-      drag = null; panInertia = null; suppressClickUntil = performance.now() + 100;
+      drag = null; panInertia = null; suppressClickUntil = performance.now() + 100; canvas.style.cursor = 'grab';
     };
     const click = event => {
       if (performance.now() < suppressClickUntil || event.target.closest?.('button')) return;
