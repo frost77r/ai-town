@@ -929,6 +929,20 @@
       ctx.fillRect(x + 2, y + 8, 2, h - 13); ctx.fillRect(x + w - 4, y + 8, 2, h - 13);
       ctx.fillStyle = buildingData.roof || '#a65d4d'; ctx.fillRect(x - 3, y, w + 6, 10);
       ctx.fillStyle = '#ffffff22'; ctx.fillRect(x - 1, y + 2, w + 2, 2);
+      // Break up the broad roof color with staggered, low-contrast tile seams.
+      // Keep the center clear for the landmark badge drawn below, and stay
+      // inside the roof so the texture cannot spill over nearby paths.
+      ctx.fillStyle = '#302f2b';
+      ctx.globalAlpha = 0.16;
+      for (let row = 0; row < 2; row += 1) {
+        const seamY = y + 4 + row * 4;
+        const offset = row ? 2 : 6;
+        for (let seamX = x - 2 + offset; seamX < x + w + 2; seamX += 10) {
+          if (Math.abs(seamX + 3 - (x + w / 2)) < 7) continue;
+          ctx.fillRect(seamX, seamY, 5, 1);
+        }
+      }
+      ctx.globalAlpha = 1;
       ctx.fillStyle = '#493b37'; ctx.fillRect(x - 2, y + 8, w + 4, 2);
       // Give each roof a restrained ridge and a compact pictogram badge. The
       // badge is deliberately inside the roof silhouette so it never intrudes
