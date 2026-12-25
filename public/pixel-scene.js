@@ -1840,6 +1840,36 @@
       }
       ctx.restore();
     }
+    function drawWindowGroundPools(now = elapsed) {
+      const hour = ((smoothClock(now) % 1440) + 1440) % 1440 / 60;
+      const night = hour >= 19 ? clamp((hour - 19) / 2, 0, 1)
+        : hour < 5 ? 1 : hour < 7 ? 1 - clamp((hour - 5) / 2, 0, 1) : 0;
+      if (night <= .02) return;
+      ctx.save();
+      for (const buildingData of map.buildings || []) {
+        const windows = Array.isArray(buildingData.windows) && buildingData.windows.length
+          ? buildingData.windows
+          : [{ x: buildingData.x + 1, y: buildingData.y + 1 }, { x: buildingData.x + buildingData.w - 2, y: buildingData.y + 1 }];
+        for (const windowTile of windows) {
+          const wx = Number(windowTile.x), wy = Number(windowTile.y);
+          if (!Number.isFinite(wx) || !Number.isFinite(wy)) continue;
+          // Warm light lands on only the first clear grass cell below each
+          // window; keep roads, door approaches, and landmark targets legible.
+          const x = wx + 1, y = wy + 3;
+          if (!['g', 'G'].includes(canonicalTile(map.tiles?.[y]?.[x])) || isHomeLand(x, y)
+            || nearBuilding(x, y) || nearAnchor(x, y) || isRoad(x + .5, y + .5)) continue;
+          const pulse = reduceMotion ? .5 : .5 + .5 * Math.sin(now / 1600 + wx * .7 + wy);
+          ctx.globalAlpha = night * (.045 + pulse * .035);
+          ctx.fillStyle = '#f2c46c';
+          const left = x * tile;
+          ctx.fillRect(left + 5, y * tile + 11, 7, 1);
+          ctx.globalAlpha *= .65;
+          ctx.fillStyle = '#ffe6a2';
+          ctx.fillRect(left + 8, y * tile + 12, 2, 1);
+        }
+      }
+      ctx.restore();
+    }
     function drawTreeDapple(now = elapsed) {
       const hour = ((smoothClock(now) % 1440) + 1440) % 1440 / 60;
       // Sunlit canopy flecks peak around midday and fade cleanly at dusk. Keep
@@ -2110,6 +2140,7 @@
       drawTreeShadows(elapsed);
       drawBuildingSunShadows(elapsed);
       drawBuildingWindowSpill(elapsed);
+      drawWindowGroundPools(elapsed);
       drawTreeDapple(elapsed);
       drawCanopyLight(elapsed);
       drawMoonlitCanopy(elapsed);
