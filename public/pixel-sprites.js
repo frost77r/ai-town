@@ -966,6 +966,11 @@
     // sway. Keep it activity-phase-driven so the silhouette settles exactly at
     // the same place at every loop boundary, with no renderer-owned clock.
     const workLean = working ? Math.sin(actionCycle * Math.PI * 2) * 0.22 : 0;
+    // The middle beat is a passing pose rather than a duplicate standing pose.
+    // A half-cycle sine narrows the stance smoothly at phase 2, then returns to
+    // the canonical foot anchors at the loop boundary. This keeps all four
+    // directions readable at small scale without snapping a leg between frames.
+    const passStep = seated ? 0 : Math.sin(phase * Math.PI / 4) * movementBlend * 0.65;
     // Let the contact shadow breathe with the stride instead of leaving a
     // perfectly static oval under a moving body. The small range keeps feet
     // grounded while making the gait read continuously between logical frames.
@@ -1022,6 +1027,7 @@
     const rect = (x, y, w, h, color) => { ctx.fillStyle = color; ctx.fillRect(x - 8, y - 20, w, h); };
     const outlineRect = (x, y, w, h) => rect(x, y, w, h, contour);
     const leg = seated ? 0 : gait + activitySway;
+    const footLeg = seated ? 0 : leg + passStep;
     const arm = seated ? 0 : -gait + workReach - activitySway * 0.5;
     // A one-logical-pixel warm outline separates hair, sleeves, and shoes from
     // busy map tiles while keeping the silhouette soft enough for the top-down
@@ -1031,8 +1037,8 @@
     if (seated) {
       outlineRect(2, 15, 5, 4); outlineRect(9, 15, 5, 4);
     } else {
-      outlineRect(3 + leg, 15 + stepLift, 5, 5);
-      outlineRect(8 - leg, 15 - stepLift, 5, 5);
+      outlineRect(3 + footLeg, 15 + stepLift, 5, 5);
+      outlineRect(8 - footLeg, 15 - stepLift, 5, 5);
     }
     // Seated/quiet activities keep a planted lower body and bring the arms
     // inward; their action loop is layered afterward without foot shuffling.
@@ -1040,8 +1046,8 @@
       rect(3, 16, 5, 2, p.pants); rect(8, 16, 5, 2, p.pants);
       rect(2, 18, 5, 1, p.shoes); rect(9, 18, 5, 1, p.shoes);
     } else {
-      rect(4 + leg, 16 + stepLift, 3, 3, p.pants); rect(9 - leg, 16 - stepLift, 3, 3, p.pants);
-      rect(3 + leg, 18 + stepLift, 4, 2, p.shoes); rect(9 - leg, 18 - stepLift, 4, 2, p.shoes);
+      rect(4 + footLeg, 16 + stepLift, 3, 3, p.pants); rect(9 - footLeg, 16 - stepLift, 3, 3, p.pants);
+      rect(3 + footLeg, 18 + stepLift, 4, 2, p.shoes); rect(9 - footLeg, 18 - stepLift, 4, 2, p.shoes);
     }
     // Keep the front/back torso solid; profile gets the same planted core.
     if (d === 'down' || d === 'up') rect(4, 10, 8, 7, p.shirt);
@@ -1098,8 +1104,8 @@
         rect(4, 10, 9, 7, p.shirt); rect(2, 13, 3, 3, p.shirt); rect(11, 13, 3, 3, p.shirt);
         rect(3, 15, 2, 2, p.skin); rect(11, 15, 2, 2, p.skin);
       } else {
-        rect(4 + leg, 16 + stepLift, 3, 3, p.pants); rect(9 - leg, 16 - stepLift, 3, 3, p.pants);
-        rect(3 + leg, 18 + stepLift, 4, 2, p.shoes); rect(9 - leg, 18 - stepLift, 4, 2, p.shoes);
+        rect(4 + footLeg, 16 + stepLift, 3, 3, p.pants); rect(9 - footLeg, 16 - stepLift, 3, 3, p.pants);
+        rect(3 + footLeg, 18 + stepLift, 4, 2, p.shoes); rect(9 - footLeg, 18 - stepLift, 4, 2, p.shoes);
         rect(4, 10, 9, 7, p.shirt); rect(3 + arm, 12 + leg, 2, 4, p.shirt); rect(11 - arm, 11 - leg, 2, 4, p.shirt);
       }
       rect(4, 11, 8, 1, p.trim);
