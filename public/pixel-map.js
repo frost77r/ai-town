@@ -1318,15 +1318,23 @@
   // toward every possible map-tile combination during a long session.
   const tileRouteMotionCache = Object.create(null);
   const tileRouteMotionCacheKeys = [];
+  let tileRouteMotionCacheHead = 0;
   const tileRouteMotionCacheLimit = 2048;
   const cacheTileRouteMotion = (key, motion) => {
     if (Object.prototype.hasOwnProperty.call(tileRouteMotionCache, key)) return motion;
-    if (tileRouteMotionCacheKeys.length >= tileRouteMotionCacheLimit) {
-      const oldestKey = tileRouteMotionCacheKeys.shift();
+    if (tileRouteMotionCacheKeys.length - tileRouteMotionCacheHead >= tileRouteMotionCacheLimit) {
+      const oldestKey = tileRouteMotionCacheKeys[tileRouteMotionCacheHead];
+      tileRouteMotionCacheHead += 1;
       delete tileRouteMotionCache[oldestKey];
     }
     tileRouteMotionCache[key] = motion;
     tileRouteMotionCacheKeys.push(key);
+    // Compact occasionally instead of shifting every surviving key on each
+    // eviction; the live FIFO order and bounded cache capacity stay unchanged.
+    if (tileRouteMotionCacheHead >= 512 && tileRouteMotionCacheHead * 2 >= tileRouteMotionCacheKeys.length) {
+      tileRouteMotionCacheKeys.splice(0, tileRouteMotionCacheHead);
+      tileRouteMotionCacheHead = 0;
+    }
     return motion;
   };
   const tileRouteCacheKey = (from, to, allowInteraction) =>
