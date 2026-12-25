@@ -22,7 +22,15 @@
 
 `landmarkTileIndex` 以 `"x,y"` 为键，索引每个地标 footprint 覆盖的格子；普通地标占其标记格，桥与田块占完整 bounds。`landmarksInBounds(bounds, options)` 对半开 tile 矩形裁剪并基于格索引去重候选，再做精确 footprint 相交判断；返回顺序与 `landmarks` 声明顺序一致。`landmarksInPixelBounds()` 将像素坐标/缩放换算为格视口，并可接收相同的 `kind`、`kinds`、`tag`、`tags` 选项。边界只相切时不算命中，部分进入视口的桥/田块仍会返回。
 
-# 2D 像素地图数据
+## 第 18 轮 loop 记录（2026-12-25）
+
+- 沿用已完成的 64×48 地图、12 个地点/建筑、33 条路线、3 座桥与 25 个交互点，本轮不重复扩充静态布局。
+- 新增 `decorationTileIndex`、`decorationsInBounds(bounds, options)` 和 `decorationsInPixelBounds(...)`，让 Canvas 相机只取可见树木、花草、路灯、矿点与栅栏；支持 `type` / `types` 筛选，半开视口、地图边界裁剪和无效输入规则与地标查询保持一致。
+- 仅修改 `public/pixel-map.js` 和 `docs/pixel-map.md`；不改 `server.js`、居民行为 API、存档或其他文件。
+- 验证：语法检查、装饰视口查询 smoke check 与 `npm test`。
+
+`decorationTileIndex` 按 `"x,y"` 索引对应装饰数组；当前每格至多一个装饰，数组结构保留未来叠放能力。视口查询按可见格收集并按 ID 去重，输出顺序与地图扫描顺序一致；像素版会按缩放将视口换算为格坐标。过滤不改变原始装饰对象或全局地图数据。
+
 
 ## 第 14 轮 loop 记录（2026-12-25）
 - 新增 `mapQueries.interactionOptionsInBounds(bounds, options)`：复用视口空间索引，并支持地点、类型、动作与 target/access 模式筛选，返回可直接用于视口交互面板的动作/能力目录。
@@ -84,7 +92,7 @@
 
 `districts`、`farmPlots`、`waterway` 和 `locationDirectory` 是地图目录：`districts` 为北侧草甸、中央村绿地、社区农田、河谷和东岸果园提供显示边界、氛围色调与地标 ID；`districtById` 按稳定 ID 直接定位单个区块，`districtsByTile` 以 `"x,y"` 为键返回覆盖该格的区块数组（区块允许重叠，按声明顺序排列），`districtsByLandmark` 按地标 ID 返回相关区块；`farmPlots` 显式记录三块可种植田垄的边界、作物行、操作门和接驳路径，后续生长状态可覆盖在静态字符图上；`waterway` 提供河流中心线、宽度、两岸标签、逐行西/东岸坐标、桥 ID、河水坐标索引与钓点目录，便于连续水面动画、岸边效果和交互命中；`locationDirectory` 由 `buildings`、`anchors`、`locationPathIndex` 和 `interactables` 派生，按 server.js 地点 ID 直接取得地点名、建筑、门口、路径和交互点。`locationAnchorIndex` 以 `"x,y"` 为键返回 anchor 对应地点目录项数组，使用数组以兼容未来地点共用停留格。它们都是地图元数据，不改变服务器状态。
 
-`terrainRules` 是前端地图层的移动/碰撞词汇：`walkable` 为允许居民经过的字符，`blocked` 为阻挡字符，`bridge` 标明允许跨水的格子，`interactionOnly`（`t` 耕地、`c` 作物）用于避免把农田格当一般通道；`movement` 明确网格移动、禁止对角线和只能经木桥过水。`tileMetadata` 为每个图例字符提供统一的 `surface/walkable/solid/atlas` 语义（河水额外标记 `water`，木桥额外标记 `bridge`），渲染器可据此选择 CC0 图集切片或代码补画，而不必重复维护字符判断。`renderHints` 提供图集步长、分层顺序、像素化开关、补画调色板与水面/树叶/灯光/昼夜过渡周期；`renderHints.motion` 是移动层的连续运动基线：每格移动时间、走路循环帧数、到达/转向缓动、相机跟随缓动和 60fps 参考帧间隔。`speedInvariant: true` 要求实现使用时间差插值而不是按帧累加，居民移动速度、脚步动画和相机表现不应随帧率改变。`renderHints.dayNight` 提供连续昼夜阶段与叠加色；`dayNightAt(minutes)` 会在当前时段最后 8%（由 `transitionFraction` 配置）用 smoothstep 混合下一阶段的叠加色，并返回连续的 `overlay`、阶段进度及 `{next,progress}` 过渡元数据，跨午夜仍按归一化时钟计算。`seasons.themes` 为春夏秋冬提供可替换的地表、树叶、花朵和水面色调，`weather` 提供晴雨雪雾的粒子数量和叠加提示，`camera` 声明缩放范围、缩放步进、跟随插值和拖拽阻尼；这些是连续动画的渲染建议，不影响地图状态。`decorationsByType` 是本轮新增的类型分组索引，按 `tree`、`fence`、`flower`、`lamp`、`mineral` 返回对应装饰数组，便于渲染层分批绘制或交互层按类型筛选，无需扫描全部装饰。其成员与 `decorations`、`decorationIndex` 中的对象为同一引用；没有该类型时键不存在。该索引和坐标索引由同一 tiles 网格构建，坐标与字符图例保持一致。`spawnZones` 给测试、场景初始化或后续玩家生成提供带 bounds 与允许地形的候选区域；这些是静态地图元数据，不会覆盖服务端居民决策。
+`terrainRules` 是前端地图层的移动/碰撞词汇：`walkable` 为允许居民经过的字符，`blocked` 为阻挡字符，`bridge` 标明允许跨水的格子，`interactionOnly`（`t` 耕地、`c` 作物）用于避免把农田格当一般通道；`movement` 明确网格移动、禁止对角线和只能经木桥过水。`tileMetadata` 为每个图例字符提供统一的 `surface/walkable/solid/atlas` 语义（河水额外标记 `water`，木桥额外标记 `bridge`），渲染器可据此选择 CC0 图集切片或代码补画，而不必重复维护字符判断。`renderHints` 提供图集步长、分层顺序、像素化开关、补画调色板与水面/树叶/灯光/昼夜过渡周期；`renderHints.motion` 是移动层的连续运动基线：每格移动时间、走路循环帧数、到达/转向缓动、相机跟随缓动和 60fps 参考帧间隔。`speedInvariant: true` 要求实现使用时间差插值而不是按帧累加，居民移动速度、脚步动画和相机表现不应随帧率改变。`renderHints.dayNight` 提供连续昼夜阶段与叠加色；`dayNightAt(minutes)` 会在当前时段最后 8%（由 `transitionFraction` 配置）用 smoothstep 混合下一阶段的叠加色，并返回连续的 `overlay`、阶段进度及 `{next,progress}` 过渡元数据，跨午夜仍按归一化时钟计算。`seasons.themes` 为春夏秋冬提供可替换的地表、树叶、花朵和水面色调，`weather` 提供晴雨雪雾的粒子数量和叠加提示，`camera` 声明缩放范围、缩放步进、跟随插值和拖拽阻尼；这些是连续动画的渲染建议，不影响地图状态。`decorationsByType` 按 `tree`、`fence`、`flower`、`lamp`、`mineral` 返回类型分组；新增的 `decorationTileIndex` 以 `"x,y"` 映射到装饰数组，`decorationsInBounds(bounds, options)` 和 `decorationsInPixelBounds(px,py,width,height,scale,options)` 则按视口读取可见装饰，并支持 `type` / `types` 字符串筛选。边界采用半开格矩形并裁剪到地图范围，像素查询以 `mapMeta.tileSize * scale` 换算；无效、非正尺寸或完全越界输入返回空数组。返回项是规范装饰对象引用，不复制或改变地图状态。`spawnZones` 给测试、场景初始化或后续玩家生成提供带 bounds 与允许地形的候选区域；这些是静态地图元数据，不会覆盖服务端居民决策。
 
 `landmarks` 是供地图、迷你地图和探索层使用的统一地标目录：建筑、木桥、三块菜畦和交互资源分别以 `kind/refId` 引用原始数据，位置、边界、接驳格和动作标签集中到可绘制的条目；`landmarkById` 与 `landmarksByTile` 提供稳定 ID / 坐标反查。它只做静态目录，不复制服务器状态，也不会把居民锁定到固定剧本。
 
