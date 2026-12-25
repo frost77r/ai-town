@@ -336,16 +336,26 @@ function addProps() {
   const benchSeat = new THREE.InstancedMesh(new THREE.BoxGeometry(1.8, 0.16, 0.56), wood, benchPositions.length);
   const benchBack = new THREE.InstancedMesh(new THREE.BoxGeometry(1.8, 0.58, 0.14), wood, benchPositions.length);
   const benchLegs = new THREE.InstancedMesh(new THREE.BoxGeometry(1.42, 0.56, 0.12), iron, benchPositions.length);
+  const benchSeatSlats = new THREE.InstancedMesh(new THREE.BoxGeometry(1.72, 0.035, 0.045), makeMaterial(0x9a7049), benchPositions.length * 2);
+  const benchBackSlats = new THREE.InstancedMesh(new THREE.BoxGeometry(1.72, 0.19, 0.035), makeMaterial(0x966b45), benchPositions.length * 2);
   benchSeat.name = 'park-bench-seats'; benchBack.name = 'park-bench-backs'; benchLegs.name = 'park-bench-legs';
+  benchSeatSlats.name = 'park-bench-seat-slats'; benchBackSlats.name = 'park-bench-back-slats';
   benchPositions.forEach(([x, z], index) => {
     for (const [mesh, y, offsetZ] of [[benchSeat, 0.7, 0], [benchBack, 1.02, -0.22], [benchLegs, 0.34, 0]]) {
       instanceTransform.position.set(x, y, z + offsetZ); instanceTransform.rotation.set(0, 0, 0); instanceTransform.scale.set(1, 1, 1); instanceTransform.updateMatrix(); mesh.setMatrixAt(index, instanceTransform.matrix);
     }
+    for (let slat = 0; slat < 2; slat++) {
+      const slatIndex = index * 2 + slat;
+      instanceTransform.position.set(x, 0.786, z + (slat ? 0.13 : -0.13)); instanceTransform.rotation.set(0, 0, 0); instanceTransform.scale.set(1, 1, 1); instanceTransform.updateMatrix(); benchSeatSlats.setMatrixAt(slatIndex, instanceTransform.matrix);
+      instanceTransform.position.set(x, 0.91 + slat * 0.22, z - 0.302); instanceTransform.updateMatrix(); benchBackSlats.setMatrixAt(slatIndex, instanceTransform.matrix);
+    }
   });
   benchSeat.instanceMatrix.needsUpdate = true; benchBack.instanceMatrix.needsUpdate = true; benchLegs.instanceMatrix.needsUpdate = true;
+  benchSeatSlats.instanceMatrix.needsUpdate = true; benchBackSlats.instanceMatrix.needsUpdate = true;
   benchSeat.castShadow = benchBack.castShadow = benchLegs.castShadow = true;
+  benchSeatSlats.castShadow = benchBackSlats.castShadow = true;
   benchSeat.receiveShadow = benchBack.receiveShadow = benchLegs.receiveShadow = true;
-  world.add(benchSeat, benchBack, benchLegs);
+  world.add(benchSeat, benchBack, benchLegs, benchSeatSlats, benchBackSlats);
   const lampMetal = makeMaterial(0x414a48);
   const lampPositions = [[-10.5, -8.7], [-4.2, -3.2], [7.1, 1.5], [5.8, 8.6], [13.4, 6.5]];
   const lampPoles = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.09, 0.13, 3.3, 6), lampMetal, lampPositions.length);
