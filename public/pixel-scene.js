@@ -59,7 +59,7 @@
     const tile = map.tile || 16, cols = map.cols || 40, rows = map.rows || 28;
     let width = 1, height = 1, dpr = 1, zoom = 1, camX = 0, camY = 0;
     let aimZoom = 1, aimCamX = 0, aimCamY = 0;
-    let drag = null, suppressClickUntil = 0, raf = 0, last = 0, elapsed = 0, state;
+    let drag = null, suppressClickUntil = 0, raf = 0, last = 0, elapsed = 0, activityElapsed = 0, state;
     let panInertia = null;
     let visualClock = null, visualClockTarget = null, visualClockStart = 0, visualClockChangedAt = 0;
     let staticCanvas = null, staticCtx = null, staticDirty = true;
@@ -1170,7 +1170,7 @@
       const motion = activityMotionFor(activity, action);
       const loopMsValue = Number(motion?.loopMs);
       const loopMs = Number.isFinite(loopMsValue) && loopMsValue > 0 ? loopMsValue : 900;
-      const phase = reduceMotion ? 0 : elapsed / loopMs * Math.PI * 2 + residentPhase(resident.id) * Math.PI * 2;
+      const phase = reduceMotion ? 0 : activityElapsed / loopMs * Math.PI * 2 + residentPhase(resident.id) * Math.PI * 2;
       const pulse = Math.sin(phase) * 0.5 + 0.5;
       const lift = Math.round(pulse * 2);
       // Keep every accent on an integer harmonic of the authored loop. A
@@ -1897,7 +1897,10 @@
       const maxFrameDelta = Math.min(100, (tile * .75) / (0.09 * speed));
       const rawDelta = last ? Math.max(0, now - last) : 0;
       const delta = Math.min(rawDelta, maxFrameDelta); last = now;
-      if (!state?.paused && !document.hidden && !reduceMotion) elapsed += delta;
+      if (!state?.paused && !document.hidden && !reduceMotion) {
+        elapsed += delta;
+        activityElapsed += delta * speed;
+      }
       if (!drag && !reduceMotion) {
         if (panInertia) {
           const seconds = delta / 1000;
