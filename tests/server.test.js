@@ -704,6 +704,30 @@ test('结算模型行动时过滤内部指令台词并生成可读内心想法',
   assert.equal(own.recentSpeech.length, 0);
 });
 
+test('系统行动结算失败时公开状态回落到休息而不谎报交易', async () => {
+  await closeServer();
+  server = town.createServer({ dataDir: tempDir, budget: 100000, useModelDecisions: true, fetch: async () => responseFor({
+    action: 'work', target_location: 'market', activity: 'buy:bean_seed:1', thought: '去买豆种。',
+  }) });
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  baseUrl = `http://127.0.0.1:${server.address().port}`;
+
+  const own = town._getState().residents.mei;
+  own.location = 'market';
+  own.coins = 0;
+  own.inventory = {};
+  town._getState().market.inventory.bean_seed = 0;
+  await town.runTick(async () => responseFor({
+    action: 'work', target_location: 'market', activity: 'buy:bean_seed:1', thought: '去买豆种。',
+  }));
+
+  assert.equal(own.action, 'rest');
+  assert.equal(own.activity, '休息');
+  assert.match(own.status, /放松|平稳/);
+  assert.doesNotMatch(own.thought, /买豆种/);
+  assert.equal(own.inventory.bean_seed, undefined);
+});
 test('model output cannot replace a daily goal or claim progress for an invented goal', async () => {
   await closeServer();
   server = town.createServer({ dataDir: tempDir, budget: 100000, useModelDecisions: true, fetch: async () => responseFor({
