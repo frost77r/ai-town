@@ -1686,14 +1686,15 @@
           ? pointAt(walk, clamp((elapsed - walk.start) / walk.duration, 0, 1))
           : visualPointFor(resident);
         let entry = drawEntryPool[entryIndex];
-        if (!entry) drawEntryPool[entryIndex] = entry = { resident: null, depth: 0, point: null };
+        if (!entry) drawEntryPool[entryIndex] = entry = { resident: null, idKey: '', depth: 0, point: null };
+        if (entry.resident !== resident) entry.idKey = String(resident.id);
         entry.resident = resident;
         entry.point = point;
         entry.depth = point.y;
         drawOrder.push(entry);
         entryIndex += 1;
       }
-      drawOrder.sort((a, b) => a.depth - b.depth || String(a.resident.id).localeCompare(String(b.resident.id)));
+      drawOrder.sort((a, b) => a.depth - b.depth || a.idKey.localeCompare(b.idKey));
       for (const { resident, point: orderedPoint } of drawOrder) {
         const old = previous.get(resident.id);
         let activeWalk = walks.get(resident.id);
