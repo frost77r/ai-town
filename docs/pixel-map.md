@@ -269,8 +269,15 @@
 
 `tileRouteMotion(from, to, options)` 使用四方向 A* 在 `g/G/f/r/b/l/p` 可行走面上寻找路线，给土路、桥、石铺地和路灯较低代价，草地/花草作为可走但较高代价的 fallback；`w/h/F/T/m` 永远不可通行。`allowInteraction:true` 只允许耕地/作物成为路线端点，不会把交互格当作中途道路。返回对象与命名路线一致，含 `steps`、`segments`、`distance` 和 `cost`；`tileRouteSampleAtTime()` 复用 `tileTravelMs`、平滑朝向、步态帧与到达站立语义。
 
+`tileRouteMotion()` 会按起点、终点和 `allowInteraction` 选项缓存确定性 A* 结果；场景层在每帧重复请求同一兜底路线时只重用不可变路线描述，不重新排序/扫描整张地图。无效或不可达端点也会缓存为 `null`，避免拖拽、悬停等输入在阻挡点上反复计算；地图是静态数据，若未来支持动态施工，应在地图快照切换时重建 `PixelMap`，不要原地修改缓存对象。
 
-## 第 26 轮 loop 记录（2026-12-25）
+## 第 29 轮 loop 记录（2026-12-25）
+
+- 复核上一轮提交、地图文档与 `server.js` 的 12 个地点 ID；保留既有 64×48 俯视地图、12 栋建筑、33 条路径、3 座桥、25 个交互点和开放式沙盒规则，不重复改动静态布局。
+- 为任意格点 A* 兜底路线增加确定性结果缓存，键包含起点、终点与 `allowInteraction` 端点策略；重复的场景查询复用路线对象，减少高频输入/渲染调用的重复寻路成本，不改变路线选择、碰撞或移动采样契约。
+- 本轮仅修改 `public/pixel-map.js` 与 `docs/pixel-map.md`；不改 `server.js`、居民行为 API、存档状态或其他模块。
+- 验证：`node --check public/pixel-map.js`、`PixelMap.validate()` 与 `npm test` 通过；检查可达/不可达端点的缓存结果、桥-only 过河和时间采样字段。
+
 
 - 复核最近提交、地图说明与 `server.js` 的 12 个地点 ID；沿用既有地图布局、路网、桥梁、建筑、交互点和天气粒子能力。
 - 让 `dayNightAt(minutes)` 在各时段收尾处对下一阶段颜色叠加做平滑过渡，新增可配置的 `transitionFraction` 和返回的过渡进度，避免 Canvas 昼夜色调在时间阶段边界突变。

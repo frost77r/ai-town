@@ -1089,6 +1089,15 @@
     }
   }
 
+  // Cache fallback routes by their immutable tile endpoints. PixelScene may ask
+  // for the same arbitrary route every animation frame; rebuilding A* there
+  // would make rendering cost grow with map distance instead of elapsed time.
+  // The cache key includes the only route-affecting option, while the returned
+  // motion object remains the canonical read-only route description.
+  const tileRouteMotionCache = Object.create(null);
+  const tileRouteCacheKey = (from, to, allowInteraction) =>
+    `${from.x},${from.y}>${to.x},${to.y}:${allowInteraction ? 'interaction' : 'walkable'}`;
+
   // Resolve arbitrary tile-to-tile travel for scene fallbacks and future player
   // interactions. Named locations use the curated road graph above; this route
   // finder is intentionally a deterministic road-preferred A* fallback for a
@@ -1100,13 +1109,20 @@
     const startKey = `${from.x},${from.y}`;
     const goalKey = `${to.x},${to.y}`;
     const allowInteraction = options.allowInteraction === true;
+    const cacheKey = tileRouteCacheKey(from, to, allowInteraction);
+    if (Object.prototype.hasOwnProperty.call(tileRouteMotionCache, cacheKey)) return tileRouteMotionCache[cacheKey];
     const canStand = (x, y, endpoint = false) => mapQueries.inBounds(x, y)
       && (Boolean(walkableIndex[`${x},${y}`])
         || (endpoint && allowInteraction && Boolean(interactionIndex[`${x},${y}`])));
-    if (!canStand(from.x, from.y, true) || !canStand(to.x, to.y, true)) return null;
+    if (!canStand(from.x, from.y, true) || !canStand(to.x, to.y, true)) {
+      tileRouteMotionCache[cacheKey] = null;
+      return null;
+    }
     if (startKey === goalKey) {
       const point = walkableIndex[startKey] || interactionIndex[startKey];
-      return { id: `tile:${startKey}:${goalKey}`, from: { ...from }, to: { ...to }, distance: 0, steps: [{ ...point, pathId: null, step: 0 }], segments: [] };
+      const motion = { id: `tile:${startKey}:${goalKey}`, from: { ...from }, to: { ...to }, distance: 0, steps: [{ ...point, pathId: null, step: 0 }], segments: [] };
+      tileRouteMotionCache[cacheKey] = motion;
+      return motion;
     }
     const neighbors = [[0, -1], [1, 0], [0, 1], [-1, 0]];
     const costFor = (tile) => ['r', 'b', 'p', 'l'].includes(tile) ? 1 : 4;
@@ -1143,7 +1159,7 @@
       const [x, y] = key.split(',').map(Number);
       return { x, y, tile: tiles[y][x], pathId: null, step };
     });
-    return {
+    const motion = {
       id: `tile:${startKey}:${goalKey}`,
       from: { ...from },
       to: { ...to },
@@ -1152,6 +1168,8 @@
       segments: buildRouteSegments(steps),
       cost: bestCost.get(goalKey),
     };
+    tileRouteMotionCache[cacheKey] = motion;
+    return motion;
   };
   const tileRouteSampleAtTime = (from, to, elapsedMs, options = {}) => {
     const motion = tileRouteMotion(from, to, options);
