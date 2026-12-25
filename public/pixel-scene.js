@@ -682,6 +682,30 @@
           ctx.fillRect(startX + bend + directionX, startY + directionY * 3, 2, 1);
         }
       }
+      // A few dragonflies hover over sheltered shoreline tiles in warm seasons.
+      // Their tiny elliptical flight paths and alternating wing pixels use the
+      // shared visual clock, and remain still when reduced motion is requested.
+      if (reedSeason === 'spring' || reedSeason === 'summer') {
+        ctx.save();
+        for (let index = 1; index < shoreMarks.length; index += 17) {
+          const mark = shoreMarks[index];
+          const flight = seconds * 0.48 + mark.phase;
+          const driftX = reduceMotion ? 0 : Math.sin(flight) * 3;
+          const driftY = reduceMotion ? 0 : Math.cos(flight * 0.73) * 2;
+          const centerX = Math.round(mark.x * tile + 8 + driftX);
+          const centerY = Math.round(mark.y * tile + 8 + driftY);
+          const wingBeat = reduceMotion ? 0 : Math.sin(flight * 5);
+          ctx.globalAlpha = .72;
+          ctx.fillStyle = (mark.x + mark.y) % 2 ? '#d8d18a' : '#c4d9a0';
+          ctx.fillRect(centerX - 1, centerY, 3, 1);
+          ctx.fillStyle = '#e7e4c0';
+          ctx.fillRect(centerX - 2, centerY - (wingBeat > 0 ? 1 : 0), 2, 1);
+          ctx.fillRect(centerX + 1, centerY - (wingBeat < 0 ? 1 : 0), 2, 1);
+          ctx.fillStyle = '#526e62';
+          ctx.fillRect(centerX + 1, centerY, 1, 1);
+        }
+        ctx.restore();
+      }
       const moonlight = tone(state?.gameTime, now).starAlpha;
       // A few open-water tiles carry soft, expanding pixel ripples through the
       // day as well as at night. Their centers and phase are map-stable, and
