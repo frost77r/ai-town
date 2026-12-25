@@ -375,6 +375,7 @@
     buildingAccessIndex[`${building.entry.access.x},${building.entry.access.y}`] = building;
   }
   const pathById = Object.create(null);
+  const pathOrderById = Object.create(null);
   const pathNodeIndex = Object.create(null);
   const pathTileIndex = Object.create(null);
   const pathTilesById = Object.create(null);
@@ -393,8 +394,9 @@
     pathTilesByRow[y].push(entry);
     nextPathTileOrder += 1;
   };
-  for (const path of paths) {
+  for (const [pathOrder, path] of paths.entries()) {
     pathById[path.id] = path;
+    pathOrderById[path.id] = pathOrder;
     path.nodes.forEach(([x, y], index) => {
       const key = `${x},${y}`;
       if (!pathNodeIndex[key]) pathNodeIndex[key] = [];
@@ -414,6 +416,9 @@
   }
   // Sort each row once so viewport queries can skip empty columns by binary search.
   for (const row of pathTilesByRow) row.sort((a, b) => a.x - b.x || a.order - b.order);
+  // Flatten the canonical path directory once for full-map viewport requests.
+  // Path declaration and per-path insertion order match the global `order`.
+  const allPathTileRecords = paths.flatMap((path) => pathTilesById[path.id] || []);
   // Keep only occupied rows in a compact y-ordered directory. Most map rows
   // have no path tiles, so viewport queries can jump over them entirely.
   const occupiedPathRows = pathTilesByRow
@@ -2392,7 +2397,11 @@
       const right = Math.min(cols, Math.ceil(bounds.x + bounds.w));
       const bottom = Math.min(rows, Math.ceil(bounds.y + bounds.h));
       if (left >= right || top >= bottom) return [];
+      // Every canonical path is visible in a whole-map viewport; the directory
+      // is already in declaration order, so skip sparse row scans and dedup.
+      if (left === 0 && top === 0 && right === cols && bottom === rows) return paths.slice();
       let firstPathId = null;
+      let secondPathId = null;
       let visibleIds = null;
       for (let rowIndex = lowerBoundPathRowY(occupiedPathRows, top); rowIndex < occupiedPathRows.length && occupiedPathRows[rowIndex].y < bottom; rowIndex += 1) {
         const row = occupiedPathRows[rowIndex].entries;
@@ -2400,16 +2409,22 @@
         for (let index = firstVisibleIndex; index < row.length && row[index].x < right; index += 1) {
           const pathId = row[index].pathId;
           if (firstPathId === null) firstPathId = pathId;
-          else if (visibleIds) visibleIds.add(pathId);
-          else if (pathId !== firstPathId) visibleIds = new Set([firstPathId, pathId]);
+          else if (pathId !== firstPathId && secondPathId === null) secondPathId = pathId;
+          else if (pathId !== firstPathId && pathId !== secondPathId) {
+            if (!visibleIds) visibleIds = new Set([firstPathId, secondPathId]);
+            visibleIds.add(pathId);
+          }
         }
       }
       if (firstPathId === null) return [];
-      // Most small viewports hit one route. Delay allocating a Set until a
-      // second distinct path actually appears in the sparse row scan.
-      if (!visibleIds) return [pathById[firstPathId]];
-      // Paths are a compact canonical directory; restoring declaration order
-      // here avoids sorting every visible tile when callers only need path IDs.
+      // Narrow viewports usually contain one or two routes. Keep those results
+      // allocation-light and restore canonical declaration order by ID lookup.
+      if (secondPathId === null) return [pathById[firstPathId]];
+      if (!visibleIds) {
+        return pathOrderById[firstPathId] < pathOrderById[secondPathId] ? [pathById[firstPathId], pathById[secondPathId]] : [pathById[secondPathId], pathById[firstPathId]];
+      }
+      // Paths are a compact canonical directory; restore declaration order only
+      // when the viewport spans enough routes to require a membership set.
       return paths.filter((path) => visibleIds.has(path.id));
     },
     pathsInPixelBounds(px, py, width, height, scale = 1) {
@@ -2424,6 +2439,9 @@
       const right = Math.min(cols, Math.ceil(bounds.x + bounds.w));
       const bottom = Math.min(rows, Math.ceil(bounds.y + bounds.h));
       if (left >= right || top >= bottom) return [];
+      // Every canonical path tile is visible in a whole-map viewport. Keep the
+      // result array isolated while reusing the pre-flattened traversal order.
+      if (left === 0 && top === 0 && right === cols && bottom === rows) return allPathTileRecords.slice();
       const visible = [];
       for (let rowIndex = lowerBoundPathRowY(occupiedPathRows, top); rowIndex < occupiedPathRows.length && occupiedPathRows[rowIndex].y < bottom; rowIndex += 1) {
         const row = occupiedPathRows[rowIndex].entries;
