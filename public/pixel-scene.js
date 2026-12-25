@@ -2055,9 +2055,11 @@
       ctx.restore();
     }
 
-    function drawResidentGrounding(resident, point, walking, now) {
-      const seconds = reduceMotion ? 0 : now / 1000;
-      const pulse = walking ? Math.sin(seconds * 12 + residentSeed(resident.id)) * 0.5 + 0.5 : 0;
+    function drawResidentGrounding(resident, point, walking, gaitPhase = 0) {
+      // Tie the grounding pulse to traveled distance, not wall-clock time. The
+      // contact mark now lands on the same alternating beats as the sprite gait,
+      // so walking speed, footfalls, and the animated character stay in phase.
+      const pulse = walking ? Math.sin(gaitPhase * Math.PI * 2) * 0.5 + 0.5 : 0;
       const halfWidth = walking ? 5.5 + pulse * 1.5 : 5;
       const y = point.y + 7;
       ctx.save();
@@ -2111,7 +2113,8 @@
         const walk = walks.get(resident.id);
         const progress = walk ? clamp((elapsed - walk.start) / walk.duration, 0, 1) : 1;
         const point = walk ? pointAt(walk, progress) : pos(resident.location);
-        drawResidentGrounding(resident, point, !!walk && progress < 1, elapsed);
+        const gaitPhase = walk ? (((walk.distanceOffset || 0) + point.distance) / gaitFrameDistance) % walkFrames : 0;
+        drawResidentGrounding(resident, point, !!walk && progress < 1, gaitPhase);
       }
       for (const { resident } of residents) {
         const old = previous.get(resident.id);
