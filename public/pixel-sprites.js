@@ -618,6 +618,8 @@
     else if (/浆果|莓果|berry|berries/.test(item)) { kind = 'produce'; variant = 'berry'; }
     else if (/豆荚|四季豆|豆角|green\s*beans?|\bbeans?\b/.test(item)) { kind = 'produce'; variant = 'beans'; }
     else if (/韧草|fiber|fibre/.test(item)) { kind = 'produce'; variant = 'fiber'; }
+    else if (/turnip_seed|芜菁种子/.test(item)) { kind = 'produce'; variant = 'turnipSeed'; }
+    else if (/bean_seed|豆种/.test(item)) { kind = 'produce'; variant = 'beanSeed'; }
     else if (/香草|药草|herb|mint/.test(item)) { kind = 'produce'; variant = 'herb'; }
     else if (/种子|seed/.test(item)) { kind = 'produce'; variant = 'seed'; }
     else if (/花|flower|blossom/.test(item)) { kind = 'produce'; variant = 'flower'; }
@@ -640,8 +642,9 @@
     else if (/柠檬|lemon/.test(item)) { kind = 'produce'; variant = 'lemon'; }
     // Check tool silhouettes before their material words. Composite labels such as
     // "木斧" or "stone pickaxe" should still read as usable tools, not raw wood/ore.
-    else if (/水壶|喷壶|watering\s*can/.test(item)) { kind = 'tool'; variant = 'wateringCan'; }
-    else if (/鱼竿|钓竿|渔竿|fishing\s*rod|rod/.test(item)) { kind = 'tool'; variant = 'rod'; }
+    else if (/水壶|喷壶|watering[_\s]*can/.test(item)) { kind = 'tool'; variant = 'wateringCan'; }
+    else if (/鱼竿|钓竿|渔竿|fishing[_\s]*rod|wooden[_\s]*rod|\brod\b/.test(item)) { kind = 'tool'; variant = 'rod'; }
+    else if (/提灯|lantern/.test(item)) { kind = 'tool'; variant = 'lantern'; }
     else if (/斧|axe/.test(item)) { kind = 'tool'; variant = 'axe'; }
     else if (/镐|pick/.test(item)) { kind = 'tool'; variant = 'pick'; }
     else if (/锄|hoe/.test(item)) { kind = 'tool'; variant = 'hoe'; }
@@ -696,8 +699,10 @@
     if (kind === 'fish') {
       rect(x, y, 4, 2, '#78c7db'); rect(x + 4, y, 2, 2, '#e9d29a'); rect(x + 1, y, 1, 1, '#3b4947');
     } else if (kind === 'produce') {
-      if (variant === 'seed') {
-        rect(x + 1, y + 1, 3, 2, '#8e6541'); rect(x + 2, y, 1, 1, '#d5b16e');
+      if (variant === 'seed' || variant === 'turnipSeed' || variant === 'beanSeed') {
+        rect(x + 1, y + 1, 3, 2, variant === 'beanSeed' ? '#718c4d' : '#8e6541');
+        rect(x + 2, y, 1, 1, variant === 'turnipSeed' ? '#eee2d1' : '#d5b16e');
+        if (variant === 'beanSeed') { rect(x + 4, y + 2, 1, 2, '#9ac477'); rect(x + 3, y + 3, 2, 1, '#66894d'); }
       } else if (variant === 'mushroom') {
         rect(x + 2, y + 2, 2, 2, '#ead9b4'); rect(x, y + 1, 6, 2, '#b66d55');
         rect(x + 1, y, 4, 1, '#cf8867'); rect(x + 2, y + 1, 1, 1, '#fff0cf');
@@ -781,6 +786,9 @@
       } else if (variant === 'wateringCan') {
         rect(x, y + 1, 4, 4, '#7196a0'); rect(x + 1, y, 2, 1, '#a8c8c5');
         rect(x + 4, y + 2, 2, 1, '#7196a0'); rect(x - 1, y + 2, 1, 2, '#a8c8c5');
+      } else if (variant === 'lantern') {
+        rect(x + 1, y + 1, 4, 4, '#c78c48'); rect(x + 2, y + 2, 2, 2, '#f3d66b');
+        rect(x + 2, y, 2, 1, '#5b5144'); rect(x + 1, y + 5, 4, 1, '#5b5144');
       } else if (variant === 'axe') {
         rect(x + 2, y, 1, 6, '#8a6042'); rect(x + 1, y, 4, 2, '#c9d0d5'); rect(x + 1, y, 1, 2, '#8998a4');
       } else if (variant === 'pick') {
