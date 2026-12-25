@@ -166,7 +166,7 @@
       return [start, ...points.map(mapPoint), finish]
         .filter((point, index, all) => !index || point.x !== all[index - 1].x || point.y !== all[index - 1].y);
     };
-    const waterMarks = [], shoreMarks = [], bankPebbles = [], waterweedMarks = [], farmTiles = [], tilledTiles = [], cropTiles = [], flowerTiles = [], treeTiles = [], lampTiles = [], lampReflections = [], dewMarks = [], grassBreezeMarks = [], fireflyMarks = [], rainPuddleMarks = [], mistMarks = [], meadowShadeMarks = [], cloudShadeMarks = [], goldenHourMarks = [];
+    const waterMarks = [], shoreMarks = [], bankPebbles = [], waterweedMarks = [], farmTiles = [], tilledTiles = [], cropTiles = [], flowerTiles = [], treeTiles = [], lampTiles = [], lampReflections = [], dewMarks = [], grassBreezeMarks = [], fireflyMarks = [], rainPuddleMarks = [], mistMarks = [], meadowShadeMarks = [], cloudShadeMarks = [], goldenHourMarks = [], seasonalGroundMarks = [];
     for (let y = 0; y < rows; y += 1) for (let x = 0; x < cols; x += 1) {
       const rawCode = map.tiles?.[y]?.[x];
       const code = canonicalTile(rawCode);
@@ -255,6 +255,14 @@
         && !nearAnchor(x, y) && !isRoad(x + .5, y + .5)
         && (x * 23 + y * 31 + x * y * 7) % 17 === 0) {
         goldenHourMarks.push({ x, y, phase: (x * 7 + y * 13) % 23 });
+      }
+      // Seasonal accents live on open meadow cells only. Stable anchors keep a
+      // season change from creating flicker, while the tiny marks remain clear
+      // of routes, doors, landmarks, and every interactive map footprint.
+      if (['g', 'G'].includes(code) && !isHomeLand(x, y) && !nearBuilding(x, y)
+        && !nearAnchor(x, y) && !isRoad(x + .5, y + .5)
+        && (x * 29 + y * 17 + x * y * 3) % 29 === 0) {
+        seasonalGroundMarks.push({ x, y, phase: (x * 5 + y * 11) % 19 });
       }
     }
     const tileAtlas = { G: [5, 0], D: [6, 0], W: [0, 0], B: [8, 0], F: [5, 1], Q: [5, 1], C: [5, 1], f: [8, 0], S: [7, 0], T: [5, 0] };
@@ -1069,6 +1077,48 @@
         // tinting complete tiles or obscuring routes and scene silhouettes.
         ctx.fillRect(left + 4 + mark.phase % 4, top + 5 + mark.phase % 3, 3, 1);
         if ((mark.phase % 3) === 0) ctx.fillRect(left + 10, top + 10, 2, 1);
+      }
+      ctx.restore();
+    }
+
+    function drawSeasonalGround(now = elapsed) {
+      if (!seasonalGroundMarks.length) return;
+      const season = String(state?.season || '').toLowerCase();
+      if (!['spring', 'summer', 'autumn', 'winter', '春', '夏', '秋', '冬'].includes(season)) return;
+      const normalized = ({ 春: 'spring', 夏: 'summer', 秋: 'autumn', 冬: 'winter' })[season] || season;
+      const pulse = reduceMotion ? .5 : .5 + .5 * Math.sin(now / 1800);
+      ctx.save();
+      for (const mark of seasonalGroundMarks) {
+        const left = mark.x * tile, top = mark.y * tile;
+        const sway = reduceMotion ? 0 : Math.round(Math.sin(now / 1250 + mark.phase) * .6);
+        if (normalized === 'spring') {
+          ctx.globalAlpha = .42 + pulse * .12;
+          ctx.fillStyle = '#6d9854';
+          ctx.fillRect(left + 7, top + 8, 1, 4);
+          ctx.fillStyle = mark.phase % 2 ? '#e3a0a8' : '#f0c783';
+          ctx.fillRect(left + 5 + sway, top + 7, 3, 2);
+          ctx.fillStyle = '#fff0bd'; ctx.fillRect(left + 6 + sway, top + 7, 1, 1);
+        } else if (normalized === 'summer') {
+          ctx.globalAlpha = .28 + pulse * .1;
+          ctx.fillStyle = '#d0cf78';
+          ctx.fillRect(left + 4 + sway, top + 6, 1, 5);
+          ctx.fillRect(left + 9 - sway, top + 7, 1, 4);
+          ctx.fillStyle = '#96b85b';
+          ctx.fillRect(left + 3 + sway, top + 7, 3, 1);
+          ctx.fillRect(left + 8 - sway, top + 8, 3, 1);
+        } else if (normalized === 'autumn') {
+          ctx.globalAlpha = .48 + pulse * .1;
+          ctx.fillStyle = mark.phase % 3 === 0 ? '#d48151' : '#c39a56';
+          ctx.fillRect(left + 4 + sway, top + 10, 3, 2);
+          ctx.fillRect(left + 9 - sway, top + 7, 2, 2);
+          ctx.fillStyle = '#e0b36a'; ctx.fillRect(left + 6 + sway, top + 9, 1, 1);
+        } else {
+          ctx.globalAlpha = .32 + pulse * .08;
+          ctx.fillStyle = '#dce8d6';
+          ctx.fillRect(left + 3, top + 11, 5, 1);
+          ctx.fillRect(left + 8, top + 9, 4, 1);
+          ctx.fillStyle = '#f4f2d9'; ctx.fillRect(left + 5, top + 10, 2, 1);
+        }
       }
       ctx.restore();
     }
@@ -2308,6 +2358,7 @@
       drawTreeDapple(elapsed);
       drawCanopyLight(elapsed);
       drawGoldenHourGround(elapsed);
+      drawSeasonalGround(elapsed);
       drawMoonlitCanopy(elapsed);
       drawMorningDew(elapsed);
       drawMorningMist(elapsed);
