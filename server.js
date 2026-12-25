@@ -931,11 +931,34 @@ function cleanNarrativeText(value, maxLength = 240) {
   // let them become resident-facing speech or thoughts, even when embedded in prose.
   return /\b(?:gather|explore|craft|harvest|water|till|plant|sell|buy|gift|eat):[\w,-]+(?::[\w,-]+)?/i.test(text) ? '' : text;
 }
+function narrativeContextFits(text, weather = state.weather, gameMinutes = state.gameMinutes) {
+  if (typeof text !== 'string' || !text) return false;
+  const minute = ((Number(gameMinutes) % 1440) + 1440) % 1440;
+  const hour = minute / 60;
+  const weatherClaims = {
+    雨: /晴天|晴朗|阳光明媚|飘雪|雪天|雪景|浓雾|薄雾|雾气/,
+    雪: /晴天|晴朗|阳光明媚|雨声|下雨|雨天|浓雾|薄雾|雾气/,
+    雾: /晴天|晴朗|阳光明媚|雨声|下雨|雨天|飘雪|雪天|雪景/,
+    晴: /雨声|下雨|雨天|飘雪|雪天|雪景|浓雾|薄雾|雾气/,
+  };
+  const conflict = weatherClaims[weather];
+  if (conflict && conflict.test(text)) return false;
+  if (hour < 11 && /午后|下午|傍晚|夕阳|夜色|深夜|晚上/.test(text)) return false;
+  if (hour >= 11 && hour < 14 && /清晨|早晨|日出|夕阳|夜色|深夜/.test(text)) return false;
+  if (hour >= 14 && hour < 17 && /清晨|早晨|日出|夜色|深夜/.test(text)) return false;
+  if (hour >= 17 && hour < 20 && /清晨|早晨|日出|午餐之前/.test(text)) return false;
+  if (hour >= 20 && /清晨|早晨|日出|上午|午后|下午|午餐之前/.test(text)) return false;
+  return true;
+}
+function cleanNarrativeForContext(value, maxLength = 240, weather = state.weather, gameMinutes = state.gameMinutes) {
+  const text = cleanNarrativeText(value, maxLength);
+  return narrativeContextFits(text, weather, gameMinutes) ? text : '';
+}
 function speechForSettledDecision(def, decision, own) {
   if (decision.action !== 'talk' || !RESIDENT_IDS.has(decision.target_resident)) return '';
   const target = state.residents[decision.target_resident];
   if (!target || target.location !== own.location) return '';
-  return cleanNarrativeText(decision.say);
+  return cleanNarrativeForContext(decision.say, 240, state.weather, state.gameMinutes);
 }
 function updateStatus(own, action, activity = '') {
   if (own.energy < 25) return '疲惫';
@@ -1832,7 +1855,9 @@ async function runTick(fetchImpl = global.fetch) {
         energyCost: systemResult?.energyCost ?? chosenDescriptor.energyCost,
         category: activityCategory(d.action, d.activity || d.action),
       };
-      own.action = d.action; own.activity = d.activity || d.action; own.thought = cleanNarrativeText(d.thought, 160) || activityNarrative(def, own, d.action, d.activity || d.action, state.weather, state.day, state.tick);
+      own.action = d.action; own.activity = d.activity || d.action;
+      const readableThought = cleanNarrativeForContext(d.thought, 160, state.weather, state.gameMinutes);
+      own.thought = readableThought || activityNarrative(def, own, d.action, d.activity || d.action, state.weather, state.day, state.tick);
       // Goals are server-owned daily state, not model-authored action fields. Keeping
       // them stable prevents a model response from replacing a goal with its own
       // activity and immediately claiming progress for that invented goal.
@@ -2000,4 +2025,4 @@ if (require.main === module) {
   process.on('SIGINT', shutdown);
   process.on('SIGTERM', shutdown);
 }
-module.exports = { RESIDENTS, LOCATIONS, ITEMS, CROPS, RECIPES, RESOURCE_DEFINITIONS, resourceCapacityForSeason, resourceCapacityForWeather, resourceAvailableAmount, resourceAvailable, cropYieldFor, fishingRodUsesFor, gatheringYieldFor, recipeOutputFor, EXPLORATION_DEFINITIONS, explorationReward, seasonForDay, weatherForDay, giftRelationshipDelta, relationshipStage, activityCategory, activityLabel, activityNarrative, cleanNarrativeText, addEvent, goalMatchesActivity, dialogueFor, schedulePhaseFor, collectResource, exploreLocation, tillPlot, tillPlots, plantPlot, plantPlots, waterPlot, waterPlots, harvestPlot, harvestPlots, craftItem, sellItem, buyItem, giveGift, participateInEvent, advanceWorldDay, settleWorkWage, executeSystemActivity, fallbackDecision, createServer, requestDecision, runTick, snapshot, generateDailyReport, _getState() { return state; } };
+module.exports = { RESIDENTS, LOCATIONS, ITEMS, CROPS, RECIPES, RESOURCE_DEFINITIONS, resourceCapacityForSeason, resourceCapacityForWeather, resourceAvailableAmount, resourceAvailable, cropYieldFor, fishingRodUsesFor, gatheringYieldFor, recipeOutputFor, EXPLORATION_DEFINITIONS, explorationReward, seasonForDay, weatherForDay, giftRelationshipDelta, relationshipStage, activityCategory, activityLabel, activityNarrative, cleanNarrativeText, cleanNarrativeForContext, narrativeContextFits, addEvent, goalMatchesActivity, dialogueFor, schedulePhaseFor, collectResource, exploreLocation, tillPlot, tillPlots, plantPlot, plantPlots, waterPlot, waterPlots, harvestPlot, harvestPlots, craftItem, sellItem, buyItem, giveGift, participateInEvent, advanceWorldDay, settleWorkWage, executeSystemActivity, fallbackDecision, createServer, requestDecision, runTick, snapshot, generateDailyReport, _getState() { return state; } };
