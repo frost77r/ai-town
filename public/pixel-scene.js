@@ -1456,6 +1456,23 @@
       aimZoom = zoom = 1; aimCamX = camX = 0; aimCamY = camY = 0;
       clampCamera(); draw(); scheduleFrame();
     }
+    function zoomBy(factor) {
+      aimZoom = clamp(aimZoom * factor, .75, 2.5);
+      if (reduceMotion) { zoom = aimZoom; camX = aimCamX; camY = aimCamY; }
+      clampCamera(); draw(); scheduleFrame();
+    }
+    function locateResident() {
+      const resident = (state?.residents || []).find(item => item.action !== 'sleep') || state?.residents?.[0];
+      if (!resident) return false;
+      const point = pos(resident.location);
+      followedResident = resident.id; selectedResident = resident.id; autoFollow = true; panInertia = null;
+      aimZoom = Math.max(aimZoom, 1.35);
+      const followScale = Math.min(width / (cols * tile), height / (rows * tile)) * aimZoom;
+      aimCamX = (cols * tile / 2 - point.x) * followScale;
+      aimCamY = (rows * tile / 2 - point.y) * followScale;
+      clampCamera(); draw(); scheduleFrame();
+      return true;
+    }
     const down = event => {
       if (event.target.closest?.('button')) return;
       autoFollow = false; panInertia = null;
@@ -1463,7 +1480,24 @@
       canvas.setPointerCapture?.(event.pointerId);
     };
     const move = event => {
-      if (drag?.id !== event.pointerId) return;
+      if (drag?.id !== event.pointerId) {
+        const scale = Math.min(width / (cols * tile), height / (rows * tile)) * zoom;
+        const worldX = (event.offsetX - width / 2 - camX) / scale + cols * tile / 2;
+        const worldY = (event.offsetY - height / 2 - camY) / scale + rows * tile / 2;
+        const overResident = (state?.residents || []).some(resident => {
+          let point = pos(resident.location);
+          const walk = walks.get(resident.id);
+          if (walk) point = pointAt(walk, clamp((elapsed - walk.start) / walk.duration, 0, 1));
+          return Math.abs(worldX - point.x) < tile * .75 && Math.abs(worldY - point.y) < tile;
+        });
+        const overBuilding = (map.buildings || []).some(item => worldX >= item.x * tile - 4
+          && worldX <= (item.x + item.w) * tile + 4 && worldY >= item.y * tile
+          && worldY <= (item.y + item.h + 1) * tile);
+        const overPlace = Object.values(anchors).some(point => Math.abs(worldX - point.x * tile) <= tile * 1.5
+          && Math.abs(worldY - point.y * tile) <= tile * 1.5);
+        canvas.style.cursor = overResident || overBuilding || overPlace ? 'pointer' : 'grab';
+        return;
+      }
       const now = performance.now(), dx = event.clientX - drag.x, dy = event.clientY - drag.y;
       const stepX = event.clientX - drag.lastX, stepY = event.clientY - drag.lastY, dt = Math.max(1, now - drag.lastTime);
       if (Math.abs(dx) + Math.abs(dy) > 4) drag.moved = true;
@@ -1501,7 +1535,7 @@
       const worldX = (event.offsetX - width / 2 - camX) / scale + cols * tile / 2, worldY = (event.offsetY - height / 2 - camY) / scale + rows * tile / 2;
       for (const resident of state?.residents || []) { let point = pos(resident.location); const walk = walks.get(resident.id); if (walk) point = pointAt(walk, clamp((elapsed - walk.start) / walk.duration, 0, 1)); if (Math.abs(worldX - point.x) < tile * .75 && Math.abs(worldY - point.y) < tile) { followedResident = resident.id; selectedResident = resident.id; autoFollow = true; if (aimZoom < 1.35) aimZoom = 1.35; const followScale = Math.min(width / (cols * tile), height / (rows * tile)) * aimZoom; aimCamX = (cols * tile / 2 - point.x) * followScale; aimCamY = (rows * tile / 2 - point.y) * followScale; clampCamera(); canvas.dispatchEvent(new CustomEvent('pixel-resident', { detail: resident.id, bubbles: true })); scheduleFrame(); return; } }
       selectedResident = null;
-      for (const buildingData of map.buildings || []) if (worldX >= buildingData.x * tile - 4 && worldX <= (buildingData.x + buildingData.w) * tile + 4 && worldY >= buildingData.y * tile && worldY <= (buildingData.y + buildingData.h + 1) * tile) { canvas.dispatchEvent(new CustomEvent('pixel-location', { detail: buildingData.id, bubbles: true })); return; }
+      for (const buildingData of map.buildings || []) if (worldX >= buildingData.x * tile - 4 && worldX <= (buildingData.x + buildingData.w) * tile + 4 && worldY >= buildingData.y * tile - 10 && worldY <= (buildingData.y + buildingData.h + 1) * tile) { canvas.dispatchEvent(new CustomEvent('pixel-location', { detail: buildingData.id, bubbles: true })); return; }
       // Non-building places such as the park and river still need a Canvas hit target.
       for (const [id, point] of Object.entries(anchors)) if (Math.abs(worldX - point.x * tile) <= tile * 1.5 && Math.abs(worldY - point.y * tile) <= tile * 1.5) { canvas.dispatchEvent(new CustomEvent('pixel-location', { detail: id, bubbles: true })); return; }
     };
@@ -1534,7 +1568,16 @@
     };
     canvas.addEventListener('pointerdown', down); canvas.addEventListener('pointermove', move); canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', cancel); canvas.addEventListener('lostpointercapture', lostCapture); window.addEventListener('blur', blur); canvas.addEventListener('click', click); canvas.addEventListener('wheel', wheel, { passive: false }); canvas.addEventListener('keydown', keydown);
     const resetButton = document.querySelector('#map-reset');
+    const zoomOutButton = document.querySelector('#map-zoom-out');
+    const locateButton = document.querySelector('#map-locate');
+    const zoomInButton = document.querySelector('#map-zoom-in');
     resetButton?.addEventListener('click', resetCamera);
+    const zoomOut = () => zoomBy(1 / 1.2);
+    const zoomIn = () => zoomBy(1.2);
+    const locate = locateResident;
+    zoomOutButton?.addEventListener('click', zoomOut);
+    zoomInButton?.addEventListener('click', zoomIn);
+    locateButton?.addEventListener('click', locate);
     const motionChanged = event => { reduceMotion = event.matches; if (reduceMotion) { walks.clear(); arrivals.clear(); } draw(); if (!reduceMotion) scheduleFrame(); };
     const refresh = () => { const current = getState?.(); if (current) state = current; draw(); scheduleFrame(); };
     const resizeObserver = typeof window.ResizeObserver === 'function' ? new window.ResizeObserver(resize) : null;
@@ -1544,7 +1587,7 @@
     if (reduceMotionQuery?.addEventListener) reduceMotionQuery.addEventListener('change', motionChanged);
     document.addEventListener('visibilitychange', resumeFrame);
     canvas.__pixelSceneRefresh = refresh;
-    const cleanup = () => { disposed = true; cancelAnimationFrame(raf); resizeObserver?.disconnect(); window.removeEventListener('resize', resize); document.removeEventListener('visibilitychange', resumeFrame); resetButton?.removeEventListener('click', resetCamera); if (reduceMotionQuery?.removeEventListener) reduceMotionQuery.removeEventListener('change', motionChanged); canvas.removeEventListener('pointerdown', down); canvas.removeEventListener('pointermove', move); canvas.removeEventListener('pointerup', up); canvas.removeEventListener('pointercancel', cancel); canvas.removeEventListener('lostpointercapture', lostCapture); window.removeEventListener('blur', blur); canvas.removeEventListener('click', click); canvas.removeEventListener('wheel', wheel); canvas.removeEventListener('keydown', keydown); delete canvas.__pixelSceneRefresh; if (canvas.__pixelSceneCleanup === cleanup) delete canvas.__pixelSceneCleanup; };
+    const cleanup = () => { disposed = true; cancelAnimationFrame(raf); resizeObserver?.disconnect(); window.removeEventListener('resize', resize); document.removeEventListener('visibilitychange', resumeFrame); resetButton?.removeEventListener('click', resetCamera); zoomOutButton?.removeEventListener('click', zoomOut); locateButton?.removeEventListener('click', locate); zoomInButton?.removeEventListener('click', zoomIn); if (reduceMotionQuery?.removeEventListener) reduceMotionQuery.removeEventListener('change', motionChanged); canvas.removeEventListener('pointerdown', down); canvas.removeEventListener('pointermove', move); canvas.removeEventListener('pointerup', up); canvas.removeEventListener('pointercancel', cancel); canvas.removeEventListener('lostpointercapture', lostCapture); window.removeEventListener('blur', blur); canvas.removeEventListener('click', click); canvas.removeEventListener('wheel', wheel); canvas.removeEventListener('keydown', keydown); delete canvas.__pixelSceneRefresh; if (canvas.__pixelSceneCleanup === cleanup) delete canvas.__pixelSceneCleanup; };
     canvas.__pixelSceneCleanup = cleanup;
     return cleanup;
   }
