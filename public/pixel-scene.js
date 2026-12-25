@@ -1787,7 +1787,12 @@
           if (settling >= 1) arrivals.delete(resident.id);
         }
         const spritePoint = settling < 1 ? { ...point, y: point.y - (1 - settling) * 2 } : point;
-        const frame = walking ? Math.floor(((walk.distanceOffset || 0) + (point.distance || 0)) / 5) % 4 : 0;
+        // Keep the last distance-sampled gait pose through the short landing
+        // brake. Resetting straight to frame 0 as soon as the route ends makes
+        // the feet pop while the body is still settling into the station.
+        const frame = walking
+          ? Math.floor(((walk.distanceOffset || 0) + (point.distance || 0)) / 5) % 4
+          : settling < 1 && arrival ? arrival.frame || 0 : 0;
         const priorDirection = facing.get(resident.id) || direction;
         // A turn blend only belongs to an active route. Arrivals and idle
         // residents must not retain a completed corner transition until a later
