@@ -377,6 +377,20 @@
       const points = route(from, resident?.location).map(point => ({ x: point.x, y: point.y }));
       return appendStationApproach(points, resident);
     }
+    function routeFromPoint(startPoint, from, to, resident) {
+      const destination = pos(to);
+      const startTile = { x: Math.floor(startPoint.x / tile), y: Math.floor(startPoint.y / tile) };
+      const destinationTile = { x: Math.floor(destination.x / tile), y: Math.floor(destination.y / tile) };
+      const tileMotion = map.tileRouteMotion?.(startTile, destinationTile);
+      if (tileMotion?.steps?.length) {
+        return appendStationApproach([startPoint, ...tileMotion.steps.map(step => ({ x: (step.x + .5) * tile, y: (step.y + .5) * tile })), destination]
+          .filter((point, index, all) => !index || point.x !== all[index - 1].x || point.y !== all[index - 1].y), resident);
+      }
+      // Legacy maps have no tile navigator. Keep the old landmark fallback, but
+      // only use it when a safe point-to-point route is unavailable.
+      return appendStationApproach([startPoint, ...route(from, to).slice(1)]
+        .filter((point, index, all) => !index || point.x !== all[index - 1].x || point.y !== all[index - 1].y), resident);
+    }
     function appendStationApproach(points, resident) {
       const station = stationFor(resident);
       const end = points.at(-1);
@@ -464,9 +478,8 @@
       if (reduceMotion) { walks.delete(resident.id); return; }
       const points = startPoint && activeWalk
         ? appendStationApproach(continueRoute(activeWalk, progress, to), resident)
-        : startPoint ? appendStationApproach([{ x: startPoint.x, y: startPoint.y }, pos(from), ...route(from, to).slice(1)]
-          .filter((point, index, all) => !index || point.x !== all[index - 1].x || point.y !== all[index - 1].y), resident)
-          : routeToStation(from, resident);
+        : startPoint ? routeFromPoint(startPoint, from, to, resident)
+        : routeToStation(from, resident);
       const segments = routeSegments(points);
       const length = segments.length ? segments[segments.length - 1].end : 0;
       const speed = [1, 2, 4].includes(Number(state?.speed)) ? Number(state.speed) : 1;
