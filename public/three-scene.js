@@ -96,6 +96,8 @@ const weatherBasePositions = new Float32Array(weatherParticleCount * 3);
 let weatherElapsed = 0;
 let weatherOpacity = 0;
 let currentWeather = null;
+const weatherTargetColor = new THREE.Color(0xe8f2ff);
+let weatherTargetSize = 0.11;
 const raycaster = new THREE.Raycaster();
 const pointer = new THREE.Vector2();
 const lights = {};
@@ -529,18 +531,24 @@ function updateWeather(delta = 1 / 60) {
     const particles = weatherParticlesObject;
     if (particles) {
       const snow = weather === '雪';
-      particles.material.color.set(snow ? 0xffffff : 0xb8d8ec);
-      particles.material.size = snow ? 0.16 : 0.07;
+      weatherTargetColor.set(snow ? 0xffffff : 0xb8d8ec);
+      weatherTargetSize = snow ? 0.16 : 0.07;
     }
-  }
-  if (reduceMotion || state.paused) weatherOpacity = isPrecipitating ? 1 : 0;
-  else {
-    const targetOpacity = isPrecipitating ? 1 : 0;
-    weatherOpacity += (targetOpacity - weatherOpacity) * (1 - Math.exp(-Math.min(delta, 0.05) * 2.8));
-    if (Math.abs(targetOpacity - weatherOpacity) < 0.002) weatherOpacity = targetOpacity;
   }
   const particles = weatherParticlesObject;
   if (!particles) return;
+  if (reduceMotion || state.paused) {
+    weatherOpacity = isPrecipitating ? 1 : 0;
+    particles.material.color.copy(weatherTargetColor);
+    particles.material.size = weatherTargetSize;
+  } else {
+    const targetOpacity = isPrecipitating ? 1 : 0;
+    weatherOpacity += (targetOpacity - weatherOpacity) * (1 - Math.exp(-Math.min(delta, 0.05) * 2.8));
+    if (Math.abs(targetOpacity - weatherOpacity) < 0.002) weatherOpacity = targetOpacity;
+    const styleBlend = 1 - Math.exp(-Math.min(delta, 0.05) * 8);
+    particles.material.color.lerp(weatherTargetColor, styleBlend);
+    particles.material.size += (weatherTargetSize - particles.material.size) * styleBlend;
+  }
   particles.visible = weatherOpacity > 0.002;
   particles.material.opacity = 0.8 * weatherOpacity;
   const snow = weather === '雪';
