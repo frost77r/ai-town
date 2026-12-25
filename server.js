@@ -572,7 +572,7 @@ function advanceWorldDay(day) {
   // Growth is settled once for every completed watered day. Persist growthDay
   // so loading an older save or repeating a boundary cannot double-advance.
   for (const plot of state.farmland) {
-    if (!plot.cropId || plot.ready || seasonForDay(day) === 'winter' || plot.wateredDay !== day - 1) continue;
+    if (!plot.cropId || plot.ready || seasonForDay(day - 1) === 'winter' || plot.wateredDay !== day - 1) continue;
     if (plot.growthDay === day - 1) continue;
     const crop = CROPS[plot.cropId];
     if (!crop) continue;
