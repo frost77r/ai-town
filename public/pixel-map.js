@@ -2179,11 +2179,14 @@
     if (Object.keys(tileMetadata).some((tile) => !Object.prototype.hasOwnProperty.call(tileLegend, tile))
       || Object.keys(tileLegend).some((tile) => !Object.prototype.hasOwnProperty.call(tileMetadata, tile))) add('tile legend and metadata symbols do not match');
     const buildingIds = buildings.map((building) => building.id);
+    const anchorIds = Object.keys(anchors);
     if (serverLocationIds.length !== locationIds.length
       || serverLocationIds.some((id, index) => id !== locationIds[index])) add('map location IDs do not match server.js order');
     if (buildings.length !== locationIds.length || new Set(buildingIds).size !== buildings.length
       || buildingIds.some((id) => !Object.prototype.hasOwnProperty.call(anchors, id))
       || locationIds.some((id) => !buildingById[id])) add('building and anchor IDs do not match exactly');
+    if (anchorIds.length !== serverLocationIds.length
+      || serverLocationIds.some((id, index) => anchorIds[index] !== id)) add('anchor IDs do not match server.js order exactly');
     for (const [id, anchor] of Object.entries(anchors)) {
       if (!inBounds(anchor.x, anchor.y)) add(`anchor ${id} is out of bounds`);
       else if (!mapQueries.isWalkable(anchor.x, anchor.y)) add(`anchor ${id} is not walkable`);
