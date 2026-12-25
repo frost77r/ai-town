@@ -1331,6 +1331,14 @@ function dailyWorkWageFor(residentId, own = state?.residents?.[residentId]) {
   // wages meaningful without letting an unbounded skill value mint coins.
   return DAILY_WORK_WAGE + Math.min(MAX_DAILY_WORK_WAGE - DAILY_WORK_WAGE, Math.floor(proficiency / 50));
 }
+function workUnitsForWage(residentId, own = state?.residents?.[residentId]) {
+  const definition = getResident(residentId);
+  const skill = definition ? JOB_PRIMARY_SKILL[definition.job] : null;
+  const proficiency = Math.max(0, Math.min(100, Number(own?.skills?.[skill]) || 0));
+  // Skilled residents complete the same wage-earning shift in fewer work ticks,
+  // with a two-tick floor so career mastery cannot bypass the daily wage cap.
+  return Math.max(2, WORK_UNITS_FOR_WAGE - Math.floor(proficiency / 50));
+}
 function workEnergyCostFor(residentId, own = state?.residents?.[residentId]) {
   const definition = getResident(residentId);
   const skill = definition ? JOB_PRIMARY_SKILL[definition.job] : null;
@@ -1352,8 +1360,9 @@ function settleWorkWage(residentId, workplace) {
   }
   const dailyWage = dailyWorkWageFor(residentId, own);
   if (own.workCoinsToday >= dailyWage) return 0;
-  own.workUnitsToday = Math.min(WORK_UNITS_FOR_WAGE, (own.workUnitsToday || 0) + 1);
-  if (own.workUnitsToday < WORK_UNITS_FOR_WAGE) return 0;
+  const unitsForWage = workUnitsForWage(residentId, own);
+  own.workUnitsToday = Math.min(unitsForWage, (own.workUnitsToday || 0) + 1);
+  if (own.workUnitsToday < unitsForWage) return 0;
   const payment = Math.min(dailyWage - (own.workCoinsToday || 0), dailyWage);
   own.workCoinsToday += payment;
   own.workUnitsToday = 0;
