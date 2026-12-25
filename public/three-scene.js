@@ -385,6 +385,21 @@ function addProps() {
   bridgePiers.castShadow = true;
   bridgePiers.receiveShadow = true;
   world.add(bridgePiers);
+  const bridgeFastenerMaterial = makeMaterial(0x664a35);
+  const bridgeFasteners = new THREE.InstancedMesh(new THREE.BoxGeometry(0.055, 0.025, 0.055), bridgeFastenerMaterial, 16);
+  bridgeFasteners.name = 'bridge-deck-fasteners';
+  let fastenerIndex = 0;
+  for (let board = 0; board < 8; board++) {
+    const z = bridgeCenter.z - 0.72 + board * 0.205;
+    for (const x of [15.48, 20.82]) {
+      instanceTransform.position.set(x, 0.268, z);
+      instanceTransform.rotation.set(0, 0, 0); instanceTransform.scale.set(1, 1, 1); instanceTransform.updateMatrix();
+      bridgeFasteners.setMatrixAt(fastenerIndex++, instanceTransform.matrix);
+    }
+  }
+  bridgeFasteners.instanceMatrix.needsUpdate = true;
+  bridgeFasteners.receiveShadow = true;
+  world.add(bridgeFasteners);
   const bridgeBraceMaterial = makeMaterial(0x725039);
   const bridgeBraces = new THREE.InstancedMesh(new THREE.BoxGeometry(0.13, 0.13, 0.92), bridgeBraceMaterial, 4);
   bridgeBraces.name = 'bridge-braces';
