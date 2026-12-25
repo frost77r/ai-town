@@ -619,13 +619,22 @@ test('对话互动会推进双方关系等级并写入双方记忆', async () =>
   state.residents[mei.id].relationshipScores ||= {};
   state.residents[mei.id].relationshipScores[jun.id] = 69;
   state.residents[mei.id].relationships[jun.id] = '熟人';
+  state.residents[jun.id].relationshipScores[mei.id] = 49;
+  state.residents[jun.id].relationships[mei.id] = '初识';
   // Keep this test focused on conversation; gift actions are now autonomous candidates.
   state.residents[mei.id].inventory = {};
   state.residents[jun.id].inventory = {};
+  state.residents[mei.id].skills.social = 100;
+  state.residents[jun.id].skills.social = 50;
+  const meiBefore = state.residents[mei.id].relationshipScores[jun.id];
+  const junBefore = state.residents[jun.id].relationshipScores[mei.id];
   await town.runTick(async () => responseFor({ action: 'talk', target_location: 'square', target_resident: 'jun', say: '最近过得怎么样？' }));
   const updated = town._getState();
-  assert.equal(updated.residents[mei.id].relationshipScores[jun.id], 71);
+  assert.equal(updated.residents[mei.id].relationshipScores[jun.id], meiBefore + 4, 'the initiating resident applies their social proficiency');
   assert.equal(updated.residents[mei.id].relationships[jun.id], '好友');
+  assert.equal(updated.residents[jun.id].relationshipScores[mei.id], junBefore + 3, 'the listener also applies their own social proficiency');
+  assert.equal(updated.residents[mei.id].relationshipHistory.find((entry) => entry.type === 'conversation' && entry.resident === jun.id)?.delta, 4);
+  assert.equal(updated.residents[jun.id].relationshipHistory.find((entry) => entry.type === 'conversation' && entry.resident === mei.id)?.delta, 3);
   assert.ok(updated.residents[mei.id].relationshipHistory.some((entry) => entry.resident === jun.id));
   assert.ok(updated.residents[jun.id].memory.some((entry) => entry.type === 'relationship' && entry.source === mei.id));
   assert.equal(updated.residents[jun.id].memory.filter((entry) => entry.type === 'conversation' && entry.source === mei.id).length, 1, 'explicit talk should not also be replayed as an ambient encounter');

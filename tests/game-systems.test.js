@@ -660,6 +660,29 @@ test('hungry residents do not offer their last food as a gift', () => {
   assert.deepEqual(giver.inventory, { berry: 1 }, 'protected food stays in inventory');
 });
 
+test('social proficiency improves positive gift appreciation within a bounded cap', () => {
+  const state = town._getState();
+  const giver = state.residents.mei;
+  const recipient = state.residents.jun;
+  giver.location = recipient.location = 'square';
+  giver.inventory = { wood: 2, fish: 1 };
+  giver.giftsToday = {};
+  giver.skills.social = 0;
+  const base = giver.relationshipScores.jun ?? 75;
+  assert.equal(town.giveGift('mei', 'jun', 'wood'), true);
+  assert.equal(giver.relationshipScores.jun, base + 8);
+  state.day += 1;
+  giver.skills.social = 100;
+  const skilledBase = giver.relationshipScores.jun;
+  assert.equal(town.giveGift('mei', 'jun', 'wood'), true);
+  assert.equal(giver.relationshipScores.jun, skilledBase + 10, 'mastery adds two points but cannot exceed the +10 positive-gift cap');
+  state.day += 1;
+  const dislikedBase = giver.relationshipScores.jun;
+  assert.equal(town.giveGift('mei', 'jun', 'fish'), true);
+  assert.equal(giver.relationshipScores.jun, dislikedBase - 2, 'social skill cannot reverse a disliked gift');
+  assert.equal(recipient.relationshipScores.mei, giver.relationshipScores.jun, 'reciprocal relationship receives the same actual delta');
+});
+
 test('gifts update reciprocal relationship once per resident pair per day', () => {
   const state = town._getState(); const a = state.residents.mei; const b = state.residents.jun;
   a.location = b.location = 'square'; a.inventory = { berry: 1 };
