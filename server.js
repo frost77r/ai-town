@@ -771,6 +771,14 @@ function conversationRelationshipDelta(own) {
   // one chat never replaces repeated, reciprocal interaction.
   return 2 + Math.floor(social / 50);
 }
+function giftRelationshipDeltaFor(giver, recipientId, itemId) {
+  const base = giftRelationshipDelta(recipientId, itemId);
+  if (base <= 0) return base;
+  const social = Math.max(0, Math.min(100, Number(giver?.skills?.social) || 0));
+  // Social skill improves how thoughtfully a positive gift is received, but
+  // cannot turn a disliked gift into a positive one or exceed +10.
+  return Math.min(10, base + Math.floor(social / 50));
+}
 function explorationMoodBonus(own) {
   // Careful observers get a small, bounded mood lift from discoveries; rewards
   // remain deterministic and this never changes item, coin, or inventory rules.
@@ -892,7 +900,7 @@ function sellItem(residentId, itemId, amount) {
   return true;
 }
 function buyItem(residentId, itemId, amount = 1) { const own = state.residents[residentId]; const price = marketBuyPrice(itemId); const tool = TOOL_DURABILITY[itemId]; const replacingBrokenTool = !!tool && amount === 1 && own?.inventory?.[itemId] > 0 && !hasUsableTool(own, itemId); const duplicateUsableTool = !!tool && own?.inventory?.[itemId] > 0 && hasUsableTool(own, itemId); const addsInventory = !replacingBrokenTool; if (!own || own.location !== 'market' || !Number.isInteger(amount) || amount < 1 || (tool && amount !== 1) || duplicateUsableTool || !price || (state.market.inventory[itemId] || 0) < amount || own.coins < price * amount || (addsInventory && !canAddItems(own.inventory, { [itemId]: amount }, own.inventoryCapacity))) return false; const coins = price * amount; own.coins -= coins; state.market.inventory[itemId] -= amount; if (replacingBrokenTool) grantTool(own, itemId); else { addItems(own.inventory, { [itemId]: amount }, own.inventoryCapacity); if (tool) grantTool(own, itemId); } addEvent('trade', `${getResident(residentId).name}购买${ITEMS[itemId].name} ×${amount}，花费${coins}枚金币。`, [residentId], own.location, { side: 'buy', item: itemId, amount, unitPrice: price, coins }); return true; }
-function giveGift(fromId, toId, itemId) { const from = state.residents[fromId]; const to = state.residents[toId]; const tool = TOOL_DURABILITY[itemId]; if (!from || !to || fromId === toId || from.location !== to.location || !ITEMS[itemId] || !from.inventory[itemId] || from.giftsToday[toId] === state.day || (tool && to.inventory?.[itemId] > 0) || !canAddItems(to.inventory, { [itemId]: 1 }, to.inventoryCapacity)) return false; const delta = giftRelationshipDelta(toId, itemId); const transferredDurability = tool ? toolDurability(from, itemId) : null; from.inventory[itemId]--; if (tool) from.toolDurability = normalizeToolDurability(from.toolDurability, from.inventory); addItems(to.inventory, { [itemId]: 1 }, to.inventoryCapacity); if (tool) { to.toolDurability = normalizeToolDurability(to.toolDurability, to.inventory); to.toolDurability[itemId] = transferredDurability; } from.giftsToday[toId] = state.day; from.relationshipScores[toId] = clamp(relationScore(from, toId) + delta); to.relationshipScores[fromId] = clamp(relationScore(to, fromId) + delta); from.relationships[toId] = relationLabel(from.relationshipScores[toId]); to.relationships[fromId] = relationLabel(to.relationshipScores[fromId]); from.relationshipHistory.push({ day: state.day, tick: state.tick, resident: toId, type: 'gift', item: itemId, delta }); to.relationshipHistory.push({ day: state.day, tick: state.tick, resident: fromId, type: 'gift', item: itemId, delta }); addEvent('gift', `${getResident(fromId).name}送给${getResident(toId).name}${ITEMS[itemId].name}。`, [fromId, toId], from.location, { item: itemId, delta }); return true; }
+function giveGift(fromId, toId, itemId) { const from = state.residents[fromId]; const to = state.residents[toId]; const tool = TOOL_DURABILITY[itemId]; if (!from || !to || fromId === toId || from.location !== to.location || !ITEMS[itemId] || !from.inventory[itemId] || from.giftsToday[toId] === state.day || (tool && to.inventory?.[itemId] > 0) || !canAddItems(to.inventory, { [itemId]: 1 }, to.inventoryCapacity)) return false; const delta = giftRelationshipDeltaFor(from, toId, itemId); const transferredDurability = tool ? toolDurability(from, itemId) : null; from.inventory[itemId]--; if (tool) from.toolDurability = normalizeToolDurability(from.toolDurability, from.inventory); addItems(to.inventory, { [itemId]: 1 }, to.inventoryCapacity); if (tool) { to.toolDurability = normalizeToolDurability(to.toolDurability, to.inventory); to.toolDurability[itemId] = transferredDurability; } from.giftsToday[toId] = state.day; from.relationshipScores[toId] = clamp(relationScore(from, toId) + delta); to.relationshipScores[fromId] = clamp(relationScore(to, fromId) + delta); from.relationships[toId] = relationLabel(from.relationshipScores[toId]); to.relationships[fromId] = relationLabel(to.relationshipScores[fromId]); from.relationshipHistory.push({ day: state.day, tick: state.tick, resident: toId, type: 'gift', item: itemId, delta }); to.relationshipHistory.push({ day: state.day, tick: state.tick, resident: fromId, type: 'gift', item: itemId, delta }); addEvent('gift', `${getResident(fromId).name}送给${getResident(toId).name}${ITEMS[itemId].name}。`, [fromId, toId], from.location, { item: itemId, delta }); return true; }
 function participateInEvent(residentId, activity) {
   const own = state?.residents?.[residentId];
   const active = own?.activeEvent;
@@ -2014,21 +2022,23 @@ async function runTick(fetchImpl = global.fetch) {
         const relation = other.relationships[def.id];
         const current = relationScore(other, def.id);
         other.relationshipScores ||= {};
-        other.relationshipScores[def.id] = clamp(current + conversationRelationshipDelta(other));
+        const listenerDelta = conversationRelationshipDelta(other);
+        other.relationshipScores[def.id] = clamp(current + listenerDelta);
         other.relationships[def.id] = relationLabel(other.relationshipScores[def.id]);
         own.relationshipScores ||= {};
-        own.relationshipScores[d.target_resident] = clamp(relationScore(own, d.target_resident) + conversationRelationshipDelta(own));
+        const speakerDelta = conversationRelationshipDelta(own);
+        own.relationshipScores[d.target_resident] = clamp(relationScore(own, d.target_resident) + speakerDelta);
         own.relationships[d.target_resident] = relationLabel(own.relationshipScores[d.target_resident]);
         own.relationshipProgress ||= {};
         own.relationshipProgress[d.target_resident] = clamp((own.relationshipProgress[d.target_resident] || 0) + 1);
         other.relationshipProgress ||= {};
         other.relationshipProgress[def.id] = clamp((other.relationshipProgress[def.id] || 0) + 1);
-        const interaction = { day: state.day, tick: state.tick, resident: d.target_resident, type: 'conversation', delta: 2 };
+        const interaction = { day: state.day, tick: state.tick, resident: d.target_resident, type: 'conversation', delta: speakerDelta };
         own.relationshipHistory ||= [];
         own.relationshipHistory.push(interaction);
         own.relationshipHistory = own.relationshipHistory.slice(-40);
         other.relationshipHistory ||= [];
-        other.relationshipHistory.push({ day: state.day, tick: state.tick, resident: def.id, type: 'conversation', delta: 2 });
+        other.relationshipHistory.push({ day: state.day, tick: state.tick, resident: def.id, type: 'conversation', delta: listenerDelta });
         other.relationshipHistory = other.relationshipHistory.slice(-40);
         addMemory(def.id, { type: 'relationship', text: `和${getResident(d.target_resident)?.name || '镇民'}聊过近况，关系更熟悉了。`, source: d.target_resident });
         addMemory(d.target_resident, { type: 'relationship', text: `和${def.name}聊过近况，关系更熟悉了。`, source: def.id });
