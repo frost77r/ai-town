@@ -1629,11 +1629,22 @@
     return label;
   }
 
-  function drawBubble(ctx, text, px, py) {
+  function drawBubble(ctx, text, px, py, options) {
     if (!ctx) return;
     const content = String(text == null ? '' : text).replace(/[\u0000-\u001f\u007f-\u009f]+/g, ' ').trim();
     if (!content) return;
+    const opts = options && typeof options === 'object' ? options : {};
+    const alphaValue = Number(opts.alpha);
+    const alpha = opts.alpha == null || opts.alpha === '' || !Number.isFinite(alphaValue)
+      ? 1
+      : Math.max(0, Math.min(1, alphaValue));
+    const offsetXValue = Number(opts.offsetX);
+    const offsetYValue = Number(opts.offsetY);
+    const offsetX = Number.isFinite(offsetXValue) ? offsetXValue : 0;
+    const offsetY = Number.isFinite(offsetYValue) ? offsetYValue : 0;
+    if (alpha <= 0) return;
     ctx.save();
+    ctx.globalAlpha *= alpha;
     ctx.font = '10px sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
@@ -1642,8 +1653,8 @@
     const width = Math.max(24, Math.min(96, ctx.measureText(label).width + 12));
     const height = 20;
     const anchorX = Number(px), anchorY = Number(py);
-    const bubbleX = Number.isFinite(anchorX) ? anchorX : 0;
-    const bubbleY = Number.isFinite(anchorY) ? anchorY : 0;
+    const bubbleX = (Number.isFinite(anchorX) ? anchorX : 0) + offsetX;
+    const bubbleY = (Number.isFinite(anchorY) ? anchorY : 0) + offsetY;
     const x = bubbleX - width / 2, y = bubbleY - height - 5;
     ctx.fillStyle = '#fffdf4'; ctx.strokeStyle = '#564b3d'; ctx.lineWidth = 1;
     ctx.beginPath();
