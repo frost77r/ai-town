@@ -1355,10 +1355,10 @@
   const workingActivities = new Set(['fishing', 'planting', 'digging', 'watering', 'chopping', 'mining', 'cooking', 'building', 'crafting', 'harvesting', 'gathering', 'collecting', 'repairing', 'cleaning', 'sewing', 'animalCare']);
 
   const gaitProfiles = {
-    soft: [0.78, 0.72, 0.55, -0.10], measured: [0.92, 0.88, 0.82, 0.02], floating: [0.68, 0.62, 0.36, 0.12],
-    grounded: [1.12, 1.08, 1.12, -0.16], bright: [1.04, 1.16, 0.94, 0.14], steady: [0.86, 0.96, 0.76, -0.04],
-    lively: [1.16, 1.22, 1.08, 0.18], wide: [1.22, 1.08, 1.02, -0.12], light: [0.74, 0.82, 0.48, 0.10],
-    brisk: [1.1, 1.02, 0.92, -0.08], careful: [0.8, 0.68, 0.62, 0.04], formal: [0.9, 0.72, 0.7, -0.02]
+    soft: [0.78, 0.72, 0.55, -0.10, 0.18], measured: [0.92, 0.88, 0.82, 0.02, -0.08], floating: [0.68, 0.62, 0.36, 0.12, 0.12],
+    grounded: [1.12, 1.08, 1.12, -0.16, -0.16], bright: [1.04, 1.16, 0.94, 0.14, 0.16], steady: [0.86, 0.96, 0.76, -0.04, -0.04],
+    lively: [1.16, 1.22, 1.08, 0.18, 0.20], wide: [1.22, 1.08, 1.02, -0.12, -0.12], light: [0.74, 0.82, 0.48, 0.10, 0.10],
+    brisk: [1.1, 1.02, 0.92, -0.08, -0.14], careful: [0.8, 0.68, 0.62, 0.04, 0.06], formal: [0.9, 0.72, 0.7, -0.02, -0.02]
   };
 
   function drawResident(ctx, r, px, py, dir, frame, scale) {
@@ -1415,7 +1415,7 @@
     // phase, position, and stop blending; the 12 people therefore feel distinct
     // in motion without turning this renderer into a behavior system.
     const gaitProfile = gaitProfiles[p.walkStyle] || [1, 1, 1];
-    const strideScale = gaitProfile[0], armScale = gaitProfile[1], bobScale = gaitProfile[2], leanScale = gaitProfile[3];
+    const strideScale = gaitProfile[0], armScale = gaitProfile[1], bobScale = gaitProfile[2], leanScale = gaitProfile[3], footRollScale = gaitProfile[4];
     const gaitStep = gait * strideScale;
     const gaitBob = bob * bobScale;
     const gaitArm = gait * armScale;
@@ -1461,6 +1461,7 @@
     const movingLegFactor = 1 - postureBlend;
     // Walking feet ease into a planted work/seated pose instead of switching
     // off at the final frame of an activity transition.
+    const footRoll = gait * footRollScale * movingLegFactor;
     const stepLift = -gaitStep * movingLegFactor;
     // Switch to the compact seated/crouched geometry only after the transition
     // has visually converged. Before then, the shared walking geometry is eased
@@ -1862,8 +1863,15 @@
       rect(3, 16, 5, 2, p.pants); rect(8, 16, 5, 2, p.pants);
       rect(2, 18, 5, 1, p.shoes); rect(9, 18, 5, 1, p.shoes);
     } else {
+      // Individual foot roll adds a tiny toe-first / heel-first landing cue.
+      // It only changes the shoe's top pixel row; the two-row shoe and foot
+      // anchor remain planted, and the sinusoid returns smoothly at phase wrap.
+      const leftToe = Math.max(0, footRoll), rightToe = Math.max(0, -footRoll);
+      const leftHeel = Math.max(0, -footRoll), rightHeel = Math.max(0, footRoll);
       rect(4 + footLeg, 16 + stepLift, 3, 3, p.pants); rect(9 - footLeg, 16 - stepLift, 3, 3, p.pants);
       rect(3 + footLeg, 18 + stepLift, 4, 2, p.shoes); rect(9 - footLeg, 18 - stepLift, 4, 2, p.shoes);
+      rect(4 + footLeg, 18 + stepLift, 2, 1, leftToe >= leftHeel ? p.trim : p.accent);
+      rect(10 - footLeg, 18 - stepLift, 2, 1, rightToe >= rightHeel ? p.trim : p.accent);
     }
     ctx.save();
     ctx.translate(0, groundCrouch);
