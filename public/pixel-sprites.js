@@ -1627,7 +1627,9 @@
           }
         }
         else { rect(5, 6, 1, 1, p.eye || dark); rect(10, 6, 1, 1, p.eye || dark); }
-        rect(7, 8, 2, 1, '#b66f68');
+        const talkMouth = activity === 'socializing' ? Math.max(0, Math.sin(actionCycle * Math.PI * 2)) * activityBlend : 0;
+        rect(7, 8, 2, 1, talkMouth > 0.35 ? dark : '#b66f68');
+        if (talkMouth > 0.35) rect(7, 9, 2, 1, '#d8877b');
         // A small directional skin-light pass gives the face a readable plane at
         // the enlarged town zoom. Keep it inside the existing head silhouette so
         // resident-specific hair, eyes and face marks remain the stronger cues.
