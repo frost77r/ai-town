@@ -618,16 +618,20 @@
         ctx.save();
         for (const fish of riverFish) {
           const phase = seconds * 0.62 + fish.phase;
-          const shift = Math.sin(phase) * 2;
-          const left = Math.round(fish.x * tile + 4 + shift);
+          const drift = Math.sin(phase) * 2;
+          const facing = Math.cos(phase) >= 0 ? 1 : -1;
+          const centerX = Math.round(fish.x * tile + 8 + drift);
           const top = fish.y * tile + 6 + Math.round(Math.sin(phase * 0.7));
+          // The tail swaps sides as the fish turns at the ends of its tiny
+          // looping swim, keeping the silhouette readable instead of sliding
+          // sideways with a permanently fixed heading.
           ctx.globalAlpha = moonlight * (0.16 + (Math.sin(phase * 0.8) + 1) * 0.08);
           ctx.fillStyle = '#d3e5ce';
-          ctx.fillRect(left + 2, top, 4, 1);
-          ctx.fillRect(left + 1, top + 1, 1, 1);
-          ctx.fillRect(left + 6, top + 1, 1, 1);
-          ctx.fillRect(left + 3, top - 1, 1, 1);
-          ctx.fillRect(left + 3, top + 1, 1, 1);
+          ctx.fillRect(centerX - 2, top, 4, 1);
+          ctx.fillRect(centerX - facing * 3, top + 1, 2, 1);
+          ctx.fillRect(centerX + facing * 2, top + 1, 1, 1);
+          ctx.fillRect(centerX - facing, top - 1, 1, 1);
+          ctx.fillRect(centerX - facing, top + 1, 1, 1);
         }
         ctx.restore();
       }
