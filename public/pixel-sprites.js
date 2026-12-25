@@ -1699,8 +1699,13 @@
     const height = 20;
     const anchorX = Number(px), anchorY = Number(py);
     const bubbleX = (Number.isFinite(anchorX) ? anchorX : 0) + offsetX;
+    const tailX = Number.isFinite(anchorX) ? anchorX : 0;
     const bubbleY = (Number.isFinite(anchorY) ? anchorY : 0) + offsetY;
     const x = bubbleX - width / 2, y = bubbleY - height - 5;
+    // Scene offsets are used to stagger simultaneous dialogue. Move the balloon
+    // body, but keep its pointer attached to the resident's real x anchor so a
+    // displaced bubble still reads as belonging to that speaker.
+    const pointerX = Math.max(x + 6, Math.min(x + width - 6, tailX));
     ctx.fillStyle = '#fffdf4'; ctx.strokeStyle = '#564b3d'; ctx.lineWidth = 1;
     ctx.beginPath();
     if (typeof ctx.roundRect === 'function') ctx.roundRect(x, y, width, height, 5);
@@ -1723,17 +1728,17 @@
     ctx.beginPath();
     ctx.moveTo(x + 6, y + 2); ctx.lineTo(x + width - 6, y + 2);
     ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 1; ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(bubbleX - 3, y + height - 1); ctx.lineTo(bubbleX, y + height + 4); ctx.lineTo(bubbleX + 3, y + height - 1);
+    ctx.beginPath(); ctx.moveTo(pointerX - 3, y + height - 1); ctx.lineTo(pointerX, y + height + 4); ctx.lineTo(pointerX + 3, y + height - 1);
     // Match the balloon's subtle outer keyline on the pointer too; a dark
     // one-pixel tail alone can disappear against grass or pale path tiles.
     ctx.strokeStyle = 'rgba(49,42,35,.42)'; ctx.lineWidth = 4; ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(bubbleX - 3, y + height - 1); ctx.lineTo(bubbleX, y + height + 4); ctx.lineTo(bubbleX + 3, y + height - 1);
+    ctx.beginPath(); ctx.moveTo(pointerX - 3, y + height - 1); ctx.lineTo(pointerX, y + height + 4); ctx.lineTo(pointerX + 3, y + height - 1);
     ctx.fillStyle = '#fffdf4'; ctx.fill();
     // Stroke only the two tail edges, then mask the bubble's bottom border at
     // the join so the pointer reads as one clean speech balloon, not a diamond.
-    ctx.beginPath(); ctx.moveTo(bubbleX - 3, y + height - 1); ctx.lineTo(bubbleX, y + height + 4); ctx.lineTo(bubbleX + 3, y + height - 1);
+    ctx.beginPath(); ctx.moveTo(pointerX - 3, y + height - 1); ctx.lineTo(pointerX, y + height + 4); ctx.lineTo(pointerX + 3, y + height - 1);
     ctx.strokeStyle = '#564b3d'; ctx.lineWidth = 1; ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(bubbleX - 2, y + height - 1); ctx.lineTo(bubbleX + 2, y + height - 1);
+    ctx.beginPath(); ctx.moveTo(pointerX - 2, y + height - 1); ctx.lineTo(pointerX + 2, y + height - 1);
     ctx.strokeStyle = '#fffdf4'; ctx.lineWidth = 2; ctx.stroke();
     ctx.fillStyle = '#3b352e'; ctx.fillText(label, bubbleX, y + height / 2 + .5, width - 8);
     ctx.restore();
