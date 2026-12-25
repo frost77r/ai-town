@@ -2373,6 +2373,7 @@
           for (const entry of pathTileIndex[`${x},${y}`] || []) visible.push(entry);
         }
       }
+      if (visible.length < 2) return visible;
       return visible.sort((a, b) => a.order - b.order);
     },
     pathTilesInPixelBounds(px, py, width, height, scale = 1) {
