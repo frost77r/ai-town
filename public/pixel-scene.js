@@ -413,7 +413,7 @@
       if (tileMotion?.steps?.length) {
         const startTileCenter = { x: (startTile.x + .5) * tile, y: (startTile.y + .5) * tile };
         return appendStationApproach([startPoint,
-          ...(startPoint.x !== startTileCenter.x && startPoint.y !== startTileCenter.y
+          ...(startPoint.x !== startTileCenter.x || startPoint.y !== startTileCenter.y
             ? [{ x: startTileCenter.x, y: startPoint.y }] : []),
           startTileCenter,
           ...tileMotion.steps.slice(1).map(step => ({ x: (step.x + .5) * tile, y: (step.y + .5) * tile })),
