@@ -3545,7 +3545,7 @@
       const items = mapQueries.interactablesAt(x, y, mode);
       return action == null ? items.length > 0 : items.some((item) => item.actions.includes(action));
     },
-    decorationsAt(type) { return decorationsByType[type] || []; },
+    decorationsAt(type) { return (decorationsByType[type] || []).slice(); },
     interactionOptions(action, locationId = null) {
       const options = interactionCatalog[action] || [];
       const matching = locationId == null ? options : options.filter(({ item }) => item.location === locationId);
