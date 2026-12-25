@@ -2038,6 +2038,29 @@
       ctx.restore();
     }
 
+    function drawResidentGrounding(actors, now) {
+      if (!actors.length) return;
+      const seconds = reduceMotion ? 0 : now / 1000;
+      ctx.save();
+      // Add a compact, soft-edged pixel shadow after the global day/night wash:
+      // the resident sprite is tinted with the world, while its footing remains
+      // readable against dark paths and grass. Scale the footprint with gait so
+      // it subtly follows the character without introducing a separate timer.
+      for (const { resident, point } of actors) {
+        const walk = walks.get(resident.id);
+        const walking = walk && elapsed < walk.start + walk.duration;
+        const pulse = walking ? Math.sin(seconds * 12 + residentSeed(resident.id)) * 0.5 + 0.5 : 0;
+        const halfWidth = walking ? 5.5 + pulse * 1.5 : 5;
+        const y = point.y + 7;
+        ctx.globalAlpha = walking ? 0.24 : 0.19;
+        ctx.fillStyle = '#18251d';
+        ctx.fillRect(point.x - halfWidth + 1, y, halfWidth * 2 - 2, 1);
+        ctx.globalAlpha *= 0.72;
+        ctx.fillRect(point.x - halfWidth, y + 1, halfWidth * 2, 1);
+        ctx.fillRect(point.x - halfWidth + 2, y - 1, halfWidth * 2 - 4, 1);
+      }
+      ctx.restore();
+    }
     function draw(now = performance.now()) {
       state = getState?.() || state; if (!state) return; syncResidentState(); updateBubbles(); assignResidentSprites();
       followTarget();
@@ -2163,6 +2186,7 @@
       if (lighting.alpha) { ctx.fillStyle = lighting.color; ctx.globalAlpha = lighting.alpha; ctx.fillRect(0, 0, cols * tile, rows * tile); ctx.globalAlpha = 1; } // preserve the continuous day/night wash
       // Weather haze and precipitation were rendered before residents; avoid a
       // second pass here that painted sharp legacy particles over sprites.
+      drawResidentGrounding(actors, elapsed);
 
       if (lighting.starAlpha > .01) {
         ctx.save();
