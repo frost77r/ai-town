@@ -495,6 +495,10 @@
       const toolMark = (x, y, w, h, color) => mark(x + (y - gripY) * toolLean, y, w, h, color);
       toolMark(hand, 6 - toolLift, 1, 9, wood); toolMark(hand - side, 5 - toolLift, 4, 2, metal);
       toolMark(hand + side * 3, 7 - toolLift, 1, 2, metal);
+      // A narrow lit edge tracks the same tilted shaft, making the handle read
+      // as one swinging object rather than a set of independently bobbing pixels.
+      toolMark(hand + 1, 8 - toolLift, 1, 5, '#a77a52');
+      toolMark(hand - side, 5 - toolLift, 2, 1, '#f0e3c0');
       // Both palms now sit on the visible shaft at separate heights. Keep the
       // lower wrist close enough to read as a two-handed grip, but avoid the
       // old detached brace below the tool; personal grip spacing remains subtle.
@@ -1039,8 +1043,15 @@
       mark(13 + side * (2.2 + wave * 1.5), 13.5 - wave, '#78c7db', 1, .28 + wave * .4);
     } else if (activity === 'chopping' || activity === 'mining') {
       const lift = (1 - Math.cos(cycle * Math.PI / 2)) * 1.5;
-      mark(14 + side * (1.2 + wave), 5 + lift, '#f4d66f', 1, .25 + wave * .55);
-      mark(15 + side * (2 + wave), 7 + lift * .7, '#e8d8b8', 1, .2 + wave * .45);
+      const impact = Math.pow((1 + Math.cos(cycle * Math.PI / 2)) / 2, 2);
+      const arc = Math.sin(cycle * Math.PI / 2);
+      // Chip sparks fan with the same alternating tool arc, then settle back
+      // to their exact starting pixels at the four-beat loop seam.
+      const arcX = arc * side * 0.8;
+      mark(14 + side * (1.2 + wave) + arcX, 5 + lift, '#f4d66f', 1, .2 + wave * .42);
+      mark(15 + side * (2 + wave) + arcX * 1.35, 7 + lift * .7 - impact * 0.6, '#e8d8b8', 1, .14 + wave * .36);
+      mark(13 + side * (1 + wave) - arcX * 0.45, 8 + lift * 0.45, activity === 'chopping' ? '#b88655' : '#91a8a0', 1, .12 + impact * .38);
+      mark(15 + side * (2.5 + wave) + arcX, 4 + lift * 0.5, '#fff0c2', 1, .1 + impact * .32);
     } else if (activity === 'watering') {
       mark(14 + side * (1.2 + wave), 13 + (1 - wave) * 2, '#bfe8ee', 1, .3 + wave * .5);
       mark(12 + side * (2 + wave), 15 + wave, '#78c7db', 1, .25 + wave * .4);
