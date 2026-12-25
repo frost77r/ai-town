@@ -971,11 +971,11 @@
       ? (1 - Math.cos(actionCycle * Math.PI * 4)) * -0.22
       : groundWork ? (1 - Math.cos(actionCycle * Math.PI * 2)) * 0.38
         : seated ? Math.sin(actionCycle * Math.PI * 2) * 0.18 : 0;
-    // Heavy tool work gets a small, caller-phase-driven impact dip. The pulse
-    // returns to zero at both ends of the cycle, so repeated chops/mining strikes
-    // have a readable weight transfer without a pose snap at phase wraparound.
+    // Heavy tools dip on the downstroke, when the tool returns to its low
+    // position at the activity-loop seam. A rounded periodic pulse keeps the
+    // strike weighted while matching pose and velocity across phase 4 -> 0.
     const toolImpact = activity === 'chopping' || activity === 'mining'
-      ? (1 - Math.cos(actionCycle * Math.PI * 2)) * 0.32 : 0;
+      ? Math.pow((1 + Math.cos(actionCycle * Math.PI * 2)) / 2, 2) * 0.32 : 0;
     // Stationary work gets a smooth, full-cycle reach/return in the arms. Using
     // the same periodic envelope as the torso sway gives matching pose and
     // velocity at the activity-loop seam (phase 4 -> 0), avoiding a tiny wrist
