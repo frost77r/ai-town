@@ -1500,6 +1500,20 @@ test('career mastery increases the capped daily wage at bounded milestones', () 
   resident.skills.gathering = 100;
   assert.equal(completeShift(), 6, 'unrelated mastery cannot add another wage tier');
 });
+test('career mastery reduces work fatigue at bounded milestones', () => {
+  const own = town._getState().residents.mei;
+  own.skills = { gathering: 0, farming: 0, crafting: 0, trading: 0, social: 0, exploration: 0 };
+  assert.equal(town.workEnergyCostFor('mei', own), 6);
+  own.skills.crafting = 50;
+  assert.equal(town.workEnergyCostFor('mei', own), 5);
+  own.skills.crafting = 100;
+  assert.equal(town.workEnergyCostFor('mei', own), 4);
+  own.skills.crafting = 100;
+  own.skills.gathering = 100;
+  assert.equal(town.workEnergyCostFor('mei', own), 4, 'unrelated mastery cannot reduce career fatigue');
+  own.skills.crafting = 1000;
+  assert.equal(town.workEnergyCostFor('mei', own), 4, 'invalidly high mastery cannot bypass minimum fatigue');
+});
 test('work wage ledger only counts ordinary workplace shifts, not system actions', async () => {
   const state = town._getState();
   const resident = state.residents.mei;
