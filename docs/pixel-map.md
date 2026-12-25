@@ -535,3 +535,12 @@
 - 验证：`node --check public/pixel-map.js` 与 `npm test`（156/156 通过）。
 
 `pathSegmentsInBounds(bounds)` 对半开格视口收集相交的连续路线段，每段至多返回一次；排序稳定遵循 `paths` 与每条路径的遍历次序。`pathSegmentsInPixelBounds(px,py,width,height,scale)` 以 `tile * scale` 换算并复用格视口查询；无效尺寸、缩放或完全越界输入返回空数组。两者只读索引并返回原记录引用，不修改地图状态。
+
+## 第 6 轮 loop 记录（2026-12-25）
+
+- 复核近期提交、地图文档与 `server.js` 地点表；确认 12 个地点 ID 和既有地图布局/路线索引未变。
+- 优化 `pathSegmentsInBounds()` 的稳定结果组织：索引构建时同步保存全局规范段记录序列，查询按该序列一次性筛选视口命中项，不再每次查询执行排序比较器。
+- 本轮仅修改 `public/pixel-map.js` 与 `docs/pixel-map.md`；不改服务端、居民行为/API、存档或地图布局。
+- 验证：检查窄视口、反向视口扫描结果的全局顺序/去重、像素入口一致性及 `npm test`。
+
+`allPathSegmentRecords` 只在地图初始化时按 `paths` 声明顺序和各路径段序建立。视口查询仍先从格索引收集命中记录，再按规范序列线性过滤，因此输出顺序不依赖视口格扫描方向，且每个规范段只返回一次；代价为对全体段进行一次线性 membership 检查，避免临时排序及比较器调用。返回值仍是规范记录引用，命中语义不变。

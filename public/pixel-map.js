@@ -502,6 +502,7 @@
   };
   const pathSegmentRecordsById = Object.create(null);
   const pathSegmentIndex = Object.create(null);
+  const allPathSegmentRecords = [];
   let nextPathSegmentOrder = 0;
   for (const path of paths) {
     const records = (pathSegmentsById[path.id] || []).map((segment, index) => ({
@@ -519,6 +520,7 @@
       record.next = records[index + 1] || null;
     });
     pathSegmentRecordsById[path.id] = records;
+    allPathSegmentRecords.push(...records);
     nextPathSegmentOrder += records.length;
     for (const record of records) {
       const start = record.segment.startIndex;
@@ -1962,7 +1964,7 @@
           for (const record of pathSegmentIndex[`${x},${y}`] || []) visible.add(record);
         }
       }
-      return [...visible].sort((a, b) => a.order - b.order);
+      return allPathSegmentRecords.filter((record) => visible.has(record));
     },
     pathSegmentsInPixelBounds(px, py, width, height, scale = 1) {
       if (![px, py, width, height, scale].every(Number.isFinite) || width <= 0 || height <= 0 || scale <= 0) return [];
