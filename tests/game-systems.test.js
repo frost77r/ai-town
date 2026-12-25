@@ -1473,6 +1473,47 @@ test('work ledger pays one capped wage after four workplace shifts', () => {
   assert.equal(town.settleWorkWage('mei', definition.workplace), 0, 'additional work cannot claim a second daily wage');
 });
 
+test('career mastery increases the capped daily wage at bounded milestones', () => {
+  const state = town._getState();
+  const resident = state.residents.mei;
+  const definition = town.RESIDENTS.find((entry) => entry.id === 'mei');
+  resident.location = definition.workplace;
+  resident.coins = 0;
+  resident.workDay = state.day;
+  resident.workUnitsToday = 0;
+  resident.workCoinsToday = 0;
+  resident.skills = { gathering: 0, farming: 0, crafting: 0, trading: 0, social: 0, exploration: 0 };
+
+  const completeShift = () => {
+    for (let i = 0; i < 4; i += 1) town.settleWorkWage('mei', definition.workplace);
+    const paid = resident.workCoinsToday;
+    resident.workUnitsToday = 0;
+    resident.workCoinsToday = 0;
+    return paid;
+  };
+  assert.equal(completeShift(), 4);
+  resident.skills.crafting = 50;
+  assert.equal(completeShift(), 5);
+  resident.skills.crafting = 100;
+  assert.equal(completeShift(), 6);
+  resident.skills.crafting = 100;
+  resident.skills.gathering = 100;
+  assert.equal(completeShift(), 6, 'unrelated mastery cannot add another wage tier');
+});
+test('career mastery reduces work fatigue at bounded milestones', () => {
+  const own = town._getState().residents.mei;
+  own.skills = { gathering: 0, farming: 0, crafting: 0, trading: 0, social: 0, exploration: 0 };
+  assert.equal(town.workEnergyCostFor('mei', own), 6);
+  own.skills.crafting = 50;
+  assert.equal(town.workEnergyCostFor('mei', own), 5);
+  own.skills.crafting = 100;
+  assert.equal(town.workEnergyCostFor('mei', own), 4);
+  own.skills.crafting = 100;
+  own.skills.gathering = 100;
+  assert.equal(town.workEnergyCostFor('mei', own), 4, 'unrelated mastery cannot reduce career fatigue');
+  own.skills.crafting = 1000;
+  assert.equal(town.workEnergyCostFor('mei', own), 4, 'invalidly high mastery cannot bypass minimum fatigue');
+});
 test('work wage ledger only counts ordinary workplace shifts, not system actions', async () => {
   const state = town._getState();
   const resident = state.residents.mei;

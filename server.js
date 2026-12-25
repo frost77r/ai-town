@@ -20,6 +20,7 @@ const UNKNOWN_USAGE_RESERVE = 5_000;
 const MAX_DECISION_USAGE = UNKNOWN_USAGE_RESERVE;
 const WORK_UNITS_FOR_WAGE = 4;
 const DAILY_WORK_WAGE = 4;
+const MAX_DAILY_WORK_WAGE = DAILY_WORK_WAGE + 2;
 const BASE_URL = (process.env.BASE_URL || '').replace(/\/+$/, '');
 const MODELS = (process.env.TOWN_MODELS || process.env.TOWN_MODEL || 'gpt-6.1-sol').split(',').map((m) => m.trim()).filter(Boolean);
 const MODEL = MODELS[0];
@@ -772,7 +773,7 @@ function normalizeWorldState(saved, defaults) {
     resident.coins = Number.isSafeInteger(resident.coins) ? Math.max(0, Math.min(1_000_000_000, resident.coins)) : 20;
     resident.giftsToday = resident.giftsToday && typeof resident.giftsToday === 'object' && !Array.isArray(resident.giftsToday) ? Object.fromEntries(Object.entries(resident.giftsToday).filter(([id, giftDay]) => RESIDENT_IDS.has(id) && id !== residentId && Number.isSafeInteger(giftDay) && giftDay >= 1 && giftDay <= saved.day)) : {};
     resident.workUnitsToday = Number.isSafeInteger(resident.workUnitsToday) && resident.workUnitsToday >= 0 && resident.workUnitsToday <= WORK_UNITS_FOR_WAGE ? resident.workUnitsToday : 0;
-    resident.workCoinsToday = Number.isSafeInteger(resident.workCoinsToday) && resident.workCoinsToday >= 0 && resident.workCoinsToday <= DAILY_WORK_WAGE ? resident.workCoinsToday : 0;
+    resident.workCoinsToday = Number.isSafeInteger(resident.workCoinsToday) && resident.workCoinsToday >= 0 && resident.workCoinsToday <= MAX_DAILY_WORK_WAGE ? resident.workCoinsToday : 0;
     resident.workDay = Number.isSafeInteger(resident.workDay) && resident.workDay >= 1 && resident.workDay <= saved.day ? resident.workDay : saved.day;
     resident.skills = normalizeSkills(resident.skills, defaultSkills(getResident(resident.id) || {}));
   }
@@ -1321,6 +1322,23 @@ function dialogueFor(def, other, own, selected, context) {
   const variant = hash(`speech-variant:${context.seed ?? 0}:${context.day}:${def.id}:${other.id}:${own.speechHistory?.length || own.recentSpeech?.length || 0}`);
   return `${other.name}，${timeHints[variant % timeHints.length]}聊聊${topics[Math.floor(variant / timeHints.length) % topics.length]}吧，${details[Math.floor(variant / (timeHints.length * topics.length)) % details.length]}。`;
 }
+function dailyWorkWageFor(residentId, own = state?.residents?.[residentId]) {
+  const definition = getResident(residentId);
+  const skill = definition ? JOB_PRIMARY_SKILL[definition.job] : null;
+  const proficiency = Math.max(0, Math.min(100, Number(own?.skills?.[skill]) || 0));
+  // Career mastery improves the value of a completed shift, but only at the
+  // same bounded 50/100 milestones used elsewhere in the economy. This keeps
+  // wages meaningful without letting an unbounded skill value mint coins.
+  return DAILY_WORK_WAGE + Math.min(MAX_DAILY_WORK_WAGE - DAILY_WORK_WAGE, Math.floor(proficiency / 50));
+}
+function workEnergyCostFor(residentId, own = state?.residents?.[residentId]) {
+  const definition = getResident(residentId);
+  const skill = definition ? JOB_PRIMARY_SKILL[definition.job] : null;
+  const proficiency = Math.max(0, Math.min(100, Number(own?.skills?.[skill]) || 0));
+  // Career mastery makes a settled shift less draining at the same bounded
+  // milestones as wage growth, while preserving a meaningful minimum cost.
+  return Math.max(4, 6 - Math.floor(proficiency / 50));
+}
 function settleWorkWage(residentId, workplace) {
   const own = state?.residents?.[residentId];
   const definition = getResident(residentId);
@@ -1332,10 +1350,11 @@ function settleWorkWage(residentId, workplace) {
     own.workUnitsToday = 0;
     own.workCoinsToday = 0;
   }
-  if (own.workCoinsToday >= DAILY_WORK_WAGE) return 0;
+  const dailyWage = dailyWorkWageFor(residentId, own);
+  if (own.workCoinsToday >= dailyWage) return 0;
   own.workUnitsToday = Math.min(WORK_UNITS_FOR_WAGE, (own.workUnitsToday || 0) + 1);
   if (own.workUnitsToday < WORK_UNITS_FOR_WAGE) return 0;
-  const payment = Math.min(DAILY_WORK_WAGE - (own.workCoinsToday || 0), DAILY_WORK_WAGE);
+  const payment = Math.min(dailyWage - (own.workCoinsToday || 0), dailyWage);
   own.workCoinsToday += payment;
   own.workUnitsToday = 0;
   own.coins = Math.max(0, (own.coins || 0) + payment);
@@ -2066,7 +2085,7 @@ async function runTick(fetchImpl = global.fetch) {
       const systemGoalSettled = !['gather', 'farming', 'craft', 'trade', 'explore', 'needs'].includes(goalCategory) || !!systemResult;
       if (systemGoalSettled) advanceDailyGoal(own, def, goalActivity, d, goalLocation, systemResult?.durationMinutes ?? chosenDescriptor.durationMinutes);
       own.goal = goalText; own.goalActivity = goalActivity;
-      own.energy = needClamp((own.energy ?? 75) + (systemResult ? 0 : (d.action === 'sleep' ? 5 : d.action === 'rest' ? 5 : d.action === 'work' ? -6 : -3)) + ((55 - (own.energy ?? 75)) * 0.025), needCeiling(def.id));
+      own.energy = needClamp((own.energy ?? 75) + (systemResult ? 0 : (d.action === 'sleep' ? 5 : d.action === 'rest' ? 5 : d.action === 'work' ? -workEnergyCostFor(def.id, own) : -3)) + ((55 - (own.energy ?? 75)) * 0.025), needCeiling(def.id));
       const ateSystemFood = !!systemResult && activityCategory(d.action, d.activity) === 'needs';
       own.hunger = needClamp((own.hunger ?? 25) + (ateSystemFood ? 0 : (d.action === 'work' ? 3 : 1.5)) + (((own.hunger ?? 25) < 45 ? 45 : 0) - (own.hunger ?? 25)) * 0.025, needCeiling(def.id));
       own.social = needClamp((own.social ?? 35) + (d.action === 'talk' ? -conversationSocialNeedCost(own) : ['sleep', 'rest'].includes(d.action) ? 1 : 2) + (((own.social ?? 35) < 42 ? 42 : 0) - (own.social ?? 35)) * 0.035, needCeiling(def.id));
@@ -2237,4 +2256,4 @@ if (require.main === module) {
   process.on('SIGINT', shutdown);
   process.on('SIGTERM', shutdown);
 }
-module.exports = { RESIDENTS, LOCATIONS, ITEMS, CROPS, RECIPES, RESOURCE_DEFINITIONS, resourceCapacityForSeason, resourceCapacityForWeather, resourceAvailableAmount, resourceAvailable, cropYieldFor, fishingRodUsesFor, farmToolUsesFor, gatheringYieldFor, recipeOutputFor, skillForActivity, skillExperienceFor, awardSkill, residentSellPrice, residentBuyPrice, EXPLORATION_DEFINITIONS, explorationReward, seasonForDay, weatherForDay, giftRelationshipDelta, relationshipStage, activityCategory, activityLabel, activityNarrative, cleanNarrativeText, cleanNarrativeForContext, narrativeContextFits, addEvent, goalMatchesActivity, goalProgressFor, goalProgressGain, goalPriorityMultiplier, conversationSocialNeedCost, conversationMoodGain, advanceDailyGoal, dialogueFor, schedulePhaseFor, activityDurationMinutes, skillAdjustedDuration, activityDescriptor, collectResource, exploreLocation, tillPlot, tillPlots, plantPlot, plantPlots, waterPlot, waterPlots, harvestPlot, harvestPlots, craftItem, sellItem, buyItem, giveGift, participateInEvent, advanceWorldDay, settleWorkWage, executeSystemActivity, fallbackDecision, createServer, requestDecision, runTick, snapshot, generateDailyReport, _getState() { return state; } };
+module.exports = { RESIDENTS, LOCATIONS, ITEMS, CROPS, RECIPES, RESOURCE_DEFINITIONS, resourceCapacityForSeason, resourceCapacityForWeather, resourceAvailableAmount, resourceAvailable, cropYieldFor, fishingRodUsesFor, farmToolUsesFor, gatheringYieldFor, recipeOutputFor, skillForActivity, skillExperienceFor, awardSkill, residentSellPrice, residentBuyPrice, EXPLORATION_DEFINITIONS, explorationReward, seasonForDay, weatherForDay, giftRelationshipDelta, relationshipStage, activityCategory, activityLabel, activityNarrative, cleanNarrativeText, cleanNarrativeForContext, narrativeContextFits, addEvent, goalMatchesActivity, goalProgressFor, goalProgressGain, goalPriorityMultiplier, conversationSocialNeedCost, conversationMoodGain, advanceDailyGoal, dialogueFor, schedulePhaseFor, activityDurationMinutes, skillAdjustedDuration, activityDescriptor, collectResource, exploreLocation, tillPlot, tillPlots, plantPlot, plantPlots, waterPlot, waterPlots, harvestPlot, harvestPlots, craftItem, sellItem, buyItem, giveGift, participateInEvent, advanceWorldDay, settleWorkWage, workEnergyCostFor, executeSystemActivity, fallbackDecision, createServer, requestDecision, runTick, snapshot, generateDailyReport, _getState() { return state; } };
