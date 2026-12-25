@@ -188,9 +188,9 @@
       { x: 0.7, y: 5.4, phase: 5.6 },
     ] : [];
     const woodlandButterflies = isModernMap ? [
-      { x: 8.4, y: 2.2, phase: 0.3, color: '#f3d87a' },
-      { x: 10.1, y: 5.2, phase: 2.4, color: '#efb7a6' },
-      { x: 8.7, y: 6.1, phase: 4.1, color: '#d9c2ef' },
+      { x: 2.6, y: 2.2, phase: 0.3, color: '#f3d87a' },
+      { x: 4.5, y: 4.3, phase: 2.4, color: '#efb7a6' },
+      { x: 2.4, y: 6.2, phase: 4.1, color: '#d9c2ef' },
     ] : [];
     for (let y = 0; y < rows; y += 1) for (let x = 0; x < cols; x += 1) {
       const rawCode = map.tiles?.[y]?.[x];
