@@ -1103,11 +1103,43 @@
         ctx.fillRect(point.x - 7 + Math.round(swing * 2), point.y - 1 - lift, 2, 6);
         ctx.fillRect(point.x - 9 + Math.round(swing * 2), point.y + 3 - lift, 5, 2);
       } else if (/wood|tree|砍|木/.test(activity)) {
-        const axeX = point.x + 7 + Math.round(swing * 3);
-        const axeY = point.y - 5 - lift;
+        // Woodcutting has a deliberate wind-up, trunk contact, and recovery.
+        // Keep all marks tied to this resident's stable phase so chips never
+        // restart on repaint and the impact stays smooth at any refresh rate.
+        const chopCycle = (elapsed / 1850 + residentPhase(resident.id)) % 1;
+        const windup = Math.max(0, Math.sin(chopCycle * Math.PI * 2 - Math.PI / 2));
+        const impact = Math.max(0, 1 - Math.abs(chopCycle - .56) / .13);
+        const axeX = point.x + 7 + windup * 4;
+        const axeY = point.y - 5 - lift + windup * 2 - impact * 2;
+        const trunkX = point.x + 13;
+        const trunkY = point.y + 1;
         ctx.fillStyle = '#b77b4f'; ctx.fillRect(point.x + 5, point.y - 4, 2, 7);
         ctx.fillStyle = '#d8e2c0'; ctx.fillRect(axeX, axeY, 3, 2);
         ctx.fillStyle = '#9a7049'; ctx.fillRect(axeX + 1, axeY + 2, 1, 4);
+        // A small fresh notch and three curved, fading chips make the strike
+        // legible without covering the resident or introducing random bursts.
+        if (impact > 0) {
+          const fade = 1 - impact;
+          ctx.globalAlpha *= .7 + impact * .3;
+          ctx.fillStyle = '#e6c878';
+          ctx.fillRect(trunkX, trunkY + 4, 2, 1);
+          ctx.fillStyle = '#f0d994';
+          for (let chip = 0; chip < 3; chip += 1) {
+            const progress = Math.min(1, impact * 1.35 + chip * .12);
+            const side = chip === 1 ? -1 : 1;
+            const chipX = trunkX + 1 + side * progress * (2 + chip);
+            const chipY = trunkY + 4 - Math.sin(progress * Math.PI) * (2 + chip % 2) + (chip === 2 ? 1 : 0);
+            ctx.fillRect(chipX, chipY, 1, 1);
+          }
+          ctx.globalAlpha /= .7 + impact * .3;
+        }
+        if (!reduceMotion && impact > .82) {
+          const glint = (impact - .82) / .18;
+          ctx.globalAlpha *= glint;
+          ctx.fillStyle = '#fff1bd';
+          ctx.fillRect(trunkX + 2, trunkY + 3, 2, 1);
+          ctx.globalAlpha /= glint || 1;
+        }
       } else if (/talk|chat|聊|conversation|接待居民|和邻居闲聊|找人聊天/.test(activity) || action === 'talk') {
         ctx.fillStyle = '#fff1b8'; ctx.fillRect(point.x + 5, point.y - 12 - lift, 2, 2);
         ctx.fillRect(point.x + 9, point.y - 15 - lift, 2, 2);
