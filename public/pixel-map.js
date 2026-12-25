@@ -2470,6 +2470,7 @@
           ...(Array.isArray(region.interactables) ? { interactables: region.interactables.slice() } : {}),
         })),
         crossings: mapQueries.crossingsInBounds(clipped),
+        waterway: mapQueries.waterwayInBounds(clipped),
         farmPlots: mapQueries.farmPlotsInBounds(clipped),
         decorations: mapQueries.decorationsInBounds(clipped),
         interactables: mapQueries.interactablesInBounds(clipped),
@@ -2562,6 +2563,40 @@
           east: { ...crossing.east },
           path: crossing.path,
         }));
+    },
+    waterwayInBounds(bounds) {
+      if (!bounds || ![bounds.x, bounds.y, bounds.w, bounds.h].every(Number.isFinite)
+        || bounds.w <= 0 || bounds.h <= 0) return null;
+      const left = Math.max(0, Math.floor(bounds.x));
+      const top = Math.max(0, Math.floor(bounds.y));
+      const right = Math.min(cols, Math.ceil(bounds.x + bounds.w));
+      const bottom = Math.min(rows, Math.ceil(bounds.y + bounds.h));
+      if (left >= right || top >= bottom) return null;
+      const centerline = waterway.centerline.filter((point) => point.x >= left && point.x < right && point.y >= top && point.y < bottom)
+        .map((point) => ({ ...point }));
+      const shorelines = waterway.shorelines.filter((point) => point.y >= top && point.y < bottom
+        && ((point.west.x >= left && point.west.x < right) || (point.east.x >= left && point.east.x < right)))
+        .map((point) => ({ y: point.y, west: { ...point.west }, east: { ...point.east } }));
+      const waterTiles = Object.values(waterway.tileIndex)
+        .filter((point) => point.x >= left && point.x < right && point.y >= top && point.y < bottom)
+        .map((point) => ({ ...point }));
+      return {
+        id: waterway.id,
+        name: waterway.name,
+        flow: waterway.flow,
+        bounds: { x: left, y: top, w: right - left, h: bottom - top },
+        width: waterway.width,
+        centerline,
+        shorelines,
+        waterTiles,
+        crossings: waterway.crossings.filter((id) => crossings.some((crossing) => crossing.id === id
+          && crossing.bounds.x < right && crossing.bounds.x + crossing.bounds.w > left
+          && crossing.bounds.y < bottom && crossing.bounds.y + crossing.bounds.h > top)),
+        fishingSpots: waterway.fishingSpots.filter((id) => {
+          const spot = interactableById[id];
+          return spot && spot.x >= left && spot.x < right && spot.y >= top && spot.y < bottom;
+        }),
+      };
     },
     farmPlotsInBounds(bounds) {
       if (!bounds || ![bounds.x, bounds.y, bounds.w, bounds.h].every(Number.isFinite)
@@ -3072,7 +3107,7 @@
       residentAnchorsAreOutdoor: true,
       sandboxChoicesAreOpenEnded: true,
     },
-    indexes: ['locationDirectory', 'pathTileIndex', 'pathStepPositionsById', 'pathStepIndex', 'pathTilesAt', 'pathTilesAtPixel', 'pathStepsAt', 'pathStepsAtPixel', 'pathStepAt', 'pathStepAtPixel', 'pathSegmentsAt', 'pathSegmentsAtPixel', 'pathSegmentsInBounds', 'pathSegmentsInPixelBounds', 'routeSteps', 'routeStepAt', 'routeStepsAt', 'routeStepsAtPixel', 'routeHitAtPixel', 'routeSegments', 'routeSegmentAt', 'routeSegmentsAt', 'routeSegmentsAtPixel', 'routeSegmentsInBounds', 'routeSegmentsInPixelBounds', 'tileRouteHit', 'tileRouteHitAtPixel', 'interactableById', 'landmarkById', 'landmarkTileIndex', 'decorationTileIndex', 'decorationsInBounds', 'decorationsInPixelBounds', 'tilesInBounds', 'tilesInPixelBounds', 'pathsInBounds', 'pathsInPixelBounds', 'pathTilesInBounds', 'pathTilesInPixelBounds', 'viewportInBounds', 'viewportInPixelBounds', 'landmarksInBounds', 'landmarksInPixelBounds', 'regionsAt', 'regionsInBounds', 'region', 'districtsAt', 'districtsInBounds', 'district', 'districtsForLandmark', 'districtsForLocation', 'locationsInBounds', 'crossingsInBounds', 'farmPlotsInBounds', 'locationsWithinTravelDistance', 'waterAt', 'shorelineAt', 'interactionCatalog', 'pathSampleAtTime', 'routeSampleAtTime', 'tileRouteMotion', 'tileRouteSampleAtTime', 'interactableRoute', 'interactableRouteSampleAtTime', 'nearestReachableInteractables', 'interactionApproachesAt', 'interactionApproachesAtPixel', 'interactionOptionsAt', 'interactionOptionsAtPixel', 'interactablesInBounds', 'interactionOptionsInBounds', 'travelDurationMs'],
+    indexes: ['locationDirectory', 'pathTileIndex', 'pathStepPositionsById', 'pathStepIndex', 'pathTilesAt', 'pathTilesAtPixel', 'pathStepsAt', 'pathStepsAtPixel', 'pathStepAt', 'pathStepAtPixel', 'pathSegmentsAt', 'pathSegmentsAtPixel', 'pathSegmentsInBounds', 'pathSegmentsInPixelBounds', 'routeSteps', 'routeStepAt', 'routeStepsAt', 'routeStepsAtPixel', 'routeHitAtPixel', 'routeSegments', 'routeSegmentAt', 'routeSegmentsAt', 'routeSegmentsAtPixel', 'routeSegmentsInBounds', 'routeSegmentsInPixelBounds', 'tileRouteHit', 'tileRouteHitAtPixel', 'interactableById', 'landmarkById', 'landmarkTileIndex', 'decorationTileIndex', 'decorationsInBounds', 'decorationsInPixelBounds', 'tilesInBounds', 'tilesInPixelBounds', 'pathsInBounds', 'pathsInPixelBounds', 'pathTilesInBounds', 'pathTilesInPixelBounds', 'viewportInBounds', 'viewportInPixelBounds', 'landmarksInBounds', 'landmarksInPixelBounds', 'regionsAt', 'regionsInBounds', 'region', 'districtsAt', 'districtsInBounds', 'district', 'districtsForLandmark', 'districtsForLocation', 'locationsInBounds', 'crossingsInBounds', 'waterwayInBounds', 'farmPlotsInBounds', 'locationsWithinTravelDistance', 'waterAt', 'shorelineAt', 'interactionCatalog', 'pathSampleAtTime', 'routeSampleAtTime', 'tileRouteMotion', 'tileRouteSampleAtTime', 'interactableRoute', 'interactableRouteSampleAtTime', 'nearestReachableInteractables', 'interactionApproachesAt', 'interactionApproachesAtPixel', 'interactionOptionsAt', 'interactionOptionsAtPixel', 'interactablesInBounds', 'interactionOptionsInBounds', 'travelDurationMs'],
   };
 
   window.PixelMap = { tile: 16, cols, rows, tiles, tileVariants, autotileGroups, autotileMasks, renderHints, mapMeta, mapContract, mapQueries, validate, tileLegend, locationOrder, buildings, buildingById, buildingTileIndex, buildingDoorIndex, buildingAccessIndex, anchors, locationAnchorIndex, paths, pathById, pathNodeIndex, pathTileIndex, pathTilesById, pathStepsById, pathStepIndex, pathDistanceById, pathSegmentsById, pathGraph, locationPathIndex, locationRouteIndex, routeMotionByKey, crossings, interactables, landmarks, landmarkById, landmarksByTile, landmarksByKind, landmarkTileIndex, decorationTileIndex, interactionRules, activityMotion, interactionResourceByType, resourceRules, interactableIndex, interactableAccessIndex, interactableById, interactablesByLocation, interactablesByAction, interactablesByType, interactablesByLocationAndAction, interactionCatalog, terrainRules, tileMetadata, decorations, decorationIndex, decorationsByType, spawnZones, districts, districtById, districtsByTile, districtsByLandmark, farmPlots, waterway, locationDirectory, locationProfiles, regions, sandbox, activityWindows, walkableTiles, walkableIndex, interactionTiles, interactionIndex, sampleMotionAtTime, samplePathAtTime, sampleRouteAtTime };
