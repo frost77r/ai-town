@@ -1245,6 +1245,27 @@ test('tool durability is migrated, consumed by use, and broken tools remain unus
   assert.equal(town._getState().residents.mei.toolDurability.wooden_rod, 24);
 });
 
+test('tool purchases reject bulk quantities and keep inventory, stock, and coins atomic', () => {
+  const state = town._getState();
+  const own = state.residents.mei;
+  own.location = 'market';
+  own.inventory = {};
+  own.toolDurability = {};
+  own.coins = 100;
+  state.market.inventory.hoe = 2;
+  const before = { coins: own.coins, stock: state.market.inventory.hoe, inventory: { ...own.inventory }, events: state.events.length };
+  assert.equal(town.buyItem('mei', 'hoe', 2), false);
+  assert.equal(own.coins, before.coins);
+  assert.equal(state.market.inventory.hoe, before.stock);
+  assert.deepEqual(own.inventory, before.inventory);
+  assert.equal(state.events.length, before.events);
+  assert.equal(town.buyItem('mei', 'hoe', 1), true);
+  assert.equal(own.inventory.hoe, 1);
+  assert.equal(own.toolDurability.hoe, 40);
+  assert.equal(town.buyItem('mei', 'hoe', 1), false, 'a resident cannot own a second usable copy of a tool');
+  assert.equal(own.inventory.hoe, 1);
+});
+
 test('broken farm tools are excluded from candidates and cannot perform atomic work', () => {
   const state = town._getState();
   const own = state.residents.ning;

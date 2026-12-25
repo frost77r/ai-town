@@ -313,7 +313,11 @@ function needCeiling(id) { return 93 + (hash(`need-ceiling:${id}`) % 59) / 10; }
 function needClamp(value, ceiling = 98.5) { return Math.max(0, Math.min(ceiling, value)); }
 function hash(text) { let h = 2166136261; for (const char of text) { h ^= char.codePointAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
 function weatherForDay(day) { const season = seasonForDay(day); const options = season === 'winter' ? ['晴', '雨', '雾', '雪', '雪'] : season === 'summer' ? ['晴', '晴', '雨', '雾'] : ['晴', '雨', '雨', '雾']; return options[hash(`weather:${day}`) % options.length]; }
-function normalizeInventory(value) { if (!value || typeof value !== 'object' || Array.isArray(value)) return {}; return Object.fromEntries(Object.entries(value).filter(([id, count]) => ITEMS[id] && Number.isInteger(count) && count > 0)); }
+function normalizeInventory(value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
+  return Object.fromEntries(Object.entries(value).filter(([id, count]) => ITEMS[id] && Number.isInteger(count) && count > 0)
+    .map(([id, count]) => [id, TOOL_DURABILITY[id] ? 1 : count]));
+}
 function normalizeMarketInventory(value) { if (!value || typeof value !== 'object' || Array.isArray(value)) return {}; return Object.fromEntries(Object.entries(value).filter(([id, count]) => ITEMS[id] && Number.isInteger(count) && count >= 0)); }
 function normalizeExploration(value) {
   if (!Array.isArray(value)) return [];
@@ -487,7 +491,7 @@ function craftItem(residentId, recipeId) {
   return true;
 }
 function sellItem(residentId, itemId, amount) { const own = state.residents[residentId]; const price = marketSellPrice(itemId); if (!own || own.location !== 'market' || !ITEMS[itemId] || ITEMS[itemId].category === 'tool' || !Number.isInteger(amount) || amount < 1 || !price || (own.inventory[itemId] || 0) < amount) return false; const coins = amount * price; own.inventory[itemId] -= amount; own.coins += coins; addEvent('trade', `${getResident(residentId).name}出售${ITEMS[itemId].name} ×${amount}，获得${coins}枚金币。`, [residentId], own.location, { side: 'sell', item: itemId, amount, unitPrice: price, coins }); return true; }
-function buyItem(residentId, itemId, amount = 1) { const own = state.residents[residentId]; const price = marketBuyPrice(itemId); const tool = TOOL_DURABILITY[itemId]; const replacingBrokenTool = !!tool && amount === 1 && own?.inventory?.[itemId] > 0 && !hasUsableTool(own, itemId); const addsInventory = !replacingBrokenTool; if (!own || own.location !== 'market' || !Number.isInteger(amount) || amount < 1 || !price || (state.market.inventory[itemId] || 0) < amount || own.coins < price * amount || (addsInventory && !canAddItems(own.inventory, { [itemId]: amount }, own.inventoryCapacity))) return false; const coins = price * amount; own.coins -= coins; state.market.inventory[itemId] -= amount; if (replacingBrokenTool) grantTool(own, itemId); else { addItems(own.inventory, { [itemId]: amount }, own.inventoryCapacity); if (tool) grantTool(own, itemId); } addEvent('trade', `${getResident(residentId).name}购买${ITEMS[itemId].name} ×${amount}，花费${coins}枚金币。`, [residentId], own.location, { side: 'buy', item: itemId, amount, unitPrice: price, coins }); return true; }
+function buyItem(residentId, itemId, amount = 1) { const own = state.residents[residentId]; const price = marketBuyPrice(itemId); const tool = TOOL_DURABILITY[itemId]; const replacingBrokenTool = !!tool && amount === 1 && own?.inventory?.[itemId] > 0 && !hasUsableTool(own, itemId); const duplicateUsableTool = !!tool && own?.inventory?.[itemId] > 0 && hasUsableTool(own, itemId); const addsInventory = !replacingBrokenTool; if (!own || own.location !== 'market' || !Number.isInteger(amount) || amount < 1 || (tool && amount !== 1) || duplicateUsableTool || !price || (state.market.inventory[itemId] || 0) < amount || own.coins < price * amount || (addsInventory && !canAddItems(own.inventory, { [itemId]: amount }, own.inventoryCapacity))) return false; const coins = price * amount; own.coins -= coins; state.market.inventory[itemId] -= amount; if (replacingBrokenTool) grantTool(own, itemId); else { addItems(own.inventory, { [itemId]: amount }, own.inventoryCapacity); if (tool) grantTool(own, itemId); } addEvent('trade', `${getResident(residentId).name}购买${ITEMS[itemId].name} ×${amount}，花费${coins}枚金币。`, [residentId], own.location, { side: 'buy', item: itemId, amount, unitPrice: price, coins }); return true; }
 function giveGift(fromId, toId, itemId) { const from = state.residents[fromId]; const to = state.residents[toId]; if (!from || !to || fromId === toId || from.location !== to.location || !ITEMS[itemId] || !from.inventory[itemId] || from.giftsToday[toId] === state.day || !canAddItems(to.inventory, { [itemId]: 1 }, to.inventoryCapacity)) return false; const delta = giftRelationshipDelta(toId, itemId); from.inventory[itemId]--; addItems(to.inventory, { [itemId]: 1 }, to.inventoryCapacity); from.giftsToday[toId] = state.day; from.relationshipScores[toId] = clamp(relationScore(from, toId) + delta); to.relationshipScores[fromId] = clamp(relationScore(to, fromId) + delta); from.relationships[toId] = relationLabel(from.relationshipScores[toId]); to.relationships[fromId] = relationLabel(to.relationshipScores[fromId]); from.relationshipHistory.push({ day: state.day, tick: state.tick, resident: toId, type: 'gift', item: itemId, delta }); to.relationshipHistory.push({ day: state.day, tick: state.tick, resident: fromId, type: 'gift', item: itemId, delta }); addEvent('gift', `${getResident(fromId).name}送给${getResident(toId).name}${ITEMS[itemId].name}。`, [fromId, toId], from.location, { item: itemId, delta }); return true; }
 function participateInEvent(residentId, activity) {
   const own = state?.residents?.[residentId];
@@ -1013,9 +1017,13 @@ function fallbackDecision(def, own, context = {}) {
       const affordable = price > 0 ? Math.floor(own.coins / price) : 0;
       const maxAmount = Math.min(stock, affordable);
       const brokenToolRepair = !!TOOL_DURABILITY[itemId] && inventory[itemId] > 0 && !hasSnapshotUsableTool(own, itemId);
+      const duplicateUsableTool = !!TOOL_DURABILITY[itemId] && inventory[itemId] > 0 && hasSnapshotUsableTool(own, itemId);
       const amounts = maxAmount > 0
-        ? [...new Set([1, Math.ceil(maxAmount / 2), maxAmount])].filter((amount) => amount <= maxAmount
-          && (brokenToolRepair ? amount === 1 : canAddItems(inventory, { [itemId]: amount }, own.inventoryCapacity)))
+        ? (TOOL_DURABILITY[itemId]
+          ? [1].filter((amount) => amount <= maxAmount
+            && !duplicateUsableTool
+            && (brokenToolRepair || canAddItems(inventory, { [itemId]: amount }, own.inventoryCapacity)))
+          : [...new Set([1, Math.ceil(maxAmount / 2), maxAmount])].filter((amount) => amount <= maxAmount && canAddItems(inventory, { [itemId]: amount }, own.inventoryCapacity)))
         : [];
       for (const amount of amounts) {
         const foodNeed = ITEMS[itemId]?.category === 'food' ? Math.min(2.5, 0.7 + hunger / 45) : 1;
