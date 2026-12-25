@@ -29,6 +29,7 @@
   const colors = { G: '#78a95e', D: '#b89a68', W: '#57989a', B: '#8d6845', F: '#7da34e', T: '#397247', f: '#d6c38b', S: '#91a477' };
   const palette = { mei: '#e9a878', jun: '#6d9db1', an: '#a38ab4', bo: '#6da894', qing: '#e2bf69', lin: '#91a77d', wei: '#d87e70', tao: '#64a8b3', yue: '#aa86c0', ke: '#83ae8f', ning: '#a5c277', mo: '#c89867' };
   const placeNames = { square: '广场', cafe: '咖啡馆', library: '图书馆', park: '公园', market: '市场', bakery: '面包房', clinic: '诊所', school: '学校', workshop: '工坊', river: '河岸', homes: '住宅区', townhall: '镇公所' };
+  const placeIdByName = new Map(Object.entries(placeNames).map(([id, name]) => [name, id]));
   const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
   // Keep ambient/action phases stable per resident instead of deriving them
   // from the length of an ID. The latter made equally named IDs animate in
@@ -370,13 +371,12 @@
     function rememberedTravelOrigin(resident) {
       const destination = resident?.location;
       const history = Array.isArray(resident?.recentActivities) ? resident.recentActivities : [];
-      const locationByName = new Map(Object.entries(placeNames).map(([id, name]) => [name, id]));
       const events = state?.events || [];
       for (let index = events.length - 1; index >= 0; index -= 1) {
         const event = events[index];
         if (event?.type !== 'move' || event.location !== destination || !(event.people || []).includes(resident?.id)) continue;
         const match = String(event.text || '').match(/从(.+?)前往(.+?)(?:。|$)/);
-        const origin = match && locationByName.get(match[1]);
+        const origin = match && placeIdByName.get(match[1]);
         if (origin && origin !== destination) return origin;
       }
       for (let index = history.length - 1; index >= 0; index -= 1) {
