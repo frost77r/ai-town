@@ -206,3 +206,10 @@
 - 仅修改 `public/three-scene.js` 与本动画记录，未启动常驻服务。
 
 **验证：**待运行 `node --check public/three-scene.js`、`node --check public/app.js`、`npm test`、`git diff --check`；未做真实浏览器/设备截图验证。
+
+## 第 80 轮 Canvas 居民抵达刹车曲线连续性（2026-12-25）
+
+- Canvas 居民路线末段的减速曲线改为起止速度斜率都连续的平滑曲线；与匀速段衔接不再有突然的减速度折点，到达速度仍平滑归零。
+- 保持末段时长、巡航速度、总路线距离与步态速度同步，未改变路线、状态或 API；仅修改 `public/app.js` 与本记录，未启动常驻服务。
+
+**验证：**已运行 `node --check public/app.js`、`node --check public/three-scene.js`、`npm test`（78 项通过）、`git diff --check`；未做真实浏览器/设备截图验证。
