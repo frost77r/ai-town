@@ -214,6 +214,47 @@ test('save migration validates active resident events against the current day an
 });
 
 
+test('save migration validates recent activities against known locations and the current clock', async () => {
+  const state = town._getState();
+  state.day = 3;
+  state.tick = 20;
+  state.residents.mei.recentActivities = [
+    { day: 2, tick: 4, location: 'park', activity: '照料花草', extra: 'drop' },
+    { day: 3, tick: 20, location: 'market', activity: 'sell:berry:1' },
+    { day: 0, tick: 3, location: 'park', activity: 'old day' },
+    { day: 4, tick: 5, location: 'park', activity: 'future day' },
+    { day: 2, tick: 21, location: 'park', activity: 'future tick' },
+    { day: 2, tick: 6, location: 'unknown-place', activity: 'bad location' },
+    { day: 2, tick: 7, location: 'park', activity: '' },
+    null,
+  ];
+  fs.writeFileSync(path.join(tempDir, 'state.json'), JSON.stringify(state));
+  const closed = once(server, 'close'); server.close(); await closed;
+  server = town.createServer({ dataDir: tempDir, budget: 0 });
+  server.listen(0, '127.0.0.1'); await once(server, 'listening');
+
+  assert.deepEqual(town._getState().residents.mei.recentActivities, [
+    { day: 2, tick: 4, location: 'park', activity: '照料花草' },
+    { day: 3, tick: 20, location: 'market', activity: 'sell:berry:1' },
+  ]);
+});
+
+test('save migration bounds resident speech history to valid strings', async () => {
+  const state = town._getState();
+  state.residents.mei.recentSpeech = ['old', null, 'new'];
+  state.residents.mei.speechHistory = [...Array.from({ length: 125 }, (_, index) => `line-${index}`), 7];
+  fs.writeFileSync(path.join(tempDir, 'state.json'), JSON.stringify(state));
+  const closed = once(server, 'close'); server.close(); await closed;
+  server = town.createServer({ dataDir: tempDir, budget: 0 });
+  server.listen(0, '127.0.0.1'); await once(server, 'listening');
+
+  const resident = town._getState().residents.mei;
+  assert.deepEqual(resident.recentSpeech, ['old', 'new']);
+  assert.equal(resident.speechHistory.length, 120);
+  assert.equal(resident.speechHistory[0], 'line-5');
+  assert.equal(resident.speechHistory.at(-1), 'line-124');
+});
+
 test('save migration filters malformed relationship history and caps retained entries', async () => {
   const state = town._getState();
   state.tick = 100;
