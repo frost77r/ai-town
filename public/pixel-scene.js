@@ -373,7 +373,8 @@
         for (const id of (Array.isArray(event.people) ? event.people : [])) {
           if (!active.has(id)) continue;
           const now = Date.now();
-          bubbles.set(id, { text: String(event.text || '').replace(/^.*?[：:「“]/, '').replace(/[」”]$/, '').slice(0, 32), born: now - age, until: now - age + 6000 });
+          const text = String(event.text || '').replace(/^.*?[：:「“]/, '').replace(/[」”]$/, '').slice(0, 32);
+          bubbles.set(id, { text, layout: measureSafeBubble(text), born: now - age, until: now - age + 6000 });
         }
       }
       lastEvents = new Set(events.map(eventKey));
@@ -1040,7 +1041,7 @@
       const ids = state.residents.map(resident => String(resident.id || '')).sort();
       for (const id of ids) {
         if (spriteSeeds.has(id)) continue;
-        const seed = [...id].reduce((sum, char) => sum * 31 + char.charCodeAt(0), 7) >>> 0;
+        const seed = residentSeed(id);
         let index = seed % spriteGroups.length;
         for (let attempts = 0; attempts < spriteGroups.length; attempts += 1) {
           const group = spriteGroups[index];
@@ -1055,7 +1056,7 @@
     }
     function drawResidentSprite(resident, point, direction, frame) {
       const id = String(resident.id || '');
-      const seed = [...id].reduce((sum, char) => sum * 31 + char.charCodeAt(0), 7) >>> 0;
+      const seed = residentSeed(id);
       const group = spriteSeeds.get(id) || (spriteGroups.length ? spriteGroups[seed % spriteGroups.length] : null);
       // A loaded atlas is not necessarily usable: a changed/partial Kenney sheet
       // can contain no complete 4x4 gait blocks. Do not sample an arbitrary atlas
@@ -1232,7 +1233,7 @@
         // Several residents can speak from one destination on the same tick.
         // Nudge nearby bubbles into free lanes rather than painting them on top
         // of one another; the resident and the actual dialogue stay unchanged.
-        const layout = measureSafeBubble(bubble.text);
+        const layout = bubble.layout || measureSafeBubble(bubble.text);
         const candidates = [[0, 0], [-26, -3], [26, -3], [0, -25], [-34, -22], [34, -22], [0, 18]];
         let offset = candidates.find(([dx, dy]) => {
           const left = point.x + dx - layout.width / 2;
