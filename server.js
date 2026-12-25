@@ -1971,9 +1971,16 @@ async function runTick(fetchImpl = global.fetch) {
       if (present.length < 2) continue;
       const speakers = present.filter((r) => results.find((x) => x.def.id === r.id)?.decision?.say);
       if (!speakers.length) continue;
-      const speaker = speakers[0]; const listener = present.find((r) => r.id !== speaker.id);
+      const speaker = speakers[0];
+      const settledDecision = results.find((x) => x.def.id === speaker.id)?.decision;
+      if (settledDecision?.action === 'talk' && RESIDENT_IDS.has(settledDecision.target_resident)) {
+        const explicitListener = present.find((r) => r.id === settledDecision.target_resident);
+        if (explicitListener && explicitListener.id !== speaker.id) continue;
+      }
+      const listener = present.find((r) => r.id !== speaker.id);
       if (!listener) continue;
-      const line = state.residents[speaker.id].memory.at(-1)?.text || '';
+      const line = state.residents[speaker.id].recentSpeech?.at(-1) || '';
+      if (!line) continue;
       addMemory(listener.id, { type: 'conversation', text: `${speaker.name}说：「${line}」`, source: speaker.id });
       const speakerOwn = state.residents[speaker.id];
       speakerOwn.relationshipProgress ||= {};
