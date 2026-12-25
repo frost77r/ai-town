@@ -510,6 +510,8 @@ test('status labels translate internal actions and goals advance by real action 
   assert.equal(town.goalMatchesActivity('吃点东西', { action: 'work', activity: '备课' }), false);
   assert.equal(town.goalMatchesActivity(`从事${resident.job}工作`, { action: 'work', activity: '完成工作', target_location: resident.workplace }, resident), true);
   assert.equal(town.goalMatchesActivity(`从事${resident.job}工作`, { action: 'work', activity: '完成工作', target_location: 'market' }, resident), false);
+  assert.equal(town.goalMatchesActivity(`从事${resident.job}工作`, { action: 'work', activity: '完成工作', target_location: resident.workplace }, resident, 'market'), false, '工作目标必须在真实工作地点结算');
+  assert.equal(town.goalMatchesActivity('找时间喝咖啡', { action: 'work', activity: '找时间喝咖啡' }), true);
 });
 
 test('generated dialogue uses relevant time and weather and translates internal actions', () => {
@@ -642,6 +644,32 @@ test('结算模型行动时过滤内部指令台词并生成可读内心想法',
   await town.runTick(async () => responseFor({ action: 'work', target_location: 'market', activity: 'buy:bean_seed:1', say: 'buy:bean_seed:1', thought: 'gift:jun:meal' }));
   assert.doesNotMatch(own.thought, /buy:|gift:/);
   assert.equal(own.recentSpeech.length, 0);
+});
+
+test('model output cannot replace a daily goal or claim progress for an invented goal', async () => {
+  await closeServer();
+  server = town.createServer({ dataDir: tempDir, budget: 100000, useModelDecisions: true, fetch: async () => responseFor({
+    action: 'work', target_location: 'workshop', activity: '整理木料',
+    goal: '完成整理木料', goalActivity: '整理木料',
+  }) });
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  baseUrl = `http://127.0.0.1:${server.address().port}`;
+
+  const state = town._getState();
+  const resident = state.residents.jun;
+  resident.location = 'workshop';
+  resident.goal = '今天去河边散步';
+  resident.goalActivity = '探索河岸';
+  resident.goalProgress = 0;
+  await town.runTick(async () => responseFor({
+    action: 'work', target_location: 'workshop', activity: '整理木料',
+    goal: '完成整理木料', goalActivity: '整理木料',
+  }));
+
+  assert.equal(resident.goal, '今天去河边散步');
+  assert.equal(resident.goalActivity, '探索河岸');
+  assert.equal(resident.goalProgress, 0, 'model-authored goal must not self-validate progress');
 });
 
 test('状态文案与实际行动地点保持一致', async () => {
