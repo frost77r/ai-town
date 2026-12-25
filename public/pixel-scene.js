@@ -3405,6 +3405,44 @@
       const color = `rgb(${a[1].map((channel, i) => Math.round(channel + (b[1][i] - channel) * t)).join(',')})`;
       return { color, alpha: a[2] + (b[2] - a[2]) * t, starAlpha: clamp((a[2] + (b[2] - a[2]) * t) / .36, 0, 1) };
     }
+    function drawSunCycle(now = elapsed) {
+      // Keep the sun behind the terrain so the time-of-day cue feels like a
+      // world light, not a sticker painted over roofs and tree canopies. Its
+      // position is sampled from the same eased clock as the tint and shadows,
+      // so a server refresh never makes it jump between hourly snapshots.
+      const minutes = ((smoothClock(now) % 1440) + 1440) % 1440;
+      const progress = clamp((minutes - 300) / 900, 0, 1); // 05:00 → 20:00
+      const edgeFade = clamp((minutes - 300) / 105, 0, 1)
+        * clamp((1230 - minutes) / 105, 0, 1);
+      const daylight = 1 - tone(state?.gameTime, now).starAlpha;
+      const weather = String(state?.weather || '晴');
+      const weatherVisibility = weather === '雾' ? .42 : weather === '雨' || weather === '雪' ? .58 : .92;
+      const visibility = daylight * edgeFade * weatherVisibility;
+      if (visibility < .01) return;
+      const arc = Math.sin(progress * Math.PI);
+      const centerX = tile * (7 + progress * (cols - 14));
+      const centerY = tile * (13 - arc * 8);
+      const warm = progress < .18 || progress > .82;
+      const glow = warm ? '#f4ad68' : '#f7d77d';
+      const disc = warm ? '#ffd38a' : '#ffe9a5';
+      ctx.save();
+      // Nested stepped bands preserve the low-resolution pixel language while
+      // keeping the halo subtle enough that map labels and landmarks stay clear.
+      ctx.globalAlpha = visibility * .08;
+      ctx.fillStyle = glow;
+      ctx.fillRect(centerX - 16, centerY - 4, 32, 8);
+      ctx.fillRect(centerX - 11, centerY - 10, 22, 20);
+      ctx.globalAlpha = visibility * .16;
+      ctx.fillRect(centerX - 10, centerY - 10, 20, 20);
+      ctx.fillRect(centerX - 13, centerY - 5, 26, 10);
+      ctx.globalAlpha = visibility * .94;
+      ctx.fillStyle = disc;
+      ctx.fillRect(centerX - 6, centerY - 6, 12, 12);
+      ctx.fillRect(centerX - 8, centerY - 3, 16, 6);
+      ctx.fillStyle = '#fff3bd';
+      ctx.fillRect(centerX - 4, centerY - 4, 5, 3);
+      ctx.restore();
+    }
     function drawMoon(gameTime, now = elapsed) {
       const light = tone(gameTime, now).starAlpha;
       if (light < .01) return;
@@ -3758,6 +3796,7 @@
       ctx.save(); ctx.translate(width / 2 + camX, height / 2 + camY); ctx.scale(scale, scale); ctx.translate(-cols * tile / 2, -rows * tile / 2);
       renderStaticLayer();
       ctx.drawImage(staticCanvas, 0, 0);
+      drawSunCycle(now);
       drawWater(elapsed);
       drawBridgeCurrent(elapsed);
       drawWaterSkimmers(elapsed);
