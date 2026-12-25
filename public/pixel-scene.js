@@ -164,11 +164,18 @@
       return [start, ...points.map(mapPoint), finish]
         .filter((point, index, all) => !index || point.x !== all[index - 1].x || point.y !== all[index - 1].y);
     };
-    const waterMarks = [], farmTiles = [], treeTiles = [];
+    const waterMarks = [], shoreMarks = [], farmTiles = [], treeTiles = [];
     for (let y = 0; y < rows; y += 1) for (let x = 0; x < cols; x += 1) {
       const code = canonicalTile(map.tiles?.[y]?.[x]);
       if (code === 'W' && !isHomeLand(x, y) && (x * 7 + y * 11) % 5 <= 1) {
         waterMarks.push({ x, y, offset: (x * 2 + y) % 4, row: (x + y) % 8, color: (x + y) % 3 ? '#a7d9ca' : '#c1e4d0' });
+      }
+      if (code === 'W' && !isHomeLand(x, y)) {
+        const edges = [[-1, 0, 'left'], [1, 0, 'right'], [0, -1, 'top'], [0, 1, 'bottom']];
+        for (const [dx, dy, side] of edges) {
+          const adjacent = canonicalTile(map.tiles?.[y + dy]?.[x + dx]);
+          if (adjacent !== 'W' && adjacent !== 'B') shoreMarks.push({ x, y, side, phase: (x * 13 + y * 7 + dx * 3 + dy) % 17 });
+        }
       }
       if (code === 'F') farmTiles.push({ x, y });
       if (code === 'T') treeTiles.push({ x, y });
@@ -484,6 +491,20 @@
           ctx.globalAlpha = blend;
           ctx.fillRect(x + ((drift + 1) % 4), y, 4, 1);
         }
+      }
+      // A narrow animated foam line makes the river bank legible even when a
+      // tileset is unavailable. Keep it on the water edge instead of repainting
+      // the whole terrain layer, so the motion stays cheap at high zoom.
+      const seconds = reduceMotion ? 0 : now / 1000;
+      ctx.globalAlpha = .7;
+      ctx.fillStyle = '#d0e3c2';
+      for (const mark of shoreMarks) {
+        const wave = Math.sin(seconds * 1.8 + mark.phase) * .75;
+        const left = mark.x * tile, top = mark.y * tile;
+        if (mark.side === 'left') ctx.fillRect(left + 1, top + 4 + wave, 2, 8);
+        else if (mark.side === 'right') ctx.fillRect(left + tile - 3, top + 4 + wave, 2, 8);
+        else if (mark.side === 'top') ctx.fillRect(left + 4 + wave, top + 1, 8, 2);
+        else ctx.fillRect(left + 4 + wave, top + tile - 3, 8, 2);
       }
       ctx.restore();
     }
