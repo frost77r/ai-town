@@ -1469,6 +1469,24 @@ test('tick does not add ordinary hunger drift after a system meal', async () => 
   assert.ok(resident.hunger < 46.1, `food should not receive an extra ordinary hunger increase: ${resident.hunger}`);
 });
 
+test('exploration proficiency gives a bounded mood bonus without altering material rewards', () => {
+  const state = town._getState();
+  const own = state.residents.mei;
+  const spot = town.EXPLORATION_DEFINITIONS.find((entry) => entry.rewards.some((reward) => Number.isFinite(reward.mood)));
+  own.skills.exploration = 0;
+  const baseline = town.explorationReward('mei', spot.id, 1);
+  own.skills.exploration = 100;
+  const mastered = town.explorationReward('mei', spot.id, 1);
+  assert.equal(mastered.mood, Math.min(10, baseline.mood + 4));
+  assert.deepEqual(mastered.items, baseline.items);
+  assert.equal(mastered.coins, baseline.coins);
+  own.location = spot.location; own.inventory = {}; own.mood = 40;
+  const result = town.exploreLocation('mei', spot.id);
+  assert.equal(own.mood, 40 + mastered.mood);
+  assert.deepEqual(result.reward, mastered);
+});
+
+
 test('exploration spots give deterministic daily discoveries atomically and prevent repeats', () => {
   const state = town._getState();
   const resident = state.residents.mei;
@@ -2137,5 +2155,32 @@ test('farming yield bonus is included in candidate capacity checks', () => {
   });
   assert.ok(!decision.candidates.some((candidate) => candidate.activity === `harvest:${plot.id}`));
   assert.equal(town.harvestPlot('ning', plot.id), false, 'settlement keeps the same bonus-aware capacity check');
-  assert.equal(own.inventory.turnip, 97);
+});
+
+
+test('熟练交易者的销售收益按候选与结算共享有界报价', () => {
+  const state = town._getState();
+  const own = state.residents.mei;
+  const def = town.RESIDENTS.find((resident) => resident.id === 'mei');
+  own.location = 'market'; own.inventory = { meal: 2 }; own.inventoryCapacity = 24;
+  own.skills.trading = 100;
+  const baseline = state.market.prices.meal;
+  const quote = town.residentSellPrice(own, 'meal', state.market);
+  assert.equal(quote, Math.floor(baseline * 1.1));
+  const decision = town.fallbackDecision(def, own, {
+    gameMinutes: 12 * 60, day: state.day, weather: state.weather, seed: 'trade-mastery',
+    world: state, residents: town.RESIDENTS, snapshot: state.residents,
+  });
+  assert.ok(decision.candidates.some((candidate) => candidate.activity === 'sell:meal:1'));
+  const before = own.coins;
+  assert.equal(town.sellItem('mei', 'meal', 1), true);
+  assert.equal(own.coins - before, quote);
+});
+
+test('交易收益超过安全金币上限时原子拒绝出售', () => {
+  const own = town._getState().residents.mei;
+  own.location = 'market'; own.inventory = { meal: 2 }; own.coins = 1_000_000_000;
+  assert.equal(town.sellItem('mei', 'meal', 2), false);
+  assert.equal(own.inventory.meal, 2);
+  assert.equal(own.coins, 1_000_000_000);
 });

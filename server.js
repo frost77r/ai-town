@@ -245,6 +245,14 @@ function marketSellPrice(itemId, market = state?.market) {
   const quoted = validMarketPrice(market?.prices?.[itemId]);
   return quoted || ITEMS[itemId]?.sell || 0;
 }
+function residentSellPrice(own, itemId, market = state?.market) {
+  const basePrice = marketSellPrice(itemId, market);
+  const skill = Math.max(0, Math.min(100, Number(own?.skills?.trading) || 0));
+  // Trading proficiency improves the resident's realized sale price at bounded
+  // 50/100-point steps. Small prices remain unchanged when integer rounding
+  // would otherwise create an outsized percentage jump.
+  return basePrice >= 10 ? Math.floor(basePrice * (1 + Math.floor(skill / 50) * 0.05)) : basePrice;
+}
 function marketBuyPrice(itemId, market = state?.market) {
   if (ITEMS[itemId]?.category === 'tool') return 18;
   const sell = marketSellPrice(itemId, market);
@@ -745,7 +753,7 @@ function exploreLocation(residentId, spotId) {
   if (!own || !spot || own.location !== spot.location) return null;
   const existing = state.exploration.find((entry) => entry.residentId === residentId && entry.spotId === spotId && entry.day === state.day);
   if (existing) return null;
-  const reward = spot.rewards[hash(`explore:${state.day}:${residentId}:${spotId}`) % spot.rewards.length];
+  const reward = explorationReward(residentId, spotId, state.day);
   const additions = reward.items || {};
   if (Object.keys(additions).length && !canAddItems(own.inventory, additions, own.inventoryCapacity)) return null;
   if (Object.keys(additions).length) addItems(own.inventory, additions, own.inventoryCapacity);
@@ -757,9 +765,18 @@ function exploreLocation(residentId, spotId) {
   return { spotId, reward: { ...reward } };
 }
 
+function explorationMoodBonus(own) {
+  // Careful observers get a small, bounded mood lift from discoveries; rewards
+  // remain deterministic and this never changes item, coin, or inventory rules.
+  return Math.floor(Math.max(0, Math.min(100, Number(own?.skills?.exploration) || 0)) / 25);
+}
 function explorationReward(residentId, spotId, day = state.day) {
   const spot = EXPLORATION_DEFINITIONS.find((entry) => entry.id === spotId);
-  return spot?.rewards[hash(`explore:${day}:${residentId}:${spotId}`) % spot.rewards.length] || null;
+  if (!spot) return null;
+  const base = spot.rewards[hash(`explore:${day}:${residentId}:${spotId}`) % spot.rewards.length];
+  const own = state?.residents?.[residentId];
+  const bonus = explorationMoodBonus(own);
+  return { ...base, ...(base.items ? { items: { ...base.items } } : {}), ...(Number.isFinite(base.mood) ? { mood: Math.min(10, base.mood + bonus) } : {}) };
 }
 function exploredToday(residentId, spotId, day = state.day) {
   return state.exploration.some((entry) => entry.residentId === residentId && entry.spotId === spotId && entry.day === day);
@@ -856,7 +873,18 @@ function craftItem(residentId, recipeId) {
   addEvent('craft', `${getResident(residentId).name}制作了${Object.entries(output).map(([id, count]) => `${ITEMS[id].name} ×${count}`).join('、')}。`, [residentId], own.location, { recipeId, inputs: { ...recipe.inputs }, output: { ...output }, repaired: [...plan.repairedTools] });
   return true;
 }
-function sellItem(residentId, itemId, amount) { const own = state.residents[residentId]; const price = marketSellPrice(itemId); if (!own || own.location !== 'market' || !ITEMS[itemId] || ITEMS[itemId].category === 'tool' || !Number.isInteger(amount) || amount < 1 || !price || (own.inventory[itemId] || 0) < amount) return false; const coins = amount * price; own.inventory[itemId] -= amount; own.coins += coins; addEvent('trade', `${getResident(residentId).name}出售${ITEMS[itemId].name} ×${amount}，获得${coins}枚金币。`, [residentId], own.location, { side: 'sell', item: itemId, amount, unitPrice: price, coins }); return true; }
+function sellItem(residentId, itemId, amount) {
+  const own = state.residents[residentId];
+  const price = residentSellPrice(own, itemId);
+  if (!own || own.location !== 'market' || !ITEMS[itemId] || ITEMS[itemId].category === 'tool'
+    || !Number.isSafeInteger(amount) || amount < 1 || !price || (own.inventory[itemId] || 0) < amount) return false;
+  const coins = amount * price;
+  if (!Number.isSafeInteger(coins) || !Number.isSafeInteger(own.coins + coins) || own.coins + coins > 1_000_000_000) return false;
+  own.inventory[itemId] -= amount;
+  own.coins += coins;
+  addEvent('trade', `${getResident(residentId).name}出售${ITEMS[itemId].name} ×${amount}，获得${coins}枚金币。`, [residentId], own.location, { side: 'sell', item: itemId, amount, unitPrice: price, coins });
+  return true;
+}
 function buyItem(residentId, itemId, amount = 1) { const own = state.residents[residentId]; const price = marketBuyPrice(itemId); const tool = TOOL_DURABILITY[itemId]; const replacingBrokenTool = !!tool && amount === 1 && own?.inventory?.[itemId] > 0 && !hasUsableTool(own, itemId); const duplicateUsableTool = !!tool && own?.inventory?.[itemId] > 0 && hasUsableTool(own, itemId); const addsInventory = !replacingBrokenTool; if (!own || own.location !== 'market' || !Number.isInteger(amount) || amount < 1 || (tool && amount !== 1) || duplicateUsableTool || !price || (state.market.inventory[itemId] || 0) < amount || own.coins < price * amount || (addsInventory && !canAddItems(own.inventory, { [itemId]: amount }, own.inventoryCapacity))) return false; const coins = price * amount; own.coins -= coins; state.market.inventory[itemId] -= amount; if (replacingBrokenTool) grantTool(own, itemId); else { addItems(own.inventory, { [itemId]: amount }, own.inventoryCapacity); if (tool) grantTool(own, itemId); } addEvent('trade', `${getResident(residentId).name}购买${ITEMS[itemId].name} ×${amount}，花费${coins}枚金币。`, [residentId], own.location, { side: 'buy', item: itemId, amount, unitPrice: price, coins }); return true; }
 function giveGift(fromId, toId, itemId) { const from = state.residents[fromId]; const to = state.residents[toId]; const tool = TOOL_DURABILITY[itemId]; if (!from || !to || fromId === toId || from.location !== to.location || !ITEMS[itemId] || !from.inventory[itemId] || from.giftsToday[toId] === state.day || (tool && to.inventory?.[itemId] > 0) || !canAddItems(to.inventory, { [itemId]: 1 }, to.inventoryCapacity)) return false; const delta = giftRelationshipDelta(toId, itemId); const transferredDurability = tool ? toolDurability(from, itemId) : null; from.inventory[itemId]--; if (tool) from.toolDurability = normalizeToolDurability(from.toolDurability, from.inventory); addItems(to.inventory, { [itemId]: 1 }, to.inventoryCapacity); if (tool) { to.toolDurability = normalizeToolDurability(to.toolDurability, to.inventory); to.toolDurability[itemId] = transferredDurability; } from.giftsToday[toId] = state.day; from.relationshipScores[toId] = clamp(relationScore(from, toId) + delta); to.relationshipScores[fromId] = clamp(relationScore(to, fromId) + delta); from.relationships[toId] = relationLabel(from.relationshipScores[toId]); to.relationships[fromId] = relationLabel(to.relationshipScores[fromId]); from.relationshipHistory.push({ day: state.day, tick: state.tick, resident: toId, type: 'gift', item: itemId, delta }); to.relationshipHistory.push({ day: state.day, tick: state.tick, resident: fromId, type: 'gift', item: itemId, delta }); addEvent('gift', `${getResident(fromId).name}送给${getResident(toId).name}${ITEMS[itemId].name}。`, [fromId, toId], from.location, { item: itemId, delta }); return true; }
 function participateInEvent(residentId, activity) {
@@ -997,12 +1025,20 @@ function relationScore(own, id) {
   const value = own.relationshipScores?.[id] ?? own.relationships?.[id];
   return typeof value === 'number' ? value : (RELATION_SCORES[value] || 25);
 }
-function relationLabel(score) {
+function relationLabelForScore(score) {
   if (score >= 85) return '老友';
   if (score >= 70) return '好友';
   if (score >= 50) return '同事';
   if (score >= 35) return '熟人';
   return '初识';
+}
+function relationLabel(score) { return relationLabelForScore(score); }
+function applyRelationshipDelta(own, residentId, delta) {
+  own.relationshipScores ||= {};
+  own.relationships ||= {};
+  own.relationshipScores[residentId] = clamp(relationScore(own, residentId) + delta);
+  own.relationships[residentId] = relationLabel(own.relationshipScores[residentId]);
+  return own.relationshipScores[residentId];
 }
 function activityCategory(action, activity = '') {
   const kind = String(activity).split(':', 1)[0];
@@ -1529,7 +1565,7 @@ function fallbackDecision(def, own, context = {}) {
         const protectsLastFood = hunger > 50 && ITEMS[itemId]?.category === 'food' && amount >= count;
         if (protectsLastFood) continue;
         const keepRatio = amount < count ? 1.2 : 0.9;
-        const price = marketSellPrice(itemId, world.market);
+        const price = residentSellPrice(own, itemId, world.market);
         const proceedsValue = Math.log1p(price * amount) / 4;
         addSystem('work', 'market', `sell:${itemId}:${amount}`, Math.min(2, 0.45 + proceedsValue) * keepRatio);
       }
@@ -2034,9 +2070,13 @@ function publicResidentSnapshot(def, own) {
   const lastAction = own.lastAction && typeof own.lastAction === 'object'
     ? { ...own.lastAction, activityCode: own.lastAction.activity, activity: activityLabel(own.lastAction.activity, own.lastAction.action) }
     : own.lastAction;
+  const relationLabel = (id) => own.relationships?.[id] || (own.relationshipScores?.[id] === undefined ? null : relationLabelForScore(own.relationshipScores[id]));
+  const publicRelationships = Object.fromEntries(RESIDENTS.filter((resident) => resident.id !== def.id)
+    .map((resident) => [resident.id, { score: relationScore(own, resident.id), label: relationLabel(resident.id) || '初识' }]));
   return {
     ...def,
     ...own,
+    relationships: publicRelationships,
     activityCode,
     activity: activityLabel(activityCode, own.action),
     lastAction,
@@ -2093,4 +2133,4 @@ if (require.main === module) {
   process.on('SIGINT', shutdown);
   process.on('SIGTERM', shutdown);
 }
-module.exports = { RESIDENTS, LOCATIONS, ITEMS, CROPS, RECIPES, RESOURCE_DEFINITIONS, resourceCapacityForSeason, resourceCapacityForWeather, resourceAvailableAmount, resourceAvailable, cropYieldFor, fishingRodUsesFor, gatheringYieldFor, recipeOutputFor, EXPLORATION_DEFINITIONS, explorationReward, seasonForDay, weatherForDay, giftRelationshipDelta, relationshipStage, activityCategory, activityLabel, activityNarrative, cleanNarrativeText, cleanNarrativeForContext, narrativeContextFits, addEvent, goalMatchesActivity, goalProgressFor, dialogueFor, schedulePhaseFor, activityDurationMinutes, skillAdjustedDuration, activityDescriptor, collectResource, exploreLocation, tillPlot, tillPlots, plantPlot, plantPlots, waterPlot, waterPlots, harvestPlot, harvestPlots, craftItem, sellItem, buyItem, giveGift, participateInEvent, advanceWorldDay, settleWorkWage, executeSystemActivity, fallbackDecision, createServer, requestDecision, runTick, snapshot, generateDailyReport, _getState() { return state; } };
+module.exports = { RESIDENTS, LOCATIONS, ITEMS, CROPS, RECIPES, RESOURCE_DEFINITIONS, resourceCapacityForSeason, resourceCapacityForWeather, resourceAvailableAmount, resourceAvailable, cropYieldFor, fishingRodUsesFor, gatheringYieldFor, recipeOutputFor, residentSellPrice, EXPLORATION_DEFINITIONS, explorationReward, seasonForDay, weatherForDay, giftRelationshipDelta, relationshipStage, activityCategory, activityLabel, activityNarrative, cleanNarrativeText, cleanNarrativeForContext, narrativeContextFits, addEvent, goalMatchesActivity, goalProgressFor, dialogueFor, schedulePhaseFor, activityDurationMinutes, skillAdjustedDuration, activityDescriptor, collectResource, exploreLocation, tillPlot, tillPlots, plantPlot, plantPlots, waterPlot, waterPlots, harvestPlot, harvestPlots, craftItem, sellItem, buyItem, giveGift, participateInEvent, advanceWorldDay, settleWorkWage, executeSystemActivity, fallbackDecision, createServer, requestDecision, runTick, snapshot, generateDailyReport, _getState() { return state; } };
