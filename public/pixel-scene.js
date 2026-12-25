@@ -1486,6 +1486,10 @@
     };
     const down = event => {
       if (event.target.closest?.('button')) return;
+      // Only the primary pointer should own the camera gesture. Without this,
+      // right-click or a second touch can replace the active drag and make the
+      // map appear to ignore the original pointer until it is released.
+      if (event.button !== 0 || event.isPrimary === false) return;
       autoFollow = false; panInertia = null;
       drag = { x: event.clientX, y: event.clientY, cx: camX, cy: camY, id: event.pointerId, moved: false, lastX: event.clientX, lastY: event.clientY, lastTime: performance.now(), vx: 0, vy: 0 };
       canvas.setPointerCapture?.(event.pointerId);
