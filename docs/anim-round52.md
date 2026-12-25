@@ -91,3 +91,10 @@
 - 仅修改 `public/three-scene.js` 与本动画记录，未改服务端、模拟/API 或 Canvas 兼容地图，未启动常驻服务。
 
 **验证：**待运行 `node --check public/three-scene.js`、`node --check public/app.js`、`npm test`、`git diff --check`；未做真实浏览器/设备截图验证。
+
+## 第 65 轮 Three.js 居民抵达微位移收尾（2026-12-25）
+
+- 将居民移动到达时的微小收敛距离由 2.5cm 降至 0.6cm，减少路径末端因直接贴合目标点产生的可见小跳动；继续使用原有减速和帧率无关移动逻辑，不更改巡航速度、路线、步态或状态/API。
+- 仅修改 `public/three-scene.js` 与本动画记录，未改服务端或 Canvas 兼容地图，未启动常驻服务。
+
+**验证：**`node --check public/three-scene.js`、`node --check public/app.js`、`npm test`（78 项通过）、`git diff --check`。未做真实浏览器/设备截图验证。

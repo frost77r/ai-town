@@ -655,7 +655,7 @@ function updateResidents(delta = 1 / 60) {
     const brakingDistance = cruiseSpeed * arrivalEaseTime;
     const arrivalRatio = THREE.MathUtils.clamp(distance / brakingDistance, 0, 1);
     const desiredSpeed = cruiseSpeed * THREE.MathUtils.smoothstep(arrivalRatio, 0, 1);
-    const settleDistance = 0.025;
+    const settleDistance = 0.006;
     const settling = !directPosition && !paused && distance <= settleDistance;
     if (directPosition || paused || settling) model.userData.moveSpeed = 0;
     else model.userData.moveSpeed = (model.userData.moveSpeed || 0)
