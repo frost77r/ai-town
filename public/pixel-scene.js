@@ -1079,14 +1079,42 @@
         ctx.restore();
         return;
       }
-      if (sprites.drawResident) return sprites.drawResident(ctx, resident, point.x, point.y, direction, frame, 1);
+      if (sprites.drawResident && direction !== 'left' && direction !== 'right') return sprites.drawResident(ctx, resident, point.x, point.y, direction, frame, 1);
       const shirt = palette[resident.id] || '#879';
       ctx.fillStyle = '#324638'; ctx.fillRect(point.x - 5, point.y + 6, 10, 3);
       ctx.fillStyle = '#4b392e'; const step = frame % 4;
       const stride = step === 1 ? 1 : step === 3 ? -1 : 0;
-      ctx.fillRect(point.x - 3 + stride, point.y + 6, 3, 3); ctx.fillRect(point.x + 1 - stride, point.y + 6, 3, 3);
-      ctx.fillStyle = shirt; ctx.fillRect(point.x - 4, point.y - 2, 8, 8); ctx.fillRect(point.x - 6, point.y - 1 - stride, 2, 5); ctx.fillRect(point.x + 4, point.y - 1 + stride, 2, 5);
-      ctx.fillStyle = '#f0c298'; ctx.fillRect(point.x - 3, point.y - 7, 6, 5); ctx.fillStyle = '#443a32'; ctx.fillRect(point.x - 4, point.y - 8, 8, 3);
+      const side = direction === 'left' || direction === 'right';
+      const facingLeft = direction === 'left';
+      const legShift = side ? (facingLeft ? -stride : stride) : stride;
+      ctx.fillRect(point.x - 3 + legShift, point.y + 6, 3, 3);
+      ctx.fillRect(point.x + 1 - legShift, point.y + 6, 3, 3);
+      ctx.fillStyle = shirt;
+      if (side) {
+        ctx.fillRect(point.x - 3, point.y - 2, 7, 8);
+        ctx.fillRect(point.x + (facingLeft ? -5 : 3), point.y - 1 + stride, 2, 5);
+      } else {
+        ctx.fillRect(point.x - 4, point.y - 2, 8, 8);
+        ctx.fillRect(point.x - 6, point.y - 1 - stride, 2, 5);
+        ctx.fillRect(point.x + 4, point.y - 1 + stride, 2, 5);
+      }
+      ctx.fillStyle = '#f0c298';
+      ctx.fillRect(side ? point.x - 2 : point.x - 3, point.y - 7, side ? 5 : 6, 5);
+      ctx.fillStyle = '#443a32';
+      if (direction === 'up') {
+        ctx.fillRect(point.x - 4, point.y - 8, 8, 5);
+        ctx.fillRect(point.x - 3, point.y - 4, 6, 2);
+      } else if (side) {
+        ctx.fillRect(facingLeft ? point.x - 3 : point.x + 1, point.y - 8, 5, 3);
+        ctx.fillRect(facingLeft ? point.x - 4 : point.x + 3, point.y - 6, 2, 3);
+        ctx.fillStyle = '#302b27';
+        ctx.fillRect(facingLeft ? point.x - 3 : point.x + 2, point.y - 4, 1, 1);
+      } else {
+        ctx.fillRect(point.x - 4, point.y - 8, 8, 3);
+        ctx.fillStyle = '#302b27';
+        ctx.fillRect(point.x - 2, point.y - 4, 1, 1);
+        ctx.fillRect(point.x + 1, point.y - 4, 1, 1);
+      }
     }
     function measureSafeBubble(text) {
       if (typeof ctx.measureText !== 'function') return { text: '', width: 34, height: 19 };
