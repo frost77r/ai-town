@@ -896,15 +896,15 @@
     function frame(now) {
       raf = 0;
       const current = getState?.(); if (current) state = current;
-      // Cap a single animation step after a busy frame. Without this guard, a
-      // brief main-thread stall advances elapsed time by hundreds of ms and
-      // makes residents, water, weather, and the camera visibly jump. Normal
-      // 30–144 Hz deltas remain untouched, so travel speed stays frame-rate independent.
-      const delta = last ? Math.min(50, Math.max(0, now - last)) : 0; last = now;
+      // Drive all motion from the monotonic RAF timestamp, not a capped per-frame
+      // increment. Capping at 50 ms makes residents and ambient animation run
+      // slower on 20 Hz devices; a long hidden-tab gap is already excluded by
+      // resumeFrame resetting `last` before the loop resumes.
+      const delta = last ? Math.max(0, now - last) : 0; last = now;
       if (!state?.paused && !document.hidden && !reduceMotion) elapsed += delta;
       if (!drag && !reduceMotion) {
         if (panInertia) {
-          const seconds = Math.min(.05, delta / 1000);
+          const seconds = delta / 1000;
           camX += panInertia.vx * seconds * 60;
           camY += panInertia.vy * seconds * 60;
           aimCamX = camX; aimCamY = camY;
