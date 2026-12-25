@@ -1828,11 +1828,16 @@ async function runTick(fetchImpl = global.fetch) {
         category: activityCategory(d.action, d.activity || d.action),
       };
       own.action = d.action; own.activity = d.activity || d.action; own.thought = cleanNarrativeText(d.thought, 160) || activityNarrative(def, own, d.action, d.activity || d.action, state.weather, state.day, state.tick);
-      own.goal = d.goal || own.goal; own.goalActivity = d.goalActivity || own.goalActivity;
+      // Goals are server-owned daily state, not model-authored action fields. Keeping
+      // them stable prevents a model response from replacing a goal with its own
+      // activity and immediately claiming progress for that invented goal.
+      const goalActivity = own.goalActivity;
+      const goalText = own.goal;
       const goalLocation = own.location;
       const goalCategory = activityCategory(d.action, d.activity || d.action);
       const systemGoalSettled = !['gather', 'farming', 'craft', 'trade', 'explore', 'needs'].includes(goalCategory) || !!systemResult;
-      if (systemGoalSettled && goalMatchesActivity(own.goalActivity, d, def, goalLocation)) own.goalProgress = clamp((own.goalProgress ?? 0) + 1);
+      if (systemGoalSettled && goalMatchesActivity(goalActivity, d, def, goalLocation)) own.goalProgress = clamp((own.goalProgress ?? 0) + 1);
+      own.goal = goalText; own.goalActivity = goalActivity;
       own.energy = needClamp((own.energy ?? 75) + (systemResult ? 0 : (d.action === 'sleep' ? 5 : d.action === 'rest' ? 5 : d.action === 'work' ? -6 : -3)) + ((55 - (own.energy ?? 75)) * 0.025), needCeiling(def.id));
       const ateSystemFood = !!systemResult && activityCategory(d.action, d.activity) === 'needs';
       own.hunger = needClamp((own.hunger ?? 25) + (ateSystemFood ? 0 : (d.action === 'work' ? 3 : 1.5)) + (((own.hunger ?? 25) < 45 ? 45 : 0) - (own.hunger ?? 25)) * 0.025, needCeiling(def.id));
