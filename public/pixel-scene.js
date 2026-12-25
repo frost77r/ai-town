@@ -2038,27 +2038,20 @@
       ctx.restore();
     }
 
-    function drawResidentGrounding(actors, now) {
-      if (!actors.length) return;
+    function drawResidentGrounding(resident, point, walking, now) {
       const seconds = reduceMotion ? 0 : now / 1000;
+      const pulse = walking ? Math.sin(seconds * 12 + residentSeed(resident.id)) * 0.5 + 0.5 : 0;
+      const halfWidth = walking ? 5.5 + pulse * 1.5 : 5;
+      const y = point.y + 7;
       ctx.save();
-      // Add a compact, soft-edged pixel shadow after the global day/night wash:
-      // the resident sprite is tinted with the world, while its footing remains
-      // readable against dark paths and grass. Scale the footprint with gait so
-      // it subtly follows the character without introducing a separate timer.
-      for (const { resident, point } of actors) {
-        const walk = walks.get(resident.id);
-        const walking = walk && elapsed < walk.start + walk.duration;
-        const pulse = walking ? Math.sin(seconds * 12 + residentSeed(resident.id)) * 0.5 + 0.5 : 0;
-        const halfWidth = walking ? 5.5 + pulse * 1.5 : 5;
-        const y = point.y + 7;
-        ctx.globalAlpha = walking ? 0.24 : 0.19;
-        ctx.fillStyle = '#18251d';
-        ctx.fillRect(point.x - halfWidth + 1, y, halfWidth * 2 - 2, 1);
-        ctx.globalAlpha *= 0.72;
-        ctx.fillRect(point.x - halfWidth, y + 1, halfWidth * 2, 1);
-        ctx.fillRect(point.x - halfWidth + 2, y - 1, halfWidth * 2 - 4, 1);
-      }
+      // Keep footing on the ground layer: drawing this before the character
+      // prevents a dark stripe from being painted across shoes and activity art.
+      ctx.globalAlpha = walking ? 0.24 : 0.19;
+      ctx.fillStyle = '#18251d';
+      ctx.fillRect(point.x - halfWidth + 1, y, halfWidth * 2 - 2, 1);
+      ctx.globalAlpha *= 0.72;
+      ctx.fillRect(point.x - halfWidth, y + 1, halfWidth * 2, 1);
+      ctx.fillRect(point.x - halfWidth + 2, y - 1, halfWidth * 2 - 4, 1);
       ctx.restore();
     }
     function draw(now = performance.now()) {
@@ -2132,6 +2125,7 @@
           if (settling >= 1) arrivals.delete(resident.id);
         }
         const spritePoint = settling < 1 ? { ...point, y: point.y - (1 - settling) * 2 } : point;
+        drawResidentGrounding(resident, spritePoint, walking, elapsed);
         const frame = walking ? (((walk.distanceOffset || 0) + (point.distance || 0)) / gaitFrameDistance) % walkFrames : 0;
         const priorDirection = facing.get(resident.id) || direction;
         let turn = turns.get(resident.id);
