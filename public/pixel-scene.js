@@ -1023,6 +1023,16 @@
         ctx.fillStyle = '#302f2b'; ctx.globalAlpha = .2;
         for (let offset = 4; offset < w - 3; offset += 10) ctx.fillRect(x + offset, y + 7, 5, 1);
         ctx.globalAlpha = 1;
+        // Staggered shingle flecks break up broad gables without changing the
+        // roof silhouette. Keep the marks to the roof body so they cannot
+        // collide with the emblem, fascia, or neighboring road tiles.
+        ctx.fillStyle = '#fff0c0'; ctx.globalAlpha = .2;
+        for (let row = 0; row < 2; row++) {
+          const roofY = y + 3 + row * 3;
+          const start = x + 3 + row * 4;
+          for (let markX = start; markX < x + w - 3; markX += 9) ctx.fillRect(markX, roofY, 3, 1);
+        }
+        ctx.globalAlpha = 1;
       }
       if (style === 'sawtooth') {
         ctx.fillStyle = trim;
