@@ -1031,8 +1031,12 @@
     if (!value || typeof value !== 'object') return null;
     const from = value.from != null ? value.from : value.previous;
     const to = value.to != null ? value.to : value.next;
-    const blend = Number(value.blend != null ? value.blend : value.turnBlend);
-    if (from == null || to == null || !Number.isFinite(blend)) return null;
+    const rawBlend = value.blend != null ? value.blend : value.turnBlend;
+    // An empty adapter field is missing metadata, not a request to snap to the
+    // first facing. Keep numeric strings compatible while rejecting blank text.
+    if (from == null || to == null || rawBlend === '' || rawBlend == null) return null;
+    const blend = Number(rawBlend);
+    if (!Number.isFinite(blend)) return null;
     return { from: normalizeDirection(from), to: normalizeDirection(to), blend: Math.max(0, Math.min(1, blend)) };
   }
 
