@@ -1,3 +1,14 @@
+## 第 8 轮 loop 记录（2026-12-25）
+
+- 先看最近提交与地图说明，确认 `server.js` 地点 ID 仍对应 `square`、`cafe`、`library`、`park`、`market`、`bakery`、`clinic`、`school`、`workshop`、`river`、`homes`、`townhall`；保留既有地图和路线数据，不重复已完成的静态地图工作。
+- 优化 `routeSegmentsInBounds()`：视口格索引命中后，直接按组合路线段的预计算 `index` 对命中子集排序，避免再扫描完整路线段数组筛选可见项。
+- 本轮只修改 `public/pixel-map.js` 与本说明；不改 `server.js`、居民行为/API、存档或其他模块。
+- 验证路线段视口结果仍按 canonical traversal 顺序、去重并复用规范记录，检查像素视口等价与边界输入，并运行 `npm test`。
+
+`routeSegmentsInBounds()` 的查询仍以路线专属逐格索引收集视口命中；结果由命中集合按原组合路线段 `index` 排序，因此顺序与完整路线遍历一致，同一段只出现一次。该优化不改变输入规则、返回记录引用或像素视口换算。
+
+---
+
 ## 第 7 轮 loop 记录（2026-12-25）
 
 - 先核对最近提交、地图文档与 `server.js` 的 12 个地点 ID；保持既有 64×48 地图、12 个地点/建筑、交互点和路线数据不变。

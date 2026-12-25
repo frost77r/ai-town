@@ -614,7 +614,10 @@
         for (const segment of index[`${x},${y}`] || []) visible.add(segment);
       }
     }
-    return segments.filter((segment) => visible.has(segment));
+    // A wide viewport may intersect only a small fraction of a long route.
+    // Sort the hit subset by its precomputed canonical index instead of
+    // rescanning every segment in the route after the tile lookup.
+    return [...visible].sort((a, b) => a.index - b.index);
   };
   const routeSegmentsInPixelBounds = (from, to, px, py, width, height, scale = 1) => {
     if (![px, py, width, height, scale].every(Number.isFinite)
