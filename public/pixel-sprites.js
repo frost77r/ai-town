@@ -1594,6 +1594,12 @@
     else if (d !== 'down') rect(6, 3, 2, 1, p.hairLight);
     else rect(6, 2, 2, 1, p.hairLight);
 
+    // A resident-specific shoulder stitch gives every outfit a readable accent
+    // even when the torso pin is hidden by a tool or the resident faces away.
+    // The surrounding trim keeps the small color mark legible at normal zoom.
+    rect(4, 12, 2, 2, p.accent);
+    rect(5, 12, 1, 1, p.trim);
+
     // Outfit signatures are deliberately tiny, high-contrast pixel motifs.
     if (p.detail === 'apron') { rect(6, 13, 4, 4, p.trim); rect(6, 16, 1, 1, '#fff0c2'); }
     if (p.detail === 'vest') { rect(6, 11, 1, 3, p.trim); rect(9, 11, 1, 3, p.trim); }
