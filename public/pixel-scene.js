@@ -588,7 +588,7 @@
       const raining = /雨|rain|storm|暴风/i.test(label);
       const snowing = /雪|snow|blizzard/i.test(label);
       if (!raining && !snowing) return;
-      const seconds = now / 1000;
+      const seconds = reduceMotion ? 0 : now / 1000;
       ctx.save();
       if (raining) {
         ctx.strokeStyle = 'rgba(205, 226, 225, .58)';
