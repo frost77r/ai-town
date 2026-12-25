@@ -1361,7 +1361,7 @@
       ? Math.max(0, 1 - idleBlinkDistance / idleBlinkWindow)
       : 0;
     const walkBlink = !stopped && Math.abs(phase - 2) < 0.12;
-    const blink = walkBlink || idleBlink;
+    const blink = walkBlink || idleBlinkAmount > 0;
     const blinkAmount = walkBlink ? 1 : idleBlinkAmount;
     const d = transition
       ? (transition.blend >= 1 ? transition.to : transition.from)
