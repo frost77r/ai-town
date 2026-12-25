@@ -313,10 +313,26 @@ function needCeiling(id) { return 93 + (hash(`need-ceiling:${id}`) % 59) / 10; }
 function needClamp(value, ceiling = 98.5) { return Math.max(0, Math.min(ceiling, value)); }
 function hash(text) { let h = 2166136261; for (const char of text) { h ^= char.codePointAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
 function weatherForDay(day) { const season = seasonForDay(day); const options = season === 'winter' ? ['晴', '雨', '雾', '雪', '雪'] : season === 'summer' ? ['晴', '晴', '雨', '雾'] : ['晴', '雨', '雨', '雾']; return options[hash(`weather:${day}`) % options.length]; }
-function normalizeInventory(value) {
+function normalizeInventory(value, capacity = 24) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
-  return Object.fromEntries(Object.entries(value).filter(([id, count]) => ITEMS[id] && Number.isInteger(count) && count > 0)
-    .map(([id, count]) => [id, TOOL_DURABILITY[id] ? 1 : count]));
+  const maxSlots = Number.isInteger(capacity) ? Math.max(1, Math.min(200, capacity)) : 24;
+  const result = {};
+  let usedSlots = 0;
+  for (const [id, rawCount] of Object.entries(value)) {
+    const item = ITEMS[id];
+    if (!item || !Number.isInteger(rawCount) || rawCount <= 0 || usedSlots >= maxSlots) continue;
+    // Migration must enforce the same stack and slot invariants as addItems:
+    // malformed saves cannot create a backpack larger than its declared capacity.
+    const stack = item.stack || 99;
+    const count = TOOL_DURABILITY[id] ? 1 : Math.min(rawCount, stack * maxSlots);
+    const slots = Math.ceil(count / stack);
+    const availableSlots = maxSlots - usedSlots;
+    const fittedCount = slots <= availableSlots ? count : availableSlots * stack;
+    if (fittedCount < 1) continue;
+    result[id] = fittedCount;
+    usedSlots += Math.ceil(fittedCount / stack);
+  }
+  return result;
 }
 function normalizeMarketInventory(value) { if (!value || typeof value !== 'object' || Array.isArray(value)) return {}; return Object.fromEntries(Object.entries(value).filter(([id, count]) => ITEMS[id] && Number.isInteger(count) && count >= 0)); }
 function normalizeExploration(value) {
@@ -369,10 +385,10 @@ function normalizeWorldState(saved, defaults) {
   }
   saved.market.resetDay = Number.isInteger(saved.market.resetDay) ? saved.market.resetDay : 1;
   for (const [residentId, resident] of Object.entries(saved.residents)) {
-    resident.inventory = normalizeInventory(resident.inventory);
+    resident.inventoryCapacity = Number.isInteger(resident.inventoryCapacity) ? Math.max(1, Math.min(200, resident.inventoryCapacity)) : 24;
+    resident.inventory = normalizeInventory(resident.inventory, resident.inventoryCapacity);
     resident.toolDurability = normalizeToolDurability(resident.toolDurability, resident.inventory);
     resident.coins = Number.isInteger(resident.coins) ? Math.max(0, resident.coins) : 20;
-    resident.inventoryCapacity = Number.isInteger(resident.inventoryCapacity) ? Math.max(1, Math.min(200, resident.inventoryCapacity)) : 24;
     resident.giftsToday = resident.giftsToday && typeof resident.giftsToday === 'object' ? resident.giftsToday : {};
     resident.workUnitsToday = Number.isInteger(resident.workUnitsToday) ? Math.max(0, Math.min(WORK_UNITS_FOR_WAGE, resident.workUnitsToday)) : 0;
     resident.workCoinsToday = Number.isInteger(resident.workCoinsToday) ? Math.max(0, Math.min(DAILY_WORK_WAGE, resident.workCoinsToday)) : 0;

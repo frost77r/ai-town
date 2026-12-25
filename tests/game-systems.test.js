@@ -39,6 +39,22 @@ test('legacy save receives season, resource, farm, market and resident economy d
   assert.equal(view.residents[0].coins, 20);
 });
 
+test('save migration clamps resident inventory to capacity and valid stack limits', async () => {
+  const state = town._getState();
+  const own = state.residents.mei;
+  own.inventoryCapacity = 3;
+  own.inventory = { hoe: 3, wood: 250, stone: 1, unknown: 9, fish: -2 };
+  own.toolDurability = { hoe: 17, unknown: 4 };
+  fs.writeFileSync(path.join(tempDir, 'state.json'), JSON.stringify(state));
+  const closed = once(server, 'close'); server.close(); await closed;
+  server = town.createServer({ dataDir: tempDir, budget: 0 });
+  server.listen(0, '127.0.0.1'); await once(server, 'listening');
+  const migrated = town._getState().residents.mei;
+  assert.deepEqual(migrated.inventory, { wood: 198, hoe: 1 });
+  assert.equal(migrated.toolDurability.hoe, 17);
+  assert.equal(Object.prototype.hasOwnProperty.call(migrated.toolDurability, 'unknown'), false);
+});
+
 test('save migration clamps crop growth and repairs inconsistent plot state', async () => {
   const state = town._getState();
   state.farmland = [
