@@ -1,7 +1,25 @@
+## 第 7 轮 loop 记录（2026-12-25）
+
+- 先核对最近提交、地图文档与 `server.js` 的 12 个地点 ID；保持既有 64×48 地图、12 个地点/建筑、交互点和路线数据不变。
+- 为组合地点路线新增 `mapQueries.routeSegmentsInBounds(from, to, bounds)` 与 `routeSegmentsInPixelBounds(from, to, px, py, width, height, scale)`，让 Canvas 视口可以直接取得指定居民路线的连续直线段，避免逐帧扫描完整路线或重复像素换格。
+- 查询使用既有路线专属逐格索引收集命中，再按 canonical segment 顺序返回且每段只出现一次；无效路线、视口、尺寸或缩放返回空数组。
+- 本轮仅修改 `public/pixel-map.js` 与本说明；不改 `server.js`、居民决策/API、存档或其他模块。
+- 验证：语法检查、路线段视口/像素视口等价与边界 smoke check，以及 `npm test`。
+
+`routeSegmentsInBounds()` 的 bounds 使用地图格坐标半开矩形并向外取整后裁剪到 64×48 地图；`routeSegmentsInPixelBounds()` 按 `mapMeta.tileSize * scale` 换算后复用格查询。输出沿该地点间组合路线的 traversal order，返回原始 route segment record 引用，不修改路线或居民状态。
+
+---
+
 ## 第 5 轮 loop 记录（2026-12-25）
 
 - 先检查最近提交、地图说明与 `server.js` 地点表，确认 64×48 地图的 12 个地点 ID 仍一致；沿用现有地图、交互点和路线视口索引，不重复改布局。
-- 将全局路径段顺序直接预计算到每条规范段记录的 `order` 字段；`pathSegmentsInBounds()` 现在按该序号排序，避免每次视口查询执行排序比较时查 Map 并组合路径序号与段序号。
+- 将全局路径段顺序直接预计算到每条规范段记录的 `order` 字段；`pathSegmentsInBounds()` 现在按该序号排序，避免每次查询执行排序比较时查 Map 并组合路径序号与段序号。
+- 本轮仅修改 `public/pixel-map.js` 与本说明；不改 `server.js`、居民 API、地图布局或存档。
+- 验证路线段视口结果按全局路径声明/段遍历顺序稳定排列、无重复，并运行 `npm test`。
+
+视口查询仍返回规范段记录引用；新增的 `order` 是从 0 开始、跨路径递增的稳定序号，与路径声明顺序及路径内段索引一致。可见结果按单个数值字段排序，视口命中规则和返回记录内容不变。
+
+---- 将全局路径段顺序直接预计算到每条规范段记录的 `order` 字段；`pathSegmentsInBounds()` 现在按该序号排序，避免每次视口查询执行排序比较时查 Map 并组合路径序号与段序号。
 - 本轮仅修改 `public/pixel-map.js` 与本说明；不改 `server.js`、居民 API、地图布局或存档。
 - 验证路线段视口结果按全局路径声明/段遍历顺序稳定排列、无重复，并运行 `npm test`。
 
