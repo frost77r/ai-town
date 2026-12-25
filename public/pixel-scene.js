@@ -283,7 +283,7 @@
       // PixelMap is static for the lifetime of a mounted scene. Cache the
       // assembled landmark route so speed changes and in-flight recovery do
       // not remap every tile of a long cross-district trip again.
-      const key = `${from}:${to}`;
+      const key = JSON.stringify([from, to]);
       const cached = routeCache.get(key);
       if (cached) return cached;
       const points = buildRoute(from, to);
