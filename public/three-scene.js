@@ -574,6 +574,19 @@ function addProps() {
   bridgePiers.castShadow = true;
   bridgePiers.receiveShadow = true;
   world.add(bridgePiers);
+  const bridgePierFootingMaterial = makeMaterial(0x756f5a, 0.96);
+  const bridgePierFootings = new THREE.InstancedMesh(new THREE.BoxGeometry(0.56, 0.12, 1.04), bridgePierFootingMaterial, 2);
+  bridgePierFootings.name = 'bridge-pier-footings';
+  [17.0, 19.3].forEach((x, index) => {
+    instanceTransform.position.set(x, -0.018, bridgeCenter.z);
+    instanceTransform.rotation.set(0, 0, 0);
+    instanceTransform.scale.set(1, 1, 1);
+    instanceTransform.updateMatrix();
+    bridgePierFootings.setMatrixAt(index, instanceTransform.matrix);
+  });
+  bridgePierFootings.instanceMatrix.needsUpdate = true;
+  bridgePierFootings.receiveShadow = true;
+  world.add(bridgePierFootings);
   const bridgeFastenerMaterial = makeMaterial(0x664a35);
   const bridgeFasteners = new THREE.InstancedMesh(new THREE.BoxGeometry(0.055, 0.025, 0.055), bridgeFastenerMaterial, 16);
   bridgeFasteners.name = 'bridge-deck-fasteners';
