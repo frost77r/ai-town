@@ -1184,6 +1184,37 @@
       } else if (id === 'homes') {
         ctx.fillStyle = '#d8be7a'; ctx.fillRect(x + 4, y + 21, w - 8, 2);
         ctx.fillStyle = '#55704d'; ctx.fillRect(x + 3, y + h - 4, 3, 3); ctx.fillRect(x + w - 6, y + h - 4, 3, 3);
+      } else if (id === 'bakery') {
+        // A warm lower display and two bread baskets make the bakery read as a
+        // shop even when its roof silhouette is reduced by the overview zoom.
+        ctx.fillStyle = '#b86d3e'; ctx.fillRect(x + 3, y + h - 13, w - 6, 4);
+        ctx.fillStyle = '#f7d27e'; ctx.fillRect(x + 5, y + h - 12, w - 10, 2);
+        ctx.fillStyle = '#d88948'; ctx.fillRect(x + 4, y + h - 7, 5, 3); ctx.fillRect(x + w - 9, y + h - 7, 5, 3);
+        ctx.fillStyle = '#ffe2a1'; ctx.fillRect(x + 6, y + h - 7, 2, 2); ctx.fillRect(x + w - 8, y + h - 7, 2, 2);
+      } else if (id === 'school') {
+        // The school gets a dark chalkboard and a small gold bell below the
+        // sign, while all marks stay inside the facade footprint.
+        ctx.fillStyle = '#52704d'; ctx.fillRect(x + 3, y + h - 15, 10, 6);
+        ctx.fillStyle = '#d9e4b4'; ctx.fillRect(x + 5, y + h - 13, 6, 1); ctx.fillRect(x + 5, y + h - 10, 4, 1);
+        ctx.fillStyle = '#c89443'; ctx.fillRect(x + w - 12, y + h - 14, 5, 5); ctx.fillRect(x + w - 11, y + h - 9, 3, 1);
+      } else if (id === 'workshop') {
+        // Short timber stacks and a saw-tooth workbench give the workshop a
+        // craft silhouette without placing props in the adjacent lane.
+        ctx.fillStyle = '#765138'; ctx.fillRect(x + 3, y + h - 11, 10, 5); ctx.fillRect(x + w - 13, y + h - 9, 9, 3);
+        ctx.fillStyle = '#c78b50'; ctx.fillRect(x + 4, y + h - 10, 8, 2); ctx.fillRect(x + w - 12, y + h - 8, 7, 1);
+        ctx.fillStyle = '#e1b56a'; ctx.fillRect(x + 6, y + h - 7, 2, 2); ctx.fillRect(x + 10, y + h - 7, 2, 2);
+      } else if (id === 'river') {
+        // Fishing rods and a cool storage chest identify the riverside hut;
+        // the details are deliberately low on the facade, away from the roof.
+        ctx.fillStyle = '#426d73'; ctx.fillRect(x + 3, y + h - 14, 3, 9); ctx.fillRect(x + 7, y + h - 14, 2, 9);
+        ctx.fillStyle = '#b8d5c3'; ctx.fillRect(x + 4, y + h - 15, 1, 8); ctx.fillRect(x + 8, y + h - 15, 1, 8);
+        ctx.fillStyle = '#7eaa62'; ctx.fillRect(x + w - 13, y + h - 9, 8, 4); ctx.fillStyle = '#d8b36b'; ctx.fillRect(x + w - 11, y + h - 8, 4, 1);
+      } else if (id === 'square') {
+        // A civic notice board and a pair of posts make the plaza building
+        // feel like a public place rather than another residential facade.
+        ctx.fillStyle = '#76533b'; ctx.fillRect(x + 3, y + h - 12, w - 6, 6);
+        ctx.fillStyle = '#f0d58d'; ctx.fillRect(x + 5, y + h - 10, w - 10, 2);
+        ctx.fillStyle = '#8e4938'; ctx.fillRect(x + 4, y + h - 6, 2, 4); ctx.fillRect(x + w - 6, y + h - 6, 2, 4);
       }
       // Put the function-specific fascia on top of every facade accent. In
       // particular, the clinic's red cross and the town hall's columns occupy
