@@ -653,6 +653,33 @@ test('目标进度仅由匹配并成功结算的行动推进', () => {
   assert.equal(town.goalProgressFor('从事面包师工作', { action: 'work', activity: '烤面包', target_location: 'market' }, mei, 'market'), false);
 });
 
+test('goal progress scales with completed action duration and stays bounded', () => {
+  assert.equal(town.goalProgressGain(5), 10);
+  assert.equal(town.goalProgressGain(30), 10);
+  assert.equal(town.goalProgressGain(45), 20);
+  assert.equal(town.goalProgressGain(60), 20);
+  assert.equal(town.goalProgressGain(0), 0);
+  assert.equal(town.goalProgressGain(Infinity), 0);
+});
+
+test('daily goal progress advances by real settled work duration', async () => {
+  await closeServer();
+  server = town.createServer({ dataDir: tempDir, budget: 0 });
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  baseUrl = `http://127.0.0.1:${server.address().port}`;
+  const state = town._getState();
+  state.gameMinutes = 10 * 60;
+  const own = state.residents.jun;
+  own.location = 'workshop';
+  own.goal = '完成一项工作进度';
+  own.goalActivity = '从事木匠工作';
+  own.goalProgress = 0;
+  await town.runTick();
+  assert.equal(own.goalProgress, 10, 'one settled 30-minute workplace action advances ten points');
+});
+
+
 test('活动事件在居民已到场时仍产生具体子活动', () => {
   const resident = town.RESIDENTS.find((item) => item.id === 'mei');
   const own = { location: 'bakery', mood: 60, energy: 70, hunger: 20, social: 35, recentActivities: [], activeEvent: { id: 'bakery-sharing', day: 4, location: 'bakery' } };
