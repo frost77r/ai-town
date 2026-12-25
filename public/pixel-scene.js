@@ -295,6 +295,22 @@
         }
       }
     }
+    const woodlandTrailMarkers = [];
+    if (isModernMap) {
+      // Small cairns mark optional woodland branches without turning them into
+      // destinations or changing the shared navigation graph.
+      for (const [x, y] of [[8, 1], [12, 5], [8, 9]]) {
+        const code = canonicalTile(map.tiles?.[y]?.[x]);
+        const props = [...woodlandFungi, ...woodlandFerns, ...woodlandBerryShrubs,
+          ...woodlandFallenLogs, ...woodlandStones, ...woodlandLeafLitter];
+        if (['G', 'f', 'g'].includes(code) && !isRoad(x + .5, y + .5)
+          && !nearAnchor(x + .5, y + .5) && !nearBuilding(x + .5, y + .5)
+          && !treeTiles.some(tree => Math.hypot(tree.x - x, tree.y - y) < 1.5)
+          && !props.some(prop => Math.hypot(prop.x - x, prop.y - y) < 1.6)) {
+          woodlandTrailMarkers.push({ x, y, variant: (x + y) % 3 });
+        }
+      }
+    }
     for (let y = 0; y < rows; y += 1) for (let x = 0; x < cols; x += 1) {
       const rawCode = map.tiles?.[y]?.[x];
       const code = canonicalTile(rawCode);
@@ -1279,6 +1295,31 @@
         ctx.fillRect(x + 4 + patch.variant, y + 8, 1, 1);
         ctx.fillStyle = '#5c6344';
         ctx.fillRect(x + 8, y + 9, 1, 1);
+      }
+      ctx.restore();
+    }
+
+    function drawWoodlandTrailMarkers() {
+      if (!woodlandTrailMarkers.length) return;
+      const night = tone(state?.gameTime, elapsed).starAlpha;
+      const stone = ['#867e69', '#978b72', '#756d5c'];
+      ctx.save();
+      for (const marker of woodlandTrailMarkers) {
+        const x = marker.x * tile, y = marker.y * tile;
+        // Low stacked stones and a tiny colored trail ribbon read as a quiet
+        // wayfinding landmark, not a new building or a blocking fence.
+        ctx.globalAlpha = .92 - night * .2;
+        ctx.fillStyle = '#526047';
+        ctx.fillRect(x + 3, y + 12, 10, 2);
+        ctx.fillStyle = stone[marker.variant];
+        ctx.fillRect(x + 4, y + 8, 8, 4);
+        ctx.fillRect(x + 6, y + 5, 5, 3);
+        ctx.fillRect(x + 7, y + 3, 3, 2);
+        ctx.fillStyle = '#c5b997';
+        ctx.fillRect(x + 5, y + 9, 2, 1);
+        ctx.fillRect(x + 7, y + 6, 2, 1);
+        ctx.fillStyle = marker.variant === 1 ? '#d18b62' : '#d6c77f';
+        ctx.fillRect(x + 11, y + 6, 2, 3);
       }
       ctx.restore();
     }
@@ -3579,6 +3620,7 @@
       drawWoodlandFallenLogs(elapsed);
       drawWoodlandStones(elapsed);
       drawWoodlandLeafLitter(elapsed);
+      drawWoodlandTrailMarkers();
       drawWoodlandSunflecks(elapsed);
       drawWoodlandFireflies(now);
       drawWoodlandButterflies(now);
