@@ -509,6 +509,17 @@
       if (code === 'G' && (x * 17 + y * 29) % 23 === 0) {
         ctx.fillStyle = '#a4bf70'; ctx.fillRect(x * tile + 4, y * tile + 5, 2, 1); ctx.fillRect(x * tile + 6, y * tile + 7, 1, 2);
       }
+      // Sparse, inset worn-stone flecks give the road network a readable
+      // foot-worn texture without widening paths or changing their collision.
+      if (code === 'D' && (x * 19 + y * 31) % 7 === 0) {
+        const seed = (x * 11 + y * 23) % 4;
+        ctx.fillStyle = seed % 2 ? '#d1b681' : '#8f7957';
+        ctx.fillRect(x * tile + 4 + seed, y * tile + 4 + (seed % 2) * 5, 2, 1);
+        if (seed === 0 || seed === 3) {
+          ctx.fillStyle = '#c5ad7b';
+          ctx.fillRect(x * tile + 10, y * tile + 10 - seed, 1, 1);
+        }
+      }
       if (code === 'F') {
         ctx.fillStyle = '#78994d'; ctx.fillRect(x * tile, y * tile + 2, tile, 2);
         ctx.fillStyle = '#d7c487'; ctx.fillRect(x * tile + 4, y * tile + 6, 2, 8); ctx.fillRect(x * tile + 11, y * tile + 6, 2, 8);
