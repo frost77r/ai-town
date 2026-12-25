@@ -1052,11 +1052,19 @@ function cleanNarrativeForContext(value, maxLength = 240, weather = state.weathe
   const text = cleanNarrativeText(value, maxLength);
   return narrativeContextFits(text, weather, gameMinutes) ? text : '';
 }
+function narrativeFitsSettledLocation(text, locationId) {
+  if (typeof text !== 'string' || !text) return false;
+  const actualName = LOCATIONS.find((location) => location.id === locationId)?.name;
+  const mentionedLocations = LOCATIONS.filter((location) => location.name && text.includes(location.name));
+  return mentionedLocations.every((location) => location.id === locationId)
+    && (!mentionedLocations.length || !!actualName);
+}
 function speechForSettledDecision(def, decision, own) {
   if (decision.action !== 'talk' || !RESIDENT_IDS.has(decision.target_resident)) return '';
   const target = state.residents[decision.target_resident];
   if (!target || target.location !== own.location) return '';
-  return cleanNarrativeForContext(decision.say, 240, state.weather, state.gameMinutes);
+  const speech = cleanNarrativeForContext(decision.say, 240, state.weather, state.gameMinutes);
+  return narrativeFitsSettledLocation(speech, own.location) ? speech : '';
 }
 function updateStatus(own, action, activity = '') {
   if (own.energy < 25) return '疲惫';
@@ -2121,7 +2129,9 @@ async function runTick(fetchImpl = global.fetch) {
       };
       own.action = d.action; own.activity = d.activity || d.action;
       const readableThought = cleanNarrativeForContext(d.thought, 160, state.weather, state.gameMinutes);
-      own.thought = readableThought || activityNarrative(def, own, d.action, d.activity || d.action, state.weather, state.day, state.tick);
+      own.thought = narrativeFitsSettledLocation(readableThought, own.location)
+        ? readableThought
+        : activityNarrative(def, own, d.action, d.activity || d.action, state.weather, state.day, state.tick);
       // Goals are server-owned daily state, not model-authored action fields. Keeping
       // them stable prevents a model response from replacing a goal with its own
       // activity and immediately claiming progress for that invented goal.
@@ -2201,7 +2211,7 @@ async function runTick(fetchImpl = global.fetch) {
         addMemory(d.target_resident, { type: 'conversation', text: `${def.name}说：「${speech}」`, source: def.id });
         addEvent('conversation', `${def.name}对${getResident(d.target_resident)?.name || '镇民'}说：「${speech}」`, [def.id, d.target_resident], own.location, { relationshipProgress: own.relationshipProgress[d.target_resident] });
       }
-      addMemory(def.id, { type: 'thought', text: d.thought || `${def.name}继续生活。`, source: 'self' });
+      addMemory(def.id, { type: 'thought', text: own.thought || `${def.name}继续生活。`, source: 'self' });
     }
     // 同地点自然相遇；对话由实际在场居民的台词构成，互相写入短期记忆。
     for (const place of LOCATIONS) {
@@ -2303,4 +2313,4 @@ if (require.main === module) {
   process.on('SIGINT', shutdown);
   process.on('SIGTERM', shutdown);
 }
-module.exports = { RESIDENTS, LOCATIONS, ITEMS, CROPS, RECIPES, RESOURCE_DEFINITIONS, resourceCapacityForSeason, resourceCapacityForWeather, resourceAvailableAmount, resourceAvailable, cropYieldFor, fishingRodUsesFor, farmToolUsesFor, gatheringYieldFor, recipeOutputFor, skillForActivity, skillExperienceFor, awardSkill, residentSellPrice, residentBuyPrice, EXPLORATION_DEFINITIONS, explorationReward, seasonForDay, weatherForDay, giftRelationshipDelta, relationshipStage, recentConversationFactor, activityCategory, activityLabel, activityNarrative, cleanNarrativeText, cleanNarrativeForContext, narrativeContextFits, addEvent, goalMatchesActivity, goalProgressFor, goalProgressGain, goalPriorityMultiplier, conversationSocialNeedCost, conversationMoodGain, workMoodDeltaFor, advanceDailyGoal, dialogueFor, schedulePhaseFor, activityDurationMinutes, skillAdjustedDuration, activityDescriptor, collectResource, exploreLocation, tillPlot, tillPlots, plantPlot, plantPlots, waterPlot, waterPlots, harvestPlot, harvestPlots, craftItem, sellItem, buyItem, giveGift, participateInEvent, advanceWorldDay, settleWorkWage, workEnergyCostFor, executeSystemActivity, fallbackDecision, createServer, requestDecision, runTick, snapshot, generateDailyReport, _getState() { return state; } };
+module.exports = { RESIDENTS, LOCATIONS, ITEMS, CROPS, RECIPES, RESOURCE_DEFINITIONS, resourceCapacityForSeason, resourceCapacityForWeather, resourceAvailableAmount, resourceAvailable, cropYieldFor, fishingRodUsesFor, farmToolUsesFor, gatheringYieldFor, recipeOutputFor, skillForActivity, skillExperienceFor, awardSkill, residentSellPrice, residentBuyPrice, EXPLORATION_DEFINITIONS, explorationReward, seasonForDay, weatherForDay, giftRelationshipDelta, relationshipStage, recentConversationFactor, activityCategory, activityLabel, activityNarrative, cleanNarrativeText, cleanNarrativeForContext, narrativeContextFits, narrativeFitsSettledLocation, addEvent, goalMatchesActivity, goalProgressFor, goalProgressGain, goalPriorityMultiplier, conversationSocialNeedCost, conversationMoodGain, workMoodDeltaFor, advanceDailyGoal, dialogueFor, schedulePhaseFor, activityDurationMinutes, skillAdjustedDuration, activityDescriptor, collectResource, exploreLocation, tillPlot, tillPlots, plantPlot, plantPlots, waterPlot, waterPlots, harvestPlot, harvestPlots, craftItem, sellItem, buyItem, giveGift, participateInEvent, advanceWorldDay, settleWorkWage, workEnergyCostFor, executeSystemActivity, fallbackDecision, createServer, requestDecision, runTick, snapshot, generateDailyReport, _getState() { return state; } };
