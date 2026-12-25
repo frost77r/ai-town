@@ -166,7 +166,7 @@
       return [start, ...points.map(mapPoint), finish]
         .filter((point, index, all) => !index || point.x !== all[index - 1].x || point.y !== all[index - 1].y);
     };
-    const waterMarks = [], shoreMarks = [], bankPebbles = [], waterweedMarks = [], farmTiles = [], tilledTiles = [], cropTiles = [], flowerTiles = [], treeTiles = [], lampTiles = [], lampReflections = [], dewMarks = [], grassBreezeMarks = [], fireflyMarks = [], rainPuddleMarks = [], mistMarks = [];
+    const waterMarks = [], shoreMarks = [], bankPebbles = [], waterweedMarks = [], farmTiles = [], tilledTiles = [], cropTiles = [], flowerTiles = [], treeTiles = [], lampTiles = [], lampReflections = [], dewMarks = [], grassBreezeMarks = [], fireflyMarks = [], rainPuddleMarks = [], mistMarks = [], meadowShadeMarks = [];
     for (let y = 0; y < rows; y += 1) for (let x = 0; x < cols; x += 1) {
       const rawCode = map.tiles?.[y]?.[x];
       const code = canonicalTile(rawCode);
@@ -181,6 +181,13 @@
         && !nearAnchor(x, y) && !isRoad(x + .5, y + .5)
         && (x * 23 + y * 41 + x * y * 3) % 53 === 0) {
         grassBreezeMarks.push({ x, y, phase: (x * 7 + y * 13) % 17 });
+      }
+      // Low meadow shade flecks soften broad clearings; keep them sparse and
+      // tucked into safe grass so landmarks and movement silhouettes stay clear.
+      if (['g', 'G'].includes(code) && !isHomeLand(x, y) && !nearBuilding(x, y)
+        && !nearAnchor(x, y) && !isRoad(x + .5, y + .5)
+        && (x * 31 + y * 17 + x * y * 11) % 67 === 0) {
+        meadowShadeMarks.push({ x, y, phase: (x * 5 + y * 9) % 23 });
       }
       if (code === 'W' && !isHomeLand(x, y) && (x * 7 + y * 11) % 5 <= 1) {
         waterMarks.push({ x, y, offset: (x * 2 + y) % 4, row: (x + y) % 8, color: (x + y) % 3 ? '#a7d9ca' : '#c1e4d0', glint: (x * 5 + y * 3) % 4 === 0 });
@@ -813,6 +820,23 @@
         ctx.globalAlpha = .42;
         ctx.fillStyle = '#c5c887';
         ctx.fillRect(x + 6 + sway, y + 7, 1, 1);
+      }
+      ctx.restore();
+    }
+    function drawMeadowShade(now = elapsed) {
+      if (!meadowShadeMarks.length) return;
+      ctx.save();
+      for (const mark of meadowShadeMarks) {
+        const pulse = reduceMotion ? 0 : Math.sin(now / 1900 + mark.phase) * .025;
+        const x = mark.x * tile, y = mark.y * tile;
+        ctx.globalAlpha = .12 + pulse;
+        ctx.fillStyle = '#405d3d';
+        ctx.fillRect(x + 2, y + 12, 4, 1);
+        ctx.fillRect(x + 4, y + 11, 5, 1);
+        ctx.fillRect(x + 7, y + 12, 3, 1);
+        ctx.globalAlpha = .08 + pulse;
+        ctx.fillStyle = '#b3bd79';
+        ctx.fillRect(x + 3, y + 10, 2, 1);
       }
       ctx.restore();
     }
@@ -2189,6 +2213,7 @@
       drawMorningMist(elapsed);
       drawFireflies(elapsed);
       drawWater(elapsed);
+      drawMeadowShade(elapsed);
       drawGrassBreeze(elapsed);
       drawFlowerLayer(elapsed);
       drawFarmAnimation(elapsed);
