@@ -3649,6 +3649,21 @@
       // source after dusk. Keep it on the ground pass, softly blended with the
       // contact mark, so it adds depth without darkening the resident sprite.
       const night = tone(state?.gameTime, elapsed).starAlpha;
+      // At daytime, a compact stepped shadow falls opposite the sun. Its angle
+      // follows the smoothed game clock, complementing (not replacing) the
+      // existing nearby-lamp shadow after dusk.
+      const daylight = 1 - night;
+      if (daylight > 0.08) {
+        const hour = ((smoothClock(elapsed) % 1440) + 1440) % 1440 / 60;
+        const sunAngle = (hour - 6) / 12 * Math.PI;
+        const shadowX = Math.round(-Math.cos(sunAngle) * 3);
+        const shadowY = Math.round(Math.sin(sunAngle) * 2) + 1;
+        const sunStrength = clamp(Math.sin(Math.PI * (hour - 6) / 12), 0, 1);
+        ctx.globalAlpha = daylight * (0.035 + sunStrength * 0.075);
+        ctx.fillStyle = '#263328';
+        ctx.fillRect(point.x + shadowX - 3, y + shadowY, 7, 2);
+        ctx.fillRect(point.x + shadowX - 1, y + shadowY - 1, 4, 1);
+      }
       if (night > 0.025 && lampTiles.length) {
         let nearest = null;
         let nearestDistance = Infinity;
