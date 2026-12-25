@@ -1243,10 +1243,22 @@
     ctx.restore();
   }
 
+  function textUnits(value) {
+    const text = String(value == null ? '' : value);
+    // Avoid cutting a bubble/name through emoji sequences or combining marks
+    // where the runtime supports grapheme segmentation. Older Canvas runtimes
+    // retain the code-point-safe fallback instead of splitting UTF-16 pairs.
+    if (typeof Intl !== 'undefined' && typeof Intl.Segmenter === 'function') {
+      const segmenter = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
+      return Array.from(segmenter.segment(text), part => part.segment);
+    }
+    return Array.from(text);
+  }
+
   function fitText(ctx, value, maxWidth, maxChars) {
     const chars = [];
     let wasLimited = false;
-    for (const char of String(value == null ? '' : value)) {
+    for (const char of textUnits(value)) {
       if (chars.length >= maxChars) { wasLimited = true; break; }
       chars.push(char);
     }
@@ -1303,7 +1315,7 @@
     if (!ctx || !name) return;
     ctx.save(); ctx.font = '9px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     const maxWidth = 88;
-    const chars = Array.from(String(name).replace(/[\u0000-\u001f\u007f-\u009f]+/g, ' ').trim());
+    const chars = textUnits(String(name).replace(/[\u0000-\u001f\u007f-\u009f]+/g, ' ').trim());
     const label = fitText(ctx, chars.join(''), maxWidth, 128);
     if (!label) { ctx.restore(); return; }
     const w = Math.min(maxWidth + 8, ctx.measureText(label).width + 8);
