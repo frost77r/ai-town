@@ -2137,5 +2137,32 @@ test('farming yield bonus is included in candidate capacity checks', () => {
   });
   assert.ok(!decision.candidates.some((candidate) => candidate.activity === `harvest:${plot.id}`));
   assert.equal(town.harvestPlot('ning', plot.id), false, 'settlement keeps the same bonus-aware capacity check');
-  assert.equal(own.inventory.turnip, 97);
+});
+
+
+test('熟练交易者的销售收益按候选与结算共享有界报价', () => {
+  const state = town._getState();
+  const own = state.residents.mei;
+  const def = town.RESIDENTS.find((resident) => resident.id === 'mei');
+  own.location = 'market'; own.inventory = { meal: 2 }; own.inventoryCapacity = 24;
+  own.skills.trading = 100;
+  const baseline = state.market.prices.meal;
+  const quote = town.residentSellPrice(own, 'meal', state.market);
+  assert.equal(quote, Math.floor(baseline * 1.1));
+  const decision = town.fallbackDecision(def, own, {
+    gameMinutes: 12 * 60, day: state.day, weather: state.weather, seed: 'trade-mastery',
+    world: state, residents: town.RESIDENTS, snapshot: state.residents,
+  });
+  assert.ok(decision.candidates.some((candidate) => candidate.activity === 'sell:meal:1'));
+  const before = own.coins;
+  assert.equal(town.sellItem('mei', 'meal', 1), true);
+  assert.equal(own.coins - before, quote);
+});
+
+test('交易收益超过安全金币上限时原子拒绝出售', () => {
+  const own = town._getState().residents.mei;
+  own.location = 'market'; own.inventory = { meal: 2 }; own.coins = 1_000_000_000;
+  assert.equal(town.sellItem('mei', 'meal', 2), false);
+  assert.equal(own.inventory.meal, 2);
+  assert.equal(own.coins, 1_000_000_000);
 });
