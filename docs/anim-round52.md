@@ -287,3 +287,10 @@
 - 居民动作混合、离开小镇后的缓存释放、移动和 Three.js 行为均保持不变；仅修改 `public/app.js` 与本记录，未改服务端，未启动常驻服务。
 
 **验证：**已运行 `node --check public/app.js`、`node --check public/three-scene.js`、`npm test`（78 项通过）、`git diff --check`；未做真实浏览器/设备截图验证。
+
+## 第 93 轮 Three.js 居民活动姿态权重归一化
+
+- Three.js 居民由工作、聊天、休息或睡眠切换时，对并行淡入淡出的活动姿态权重做总量上限归一化，避免交接期间呼吸、手势与身体姿态因叠加而短暂过强；与 Canvas 地图既有处理保持一致。
+- 稳定状态、移动步态门控、暂停/减少动态效果行为及场景其它动画保持不变；仅修改 `public/three-scene.js` 与本记录，未改服务端或模拟/API，未启动常驻服务。
+
+**验证：**已运行 `node --check public/app.js`、`node --check public/three-scene.js`、`npm test`（78 项通过）、`git diff --check`；未做真实浏览器/设备截图验证。
