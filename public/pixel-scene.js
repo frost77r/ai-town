@@ -1932,12 +1932,12 @@
     function frame(now) {
       raf = 0;
       const current = getState?.(); if (current) state = current;
-      // Keep a stalled frame from moving a resident by more than about three
-      // quarters of a tile, including at 4x. Carry the uncapped simulation time
-      // forward in bounded slices so a hitch cannot silently discard elapsed
-      // world time or desynchronize movement from the simulation clock.
+      // Keep a stalled frame from moving a resident by more than about one and
+      // a half tiles, including at 4x. The wider slice lets ordinary 30fps
+      // frames keep pace at every simulation speed instead of building an
+      // endless backlog; longer hitches are still replayed in bounded slices.
       const speed = simulationSpeed(state);
-      const maxFrameDelta = Math.min(100, (tile * .75) / (0.09 * speed));
+      const maxFrameDelta = Math.min(100, (tile * 1.5) / (0.09 * speed));
       const rawDelta = last ? Math.max(0, now - last) : 0; last = now;
       // Camera gestures and easing run on wall time even while the world is
       // paused. Simulation time can be sliced or frozen independently without
