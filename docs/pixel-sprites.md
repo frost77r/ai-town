@@ -147,6 +147,10 @@ sprites.drawResident(ctx, resident, x, y, direction, gaitPhase, scale);
 
 独立调用 `drawActivity` 时也可直接传入结构化活动记录；省略 `frame` 后，徽章会读取记录内的活动动画相位，与 `drawResident` 的姿态和特效保持同一套状态适配。显式传入的有限 `frame` 仍优先，旧的字符串活动 key 与默认站立相位保持兼容；不添加计时器、不改变服务端状态。
 
+### 第 42 轮：居民胸针造型差异
+
+陈峻的衣着标记从普通横杠改为双侧浅色缎带、中央徽结和垂落尾片组成的像素蝴蝶结，进一步强化与其他居民的身份辨识。改动只涉及原有 Canvas 像素装饰和调色板标记，不影响四向、步态、活动姿态或状态接口。
+
 ### 第 41 轮：活动徽章读取状态节点
 
 `drawActivity` 传入完整居民快照或结构化状态记录时，会复用 `drawResident` 的活动字段适配：`activity` / `action` / `subActivity` / `currentActivity` 以及 `state` / `behavior` / `currentState` / `statusState` 下的活动都能显示对应徽章。这样独立徽章调用与人物姿态不会因服务端状态桥接的包裹层不同而不一致；未知活动仍安全忽略。
