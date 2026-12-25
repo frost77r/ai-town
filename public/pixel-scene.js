@@ -1694,6 +1694,17 @@
           walk = walks.get(resident.id);
         }
         previous.set(resident.id, resident.location);
+        const currentSpeed = [1, 2, 4].includes(Number(state?.speed)) ? Number(state.speed) : 1;
+        if (walk && walk.speed !== currentSpeed) {
+          // Retiming before sampling keeps depth sorting, drawing, and gait on
+          // the same position during the first frame after a speed toggle.
+          // The route and progress remain unchanged; only the clock scale is
+          // updated, including the arrival-braking tail.
+          const progress = clamp((elapsed - walk.start) / walk.duration, 0, 1);
+          walk.duration = Math.max(1, walk.length / (0.09 * currentSpeed));
+          walk.start = elapsed - progress * walk.duration;
+          walk.speed = currentSpeed;
+        }
         const point = walk
           ? pointAt(walk, clamp((elapsed - walk.start) / walk.duration, 0, 1))
           : visualPointFor(resident);
