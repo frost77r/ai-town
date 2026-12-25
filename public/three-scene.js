@@ -958,9 +958,12 @@ function addResidentShadows() {
     hideResidentShadowSlot(index);
   }
 }
-function updateResidentShadows(delta = 1 / 60) {
+function updateResidentShadows(visualDelta = 1 / 60) {
   if (!residentShadowMesh) return;
-  const shadowBlendStep = reduceMotion || state?.paused ? 1 : 1 - Math.exp(-Math.min(delta, 0.05) * 10);
+  // Keep the ground footprint in step with visible pose transitions after a
+  // delayed frame, while bounding a single-frame catch-up for stability.
+  const shadowBlendStep = reduceMotion || state?.paused ? 1
+    : 1 - Math.exp(-Math.min(Math.max(visualDelta, 0), 0.25) * 10);
   for (const def of state?.residents || []) {
     const model = residents.get(def.id);
     if (!model) continue;
@@ -1189,7 +1192,7 @@ function updateResidents(delta = 1 / 60, visualDelta = delta) {
   const now = visualTime;
   const paused = state?.paused === true;
   const directPosition = reduceMotion;
-  const turnRateStep = Math.min(delta, 0.05);
+  const turnRateStep = Math.min(Math.max(visualDelta, 0), 0.25);
   for (const def of state?.residents || []) {
     const model = residents.get(def.id); if (!model) continue;
     const target = setMapPoint(residentTarget, def.location);
@@ -1238,7 +1241,7 @@ function updateResidents(delta = 1 / 60, visualDelta = delta) {
       const currentYaw = Math.atan2(currentX, currentZ);
       const desiredYaw = Math.atan2(desiredX, desiredZ);
       const yawDelta = Math.atan2(Math.sin(desiredYaw - currentYaw), Math.cos(desiredYaw - currentYaw));
-      const maxTravelTurn = 8 * Math.min(delta, 0.05);
+      const maxTravelTurn = 8 * Math.min(Math.max(visualDelta, 0), 0.25);
       const travelYaw = currentYaw + THREE.MathUtils.clamp(yawDelta, -maxTravelTurn, maxTravelTurn);
       model.userData.moveDirectionX = Math.sin(travelYaw);
       model.userData.moveDirectionZ = Math.cos(travelYaw);
@@ -1352,7 +1355,7 @@ function updateResidents(delta = 1 / 60, visualDelta = delta) {
         - 0.04 * restPoseBlend - 0.08 * sleepPoseBlend;
     }
   }
-  updateResidentShadows(delta);
+  updateResidentShadows(visualDelta);
   flushResidentShadows();
 }
 function projectOverlays() {
@@ -1417,7 +1420,7 @@ function render() {
   const delta = Math.min(rawDelta, 0.05);
   if (!state?.paused && !reduceMotion) visualTime += rawDelta;
   updateLighting(rawDelta); updateWeather(rawDelta); updateWaterRipples(); updateResidents(delta, rawDelta);
-  const controlsDelta = Math.max(1 / 240, delta);
+  const controlsDelta = Math.max(1 / 240, Math.min(rawDelta, 0.25));
   if (controls) controls.dampingFactor = 1 - (1 - cameraDampingAt60Hz) ** (controlsDelta * 60);
   const controlsChanged = controls?.update(controlsDelta) || false;
   projectOverlays(); renderer.render(scene, camera);
