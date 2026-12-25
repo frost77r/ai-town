@@ -551,7 +551,10 @@
       const text = typeof candidate === 'object'
         ? carriedItemText(candidate, depth + 1)
         : String(candidate);
-      if (text) return text;
+      // State bridges often put a generic discriminator such as
+      // { type: 'resource', name: 'fish' } beside the useful item identity. Do
+      // not let that wrapper token hide the later item name/id fallback.
+      if (text && !isGenericItemLabel(text)) return text;
     }
     // Human-readable aliases remain useful when an older snapshot has no stable
     // item identifier. Keep generic database `id` last so a numeric row id never
@@ -562,9 +565,16 @@
       const text = typeof candidate === 'object'
         ? carriedItemText(candidate, depth + 1)
         : String(candidate);
-      if (text) return text;
+      if (text && !isGenericItemLabel(text)) return text;
     }
     return '';
+  }
+
+  const genericItemLabels = new Set(['resource', 'item', 'object', 'prop', 'thing', 'unknown', 'generic', 'inventory', 'material', '资源', '物品', '道具', '未知']);
+
+  function isGenericItemLabel(value) {
+    const key = String(value == null ? '' : value).trim().toLowerCase().replace(/[\s_-]+/g, ' ');
+    return genericItemLabels.has(key);
   }
 
   const carriedItemFields = ['carriedItem', 'heldItem', 'currentItem', 'holding', 'carrying', 'held', 'holdingItem', 'carryingItem', 'heldObject', 'inventoryItem', 'item'];
