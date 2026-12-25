@@ -321,6 +321,8 @@ function loadState() {
       own.lastAction = normalizeLastAction(own.lastAction, Number.isSafeInteger(saved.day) && saved.day >= 1 ? saved.day : defaults.day, Number.isSafeInteger(saved.tick) && saved.tick >= 0 ? saved.tick : defaults.tick);
       own.schedule = normalizeSchedule(own.schedule, Number.isSafeInteger(saved.day) && saved.day >= 1 ? saved.day : defaults.day);
       own.skills = normalizeSkills(own.skills, base.skills);
+      own.goalProgress = Number.isFinite(own.goalProgress) ? Math.max(0, Math.min(100, own.goalProgress)) : 0;
+      own.goalCompletedDay = Number.isSafeInteger(own.goalCompletedDay) && own.goalCompletedDay >= 1 && own.goalCompletedDay <= saved.day ? own.goalCompletedDay : null;
       own.relationshipScores = Object.fromEntries(Object.entries(own.relationshipScores)
         .filter(([id]) => RESIDENT_IDS.has(id) && id !== r.id)
         .map(([id, score]) => [id, Number.isFinite(score) ? clamp(score) : 25]));
@@ -1189,6 +1191,19 @@ function goalProgressGain(durationMinutes) {
   // lets a resident complete a goal through several genuinely settled actions.
   return Math.max(1, Math.min(100, Math.ceil(durationMinutes / 30) * 10));
 }
+function advanceDailyGoal(own, def, goalActivity, decision, settledLocation, durationMinutes) {
+  if (!own || !goalProgressFor(goalActivity, decision, def, settledLocation)) return false;
+  const gain = goalProgressGain(durationMinutes);
+  if (!gain) return false;
+  const previous = Number.isFinite(own.goalProgress) ? Math.max(0, Math.min(100, own.goalProgress)) : 0;
+  own.goalProgress = Math.min(100, previous + gain);
+  if (previous >= 100 || own.goalProgress < 100 || own.goalCompletedDay === state.day) return false;
+  own.goalCompletedDay = state.day;
+  own.coins = Math.min(1_000_000_000, Math.max(0, Number(own.coins) || 0) + 5);
+  own.mood = clamp((Number(own.mood) || 0) + 4);
+  addEvent('goal', `${def.name}完成今日目标「${own.goal}」，获得5枚金币并振作了一些。`, [def.id], settledLocation, { goal: own.goalActivity, reward: { coins: 5, mood: 4 } });
+  return true;
+}
 function decisionReason(own, decision, def, context = {}) {
   const activity = decision.activity || decision.action || '';
   if ((own.hunger ?? 0) > 65 && activityCategory(decision.action, activity) === 'needs') return '饥饿需求';
@@ -1871,7 +1886,7 @@ async function runTick(fetchImpl = global.fetch) {
       for (const def of RESIDENTS) {
         const own = state.residents[def.id];
         const goal = chooseGoal(def, state.day, state.weather);
-        own.goal = goal.text; own.goalActivity = goal.activity; own.goalProgress = 0;
+        own.goal = goal.text; own.goalActivity = goal.activity; own.goalProgress = 0; own.goalCompletedDay = null;
         own.activeEvent = townEvent ? { id: townEvent.id, day: state.day, location: townEvent.location } : null;
       }
     }
@@ -2015,10 +2030,7 @@ async function runTick(fetchImpl = global.fetch) {
       const goalLocation = own.location;
       const goalCategory = activityCategory(d.action, d.activity || d.action);
       const systemGoalSettled = !['gather', 'farming', 'craft', 'trade', 'explore', 'needs'].includes(goalCategory) || !!systemResult;
-      if (systemGoalSettled && goalProgressFor(goalActivity, d, def, goalLocation)) {
-        const settledDuration = systemResult?.durationMinutes ?? chosenDescriptor.durationMinutes;
-        own.goalProgress = Math.min(100, (own.goalProgress ?? 0) + goalProgressGain(settledDuration));
-      }
+      if (systemGoalSettled) advanceDailyGoal(own, def, goalActivity, d, goalLocation, systemResult?.durationMinutes ?? chosenDescriptor.durationMinutes);
       own.goal = goalText; own.goalActivity = goalActivity;
       own.energy = needClamp((own.energy ?? 75) + (systemResult ? 0 : (d.action === 'sleep' ? 5 : d.action === 'rest' ? 5 : d.action === 'work' ? -6 : -3)) + ((55 - (own.energy ?? 75)) * 0.025), needCeiling(def.id));
       const ateSystemFood = !!systemResult && activityCategory(d.action, d.activity) === 'needs';
@@ -2187,4 +2199,4 @@ if (require.main === module) {
   process.on('SIGINT', shutdown);
   process.on('SIGTERM', shutdown);
 }
-module.exports = { RESIDENTS, LOCATIONS, ITEMS, CROPS, RECIPES, RESOURCE_DEFINITIONS, resourceCapacityForSeason, resourceCapacityForWeather, resourceAvailableAmount, resourceAvailable, cropYieldFor, fishingRodUsesFor, farmToolUsesFor, gatheringYieldFor, recipeOutputFor, skillExperienceFor, awardSkill, residentSellPrice, residentBuyPrice, EXPLORATION_DEFINITIONS, explorationReward, seasonForDay, weatherForDay, giftRelationshipDelta, relationshipStage, activityCategory, activityLabel, activityNarrative, cleanNarrativeText, cleanNarrativeForContext, narrativeContextFits, addEvent, goalMatchesActivity, goalProgressFor, goalProgressGain, dialogueFor, schedulePhaseFor, activityDurationMinutes, skillAdjustedDuration, activityDescriptor, collectResource, exploreLocation, tillPlot, tillPlots, plantPlot, plantPlots, waterPlot, waterPlots, harvestPlot, harvestPlots, craftItem, sellItem, buyItem, giveGift, participateInEvent, advanceWorldDay, settleWorkWage, executeSystemActivity, fallbackDecision, createServer, requestDecision, runTick, snapshot, generateDailyReport, _getState() { return state; } };
+module.exports = { RESIDENTS, LOCATIONS, ITEMS, CROPS, RECIPES, RESOURCE_DEFINITIONS, resourceCapacityForSeason, resourceCapacityForWeather, resourceAvailableAmount, resourceAvailable, cropYieldFor, fishingRodUsesFor, farmToolUsesFor, gatheringYieldFor, recipeOutputFor, skillExperienceFor, awardSkill, residentSellPrice, residentBuyPrice, EXPLORATION_DEFINITIONS, explorationReward, seasonForDay, weatherForDay, giftRelationshipDelta, relationshipStage, activityCategory, activityLabel, activityNarrative, cleanNarrativeText, cleanNarrativeForContext, narrativeContextFits, addEvent, goalMatchesActivity, goalProgressFor, goalProgressGain, advanceDailyGoal, dialogueFor, schedulePhaseFor, activityDurationMinutes, skillAdjustedDuration, activityDescriptor, collectResource, exploreLocation, tillPlot, tillPlots, plantPlot, plantPlots, waterPlot, waterPlots, harvestPlot, harvestPlots, craftItem, sellItem, buyItem, giveGift, participateInEvent, advanceWorldDay, settleWorkWage, executeSystemActivity, fallbackDecision, createServer, requestDecision, runTick, snapshot, generateDailyReport, _getState() { return state; } };
