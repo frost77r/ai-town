@@ -28,6 +28,10 @@ PixelSprites.residentPalette;
 - `drawActivity` 接受英文 key 和服务端常见中文文本，绘制可选像素道具/活动徽章；第四个参数 `scale` 后可选第五参数 `frame` 传入连续 0–4 活动相位，徽章会轻微平滑浮动并与姿势同步。`activity` 也可直接传入与 `drawResident` 相同的结构化活动记录；当省略 `frame` 时，会优先使用记录中的 `activityFrame` / `actionFrame` / `animationFrame` / `frame` / `phase` / `frameIndex`，显式传入的有限数值仍优先。人物姿态及物品呈现由 `drawResident` 负责。
 - `drawBubble(ctx, text, px, py, options)` 可选接受 `alpha`（0–1）和 `offsetX` / `offsetY`，供场景按事件寿命淡出及为同屏居民错开气泡；未提供时保持原有不透明、原锚点表现。非有限偏移按 0 处理，alpha 限制到 0–1，归零时不绘制。它会把 ASCII 控制字符折成空格，按 Canvas 实测文本宽度限制在 84px 并截断为 `…`，泡泡本体最多 96px；同时最多处理 256 个字素簇，空文本不绘制。支持 `Intl.Segmenter` 时按字素簇截断，避免拆开组合字符或 emoji 序列；旧运行时回退到 Unicode 码点安全截断。泡泡为圆角浅白底、深色描边和小尾巴，并兼容没有 `roundRect` 的 Canvas。`drawName` 是可选标签，采用浅色单行文字与暗色描边，不绘制深色底条；同样清理控制字符、按宽度截断并限制字符数。
 
+### 第 17 轮：文本测量缺失时的 Canvas 兜底
+
+气泡和可选名字牌现在通过共享的安全测量函数读取文字宽度：原生 Canvas 仍使用 `measureText()` 的精确结果；轻量嵌入式 Canvas/mock 若未实现该方法，则按字素簇估算宽度而继续绘制，不会在首帧抛异常白屏。截断上限、圆角气泡、alpha 淡出和名字标签接口保持不变。
+
 ### 第 16 轮：活动层 alpha 兼容轻量 Canvas mock
 
 活动姿态与火花/水滴反馈现在像气泡和手持物一样先规范化继承的 `globalAlpha`，再乘以 `activityBlend`。在原生 Canvas 中默认透明度仍为 1；在未初始化 `globalAlpha` 的轻量 mock 或嵌入式旧渲染器中，也不会因 `undefined * blend` 产生 `NaN` 而让活动层消失。四向步态、道具、相位和调用方控制的淡入淡出保持不变。

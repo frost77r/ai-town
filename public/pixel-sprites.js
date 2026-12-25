@@ -1621,6 +1621,21 @@
     return Array.from(text);
   }
 
+  function measureTextSafe(ctx, text) {
+    if (ctx && typeof ctx.measureText === 'function') {
+      try {
+        const measured = ctx.measureText(text);
+        if (measured && Number.isFinite(Number(measured.width))) return Number(measured.width);
+      } catch (_) {
+        // Fall through to the deterministic estimate for partial Canvas shims.
+      }
+    }
+    // A few embedded Canvas shims expose drawing primitives but omit text
+    // measurement. Keep labels/bubbles usable there instead of throwing during
+    // the first render; the native path above remains pixel-accurate.
+    return textUnits(text).reduce((width, unit) => width + (/^[\x00-\x7f]$/.test(unit) ? 5 : 10), 0);
+  }
+
   function fitText(ctx, value, maxWidth, maxChars) {
     const chars = [];
     let wasLimited = false;
@@ -1629,8 +1644,8 @@
       chars.push(char);
     }
     let label = chars.join('');
-    if (wasLimited || ctx.measureText(label).width > maxWidth) {
-      while (chars.length && ctx.measureText(chars.join('') + '…').width > maxWidth) chars.pop();
+    if (wasLimited || measureTextSafe(ctx, label) > maxWidth) {
+      while (chars.length && measureTextSafe(ctx, chars.join('') + '…') > maxWidth) chars.pop();
       label = chars.join('') + '…';
     }
     return label;
@@ -1651,14 +1666,17 @@
     const offsetY = Number.isFinite(offsetYValue) ? offsetYValue : 0;
     if (alpha <= 0) return;
     ctx.save();
-    const inheritedAlpha = Number(ctx.globalAlpha);
-    ctx.globalAlpha = (Number.isFinite(inheritedAlpha) ? inheritedAlpha : 1) * alpha;
+    const inheritedAlpha = ctx.globalAlpha;
+    const baseAlpha = typeof inheritedAlpha === 'number' && Number.isFinite(inheritedAlpha)
+      ? Math.max(0, Math.min(1, inheritedAlpha))
+      : 1;
+    ctx.globalAlpha = baseAlpha * alpha;
     ctx.font = '10px sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     const maxWidth = 84;
     const label = fitText(ctx, content, maxWidth, 20);
-    const width = Math.max(24, Math.min(96, ctx.measureText(label).width + 12));
+    const width = Math.max(24, Math.min(96, measureTextSafe(ctx, label) + 12));
     const height = 20;
     const anchorX = Number(px), anchorY = Number(py);
     const bubbleX = (Number.isFinite(anchorX) ? anchorX : 0) + offsetX;
@@ -1696,7 +1714,7 @@
     const chars = textUnits(String(name).replace(/[\u0000-\u001f\u007f-\u009f]+/g, ' ').trim());
     const label = fitText(ctx, chars.join(''), maxWidth, 128);
     if (!label) { ctx.restore(); return; }
-    const w = Math.min(maxWidth + 8, ctx.measureText(label).width + 8);
+    const w = Math.min(maxWidth + 8, measureTextSafe(ctx, label) + 8);
     const anchorX = Number(px), anchorY = Number(py);
     const labelX = Number.isFinite(anchorX) ? anchorX : 0;
     const labelY = Number.isFinite(anchorY) ? anchorY : 0;
