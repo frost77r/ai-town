@@ -294,3 +294,11 @@
 - 稳定状态、移动步态门控、暂停/减少动态效果行为及场景其它动画保持不变；仅修改 `public/three-scene.js` 与本记录，未改服务端或模拟/API，未启动常驻服务。
 
 **验证：**已运行 `node --check public/app.js`、`node --check public/three-scene.js`、`npm test`（78 项通过）、`git diff --check`；未做真实浏览器/设备截图验证。
+
+## 第 94 轮 Canvas 居民活动相位与手势淡入
+
+- 兼容 Canvas 地图为居民活动动画建立稳定的身份相位表，不再在绘制时重复计算居民 id 的字符和；不同居民的呼吸、聊天表情和工作工具循环保持错峰，避免同相位居民动作机械同步。
+- 聊天嘴部标记改为跟随聊天视觉权重连续调节透明度，不再在淡出阈值处突然出现或消失；步态门控、活动归一化、移动路线、暂停与减少动态效果行为保持不变。
+- 仅修改 `public/app.js` 与本动画记录，未改服务端、Three.js 场景或模拟/API，未启动常驻服务。
+
+**验证：**已运行 `node --check public/app.js`、`node --check public/three-scene.js`、`npm test`（78 项通过）、`git diff --check`；未做真实浏览器/设备截图验证。
