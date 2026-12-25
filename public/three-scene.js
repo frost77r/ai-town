@@ -692,17 +692,25 @@ function updateResidents(delta = 1 / 60) {
       model.userData.moveSpeed = 0;
     } else model.userData.moveSpeed = (model.userData.moveSpeed || 0)
       + (desiredSpeed - (model.userData.moveSpeed || 0)) * (1 - Math.exp(-Math.min(delta, 0.05) * 14));
-    const turnStep = directPosition || paused ? 1 : 1 - Math.exp(-Math.min(delta, 0.05) * 16);
+    const turnRate = 8.5;
     if (distance > 1e-5 && !directPosition && !paused) {
       const desiredX = dx / distance;
       const desiredZ = dz / distance;
       const previousX = model.userData.moveDirectionX ?? desiredX;
       const previousZ = model.userData.moveDirectionZ ?? desiredZ;
-      const nextX = previousX + (desiredX - previousX) * turnStep;
-      const nextZ = previousZ + (desiredZ - previousZ) * turnStep;
-      const directionLength = Math.hypot(nextX, nextZ) || 1;
-      model.userData.moveDirectionX = nextX / directionLength;
-      model.userData.moveDirectionZ = nextZ / directionLength;
+      const previousLength = Math.hypot(previousX, previousZ);
+      if (previousLength < 1e-5) {
+        model.userData.moveDirectionX = desiredX;
+        model.userData.moveDirectionZ = desiredZ;
+      } else {
+        const currentYaw = Math.atan2(previousX / previousLength, previousZ / previousLength);
+        const desiredYaw = Math.atan2(desiredX, desiredZ);
+        const yawDelta = Math.atan2(Math.sin(desiredYaw - currentYaw), Math.cos(desiredYaw - currentYaw));
+        const maxTurn = turnRate * Math.min(delta, 0.05);
+        const nextYaw = currentYaw + THREE.MathUtils.clamp(yawDelta, -maxTurn, maxTurn);
+        model.userData.moveDirectionX = Math.sin(nextYaw);
+        model.userData.moveDirectionZ = Math.cos(nextYaw);
+      }
     } else if (distance > 1e-5) {
       model.userData.moveDirectionX = dx / distance;
       model.userData.moveDirectionZ = dz / distance;
