@@ -1282,7 +1282,12 @@
 
   function drawActivity(ctx, activity, px, py, scale, frame) {
     if (!ctx || !activity) return;
-    const key = normalizeActivity(activity);
+    // Use the same resident-side adapter for structured snapshots so a standalone
+    // badge does not disappear when the activity is nested under state/behavior.
+    // Plain keys/text keep the lightweight normalization path used historically.
+    const key = typeof activity === 'object'
+      ? (activityFor(activity) || normalizeActivity(activity))
+      : normalizeActivity(activity);
     const icons = {
       fishing: ['#78c7db', '#e9d29a', 'fish'], farming: ['#8fc46e', '#80563b', 'sprout'],
       watering: ['#78c7db', '#d8e8ee', 'drop'], chopping: ['#b88655', '#68503a', 'axe'],

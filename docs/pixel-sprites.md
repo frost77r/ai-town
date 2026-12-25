@@ -147,6 +147,10 @@ sprites.drawResident(ctx, resident, x, y, direction, gaitPhase, scale);
 
 独立调用 `drawActivity` 时也可直接传入结构化活动记录；省略 `frame` 后，徽章会读取记录内的活动动画相位，与 `drawResident` 的姿态和特效保持同一套状态适配。显式传入的有限 `frame` 仍优先，旧的字符串活动 key 与默认站立相位保持兼容；不添加计时器、不改变服务端状态。
 
+### 第 41 轮：活动徽章读取状态节点
+
+`drawActivity` 传入完整居民快照或结构化状态记录时，会复用 `drawResident` 的活动字段适配：`activity` / `action` / `subActivity` / `currentActivity` 以及 `state` / `behavior` / `currentState` / `statusState` 下的活动都能显示对应徽章。这样独立徽章调用与人物姿态不会因服务端状态桥接的包裹层不同而不一致；未知活动仍安全忽略。
+
 - 12 个居民有专属调色板、发型轮廓和衣着标记；不发起网络请求、不依赖外部图片或新增 npm 包。
 - 四方向均可绘制，站立帧稳定，走路帧交替摆腿摆臂并有过渡起伏；阴影随角色绘制，Canvas 状态不泄漏。
 - 连续小数步态相位不会因调用方取整而在帧边界跳变；移动锚点仍由调用方提供的平滑坐标控制。
