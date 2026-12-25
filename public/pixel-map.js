@@ -2199,6 +2199,31 @@
         if (!ids.includes(item.id)) add(`location profile ${locationId} is missing interactable ${item.id}`);
       }
     }
+    const districtIds = new Set();
+    for (const district of districts) {
+      if (districtIds.has(district.id)) add(`duplicate district ${district.id}`);
+      districtIds.add(district.id);
+      const bounds = district.bounds;
+      const boundsValid = bounds && Number.isInteger(bounds.x) && Number.isInteger(bounds.y)
+        && Number.isInteger(bounds.w) && Number.isInteger(bounds.h)
+        && bounds.w > 0 && bounds.h > 0
+        && inBounds(bounds.x, bounds.y)
+        && inBounds(bounds.x + bounds.w - 1, bounds.y + bounds.h - 1);
+      if (!boundsValid) add(`district ${district.id} has invalid bounds`);
+      if (typeof district.name !== 'string' || !district.name.trim() || typeof district.tone !== 'string' || !district.tone.trim()
+        || !Array.isArray(district.landmarks)) add(`district ${district.id} has incomplete metadata`);
+      if (new Set(district.landmarks || []).size !== (district.landmarks || []).length) add(`district ${district.id} contains duplicate landmarks`);
+      for (const landmarkId of district.landmarks || []) {
+        if (!landmarkById[landmarkId] && !interactableById[landmarkId] && !buildingById[landmarkId]
+          && !crossings.some((crossing) => crossing.id === landmarkId)) add(`district ${district.id} references unknown landmark ${landmarkId}`);
+        else if (!(districtsByLandmark[landmarkId] || []).includes(district)) add(`district ${district.id} is missing landmark index ${landmarkId}`);
+      }
+      if (boundsValid) {
+        for (let y = bounds.y; y < bounds.y + bounds.h; y += 1) for (let x = bounds.x; x < bounds.x + bounds.w; x += 1) {
+          if (!(districtsByTile[`${x},${y}`] || []).includes(district)) add(`district ${district.id} is missing tile index ${x},${y}`);
+        }
+      }
+    }
     const regionIds = new Set();
     for (const region of regions) {
       if (regionIds.has(region.id)) add(`duplicate region ${region.id}`);
@@ -2497,6 +2522,9 @@
     },
     district(id) {
       return typeof id === 'string' ? districtById[id] || null : null;
+    },
+    districtsForLandmark(landmarkId) {
+      return typeof landmarkId === 'string' ? districtsByLandmark[landmarkId] || [] : [];
     },
     landmarksOfKind(kind) {
       return landmarksByKind[kind] || [];
@@ -2927,7 +2955,7 @@
       residentAnchorsAreOutdoor: true,
       sandboxChoicesAreOpenEnded: true,
     },
-    indexes: ['locationDirectory', 'pathTileIndex', 'pathStepPositionsById', 'pathStepIndex', 'pathTilesAt', 'pathTilesAtPixel', 'pathStepsAt', 'pathStepsAtPixel', 'pathStepAt', 'pathStepAtPixel', 'pathSegmentsAt', 'pathSegmentsAtPixel', 'pathSegmentsInBounds', 'pathSegmentsInPixelBounds', 'routeSteps', 'routeStepAt', 'routeStepsAt', 'routeStepsAtPixel', 'routeHitAtPixel', 'routeSegments', 'routeSegmentAt', 'routeSegmentsAt', 'routeSegmentsAtPixel', 'routeSegmentsInBounds', 'routeSegmentsInPixelBounds', 'tileRouteHit', 'tileRouteHitAtPixel', 'interactableById', 'landmarkById', 'landmarkTileIndex', 'decorationTileIndex', 'decorationsInBounds', 'decorationsInPixelBounds', 'tilesInBounds', 'tilesInPixelBounds', 'pathsInBounds', 'pathsInPixelBounds', 'pathTilesInBounds', 'pathTilesInPixelBounds', 'viewportInBounds', 'viewportInPixelBounds', 'landmarksInBounds', 'landmarksInPixelBounds', 'districtsAt', 'districtsInBounds', 'district', 'waterAt', 'shorelineAt', 'interactionCatalog', 'pathSampleAtTime', 'routeSampleAtTime', 'tileRouteMotion', 'tileRouteSampleAtTime', 'interactableRoute', 'interactableRouteSampleAtTime', 'nearestReachableInteractables', 'interactionApproachesAt', 'interactionApproachesAtPixel', 'interactionOptionsAt', 'interactionOptionsAtPixel', 'interactablesInBounds', 'interactionOptionsInBounds', 'travelDurationMs'],
+    indexes: ['locationDirectory', 'pathTileIndex', 'pathStepPositionsById', 'pathStepIndex', 'pathTilesAt', 'pathTilesAtPixel', 'pathStepsAt', 'pathStepsAtPixel', 'pathStepAt', 'pathStepAtPixel', 'pathSegmentsAt', 'pathSegmentsAtPixel', 'pathSegmentsInBounds', 'pathSegmentsInPixelBounds', 'routeSteps', 'routeStepAt', 'routeStepsAt', 'routeStepsAtPixel', 'routeHitAtPixel', 'routeSegments', 'routeSegmentAt', 'routeSegmentsAt', 'routeSegmentsAtPixel', 'routeSegmentsInBounds', 'routeSegmentsInPixelBounds', 'tileRouteHit', 'tileRouteHitAtPixel', 'interactableById', 'landmarkById', 'landmarkTileIndex', 'decorationTileIndex', 'decorationsInBounds', 'decorationsInPixelBounds', 'tilesInBounds', 'tilesInPixelBounds', 'pathsInBounds', 'pathsInPixelBounds', 'pathTilesInBounds', 'pathTilesInPixelBounds', 'viewportInBounds', 'viewportInPixelBounds', 'landmarksInBounds', 'landmarksInPixelBounds', 'districtsAt', 'districtsInBounds', 'district', 'districtsForLandmark', 'waterAt', 'shorelineAt', 'interactionCatalog', 'pathSampleAtTime', 'routeSampleAtTime', 'tileRouteMotion', 'tileRouteSampleAtTime', 'interactableRoute', 'interactableRouteSampleAtTime', 'nearestReachableInteractables', 'interactionApproachesAt', 'interactionApproachesAtPixel', 'interactionOptionsAt', 'interactionOptionsAtPixel', 'interactablesInBounds', 'interactionOptionsInBounds', 'travelDurationMs'],
   };
 
   window.PixelMap = { tile: 16, cols, rows, tiles, tileVariants, autotileGroups, autotileMasks, renderHints, mapMeta, mapContract, mapQueries, validate, tileLegend, locationOrder, buildings, buildingById, buildingTileIndex, buildingDoorIndex, buildingAccessIndex, anchors, locationAnchorIndex, paths, pathById, pathNodeIndex, pathTileIndex, pathTilesById, pathStepsById, pathStepIndex, pathDistanceById, pathSegmentsById, pathGraph, locationPathIndex, locationRouteIndex, routeMotionByKey, crossings, interactables, landmarks, landmarkById, landmarksByTile, landmarksByKind, landmarkTileIndex, decorationTileIndex, interactionRules, activityMotion, interactionResourceByType, resourceRules, interactableIndex, interactableAccessIndex, interactableById, interactablesByLocation, interactablesByAction, interactablesByType, interactablesByLocationAndAction, interactionCatalog, terrainRules, tileMetadata, decorations, decorationIndex, decorationsByType, spawnZones, districts, districtById, districtsByTile, districtsByLandmark, farmPlots, waterway, locationDirectory, locationProfiles, regions, sandbox, activityWindows, walkableTiles, walkableIndex, interactionTiles, interactionIndex, sampleMotionAtTime, samplePathAtTime, sampleRouteAtTime };
