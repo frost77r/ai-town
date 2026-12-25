@@ -1578,7 +1578,7 @@
           // Quiet poses close the eyes so sleep and meditation read differently
           // from a resident who is merely standing still.
           rect(5, 6, 2, 1, dark); rect(9, 6, 2, 1, dark);
-        } else if (blink) { rect(5, 6, 2, 1, dark); rect(9, 6, 2, 1, dark); }
+        } else if (blink || (!activity && idlePhase >= 3.78 && idlePhase < 4)) { rect(5, 6, 2, 1, dark); rect(9, 6, 2, 1, dark); }
         else { rect(5, 6, 1, 1, p.eye || dark); rect(10, 6, 1, 1, p.eye || dark); }
         rect(7, 8, 2, 1, '#b66f68');
         // A small directional skin-light pass gives the face a readable plane at
@@ -1622,7 +1622,9 @@
       }
       rect(4, 11, 8, 1, p.trim);
       rect(4, 2, 9, 8, p.hair); rect(5, 3, 7, 7, p.skin); rect(4, 2, 8, 2, p.hair); rect(4, 4, 2, 4, p.hair);
-      rect(10, 6, 1, 1, p.eye || dark);
+      const profileBlink = blink || (!activity && idlePhase >= 3.78 && idlePhase < 4);
+      if (profileBlink) rect(10, 6, 2, 1, dark);
+      else rect(10, 6, 1, 1, p.eye || dark);
       // Keep a few signature facial cues legible in profile, not only when the
       // resident happens to face the camera. These stay within the head pixels.
       if (p.face === 'glasses') { rect(9, 5, 3, 2, '#7a6250'); rect(10, 6, 1, 1, '#e8bd9f'); }
