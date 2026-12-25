@@ -1410,8 +1410,13 @@ function resolveClick(event) {
 }
 function render() {
   if (!renderer || !scene || document.hidden) { raf = 0; return; }
-  const delta = Math.min(Math.max(clock.getDelta(), 0), 0.05);
-  if (!state?.paused && !reduceMotion) visualTime += delta;
+  const rawDelta = Math.max(clock.getDelta(), 0);
+  // Keep physical movement bounded after a long frame, but let the shared
+  // animation clock account for all visible time. Otherwise a single 200 ms
+  // hitch makes water, idle breathing and weather drift run slow for the rest
+  // of the scene instead of resuming at the correct phase.
+  const delta = Math.min(rawDelta, 0.05);
+  if (!state?.paused && !reduceMotion) visualTime += rawDelta;
   updateLighting(delta); updateWeather(delta); updateWaterRipples(); updateResidents(delta);
   const controlsDelta = Math.max(1 / 240, delta);
   if (controls) controls.dampingFactor = 1 - (1 - cameraDampingAt60Hz) ** (controlsDelta * 60);
