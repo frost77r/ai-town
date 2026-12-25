@@ -609,6 +609,14 @@
         // changed since the previous safe-path lookup.
         if (elapsed < (travelRetryAt.get(resident.id) || Infinity)) return;
         travelRetryAt.delete(resident.id);
+        const stalled = stalledTravelPoints.get(resident.id);
+        if (stalled?.location === destination) {
+          // Retry from the last visible safe point. Replaying the inferred
+          // landmark origin can keep failing even after the local connection
+          // from the resident's actual tile becomes available.
+          beginMove(resident, destination, destination, stalled);
+          return;
+        }
       }
       // A scene can mount after a poll has already changed the API location. Use
       // the resident's last distinct activity location as the visual origin so a
