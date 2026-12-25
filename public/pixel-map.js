@@ -1100,9 +1100,13 @@
   const districts = [
     { id: 'north-meadow', name: '北风草甸', bounds: { x: 0, y: 0, w: 35, h: 10 }, tone: 'meadow', landmarks: ['cafe', 'library', 'quarry-stone'] },
     { id: 'village-green', name: '中央村绿地', bounds: { x: 7, y: 8, w: 29, h: 32 }, tone: 'village', landmarks: ['square', 'market', 'bakery', 'workshop'] },
+    { id: 'commercial-street', name: '石榴商业街', bounds: { x: 9, y: 1, w: 27, h: 31 }, tone: 'commercial', landmarks: ['cafe', 'library', 'market', 'bakery'] },
+    { id: 'town-square', name: '镇心广场', bounds: { x: 8, y: 9, w: 10, h: 9 }, tone: 'civic', landmarks: ['square', 'town-noticeboard'] },
     { id: 'community-garden', name: '社区农田', bounds: { x: 1, y: 19, w: 5, h: 8 }, tone: 'cultivated', landmarks: ['community-garden'] },
+    { id: 'civic-and-learning-quarter', name: '学堂与公共服务区', bounds: { x: 0, y: 29, w: 37, h: 19 }, tone: 'civic', landmarks: ['clinic', 'school', 'townhall', 'workshop'] },
     { id: 'river-valley', name: '蜿蜒河谷', bounds: { x: 37, y: 0, w: 12, h: 48 }, tone: 'riverbank', landmarks: ['river', 'north-wood-bridge', 'village-wood-bridge', 'south-wood-bridge'] },
     { id: 'east-orchard', name: '河东果园', bounds: { x: 48, y: 8, w: 15, h: 34 }, tone: 'orchard', landmarks: ['homes', 'orchard-tree-a', 'orchard-tree-b', 'orchard-tree-c'] },
+    { id: 'residential-quarter', name: '河东住宅区', bounds: { x: 48, y: 29, w: 13, h: 14 }, tone: 'residential', landmarks: ['homes', 'home-porch'] },
     { id: 'east-kitchen-garden', name: '河东共享菜园', bounds: { x: 62, y: 38, w: 7, h: 9 }, tone: 'cultivated', landmarks: ['east-garden-bed-north', 'east-garden-bed-middle', 'east-garden-bed-south'] },
     { id: 'eastern-wilds', name: '东境林野', bounds: { x: 63, y: 10, w: 33, h: 45 }, tone: 'wilderness', landmarks: ['wild-pond-fishing', 'wild-quarry-east', 'wild-quarry-south', 'wild-meadow-herbs'] },
     { id: 'west-foothills', name: '西麓林塘', bounds: { x: 0, y: 41, w: 29, h: 30 }, tone: 'wilderness', landmarks: ['west-pond-fishing', 'west-quarry', 'west-grove-wood', 'west-meadow-herbs'] },
