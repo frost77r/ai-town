@@ -532,8 +532,10 @@ function addProps() {
   const benchArmrests = new THREE.InstancedMesh(new THREE.BoxGeometry(0.13, 0.09, 0.48), iron, benchPositions.length * 2);
   const benchSeatSlats = new THREE.InstancedMesh(new THREE.BoxGeometry(1.72, 0.035, 0.045), makeMaterial(0x9a7049), benchPositions.length * 2);
   const benchBackSlats = new THREE.InstancedMesh(new THREE.BoxGeometry(1.72, 0.19, 0.035), makeMaterial(0x966b45), benchPositions.length * 2);
+  const benchWoodGrain = new THREE.InstancedMesh(new THREE.BoxGeometry(0.86, 0.012, 0.018), makeMaterial(0xb9895b), benchPositions.length * 4);
   benchSeat.name = 'park-bench-seats'; benchBack.name = 'park-bench-backs'; benchLegs.name = 'park-bench-legs';
   benchSeatSlats.name = 'park-bench-seat-slats'; benchBackSlats.name = 'park-bench-back-slats';
+  benchWoodGrain.name = 'park-bench-wood-grain';
   benchPositions.forEach(([x, z], index) => {
     for (const [mesh, y, offsetZ] of [[benchSeat, 0.7, 0], [benchBack, 1.02, -0.22], [benchLegs, 0.34, 0]]) {
       instanceTransform.position.set(x, y, z + offsetZ); instanceTransform.rotation.set(0, 0, 0); instanceTransform.scale.set(1, 1, 1); instanceTransform.updateMatrix(); mesh.setMatrixAt(index, instanceTransform.matrix);
@@ -548,16 +550,24 @@ function addProps() {
       const slatIndex = index * 2 + slat;
       instanceTransform.position.set(x, 0.786, z + (slat ? 0.13 : -0.13)); instanceTransform.rotation.set(0, 0, 0); instanceTransform.scale.set(1, 1, 1); instanceTransform.updateMatrix(); benchSeatSlats.setMatrixAt(slatIndex, instanceTransform.matrix);
       instanceTransform.position.set(x, 0.91 + slat * 0.22, z - 0.302); instanceTransform.updateMatrix(); benchBackSlats.setMatrixAt(slatIndex, instanceTransform.matrix);
+      for (let grain = 0; grain < 2; grain++) {
+        const grainIndex = index * 4 + slat * 2 + grain;
+        instanceTransform.position.set(x + (grain ? 0.38 : -0.38), 0.809, z + (slat ? 0.13 : -0.13));
+        instanceTransform.rotation.set(0, 0, 0);
+        instanceTransform.scale.set(0.82 + (index % 2) * 0.12, 1, 1);
+        instanceTransform.updateMatrix();
+        benchWoodGrain.setMatrixAt(grainIndex, instanceTransform.matrix);
+      }
     }
   });
   benchSeat.instanceMatrix.needsUpdate = true; benchBack.instanceMatrix.needsUpdate = true; benchLegs.instanceMatrix.needsUpdate = true;
   benchArmSupports.instanceMatrix.needsUpdate = true; benchArmrests.instanceMatrix.needsUpdate = true;
-  benchSeatSlats.instanceMatrix.needsUpdate = true; benchBackSlats.instanceMatrix.needsUpdate = true;
+  benchSeatSlats.instanceMatrix.needsUpdate = true; benchBackSlats.instanceMatrix.needsUpdate = true; benchWoodGrain.instanceMatrix.needsUpdate = true;
   benchSeat.castShadow = benchBack.castShadow = benchLegs.castShadow = true;
   benchArmSupports.castShadow = benchArmrests.castShadow = true;
-  benchSeatSlats.castShadow = benchBackSlats.castShadow = true;
+  benchSeatSlats.castShadow = benchBackSlats.castShadow = benchWoodGrain.castShadow = true;
   benchSeat.receiveShadow = benchBack.receiveShadow = benchLegs.receiveShadow = true;
-  world.add(benchSeat, benchBack, benchLegs, benchArmSupports, benchArmrests, benchSeatSlats, benchBackSlats);
+  world.add(benchSeat, benchBack, benchLegs, benchArmSupports, benchArmrests, benchSeatSlats, benchBackSlats, benchWoodGrain);
   const lampMetal = makeMaterial(0x414a48);
   const lampPositions = [[-10.5, -8.7], [-4.2, -3.2], [7.1, 1.5], [5.8, 8.6], [13.4, 6.5]];
   const lampPoles = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.09, 0.13, 3.3, 6), lampMetal, lampPositions.length);
