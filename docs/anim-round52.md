@@ -151,3 +151,11 @@
 - 仅修改 `public/app.js` 与本动画记录，未改服务端或 Three.js 场景，未启动常驻服务。
 
 **验证：**待运行 `node --check public/app.js`、`node --check public/three-scene.js`、`npm test`、`git diff --check`；未做真实浏览器/设备截图验证。
+
+## 第 73 轮 Canvas 居民聊天手势与工作动作衔接（2026-12-25）
+
+- 兼容 Canvas 地图的聊天居民加入 1 像素级交替手臂手势，并沿用聊天活动混合权重与行走收尾权重；进入、离开聊天时手势自然淡入淡出，避免聊天动作只剩口部闪动或与步行手臂重叠。
+- 工作工具动作改为使用工作、行走收尾与睡眠权重的连续视觉值，不再在行走权重阈值处突然出现或消失；移动、呼吸、暂停与减少动态效果行为保持不变。
+- 仅修改 `public/app.js` 与本动画记录，未改服务端、Three.js 场景或模拟状态，未启动常驻服务。
+
+**验证：**待运行 `node --check public/app.js`、`node --check public/three-scene.js`、`npm test`、`git diff --check`；未做真实浏览器/设备截图验证。
