@@ -57,6 +57,26 @@
     }
   }
 
+  function safeString(value, fallback) {
+    try {
+      return value == null ? '' : String(value);
+    } catch (_) {
+      // Public label/text adapters can contain objects with hostile or stale
+      // toString hooks. A missing visual is safer than breaking the render loop.
+      return fallback == null ? '' : fallback;
+    }
+  }
+
+  function safeOption(options, key) {
+    try {
+      return options == null ? undefined : options[key];
+    } catch (_) {
+      // Optional scene metadata can be backed by live getters; one malformed
+      // field must not abort the rest of the frame or suppress a speech bubble.
+      return undefined;
+    }
+  }
+
   function spriteScale(value) {
     const scale = finiteNumber(value, NaN);
     // A bad zoom value should never turn a resident into an infinite canvas
@@ -107,13 +127,15 @@
     if (r && typeof r === 'object') {
       const ids = [r.id, r.residentId, r.name].map(residentKey).filter(Boolean);
       for (const id of ids) {
-        if (residentPalette[id]) return residentPalette[id];
-        if (byName[id] && residentPalette[byName[id]]) return residentPalette[byName[id]];
+        if (Object.prototype.hasOwnProperty.call(residentPalette, id)) return residentPalette[id];
+        if (Object.prototype.hasOwnProperty.call(byName, id) && residentPalette[byName[id]]) return residentPalette[byName[id]];
       }
       return fallback;
     }
     const id = residentKey(r);
-    return residentPalette[id] || residentPalette[byName[id]] || fallback;
+    if (Object.prototype.hasOwnProperty.call(residentPalette, id)) return residentPalette[id];
+    if (Object.prototype.hasOwnProperty.call(byName, id) && residentPalette[byName[id]]) return residentPalette[byName[id]];
+    return fallback;
   }
 
   // The server's activity text is intentionally descriptive (often Chinese), while
@@ -1627,7 +1649,7 @@
   }
 
   function textUnits(value, limit) {
-    const text = String(value == null ? '' : value);
+    const text = safeString(value, '');
     const units = [];
     const maxUnits = Number.isFinite(Number(limit)) ? Math.max(0, Math.floor(Number(limit))) : Infinity;
     // Bubble input can come from live resident dialogue. Read only enough
@@ -1649,7 +1671,7 @@
   }
 
   function cleanText(value, maxUnits) {
-    const text = String(value == null ? '' : value);
+    const text = safeString(value, '');
     const limit = Math.max(1, Math.floor(Number(maxUnits) || 1));
     const pieces = [];
     let visibleUnits = 0;
@@ -1688,7 +1710,8 @@
     if (ctx && typeof ctx.measureText === 'function') {
       try {
         const measured = ctx.measureText(text);
-        if (measured && Number.isFinite(Number(measured.width))) return Number(measured.width);
+        const width = measured && finiteNumber(measured.width, NaN);
+        if (Number.isFinite(width)) return width;
       } catch (_) {
         // Fall through to the deterministic estimate for partial Canvas shims.
       }
@@ -1724,12 +1747,13 @@
     const content = cleanText(text, 21);
     if (!content) return;
     const opts = options && typeof options === 'object' ? options : {};
-    const alphaValue = finiteNumber(opts.alpha, NaN);
-    const alpha = opts.alpha == null || opts.alpha === '' || !Number.isFinite(alphaValue)
+    const rawAlpha = safeOption(opts, 'alpha');
+    const alphaValue = finiteNumber(rawAlpha, NaN);
+    const alpha = rawAlpha == null || rawAlpha === '' || !Number.isFinite(alphaValue)
       ? 1
       : Math.max(0, Math.min(1, alphaValue));
-    const offsetX = finiteNumber(opts.offsetX, 0);
-    const offsetY = finiteNumber(opts.offsetY, 0);
+    const offsetX = finiteNumber(safeOption(opts, 'offsetX'), 0);
+    const offsetY = finiteNumber(safeOption(opts, 'offsetY'), 0);
     if (alpha <= 0) return;
     ctx.save();
     const inheritedAlpha = ctx.globalAlpha;
