@@ -1279,6 +1279,35 @@ test('broken farm tools are excluded from candidates and cannot perform atomic w
   assert.equal(town.tillPlot('ning', plot.id), false);
   assert.equal(plot.soil, 'untilled');
 });
+test('tool gifts preserve durability and cannot create a duplicate tool copy', () => {
+  const state = town._getState();
+  const sender = state.residents.mei;
+  const recipient = state.residents.jun;
+  sender.location = recipient.location = 'square';
+  sender.inventory = { wooden_rod: 1 };
+  sender.toolDurability = { wooden_rod: 7 };
+  recipient.inventory = {};
+  recipient.toolDurability = {};
+  sender.giftsToday = {};
+  assert.equal(town.giveGift('mei', 'jun', 'wooden_rod'), true);
+  assert.equal(sender.inventory.wooden_rod, 0);
+  assert.equal(sender.toolDurability.wooden_rod, undefined);
+  assert.equal(recipient.inventory.wooden_rod, 1);
+  assert.equal(recipient.toolDurability.wooden_rod, 7, 'gifted tools retain remaining durability');
+
+  sender.inventory = { hoe: 1 };
+  sender.toolDurability = { hoe: 12 };
+  recipient.inventory = { hoe: 1 };
+  recipient.toolDurability = { hoe: 20 };
+  sender.giftsToday = {};
+  const before = { senderInventory: { ...sender.inventory }, senderDurability: { ...sender.toolDurability }, recipientInventory: { ...recipient.inventory }, recipientDurability: { ...recipient.toolDurability }, events: state.events.length };
+  assert.equal(town.giveGift('mei', 'jun', 'hoe'), false);
+  assert.deepEqual(sender.inventory, before.senderInventory);
+  assert.deepEqual(sender.toolDurability, before.senderDurability);
+  assert.deepEqual(recipient.inventory, before.recipientInventory);
+  assert.deepEqual(recipient.toolDurability, before.recipientDurability);
+  assert.equal(state.events.length, before.events);
+});
 test('crafting repairs a broken tool without requiring a second inventory slot', () => {
   const state = town._getState();
   const own = state.residents.jun;
