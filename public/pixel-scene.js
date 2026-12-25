@@ -1460,6 +1460,16 @@
         // instead of applying an unrelated frame-rate-driven bob.
         const bob = gait === 1 || gait === 3 ? 1 : 0;
         ctx.save();
+        // The atlas sprites have no reliable contact shadow. A tiny stepped
+        // shadow anchors every resident to the ground and keeps the feet
+        // readable over both bright grass and paved paths.
+        ctx.fillStyle = '#344336';
+        ctx.globalAlpha = .24;
+        ctx.fillRect(Math.round(point.x) - 5, Math.round(point.y) + 5, 10, 2);
+        ctx.fillStyle = '#344336';
+        ctx.globalAlpha = .12;
+        ctx.fillRect(Math.round(point.x) - 7, Math.round(point.y) + 6, 14, 1);
+        ctx.globalAlpha = 1;
         ctx.translate(Math.round(point.x), Math.round(point.y - 4 + bob));
         ctx.scale(1, 1);
         ctx.drawImage(characters, sourceX, sourceY, 16, 16, -8, -8, 16, 16);
