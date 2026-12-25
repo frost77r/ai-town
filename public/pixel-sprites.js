@@ -1585,12 +1585,17 @@
           // from a resident who is merely standing still.
           rect(5, 6, 2, 1, dark); rect(9, 6, 2, 1, dark);
         } else if (blink) {
-          if (blinkAmount > 0.5) {
+          if (walkBlink) {
             rect(5, 6, 2, 1, dark); rect(9, 6, 2, 1, dark);
           } else {
-            const eyeWidth = Math.max(0.25, 1 - blinkAmount * 1.5);
-            rect(5 + (1 - eyeWidth) / 2, 6.25, eyeWidth, 0.5, p.eye || dark);
-            rect(9 + (1 - eyeWidth) / 2, 6.25, eyeWidth, 0.5, p.eye || dark);
+            // Crossfade open eyes into the closed-eye line so fractional caller
+            // phases never jump between two differently sized pixel shapes.
+            const eyeAlpha = Number.isFinite(ctx.globalAlpha) ? ctx.globalAlpha : 1;
+            ctx.globalAlpha = eyeAlpha * (1 - idleBlinkAmount);
+            rect(5, 6, 1, 1, p.eye || dark); rect(10, 6, 1, 1, p.eye || dark);
+            ctx.globalAlpha = eyeAlpha * idleBlinkAmount;
+            rect(5, 6, 2, 1, dark); rect(9, 6, 2, 1, dark);
+            ctx.globalAlpha = eyeAlpha;
           }
         }
         else { rect(5, 6, 1, 1, p.eye || dark); rect(10, 6, 1, 1, p.eye || dark); }
