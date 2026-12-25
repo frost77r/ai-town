@@ -166,7 +166,7 @@
       return [start, ...points.map(mapPoint), finish]
         .filter((point, index, all) => !index || point.x !== all[index - 1].x || point.y !== all[index - 1].y);
     };
-    const waterMarks = [], shoreMarks = [], farmTiles = [], tilledTiles = [], cropTiles = [], treeTiles = [], lampTiles = [], lampReflections = [], dewMarks = [];
+    const waterMarks = [], shoreMarks = [], bankPebbles = [], farmTiles = [], tilledTiles = [], cropTiles = [], treeTiles = [], lampTiles = [], lampReflections = [], dewMarks = [];
     for (let y = 0; y < rows; y += 1) for (let x = 0; x < cols; x += 1) {
       const code = canonicalTile(map.tiles?.[y]?.[x]);
       if (['g', 'G'].includes(code) && !isHomeLand(x, y) && !nearBuilding(x, y)
@@ -180,7 +180,16 @@
         const edges = [[-1, 0, 'left'], [1, 0, 'right'], [0, -1, 'top'], [0, 1, 'bottom']];
         for (const [dx, dy, side] of edges) {
           const adjacent = canonicalTile(map.tiles?.[y + dy]?.[x + dx]);
-          if (adjacent !== 'W' && adjacent !== 'B') shoreMarks.push({ x, y, side, phase: (x * 13 + y * 7 + dx * 3 + dy) % 17 });
+          if (adjacent !== 'W' && adjacent !== 'B') {
+            const shore = { x, y, side, phase: (x * 13 + y * 7 + dx * 3 + dy) % 17 };
+            shoreMarks.push(shore);
+            // Sparse, fixed-size pebble clusters sit just beyond the water lip.
+            // Skip bridges and landmarks so this remains a decorative-only layer.
+            if ((x * 17 + y * 29 + dx * 5 + dy * 11) % 7 === 0
+              && !nearBuilding(x + dx, y + dy) && !nearAnchor(x + dx, y + dy)) {
+              bankPebbles.push({ ...shore, tint: (x + y) % 3 });
+            }
+          }
         }
       }
       // Uppercase F means a fence in the modern legend, but was the legacy
@@ -571,6 +580,23 @@
         else if (mark.side === 'right') ctx.fillRect(left + tile - 2, top + 2, 1, 12);
         else if (mark.side === 'top') ctx.fillRect(left + 2, top + 1, 12, 1);
         else ctx.fillRect(left + 2, top + tile - 2, 12, 1);
+      }
+      // A few warm, low-contrast stones break up long stretches of uniform
+      // shoreline. Each cluster straddles the grass edge without altering tiles.
+      const pebbleColors = ['#b7a77a', '#d0bd8b', '#8d9870'];
+      ctx.globalAlpha = .72;
+      for (const mark of bankPebbles) {
+        const left = mark.x * tile, top = mark.y * tile;
+        ctx.fillStyle = pebbleColors[mark.tint];
+        if (mark.side === 'left') {
+          ctx.fillRect(left - 2, top + 5, 2, 2); ctx.fillRect(left - 4, top + 8, 2, 1);
+        } else if (mark.side === 'right') {
+          ctx.fillRect(left + tile, top + 6, 2, 2); ctx.fillRect(left + tile + 2, top + 9, 2, 1);
+        } else if (mark.side === 'top') {
+          ctx.fillRect(left + 5, top - 2, 2, 2); ctx.fillRect(left + 9, top - 4, 2, 2);
+        } else {
+          ctx.fillRect(left + 6, top + tile, 2, 2); ctx.fillRect(left + 10, top + tile + 2, 2, 1);
+        }
       }
       // A narrow animated foam line makes the river bank legible even when a
       // tileset is unavailable. Keep it on the water edge instead of repainting
