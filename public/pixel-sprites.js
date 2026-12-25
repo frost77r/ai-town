@@ -1556,11 +1556,13 @@
     // settles into an idle silhouette as work ends instead of stopping abruptly.
     const hairResponse = p.style === 'pony' || p.style === 'long' ? 1.2
       : p.style === 'curl' || p.style === 'fluff' ? 0.72 : 0.48;
-    // Loose hair has a small secondary follow-through at the passing pose. The
-    // full-cycle wave is zero at both standing endpoints, so fractional gait
-    // phases stay continuous at wraparound and idle silhouettes remain settled.
+    // Loose hair follows the body's local acceleration rather than only its
+    // position. This small velocity-shaped lag is zero at standing and gait
+    // extrema, so it adds a soft overshoot between steps without introducing a
+    // renderer clock or a discontinuity at the 0/4 phase seam.
     const hairFollowThrough = Math.sin(phase * Math.PI) * movementBlend * 0.22;
-    const hairDrift = gait * 0.3 + hairFollowThrough + (activitySway * 0.45 + workReach * 0.22) * hairResponse;
+    const hairRecovery = Math.sin(phase * Math.PI * 2) * movementBlend * 0.09;
+    const hairDrift = gait * 0.3 + hairFollowThrough + hairRecovery + (activitySway * 0.45 + workReach * 0.22) * hairResponse;
     // Loose accessories share the movement envelope rather than staying pasted to
     // the torso. Keep the sway subtle so a walking bag/scarf follows the same
     // continuous gait without changing the resident's foot anchor.
