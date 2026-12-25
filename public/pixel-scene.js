@@ -1149,6 +1149,22 @@
       }
       ctx.restore();
     }
+    function followResident(id) {
+      const resident = (state?.residents || []).find(item => item.id === id);
+      if (!resident) return false;
+      followedResident = resident.id;
+      selectedResident = resident.id;
+      autoFollow = true;
+      if (aimZoom < 1.35) aimZoom = 1.35;
+      const walk = walks.get(resident.id);
+      const point = walk ? pointAt(walk, clamp((elapsed - walk.start) / walk.duration, 0, 1)) : pos(resident.location);
+      const followScale = Math.min(width / (cols * tile), height / (rows * tile)) * aimZoom;
+      aimCamX = (cols * tile / 2 - point.x) * followScale;
+      aimCamY = (rows * tile / 2 - point.y) * followScale;
+      clampCamera();
+      scheduleFrame();
+      return true;
+    }
     function followTarget() {
       if (!autoFollow || !followedResident || drag || zoom <= 1.02) return;
       const resident = (state?.residents || []).find(item => item.id === followedResident);
@@ -1637,6 +1653,7 @@
       if (!reduceMotion) scheduleFrame();
     };
     const refresh = () => { const current = getState?.(); if (current) state = current; draw(); scheduleFrame(); };
+    const follow = residentId => followResident(residentId);
     const resizeObserver = typeof window.ResizeObserver === 'function' ? new window.ResizeObserver(resize) : null;
     resizeObserver?.observe(canvas);
     if (!resizeObserver) window.addEventListener('resize', resize);
@@ -1644,9 +1661,10 @@
     if (reduceMotionQuery?.addEventListener) reduceMotionQuery.addEventListener('change', motionChanged);
     document.addEventListener('visibilitychange', resumeFrame);
     canvas.__pixelSceneRefresh = refresh;
-    const cleanup = () => { disposed = true; cancelAnimationFrame(raf); resizeObserver?.disconnect(); window.removeEventListener('resize', resize); document.removeEventListener('visibilitychange', resumeFrame); resetButton?.removeEventListener('click', resetCamera); if (reduceMotionQuery?.removeEventListener) reduceMotionQuery.removeEventListener('change', motionChanged); canvas.removeEventListener('pointerdown', down); canvas.removeEventListener('pointermove', move); canvas.removeEventListener('pointerup', up); canvas.removeEventListener('pointercancel', cancel); canvas.removeEventListener('lostpointercapture', lostCapture); window.removeEventListener('blur', blur); canvas.removeEventListener('click', click); canvas.removeEventListener('wheel', wheel); canvas.removeEventListener('keydown', keydown); delete canvas.__pixelSceneRefresh; if (canvas.__pixelSceneCleanup === cleanup) delete canvas.__pixelSceneCleanup; };
+    canvas.__pixelSceneFollow = follow;
+    const cleanup = () => { disposed = true; cancelAnimationFrame(raf); resizeObserver?.disconnect(); window.removeEventListener('resize', resize); document.removeEventListener('visibilitychange', resumeFrame); resetButton?.removeEventListener('click', resetCamera); if (reduceMotionQuery?.removeEventListener) reduceMotionQuery.removeEventListener('change', motionChanged); canvas.removeEventListener('pointerdown', down); canvas.removeEventListener('pointermove', move); canvas.removeEventListener('pointerup', up); canvas.removeEventListener('pointercancel', cancel); canvas.removeEventListener('lostpointercapture', lostCapture); window.removeEventListener('blur', blur); canvas.removeEventListener('click', click); canvas.removeEventListener('wheel', wheel); canvas.removeEventListener('keydown', keydown); delete canvas.__pixelSceneRefresh; delete canvas.__pixelSceneFollow; if (canvas.__pixelSceneCleanup === cleanup) delete canvas.__pixelSceneCleanup; };
     canvas.__pixelSceneCleanup = cleanup;
     return cleanup;
   }
-  window.PixelScene = { mount, refresh: canvas => canvas?.__pixelSceneRefresh?.() };
+  window.PixelScene = { mount, refresh: canvas => canvas?.__pixelSceneRefresh?.(), follow: (canvas, residentId) => canvas?.__pixelSceneFollow?.(residentId) };
 })();
