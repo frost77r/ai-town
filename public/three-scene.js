@@ -385,6 +385,22 @@ function addProps() {
   bridgePiers.castShadow = true;
   bridgePiers.receiveShadow = true;
   world.add(bridgePiers);
+  const bridgeBraceMaterial = makeMaterial(0x725039);
+  const bridgeBraces = new THREE.InstancedMesh(new THREE.BoxGeometry(0.13, 0.13, 0.92), bridgeBraceMaterial, 4);
+  bridgeBraces.name = 'bridge-braces';
+  [17.0, 19.3].forEach((x, pierIndex) => {
+    for (const [sideIndex, side] of [-1, 1].entries()) {
+      instanceTransform.position.set(x, -0.012, bridgeCenter.z + side * 0.28);
+      instanceTransform.rotation.set(side * 0.2, 0, 0);
+      instanceTransform.scale.set(1, 1, 1);
+      instanceTransform.updateMatrix();
+      bridgeBraces.setMatrixAt(pierIndex * 2 + sideIndex, instanceTransform.matrix);
+    }
+  });
+  bridgeBraces.instanceMatrix.needsUpdate = true;
+  bridgeBraces.castShadow = true;
+  bridgeBraces.receiveShadow = true;
+  world.add(bridgeBraces);
   const boardMaterial = makeMaterial(0xb17c4c);
   const bridgeBoards = new THREE.InstancedMesh(new THREE.BoxGeometry(5.68, 0.035, 0.16), boardMaterial, 8);
   bridgeBoards.name = 'bridge-deck-boards';
