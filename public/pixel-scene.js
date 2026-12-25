@@ -905,10 +905,16 @@
       if (!drag && !reduceMotion) {
         if (panInertia) {
           const seconds = delta / 1000;
-          camX += panInertia.vx * seconds * 60;
-          camY += panInertia.vy * seconds * 60;
+          // Integrate the exponentially decaying drag velocity over this whole
+          // interval instead of applying the starting velocity for every ms.
+          // This is frame-rate independent and prevents a delayed frame from
+          // turning the remaining inertia into a large camera jump.
+          const decayRate = Math.log(1000) / .8;
+          const travel = seconds > 0 ? (1 - Math.exp(-decayRate * seconds)) / decayRate : 0;
+          camX += panInertia.vx * travel * 60;
+          camY += panInertia.vy * travel * 60;
           aimCamX = camX; aimCamY = camY;
-          const decay = Math.pow(.001, seconds / .8);
+          const decay = Math.exp(-decayRate * seconds);
           panInertia.vx *= decay; panInertia.vy *= decay;
           if (Math.hypot(panInertia.vx, panInertia.vy) < .08) panInertia = null;
           clampCamera();
