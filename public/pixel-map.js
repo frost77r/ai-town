@@ -2355,9 +2355,27 @@
       return pathSegmentsAtPixel(pathId, px, py);
     },
     pathsInBounds(bounds) {
-      const visiblePaths = new Set();
-      for (const entry of mapQueries.pathTilesInBounds(bounds)) visiblePaths.add(entry.path);
-      return [...visiblePaths];
+      if (!bounds || ![bounds.x, bounds.y, bounds.w, bounds.h].every(Number.isFinite) || bounds.w <= 0 || bounds.h <= 0) return [];
+      const left = Math.max(0, Math.floor(bounds.x));
+      const top = Math.max(0, Math.floor(bounds.y));
+      const right = Math.min(cols, Math.ceil(bounds.x + bounds.w));
+      const bottom = Math.min(rows, Math.ceil(bounds.y + bounds.h));
+      if (left >= right || top >= bottom) return [];
+      const visibleIds = new Set();
+      for (let y = top; y < bottom; y += 1) {
+        const row = pathTilesByRow[y];
+        let low = 0;
+        let high = row.length;
+        while (low < high) {
+          const middle = (low + high) >>> 1;
+          if (row[middle].x < left) low = middle + 1;
+          else high = middle;
+        }
+        for (let index = low; index < row.length && row[index].x < right; index += 1) visibleIds.add(row[index].pathId);
+      }
+      // Paths are a compact canonical directory; restoring declaration order
+      // here avoids sorting every visible tile when callers only need path IDs.
+      return paths.filter((path) => visibleIds.has(path.id));
     },
     pathsInPixelBounds(px, py, width, height, scale = 1) {
       if (![px, py, width, height, scale].every(Number.isFinite) || width <= 0 || height <= 0 || scale <= 0) return [];
