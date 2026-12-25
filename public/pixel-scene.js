@@ -706,6 +706,29 @@
         }
         ctx.restore();
       }
+      // Warm-season fireflies near the banks leave faint, wavering reflections
+      // on adjacent water. Keep each reflection fully inside a water tile and
+      // let it fade with the same continuous night clock as the lantern glow.
+      const fireflyReflection = tone(state?.gameTime, now).starAlpha;
+      if (fireflyReflection > 0.01 && (reedSeason === 'spring' || reedSeason === 'summer')) {
+        ctx.save();
+        for (let index = 3; index < shoreMarks.length; index += 23) {
+          const mark = shoreMarks[index];
+          const phase = seconds * 1.35 + mark.phase;
+          const pulse = reduceMotion ? 0.55 : (Math.sin(phase) + 1) * 0.5;
+          const drift = reduceMotion ? 0 : Math.sin(phase * 0.57) * 2;
+          const x = Math.round(mark.x * tile + 8 + drift);
+          const y = Math.round(mark.y * tile + 8 + Math.cos(phase * 0.43));
+          ctx.globalAlpha = fireflyReflection * (0.08 + pulse * 0.13);
+          ctx.fillStyle = '#d8e9ad';
+          ctx.fillRect(x - 1, y, 2, 1);
+          if (pulse > 0.7) {
+            ctx.globalAlpha *= 0.55;
+            ctx.fillRect(x, y + 1, 1, 1);
+          }
+        }
+        ctx.restore();
+      }
       const moonlight = tone(state?.gameTime, now).starAlpha;
       // A few open-water tiles carry soft, expanding pixel ripples through the
       // day as well as at night. Their centers and phase are map-stable, and
