@@ -1609,6 +1609,20 @@ test('exploration candidates are visible in the public state and local decisions
   assert.deepEqual(view.exploration.history, state.exploration);
 });
 
+test('career work maps to its primary skill while unrelated work cannot claim practice', () => {
+  const own = town._getState().residents.mei;
+  own.skills = { gathering: 0, farming: 0, crafting: 0, trading: 0, social: 0, exploration: 0 };
+  assert.equal(town.skillForActivity('work', '从事面包师工作'), 'crafting');
+  assert.equal(town.skillForActivity('work', '从事木匠工作'), 'crafting');
+  assert.equal(town.skillForActivity('work', '从事园丁工作'), 'farming');
+  assert.equal(town.skillForActivity('work', '上课学习'), 'exploration');
+  assert.equal(town.skillForActivity('work', '编造的工作'), null);
+  assert.equal(town.activityDescriptor(own, 'work', '从事面包师工作').durationMinutes, 30);
+  own.skills.crafting = 100;
+  assert.equal(town.activityDescriptor(own, 'work', '从事面包师工作').durationMinutes, 24);
+  assert.equal(town.activityDescriptor(own, 'work', '从事医生工作').durationMinutes, 30, 'another career skill does not accelerate this work');
+});
+
 test('skill proficiency shortens action duration at bounded mastery steps', () => {
   const own = town._getState().residents.mei;
   own.skills = { gathering: 0, farming: 0, crafting: 0, trading: 0, social: 0, exploration: 0 };
@@ -1623,6 +1637,7 @@ test('skill proficiency shortens action duration at bounded mastery steps', () =
   const crafted = town.executeSystemActivity('mei', 'craft:wooden_rod');
   assert.equal(crafted.durationMinutes, 48, 'successful settlement reports the skill-adjusted duration');
 });
+
 
 test('local candidate and settlement durations use the same skill adjustment', () => {
   const state = town._getState();
