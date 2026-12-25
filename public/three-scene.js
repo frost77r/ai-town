@@ -685,7 +685,13 @@ function updateResidents(delta = 1 / 60) {
       model.position.x += dx / distance * travel;
       model.position.z += dz / distance * travel;
     }
-    if (distance > 1e-5 && travel >= distance) model.userData.moveSpeed = 0;
+    if (distance > 1e-5 && travel >= distance) {
+      // Land exactly on the anchor so floating-point residue cannot keep the
+      // arrival tail or overlay projections microscopically alive.
+      model.position.x = target.x;
+      model.position.z = target.z;
+      model.userData.moveSpeed = 0;
+    }
     const walking = travel > 1e-5;
     if (walking) {
       model.userData.facingYaw = Math.atan2(dx, dz);

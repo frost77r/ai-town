@@ -198,3 +198,11 @@
 - 仅修改 `public/three-scene.js` 与本动画记录，未改服务端、Canvas 兼容地图或模拟状态，未启动常驻服务。
 
 **验证：**待运行 `node --check public/three-scene.js`、`node --check public/app.js`、`npm test`、`git diff --check`；未做真实浏览器/设备截图验证。
+
+## 第 79 轮 Three.js 居民到达锚点收敛（2026-12-25）
+
+- Three.js 居民在移动步长覆盖剩余距离时，最后一帧直接校准到地点锚点；避免浮点残差让居民、地面影子或语义浮层在抵达后继续保留极细微的漂移。
+- 仅在正常移动确实越过剩余距离时校准，不改变到达减速、朝向阻尼、步态淡出、暂停或减少动态效果行为；不改服务端、模拟状态或 API。
+- 仅修改 `public/three-scene.js` 与本动画记录，未启动常驻服务。
+
+**验证：**待运行 `node --check public/three-scene.js`、`node --check public/app.js`、`npm test`、`git diff --check`；未做真实浏览器/设备截图验证。
