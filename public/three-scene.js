@@ -958,9 +958,12 @@ function addResidentShadows() {
     hideResidentShadowSlot(index);
   }
 }
-function updateResidentShadows(delta = 1 / 60) {
+function updateResidentShadows(visualDelta = 1 / 60) {
   if (!residentShadowMesh) return;
-  const shadowBlendStep = reduceMotion || state?.paused ? 1 : 1 - Math.exp(-Math.min(delta, 0.05) * 10);
+  // Keep the ground footprint in step with visible pose transitions after a
+  // delayed frame, while bounding a single-frame catch-up for stability.
+  const shadowBlendStep = reduceMotion || state?.paused ? 1
+    : 1 - Math.exp(-Math.min(Math.max(visualDelta, 0), 0.25) * 10);
   for (const def of state?.residents || []) {
     const model = residents.get(def.id);
     if (!model) continue;
@@ -1352,7 +1355,7 @@ function updateResidents(delta = 1 / 60, visualDelta = delta) {
         - 0.04 * restPoseBlend - 0.08 * sleepPoseBlend;
     }
   }
-  updateResidentShadows(delta);
+  updateResidentShadows(visualDelta);
   flushResidentShadows();
 }
 function projectOverlays() {
