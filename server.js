@@ -1298,12 +1298,16 @@ function fallbackDecision(def, own, context = {}) {
     // Needs should change the actual choice distribution, not only the displayed status.
     // Exhausted residents avoid extra work; low mood nudges toward restorative activities.
     const energyFactor = action === 'work' && energy < 35 ? 0.3 : action === 'rest' && energy < 35 ? 2.2 : 1;
+    const needCategory = activityCategory(action, activity);
+    const hungerFactor = action === 'work' && hunger >= 75 ? 0.55 : action === 'work' && hunger >= 55 ? 0.78 : 1;
+    const hungerNeedFactor = needCategory === 'needs' ? 0.65 + Math.min(1.5, hunger / 55) : 1;
+    const socialNeedFactor = needCategory === 'social' ? 0.7 + Math.min(1.35, socialNeed / 60) : 1;
     const moodFactor = own.mood < 35 && action === 'rest' ? 2.1 : own.mood > 75 && action === 'talk' ? 1.35 : 1;
     const activityCooldown = Math.pow(0.55, recent);
     const locationCooldown = Math.pow(0.65, samePlace);
     const repeatPenalty = activityCooldown * locationCooldown * Math.pow(0.12, exactRepeatCount);
     const descriptor = activityDescriptor(own, action, activity);
-    candidates.push({ action, target_location: location, activity, durationMinutes: descriptor.durationMinutes, energyCost: descriptor.energyCost, weight: Math.max(0.05, weight * weatherPenalty * preference * activityPreference * goalBonus * daypartFactor * weekdayFactor * energyFactor * moodFactor * repeatPenalty * skillMultiplier(own, action, activity)) });
+    candidates.push({ action, target_location: location, activity, durationMinutes: descriptor.durationMinutes, energyCost: descriptor.energyCost, weight: Math.max(0.05, weight * weatherPenalty * preference * activityPreference * goalBonus * daypartFactor * weekdayFactor * energyFactor * hungerFactor * hungerNeedFactor * socialNeedFactor * moodFactor * repeatPenalty * skillMultiplier(own, action, activity)) });
   };
   if (workingNow) {
     if (own.location === def.workplace) {
@@ -1485,13 +1489,14 @@ function fallbackDecision(def, own, context = {}) {
       }
     }
     const season = seasonForDay(day);
+    const carriedFood = Object.entries(inventory).some(([itemId, amount]) => amount > 0 && ITEMS[itemId]?.category === 'food');
     const desiredItems = [
       ...(!hasSnapshotUsableTool(own, 'hoe') ? ['hoe'] : []),
       ...(!hasSnapshotUsableTool(own, 'watering_can') && (hasSnapshotUsableTool(own, 'hoe') || inventory.turnip_seed || inventory.bean_seed || (world.market?.inventory?.turnip_seed || 0) > 0 || (world.market?.inventory?.bean_seed || 0) > 0) ? ['watering_can'] : []),
       ...(!hasSnapshotUsableTool(own, 'wooden_rod') ? ['wooden_rod'] : []),
       ...(season === 'spring' || season === 'autumn' ? ['turnip_seed'] : []),
       ...(season === 'spring' || season === 'summer' ? ['bean_seed'] : []),
-      ...(hungerNeed ? ['meal', 'berry'] : []),
+      ...(hungerNeed && !carriedFood ? ['meal', 'berry'] : []),
     ];
     for (const itemId of new Set(desiredItems)) {
       const price = marketBuyPrice(itemId, world.market);

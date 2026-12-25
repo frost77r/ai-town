@@ -332,6 +332,28 @@ test('低能量与低落状态会改变本地规则的工作和恢复选择权�
   assert.ok((lowMoodCounts.rest || 0) > (wellCounts.rest || 0), 'low mood should increase restorative decisions');
 });
 
+test('饥饿与社交需求分别提高满足对应需求的本地行动机会', () => {
+  const resident = town.RESIDENTS.find((item) => item.id === 'mei');
+  const peer = town.RESIDENTS.find((item) => item.id === 'jun');
+  const base = {
+    location: 'square', mood: 60, energy: 75, hunger: 15, social: 15,
+    inventory: { meal: 2 }, coins: 40, inventoryCapacity: 24,
+    relationships: { jun: '熟人' }, relationshipScores: { jun: 30 },
+    recentActivities: [], recentSpeech: [], speechHistory: [], skills: {},
+  };
+  const context = {
+    gameMinutes: 12 * 60, day: 4, weather: '晴', residents: [resident, peer],
+    snapshot: { mei: { ...base }, jun: { location: 'square', inventory: {}, inventoryCapacity: 24 } },
+    world: { farmland: [], resources: {}, market: { inventory: {}, prices: {} }, events: [] },
+  };
+  const rate = (own, category) => Array.from({ length: 500 }, (_, seed) => town.fallbackDecision(resident, own, { ...context, seed }))
+    .filter((decision) => town.activityCategory(decision.action, decision.activity) === category).length;
+  const baselineNeeds = rate(base, 'needs');
+  const baselineSocial = rate(base, 'social');
+  assert.ok(rate({ ...base, hunger: 90 }, 'needs') > baselineNeeds);
+  assert.ok(rate({ ...base, social: 95 }, 'social') > baselineSocial);
+  assert.ok(rate({ ...base, hunger: 90 }, 'work') < rate(base, 'work'));
+});
 test('日内时段改变居民去市场、咖啡馆与休闲地点的选择分布', () => {
   const resident = town.RESIDENTS.find((item) => item.id === 'jun');
   const own = { location: 'workshop', mood: 60, energy: 70, hunger: 20, social: 20, recentActivities: [] };
