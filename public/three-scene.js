@@ -1091,9 +1091,9 @@ function updateResidents(delta = 1 / 60) {
     const gaitBlend = directPosition || paused ? 0
       : (model.userData.gaitBlend || 0) + (gaitTarget - (model.userData.gaitBlend || 0)) * (1 - Math.exp(-Math.min(delta, 0.05) * gaitBlendRate));
     model.userData.gaitBlend = gaitBlend;
-    const walkWave = Math.sin((model.userData.walkDistance || 0) * 9);
-    const walkSwing = walkWave * 0.35 * gaitBlend;
     const idlePhase = model.userData.idlePhase || 0;
+    const walkWave = Math.sin((model.userData.walkDistance || 0) * 9 + idlePhase);
+    const walkSwing = walkWave * 0.35 * gaitBlend;
     const idleWave = directPosition || paused ? 0 : Math.sin(now * 2.5 + idlePhase);
     const activityMotionGate = 1 - gaitBlend;
     const workPoseBlend = workBlend * activityMotionGate;

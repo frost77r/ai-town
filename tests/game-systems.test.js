@@ -112,6 +112,25 @@ test('market save migration preserves explicitly depleted zero stock', async () 
   assert.equal(migrated.turnip_seed, 4);
 });
 
+test('save migration replaces malformed resident entries with safe defaults', async () => {
+  const state = town._getState();
+  const pathToSave = path.join(tempDir, 'state.json');
+  state.residents.mei = ['not', 'a', 'resident'];
+  state.residents.jun = null;
+  fs.writeFileSync(pathToSave, JSON.stringify(state));
+  const closed = once(server, 'close'); server.close(); await closed;
+  server = town.createServer({ dataDir: tempDir, budget: 0 });
+  server.listen(0, '127.0.0.1'); await once(server, 'listening');
+  const migrated = town._getState().residents;
+  assert.equal(migrated.mei.location, 'homes');
+  assert.deepEqual(migrated.mei.inventory, { meal: 1 });
+  assert.equal(migrated.mei.coins, 20);
+  assert.equal(migrated.jun.location, 'homes');
+  assert.deepEqual(migrated.jun.inventory, { meal: 1 });
+  assert.ok(!Array.isArray(migrated.mei));
+  assert.ok(!Array.isArray(migrated.jun));
+});
+
 test('resource collection is location-, tool-, capacity- and stock-checked atomically', () => {
   const state = town._getState(); const own = state.residents.mei;
   own.location = 'park'; own.inventory = {}; own.inventoryCapacity = 1;
@@ -186,6 +205,24 @@ test('crop growth day marker migrates safely across save reloads and resets on p
   assert.equal(town.plantPlot('ning', restored.id, 'turnip'), true);
   assert.equal(restored.growthDay, null);
 });
+test('crop growth settles the final watered day before winter pauses growth', () => {
+  const state = town._getState();
+  const plot = state.farmland[0];
+  plot.soil = 'tilled'; plot.cropId = 'turnip'; plot.growth = 1; plot.ready = false;
+  plot.plantedDay = 82; plot.wateredDay = 84; plot.growthDay = null;
+  state.day = 84; state.weather = '晴';
+
+  town.advanceWorldDay(85);
+  assert.equal(plot.growth, 2, 'the completed autumn day should count before winter begins');
+  assert.equal(plot.growthDay, 84);
+  town.advanceWorldDay(85);
+  assert.equal(plot.growth, 2, 'reprocessing the seasonal boundary is idempotent');
+
+  plot.wateredDay = 85;
+  town.advanceWorldDay(86);
+  assert.equal(plot.growth, 2, 'a watered winter day does not advance seasonal crops');
+});
+
 test('rain waters current crops without granting an extra growth stage at midnight', () => {
   const state = town._getState();
   const plot = state.farmland[0];

@@ -263,3 +263,17 @@
 - 粒子绘制复用固定数量与视觉时钟，不改变服务端天气、居民路线、状态或 API；仅修改 `public/app.js` 与本动画记录，未启动常驻服务。
 
 **验证：**已运行 `node --check public/app.js`、`node --check public/three-scene.js`、`npm test`（78 项通过）、`git diff --check`；未做真实浏览器/设备截图验证。
+## 第 88 轮 Canvas 居民步态相位错峰（2026-12-25）
+
+- Canvas 居民开始路线时为每位居民复用稳定的身份相位偏移，并在路线中继续叠加行走距离；多位居民同时出发时不再脚步完全同相，降低群体动作机械同步感。
+- 不改变路线插值、巡航速度、到达刹车曲线、朝向、活动动作、暂停/减少动态效果或状态 API；仅修改 `public/app.js` 与本记录，未启动常驻服务。
+
+**验证：**已运行 `node --check public/app.js`、`node --check public/three-scene.js`、`npm test`（78 项通过）、`git diff --check`；未做真实浏览器/设备截图验证。
+
+## 第 89 轮 Three.js 居民步态相位错峰（2026-12-25）
+
+- Three.js 居民的腿摆、身体起伏与手臂摆动在共享行走距离的基础上叠加稳定身份相位；多位居民同时开始移动时不再完全同相，降低三维居民群体动作的机械同步感。
+- 继续使用既有帧率无关速度、到达刹车、活动动作门控、影子和暂停/减少动态效果分支；不改变位置、步频、步幅、朝向、状态或 API。
+- 仅修改 `public/three-scene.js` 与本记录，未启动常驻服务。
+
+**验证：**已运行 `node --check public/three-scene.js`、`node --check public/app.js`、`npm test`（78 项通过）、`git diff --check`；未做真实浏览器/设备截图验证。
