@@ -1677,6 +1677,16 @@
       const hit = mapQueries.tileAtPixel(px, py);
       return hit ? mapQueries.pathStepsAt(hit.x, hit.y, pathId) : [];
     },
+    // Resolve one traversal ordinal directly when restoring a saved/interpolated
+    // route position; the returned record is the same canonical spatial entry.
+    pathStepAt(pathId, index) {
+      if (typeof pathId !== 'string' || !pathId || !Number.isInteger(index)) return null;
+      const steps = pathStepsById[pathId];
+      if (!steps || index < 0 || index >= steps.length) return null;
+      const step = steps[index];
+      return (pathStepIndex[`${step.x},${step.y}`] || [])
+        .find((entry) => entry.pathId === pathId && entry.index === index) || null;
+    },
     // Return each canonical path that has at least one expanded tile in the
     // viewport. The tile index makes this proportional to the visible area and
     // preserves declaration order for deterministic draw/debug output.
@@ -2202,7 +2212,7 @@
       residentAnchorsAreOutdoor: true,
       sandboxChoicesAreOpenEnded: true,
     },
-    indexes: ['locationDirectory', 'pathTileIndex', 'pathStepIndex', 'pathTilesAt', 'pathTilesAtPixel', 'pathStepsAt', 'pathStepsAtPixel', 'interactableById', 'landmarkById', 'landmarkTileIndex', 'decorationTileIndex', 'decorationsInBounds', 'decorationsInPixelBounds', 'tilesInBounds', 'tilesInPixelBounds', 'pathsInBounds', 'pathsInPixelBounds', 'pathTilesInBounds', 'pathTilesInPixelBounds', 'viewportInBounds', 'viewportInPixelBounds', 'landmarksInBounds', 'landmarksInPixelBounds', 'waterAt', 'shorelineAt', 'interactionCatalog', 'pathSampleAtTime', 'routeSampleAtTime', 'tileRouteMotion', 'tileRouteSampleAtTime', 'interactableRoute', 'interactableRouteSampleAtTime', 'nearestReachableInteractables', 'interactionApproachesAt', 'interactionApproachesAtPixel', 'interactionOptionsAt', 'interactionOptionsAtPixel', 'interactablesInBounds', 'interactionOptionsInBounds', 'travelDurationMs'],
+    indexes: ['locationDirectory', 'pathTileIndex', 'pathStepIndex', 'pathTilesAt', 'pathTilesAtPixel', 'pathStepsAt', 'pathStepsAtPixel', 'pathStepAt', 'interactableById', 'landmarkById', 'landmarkTileIndex', 'decorationTileIndex', 'decorationsInBounds', 'decorationsInPixelBounds', 'tilesInBounds', 'tilesInPixelBounds', 'pathsInBounds', 'pathsInPixelBounds', 'pathTilesInBounds', 'pathTilesInPixelBounds', 'viewportInBounds', 'viewportInPixelBounds', 'landmarksInBounds', 'landmarksInPixelBounds', 'waterAt', 'shorelineAt', 'interactionCatalog', 'pathSampleAtTime', 'routeSampleAtTime', 'tileRouteMotion', 'tileRouteSampleAtTime', 'interactableRoute', 'interactableRouteSampleAtTime', 'nearestReachableInteractables', 'interactionApproachesAt', 'interactionApproachesAtPixel', 'interactionOptionsAt', 'interactionOptionsAtPixel', 'interactablesInBounds', 'interactionOptionsInBounds', 'travelDurationMs'],
   };
 
   window.PixelMap = { tile: 16, cols, rows, tiles, tileVariants, autotileGroups, autotileMasks, renderHints, mapMeta, mapContract, mapQueries, validate, tileLegend, locationOrder, buildings, buildingById, buildingTileIndex, buildingDoorIndex, buildingAccessIndex, anchors, locationAnchorIndex, paths, pathById, pathNodeIndex, pathTileIndex, pathTilesById, pathStepsById, pathStepIndex, pathDistanceById, pathSegmentsById, pathGraph, locationPathIndex, locationRouteIndex, routeMotionByKey, crossings, interactables, landmarks, landmarkById, landmarksByTile, landmarksByKind, landmarkTileIndex, decorationTileIndex, interactionRules, activityMotion, interactionResourceByType, resourceRules, interactableIndex, interactableAccessIndex, interactableById, interactablesByLocation, interactablesByAction, interactablesByType, interactablesByLocationAndAction, interactionCatalog, terrainRules, tileMetadata, decorations, decorationIndex, decorationsByType, spawnZones, districts, districtById, districtsByTile, districtsByLandmark, farmPlots, waterway, locationDirectory, locationProfiles, regions, sandbox, activityWindows, walkableTiles, walkableIndex, interactionTiles, interactionIndex, sampleMotionAtTime, samplePathAtTime, sampleRouteAtTime };

@@ -1,3 +1,12 @@
+## 第 4 轮 loop 记录（2026-12-25）
+
+- 先复核最近提交、地图文档和 `server.js` 的 12 个地点 ID（`square`、`cafe`、`library`、`park`、`market`、`bakery`、`clinic`、`school`、`workshop`、`river`、`homes`、`townhall`）；沿用完成的 64×48 像素地图、建筑、路网、交互点和路线采样，不重复改静态布局。
+- 新增 `mapQueries.pathStepAt(pathId,index)`，支持按路线 ID 与逐格索引直接恢复唯一行进记录，包含规范 step、相邻格和进出朝向。
+- 更新 `mapContract.indexes`；本轮仅修改 `public/pixel-map.js` 与 `docs/pixel-map.md`，不改服务端、居民状态/API、存档或其他模块。
+- 验证：语法检查、首尾/非法索引 smoke check、地图契约与 `npm test`。
+
+`pathStepAt(pathId,index)` 对已知非空路径 ID 和有效整数序号返回规范 `pathStepIndex` 记录；越界、未知路径或无效参数返回 `null`。记录的 `step`、`previous`、`next` 与路线逐格数组共享对象引用，首尾方向仍按路线边界为 `null`；查询不复制或修改路线及居民状态。
+
 ## 第 3 轮 loop 记录（2026-12-25）
 
 - 复核最近提交、地图说明与 `server.js` 的 12 个地点 ID；沿用已完成的 64×48 地图、12 栋建筑、33 条路线、3 座木桥、25 个交互点和视口查询，不重复改静态布局。
