@@ -1685,6 +1685,7 @@
       // keeps residents at the same depth from flickering across state polls.
       drawOrder.length = 0;
       let entryIndex = 0;
+      const currentSpeed = simulationSpeed(state);
       for (const resident of state.residents || []) {
         const old = previous.get(resident.id);
         let walk = walks.get(resident.id);
@@ -1699,7 +1700,7 @@
           walk = walks.get(resident.id);
         }
         previous.set(resident.id, resident.location);
-        const currentSpeed = simulationSpeed(state);
+        const currentSpeed = speed;
         if (walk && walk.speed !== currentSpeed) {
           // Retiming before sampling keeps depth sorting, drawing, and gait on
           // the same position during the first frame after a speed toggle.
@@ -1741,7 +1742,6 @@
           const at = orderedPoint || pointAt(walk, progress);
           point = at; direction = at.dir; walking = progress < 1;
           if (!walking) {
-            const speed = simulationSpeed(state);
             arrivals.set(resident.id, {
               start: elapsed,
               duration: 220 / speed,
