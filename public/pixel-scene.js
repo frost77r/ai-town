@@ -297,12 +297,17 @@
     function updateBubbles() {
       // The state API returns events newest-first. Replay unseen events oldest-first
       // so the newest line for a resident wins when several arrived between polls.
+      // On first mount, age bubbles from the event timestamp instead of replaying
+      // the whole persisted event window as if every line had just been spoken.
       const active = new Set((state?.residents || []).map(resident => resident.id));
       for (const event of [...(state?.events || [])].reverse()) {
         if (!['speech', 'conversation'].includes(event.type) || lastEvents.has(eventKey(event))) continue;
+        const timestamp = Date.parse(event.at);
+        const age = Number.isFinite(timestamp) ? clamp(Date.now() - timestamp, 0, 6000) : 0;
+        if (age >= 6000) continue;
         for (const id of (Array.isArray(event.people) ? event.people : [])) {
           if (!active.has(id)) continue;
-          bubbles.set(id, { text: String(event.text || '').replace(/^.*?[：:「“]/, '').replace(/[」”]$/, '').slice(0, 32), born: elapsed, until: elapsed + 6000 });
+          bubbles.set(id, { text: String(event.text || '').replace(/^.*?[：:「“]/, '').replace(/[」”]$/, '').slice(0, 32), born: elapsed - age, until: elapsed - age + 6000 });
         }
       }
       lastEvents = new Set((state?.events || []).map(eventKey));
@@ -946,16 +951,32 @@
         ctx.fillStyle = '#ffe8a6';
         for (let i = 0; i < 16; i += 1) { const x = (i * 47 + 13) % (cols * tile), y = (i * 29 + 9) % Math.max(1, rows * tile - 42); ctx.fillRect(x, y, i % 3 ? 1 : 2, i % 3 ? 1 : 2); }
       }
+      const bubbleBoxes = [];
       for (const { resident, point } of actors) {
         const bubble = bubbles.get(resident.id);
         if (!bubble || bubble.until <= elapsed) continue;
+        // Several residents can speak from one destination on the same tick.
+        // Nudge nearby bubbles into free lanes rather than painting them on top
+        // of one another; the resident and the actual dialogue stay unchanged.
+        const text = bubble.text;
+        const boxWidth = Math.max(42, Math.min(124, text.length * 7 + 12));
+        const boxHeight = 23;
+        const candidates = [[0, 0], [-26, -3], [26, -3], [0, -25], [-34, -22], [34, -22], [0, 18]];
+        let offset = candidates.find(([dx, dy]) => {
+          const left = point.x + dx - boxWidth / 2;
+          const top = point.y + dy - 38;
+          return bubbleBoxes.every(box => left + boxWidth + 3 < box.left || left > box.right + 3 || top + boxHeight + 3 < box.top || top > box.bottom + 3);
+        }) || candidates[0];
+        const [dx, dy] = offset;
+        const left = point.x + dx - boxWidth / 2, top = point.y + dy - 38;
+        bubbleBoxes.push({ left, right: left + boxWidth, top, bottom: top + boxHeight });
         // Fade in/out over a short window so a newly polled conversation does
         // not pop at full opacity and an expired bubble does not vanish mid-frame.
         const fadeIn = reduceMotion ? 1 : clamp((elapsed - bubble.born) / 180, 0, 1);
         const fadeOut = reduceMotion ? 1 : clamp((bubble.until - elapsed) / 420, 0, 1);
         ctx.save();
         ctx.globalAlpha = Math.min(fadeIn, fadeOut);
-        (sprites.drawBubble || ((c, text, x, y) => { c.fillStyle = '#fff5cd'; c.fillRect(x - 38, y - 30, 76, 17); c.fillStyle = '#423a2d'; c.font = '10px sans-serif'; c.textAlign = 'center'; c.fillText(text, x, y - 19, 70); }))(ctx, bubble.text, point.x, point.y - 8);
+        (sprites.drawBubble || ((c, label, x, y) => { c.fillStyle = '#fff5cd'; c.fillRect(x - 38, y - 30, 76, 17); c.fillStyle = '#423a2d'; c.font = '10px sans-serif'; c.textAlign = 'center'; c.fillText(label, x, y - 19, 70); }))(ctx, text, point.x + dx, point.y + dy - 8);
         ctx.restore();
       }
       ctx.restore(); canvas.dataset.phase = phase(state.gameTime);
@@ -1061,7 +1082,7 @@
       if (performance.now() < suppressClickUntil || event.target.closest?.('button')) return;
       const scale = Math.min(width / (cols * tile), height / (rows * tile)) * zoom;
       const worldX = (event.offsetX - width / 2 - camX) / scale + cols * tile / 2, worldY = (event.offsetY - height / 2 - camY) / scale + rows * tile / 2;
-      for (const resident of state?.residents || []) { let point = pos(resident.location); const walk = walks.get(resident.id); if (walk) point = pointAt(walk, clamp((elapsed - walk.start) / walk.duration, 0, 1)); if (Math.abs(worldX - point.x) < tile * .75 && Math.abs(worldY - point.y) < tile) { followedResident = resident.id; autoFollow = true; if (aimZoom < 1.35) aimZoom = 1.35; const followScale = scale; aimCamX = width / 2 - (point.x - cols * tile / 2) * followScale; aimCamY = height / 2 - (point.y - rows * tile / 2) * followScale; clampCamera(); canvas.dispatchEvent(new CustomEvent('pixel-resident', { detail: resident.id, bubbles: true })); scheduleFrame(); return; } }
+      for (const resident of state?.residents || []) { let point = pos(resident.location); const walk = walks.get(resident.id); if (walk) point = pointAt(walk, clamp((elapsed - walk.start) / walk.duration, 0, 1)); if (Math.abs(worldX - point.x) < tile * .75 && Math.abs(worldY - point.y) < tile) { followedResident = resident.id; autoFollow = true; if (aimZoom < 1.35) aimZoom = 1.35; const followScale = Math.min(width / (cols * tile), height / (rows * tile)) * aimZoom; aimCamX = (cols * tile / 2 - point.x) * followScale; aimCamY = (rows * tile / 2 - point.y) * followScale; clampCamera(); canvas.dispatchEvent(new CustomEvent('pixel-resident', { detail: resident.id, bubbles: true })); scheduleFrame(); return; } }
       for (const buildingData of map.buildings || []) if (worldX >= buildingData.x * tile - 4 && worldX <= (buildingData.x + buildingData.w) * tile + 4 && worldY >= buildingData.y * tile && worldY <= (buildingData.y + buildingData.h + 1) * tile) { canvas.dispatchEvent(new CustomEvent('pixel-location', { detail: buildingData.id, bubbles: true })); return; }
       // Non-building places such as the park and river still need a Canvas hit target.
       for (const [id, point] of Object.entries(anchors)) if (Math.abs(worldX - point.x * tile) <= tile * 1.5 && Math.abs(worldY - point.y * tile) <= tile * 1.5) { canvas.dispatchEvent(new CustomEvent('pixel-location', { detail: id, bubbles: true })); return; }
