@@ -3239,6 +3239,23 @@
             ctx.fillRect(Math.round(x + drift + cycle * 4), Math.round(y - cycle * 12 - puff * 2), 2 + (puff % 2), 2);
           }
         }
+        if (id === 'market') {
+          // A few canopy hems lift and settle in a staggered breeze. Keep this
+          // motion inside the roof silhouette so it reads as fabric, not debris
+          // crossing the neighboring street or hiding the market sign.
+          const windy = String(state?.weather || '') === '风';
+          const flutter = reduceMotion ? 0 : Math.sin(seconds * (windy ? 3.4 : 1.55) + item.x * .23) * (windy ? 1.5 : .65);
+          const canopyX = item.x * tile, canopyY = item.y * tile;
+          ctx.globalAlpha = .75;
+          ctx.fillStyle = windy ? '#f1bd78' : '#e9a665';
+          for (let panel = 0; panel < 3; panel += 1) {
+            const px = canopyX + 18 + panel * Math.max(10, (item.w * tile - 36) / 3);
+            const lift = Math.round(flutter * (panel % 2 ? -.65 : 1));
+            ctx.fillRect(Math.round(px), canopyY + 7 + lift, 5, 1);
+            ctx.fillRect(Math.round(px + 1), canopyY + 8 + lift, 3, 1);
+          }
+          ctx.globalAlpha = 1;
+        }
         if (!raining || !['cafe', 'library', 'market', 'bakery', 'clinic', 'school', 'workshop', 'townhall', 'homes'].includes(id)) continue;
         // Rain gathers at two stable eave points and falls in short, staggered
         // cycles. Keep the drops on the building's front edge so this weather
