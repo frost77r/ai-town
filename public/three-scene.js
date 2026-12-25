@@ -1125,7 +1125,7 @@ function updateLighting(delta = 1 / 60) {
     let distance = targetMinutes - lightingVisualMinutes;
     if (distance > 720) distance -= 1440;
     if (distance < -720) distance += 1440;
-    lightingVisualMinutes += distance * (1 - Math.exp(-Math.min(delta, 0.05) * 4.5));
+    lightingVisualMinutes += distance * (1 - Math.exp(-Math.max(delta, 0) * 4.5));
     if (Math.abs(distance) < 0.02) lightingVisualMinutes = targetMinutes;
   }
   lightingVisualMinutes = (lightingVisualMinutes + 1440) % 1440;
@@ -1417,7 +1417,7 @@ function render() {
   // of the scene instead of resuming at the correct phase.
   const delta = Math.min(rawDelta, 0.05);
   if (!state?.paused && !reduceMotion) visualTime += rawDelta;
-  updateLighting(delta); updateWeather(delta); updateWaterRipples(); updateResidents(delta);
+  updateLighting(rawDelta); updateWeather(delta); updateWaterRipples(); updateResidents(delta);
   const controlsDelta = Math.max(1 / 240, delta);
   if (controls) controls.dampingFactor = 1 - (1 - cameraDampingAt60Hz) ** (controlsDelta * 60);
   const controlsChanged = controls?.update(controlsDelta) || false;
