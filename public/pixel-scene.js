@@ -258,13 +258,17 @@
       for (const [dx, dy] of stationOffsets) {
         const point = { x: origin.x + dx * tile, y: origin.y + dy * tile };
         const tileX = Math.floor(point.x / tile), tileY = Math.floor(point.y / tile);
-        const code = map.tiles?.[tileY]?.[tileX];
+        const walkable = map.walkableIndex?.[`${tileX},${tileY}`];
         const insideBuilding = (map.buildings || []).some(item => point.x >= item.x * tile + 2 && point.x <= (item.x + item.w) * tile - 2
           && point.y >= item.y * tile + 2 && point.y <= (item.y + item.h) * tile - 2);
-        const blocked = ['w', 'W', 'F', 'T', 'm', 'h'].includes(code);
-        if (tileX < 0 || tileY < 0 || tileX >= cols || tileY >= rows || insideBuilding || blocked) continue;
-        if (!candidates.some(existing => Math.hypot(existing.x - point.x, existing.y - point.y) < tile * .45)) candidates.push(point);
+        if (tileX < 0 || tileY < 0 || tileX >= cols || tileY >= rows || !walkable || insideBuilding) continue;
+        // Snap to the center of an actual walkable tile. Fractional offsets can
+        // otherwise land on water/props despite their anchor tile being clear.
+        const station = { x: (tileX + .5) * tile, y: (tileY + .5) * tile };
+        if (!candidates.some(existing => Math.hypot(existing.x - station.x, existing.y - station.y) < tile * .45)) candidates.push(station);
       }
+      // Legacy maps may not expose a walkability index; retain their anchor
+      // behavior rather than making residents disappear from the scene.
       if (!candidates.length) candidates.push(origin);
       stationCandidatesCache.set(location, candidates);
       return candidates;
