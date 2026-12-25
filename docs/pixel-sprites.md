@@ -62,6 +62,10 @@ PixelSprites.residentPalette;
 
 手持物现在可通过居民快照中的 `carriedItemBlend` / `itemBlend` 独立淡入淡出，字段也可来自已知状态节点；归一化后采用 smoothstep，并只作用于手持物像素层。没有该字段时继续继承 `activityBlend`，因此既保留活动交接期间的既有视觉表现，也允许非活动物品状态拥有自己的到达/交接包络。未触及行为状态、库存或服务端 API。
 
+### 第 11 轮：扩充通用物品记录标签过滤
+
+手持物适配器现会跳过更多只描述记录包装的类别词，包括 `resource record`、`inventory item`、`generic item` 及对应中文标签；因此 `{ type: 'inventory item', name: 'fish' }` 仍能继续归一化到真实物品，而不是被通用字段吞掉。只扩充已知类别词集合，不改变字段读取顺序、物品绘制或行为状态。
+
 ### 第 9 轮：忽略物品记录的通用类型标签
 
 手持物品适配现在会跳过 `type: 'resource'`、`kind: 'item'` 等仅用于描述记录类别的通用标签，继续读取同一记录中的 `name`、`itemId` 或其它稳定物品标识。例如 `{ type: 'resource', name: 'fish' }` 仍会绘制河鱼，而不会把 `resource` 当成未知物品导致道具消失；真正未知的记录仍安全忽略。改动只影响只读物品文本归一化，不扫描背包、不改变库存、行为状态或公开接口。

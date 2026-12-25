@@ -585,7 +585,12 @@
     return '';
   }
 
-  const genericItemLabels = new Set(['resource', 'item', 'object', 'prop', 'thing', 'unknown', 'generic', 'inventory', 'material', '资源', '物品', '道具', '未知']);
+  const genericItemLabels = new Set([
+    'resource', 'resource item', 'resource record', 'item', 'item record', 'carried item', 'held item',
+    'inventory item', 'object', 'object record', 'prop', 'thing', 'unknown', 'unknown item',
+    'generic', 'generic item', 'inventory', 'material', 'material item',
+    '资源', '资源记录', '物品', '物品记录', '随身物品', '手持物品', '背包物品', '道具', '未知', '未知物品'
+  ]);
 
   function isGenericItemLabel(value) {
     const key = String(value == null ? '' : value).trim().toLowerCase().replace(/[\s_-]+/g, ' ');
