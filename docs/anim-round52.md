@@ -143,3 +143,11 @@
 - 不改变居民移动、动作状态、朝向或交互 API；仅修改 `public/three-scene.js` 与本记录，未改服务端、Canvas 兼容地图或模拟状态，未启动常驻服务。
 
 **验证：**待运行 `node --check public/three-scene.js`、`node --check public/app.js`、`npm test`、`git diff --check`；未做真实浏览器/设备截图验证。
+
+## 第 72 轮 Canvas 居民休息与睡眠呼吸衔接（2026-12-25）
+
+- 兼容 Canvas 地图的居民呼吸起伏现在同时覆盖休息与睡眠，并沿用活动混合权重；步态收尾时逐渐抑制呼吸，避免行走结束、进入休息或睡眠时身体上下动作突然切换。
+- 不改变居民位置、路线、步速、步态相位、状态或交互 API；减少动态效果、暂停和 Three.js 场景行为保持原有确定性。
+- 仅修改 `public/app.js` 与本动画记录，未改服务端或 Three.js 场景，未启动常驻服务。
+
+**验证：**待运行 `node --check public/app.js`、`node --check public/three-scene.js`、`npm test`、`git diff --check`；未做真实浏览器/设备截图验证。
