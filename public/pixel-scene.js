@@ -63,6 +63,7 @@
     let reduceMotion = !!reduceMotionQuery?.matches;
     let autoFollow = true, followedResident = null, selectedResident = null;
     const previous = new Map(), walks = new Map(), arrivals = new Map(), facing = new Map(), turns = new Map(), bubbles = new Map();
+    const drawOrder = [], drawEntryPool = [];
     const travelKeys = new Map();
     const routeCache = new Map();
     const stationCandidatesCache = new Map(), stationAssignments = new Map(), lastVisualPoints = new Map(), stalledTravelPoints = new Map();
@@ -1647,14 +1648,22 @@
       // Sort by the residents' interpolated ground position so the lower sprite
       // is drawn in front, just like an overhead 2D game. Stable ID ordering
       // keeps residents at the same depth from flickering across state polls.
-      const residents = [...(state.residents || [])].map(resident => {
+      drawOrder.length = 0;
+      let entryIndex = 0;
+      for (const resident of state.residents || []) {
         const walk = walks.get(resident.id);
         const point = walk
           ? pointAt(walk, clamp((elapsed - walk.start) / walk.duration, 0, 1))
           : visualPointFor(resident);
-        return { resident, depth: point.y };
-      }).sort((a, b) => a.depth - b.depth || String(a.resident.id).localeCompare(String(b.resident.id)));
-      for (const { resident } of residents) {
+        let entry = drawEntryPool[entryIndex];
+        if (!entry) drawEntryPool[entryIndex] = entry = { resident: null, depth: 0 };
+        entry.resident = resident;
+        entry.depth = point.y;
+        drawOrder.push(entry);
+        entryIndex += 1;
+      }
+      drawOrder.sort((a, b) => a.depth - b.depth || String(a.resident.id).localeCompare(String(b.resident.id)));
+      for (const { resident } of drawOrder) {
         const old = previous.get(resident.id);
         let activeWalk = walks.get(resident.id);
         const currentSpeed = [1, 2, 4].includes(Number(state?.speed)) ? Number(state.speed) : 1;
