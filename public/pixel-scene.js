@@ -61,7 +61,7 @@
     let disposed = false;
     const reduceMotionQuery = window.matchMedia?.('(prefers-reduced-motion: reduce)');
     let reduceMotion = !!reduceMotionQuery?.matches;
-    let autoFollow = true, followedResident = null, selectedResident = null;
+    let autoFollow = true, followedResident = null, selectedResident = null, lastLocatedResident = null;
     const previous = new Map(), walks = new Map(), arrivals = new Map(), facing = new Map(), turns = new Map(), bubbles = new Map();
     let lastEvents = new Set(), lastBubbleEvents = null, lastBubbleTick = null, eventLookupSource = null, eventLookup = new Map(), tileset = null, atlasReady = false, characters = null, charactersReady = false;
     const atlasCells = [], spriteGroups = [];
@@ -1425,8 +1425,16 @@
       return walk ? pointAt(walk, clamp((elapsed - walk.start) / walk.duration, 0, 1)) : pos(resident.location);
     }
     function locateResident() {
-      const resident = (state?.residents || []).find(item => item.action !== 'sleep') || state?.residents?.[0];
+      const residents = state?.residents || [];
+      if (!residents.length) return false;
+      // Repeated presses walk through every awake resident instead of trapping
+      // the locator on the first entry in the API's stable list.
+      const awake = residents.filter(item => item.action !== 'sleep');
+      const candidates = awake.length ? awake : residents;
+      const current = candidates.findIndex(item => item.id === lastLocatedResident);
+      const resident = candidates[(current + 1) % candidates.length];
       if (!resident) return false;
+      lastLocatedResident = resident.id;
       const point = residentPoint(resident);
       followedResident = resident.id; selectedResident = resident.id; autoFollow = true; panInertia = null;
       aimZoom = Math.max(aimZoom, 1.35);
@@ -1505,7 +1513,7 @@
       const resident = hitResident(worldX, worldY);
       if (resident) {
         const point = residentPoint(resident);
-        followedResident = resident.id; selectedResident = resident.id; autoFollow = true;
+        followedResident = resident.id; selectedResident = resident.id; lastLocatedResident = resident.id; autoFollow = true;
         if (aimZoom < 1.35) aimZoom = 1.35;
         const followScale = Math.min(width / (cols * tile), height / (rows * tile)) * aimZoom;
         aimCamX = (cols * tile / 2 - point.x) * followScale;
