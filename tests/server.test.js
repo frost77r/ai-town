@@ -635,6 +635,15 @@ test('对话互动会推进双方关系等级并写入双方记忆', async () =>
   assert.ok(updated.events.some((entry) => entry.type === 'conversation' && entry.text.includes('最近过得怎么样？')), 'the explicit line should be published');
 });
 
+test('目标进度仅由匹配并成功结算的行动推进', () => {
+  const mei = town.RESIDENTS.find((resident) => resident.id === 'mei');
+  assert.equal(town.goalProgressFor('照顾自己的状态', { action: 'rest', activity: '休息' }, mei, 'homes'), false);
+  assert.equal(town.goalProgressFor('照顾自己的状态', { action: 'rest', activity: '吃点东西' }, mei, 'homes'), true);
+  assert.equal(town.goalProgressFor('找人聊天', { action: 'talk', activity: '找人聊天', target_resident: 'jun' }, mei, 'square'), true);
+  assert.equal(town.goalProgressFor('从事面包师工作', { action: 'work', activity: '烤面包', target_location: 'bakery' }, mei, 'bakery'), true);
+  assert.equal(town.goalProgressFor('从事面包师工作', { action: 'work', activity: '烤面包', target_location: 'market' }, mei, 'market'), false);
+});
+
 test('活动事件在居民已到场时仍产生具体子活动', () => {
   const resident = town.RESIDENTS.find((item) => item.id === 'mei');
   const own = { location: 'bakery', mood: 60, energy: 70, hunger: 20, social: 35, recentActivities: [], activeEvent: { id: 'bakery-sharing', day: 4, location: 'bakery' } };
@@ -644,6 +653,7 @@ test('活动事件在居民已到场时仍产生具体子活动', () => {
   }));
   assert.ok(decisions.some((decision) => decision.target_location === 'bakery' && decision.activity === '招待客人'), 'an on-site event should remain actionable');
 });
+
 
 test('本地对话在百句窗口内保持低重复率', () => {
   const resident = town.RESIDENTS.find((item) => item.id === 'mei');
