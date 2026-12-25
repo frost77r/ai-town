@@ -1524,6 +1524,19 @@
     } else {
       rect(4, 15, 9, 2, clothShade); rect(d === 'right' ? 4 : 11, 10, 2, 1, clothLight);
     }
+    // A tiny alternating hem flick gives the outfit a second, independent
+    // motion cue: it follows the weight shift but settles with the gait blend.
+    // Keep the pixels inside the existing shirt silhouette so no character's
+    // footprint, outfit identity or ground-contact anchor changes.
+    const hemSway = (gait * 0.45 + activitySway * 0.3 + workReach * 0.12) * (1 - postureBlend * 0.45);
+    const hemY = 16 + groundCrouch * 0.35;
+    if (d === 'down' || d === 'up') {
+      rect(5 + hemSway, hemY, 2, 1, p.accent);
+      rect(9 - hemSway, hemY, 2, 1, p.trim);
+    } else {
+      rect(5 + hemSway, hemY, 2, 1, p.accent);
+      rect(10 - hemSway, hemY, 2, 1, p.trim);
+    }
     if (seated) {
       rect(2, 13, 3, 3, p.shirt); rect(11, 13, 3, 3, p.shirt);
       rect(3, 15, 2, 2, p.skin); rect(11, 15, 2, 2, p.skin);
