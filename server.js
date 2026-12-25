@@ -108,6 +108,9 @@ function toolDurability(own, itemId) {
   return Number.isInteger(stored) ? Math.max(0, Math.min(maximum, stored)) : maximum;
 }
 function hasUsableTool(own, itemId) { return toolDurability(own, itemId) > 0; }
+function toolUsesAvailable(own, itemId, uses = 1) {
+  return Number.isInteger(uses) && uses > 0 && toolDurability(own, itemId) >= uses;
+}
 function hasSnapshotUsableTool(resident, itemId) {
   if (!(resident?.inventory?.[itemId] > 0)) return false;
   const maximum = TOOL_DURABILITY[itemId];
@@ -376,10 +379,10 @@ function normalizeWorldState(saved, defaults) {
 function collectResource(residentId, nodeId, amount = 1) {
   const own = state?.residents?.[residentId]; const node = RESOURCE_DEFINITIONS.find((entry) => entry.id === nodeId); const stored = state?.resources?.[nodeId];
   if (!own || !node || !stored || !Number.isInteger(amount) || amount < 1 || own.location !== node.location || stored.remaining < amount) return false;
-  if (node.item === 'fish' && !hasUsableTool(own, 'wooden_rod')) return false;
+  if (node.item === 'fish' && !toolUsesAvailable(own, 'wooden_rod', amount)) return false;
   if (!canAddItems(own.inventory, { [node.item]: amount }, own.inventoryCapacity)) return false;
   stored.remaining -= amount; if (stored.remaining < node.capacity && (!Number.isInteger(stored.nextDay) || stored.nextDay <= state.day)) stored.nextDay = state.day + node.respawn; addItems(own.inventory, { [node.item]: amount }, own.inventoryCapacity);
-  if (node.item === 'fish') consumeTool(own, 'wooden_rod');
+  if (node.item === 'fish') for (let index = 0; index < amount; index += 1) consumeTool(own, 'wooden_rod');
   addEvent('gather', `${getResident(residentId).name}获得${ITEMS[node.item].name} ×${amount}。`, [residentId], own.location, { item: node.item, amount, node: nodeId }); return true;
 }
 function exploreLocation(residentId, spotId) {
@@ -878,7 +881,10 @@ function fallbackDecision(def, own, context = {}) {
   // A resident should not choose a collection action that is already impossible
   // because the snapshot backpack is full. The executor still rechecks this at
   // settlement, but filtering here keeps model and local candidate sets honest.
-  const canCollectNode = (node) => canAddItems(inventory, { [node.item]: 1 }, own.inventoryCapacity);
+  const canCollectNode = (node) => canAddItems(inventory, { [node.item]: 1 }, own.inventoryCapacity)
+    && (node.item !== 'fish' || toolUsesAvailable(own, 'wooden_rod', 1));
+  const canCollectAmount = (node, amount) => canAddItems(inventory, { [node.item]: amount }, own.inventoryCapacity)
+    && (node.item !== 'fish' || toolUsesAvailable(own, 'wooden_rod', amount));
   const availableNodesAt = (location) => RESOURCE_DEFINITIONS.filter((entry) => entry.location === location
     && (world.resources?.[entry.id]?.remaining ?? entry.capacity) > 0
     && (entry.item !== 'fish' || hasSnapshotUsableTool(own, 'wooden_rod'))
@@ -887,7 +893,7 @@ function fallbackDecision(def, own, context = {}) {
     for (const node of availableNodesAt('park')) {
       const remaining = world.resources?.[node.id]?.remaining ?? node.capacity;
       const amounts = [...new Set([1, Math.ceil(remaining / 2), remaining])]
-        .filter((amount) => amount > 0 && canAddItems(inventory, { [node.item]: amount }, own.inventoryCapacity));
+        .filter((amount) => amount > 0 && canCollectAmount(node, amount));
       for (const amount of amounts) addSystem('work', 'park', `gather:${node.id}:${amount}`, (profile.interests.includes('park') ? 1.5 : 0.75) * (energy < 25 ? 0.45 : 1) * (amount === remaining ? 0.85 : 1));
     }
   }
@@ -895,7 +901,7 @@ function fallbackDecision(def, own, context = {}) {
     for (const node of availableNodesAt('river')) {
       const remaining = world.resources?.[node.id]?.remaining ?? node.capacity;
       const amounts = [...new Set([1, Math.ceil(remaining / 2), remaining])]
-        .filter((amount) => amount > 0 && canAddItems(inventory, { [node.item]: amount }, own.inventoryCapacity));
+        .filter((amount) => amount > 0 && canCollectAmount(node, amount));
       for (const amount of amounts) addSystem('work', 'river', `gather:${node.id}:${amount}`, (profile.interests.includes('river') ? 1.7 : 0.7) * (energy < 25 ? 0.4 : 1) * (amount === remaining ? 0.85 : 1));
     }
   }
@@ -903,7 +909,7 @@ function fallbackDecision(def, own, context = {}) {
     for (const node of availableNodesAt('workshop')) {
       const remaining = world.resources?.[node.id]?.remaining ?? node.capacity;
       const amounts = [...new Set([1, Math.ceil(remaining / 2), remaining])]
-        .filter((amount) => amount > 0 && canAddItems(inventory, { [node.item]: amount }, own.inventoryCapacity));
+        .filter((amount) => amount > 0 && canCollectAmount(node, amount));
       for (const amount of amounts) addSystem('work', 'workshop', `gather:${node.id}:${amount}`, 0.8 * (amount === remaining ? 0.85 : 1));
     }
     for (const [recipeId, recipe] of Object.entries(RECIPES)) if (recipe.location === 'workshop' && Object.entries(recipe.inputs).every(([id, n]) => (inventory[id] || 0) >= n) && craftOutputPlan(own, recipe.output).canFit) addSystem('work', 'workshop', `craft:${recipeId}`, 0.65);
@@ -1043,12 +1049,12 @@ function fallbackDecision(def, own, context = {}) {
   const craftDestinations = [...new Set(Object.values(RECIPES)
     .filter((recipe) => recipe.location !== own.location
       && Object.entries(recipe.inputs).every(([id, amount]) => (inventory[id] || 0) >= amount)
-      && canAddItems(inventory, recipe.output, own.inventoryCapacity))
+      && craftOutputPlan(own, recipe.output).canFit)
     .map((recipe) => recipe.location))];
   for (const location of craftDestinations) {
     const recipesAtLocation = Object.values(RECIPES).filter((recipe) => recipe.location === location
       && Object.entries(recipe.inputs).every(([id, amount]) => (inventory[id] || 0) >= amount)
-      && canAddItems(inventory, recipe.output, own.inventoryCapacity)).length;
+      && craftOutputPlan(own, recipe.output).canFit).length;
     add('move', location, `前往${LOCATIONS.find((place) => place.id === location)?.name || location}制作物品`, (profile.interests.includes(location) ? 0.9 : 0.3) * Math.min(1.5, 1 + (recipesAtLocation - 1) * 0.15));
   }
   const canReachMarket = own.location === 'market' || LOCATION_IDS.has('market');
