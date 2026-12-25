@@ -992,7 +992,24 @@
       if (reduceMotion) { zoom = aimZoom; camX = aimCamX; camY = aimCamY; }
       clampCamera(); draw(); scheduleFrame();
     };
-    canvas.addEventListener('pointerdown', down); canvas.addEventListener('pointermove', move); canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', cancel); canvas.addEventListener('click', click); canvas.addEventListener('wheel', wheel, { passive: false });
+    const keydown = event => {
+      if (event.target.closest?.('button, a, input, select, textarea, [contenteditable="true"]')) return;
+      const step = event.shiftKey ? 96 : 48;
+      let handled = true;
+      if (event.key === 'ArrowLeft' || event.key.toLowerCase() === 'a') aimCamX += step;
+      else if (event.key === 'ArrowRight' || event.key.toLowerCase() === 'd') aimCamX -= step;
+      else if (event.key === 'ArrowUp' || event.key.toLowerCase() === 'w') aimCamY += step;
+      else if (event.key === 'ArrowDown' || event.key.toLowerCase() === 's') aimCamY -= step;
+      else if (event.key === '+' || event.key === '=') aimZoom = clamp(aimZoom * 1.2, .75, 2.5);
+      else if (event.key === '-' || event.key === '_') aimZoom = clamp(aimZoom / 1.2, .75, 2.5);
+      else if (event.key === 'Home') { resetCamera(); event.preventDefault(); return; }
+      else handled = false;
+      if (!handled) return;
+      event.preventDefault(); autoFollow = false; followedResident = null; panInertia = null;
+      if (reduceMotion) { zoom = aimZoom; camX = aimCamX; camY = aimCamY; }
+      clampCamera(); draw(); scheduleFrame();
+    };
+    canvas.addEventListener('pointerdown', down); canvas.addEventListener('pointermove', move); canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', cancel); canvas.addEventListener('click', click); canvas.addEventListener('wheel', wheel, { passive: false }); canvas.addEventListener('keydown', keydown);
     const resetButton = document.querySelector('#map-reset');
     resetButton?.addEventListener('click', resetCamera);
     const motionChanged = event => { reduceMotion = event.matches; if (reduceMotion) { walks.clear(); arrivals.clear(); } draw(); if (!reduceMotion) scheduleFrame(); };
@@ -1001,7 +1018,7 @@
     if (reduceMotionQuery?.addEventListener) reduceMotionQuery.addEventListener('change', motionChanged);
     document.addEventListener('visibilitychange', resumeFrame);
     canvas.__pixelSceneRefresh = refresh;
-    const cleanup = () => { disposed = true; cancelAnimationFrame(raf); observer.disconnect(); window.removeEventListener('resize', resize); document.removeEventListener('visibilitychange', resumeFrame); resetButton?.removeEventListener('click', resetCamera); if (reduceMotionQuery?.removeEventListener) reduceMotionQuery.removeEventListener('change', motionChanged); canvas.removeEventListener('pointerdown', down); canvas.removeEventListener('pointermove', move); canvas.removeEventListener('pointerup', up); canvas.removeEventListener('pointercancel', cancel); canvas.removeEventListener('click', click); canvas.removeEventListener('wheel', wheel); delete canvas.__pixelSceneRefresh; if (canvas.__pixelSceneCleanup === cleanup) delete canvas.__pixelSceneCleanup; };
+    const cleanup = () => { disposed = true; cancelAnimationFrame(raf); observer.disconnect(); window.removeEventListener('resize', resize); document.removeEventListener('visibilitychange', resumeFrame); resetButton?.removeEventListener('click', resetCamera); if (reduceMotionQuery?.removeEventListener) reduceMotionQuery.removeEventListener('change', motionChanged); canvas.removeEventListener('pointerdown', down); canvas.removeEventListener('pointermove', move); canvas.removeEventListener('pointerup', up); canvas.removeEventListener('pointercancel', cancel); canvas.removeEventListener('click', click); canvas.removeEventListener('wheel', wheel); canvas.removeEventListener('keydown', keydown); delete canvas.__pixelSceneRefresh; if (canvas.__pixelSceneCleanup === cleanup) delete canvas.__pixelSceneCleanup; };
     canvas.__pixelSceneCleanup = cleanup;
     return cleanup;
   }
