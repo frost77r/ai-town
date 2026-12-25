@@ -1518,7 +1518,7 @@
     // crouching resident can move their torso without lifting soil, water, or
     // forage feedback off the terrain. The full-cycle raised cosine is seam-safe
     // at activity phase 4 -> 0 and fades with the same caller-owned envelope.
-    if (groundWorkActivity && activityBlend > 0.001) {
+    if ((groundWorkActivity || activity === 'cooking' || activity === 'building' || activity === 'crafting' || activity === 'reading' || activity === 'socializing' || activity === 'resting' || activity === 'sleeping' || activity === 'sewing') && activityBlend > 0.001) {
       const workPulse = (1 - Math.cos(actionCycle * Math.PI * 2)) / 2;
       const traceDrift = Math.sin(actionCycle * Math.PI * 2) * 1.1;
       const traceAlpha = typeof ctx.globalAlpha === 'number' && Number.isFinite(ctx.globalAlpha)
@@ -1546,6 +1546,37 @@
         ctx.fillRect(markX - 2, 2, 5, 1);
         ctx.fillRect(markX - 2, 0, 1, 1);
         ctx.fillRect(markX + 2, -1, 1, 1);
+      } else if (activity === 'digging') {
+        ctx.fillStyle = '#8b6248';
+        ctx.fillRect(markX - 3, 2, 6, 1);
+        ctx.fillRect(markX - 2, 1, 1, 1);
+        ctx.fillRect(markX + 1, 0, 2, 1);
+        ctx.fillStyle = '#c99c62';
+        ctx.fillRect(markX - 1, 0, 1, 1);
+      } else if (activity === 'animalCare') {
+        ctx.fillStyle = '#e8bf62';
+        ctx.fillRect(markX - 2, 1, 4, 2);
+        ctx.fillRect(markX - 1, 0, 2, 1);
+        ctx.fillStyle = '#f4e5bd';
+        ctx.fillRect(markX - 1, 2, 1, 1);
+        ctx.fillRect(markX + 1, 2, 1, 1);
+      } else if (activity === 'cooking') {
+        // A tiny hearth and alternating ember/steam glint ground kitchen work.
+        ctx.fillStyle = '#735647';
+        ctx.fillRect(markX - 3, 2, 6, 1);
+        ctx.fillRect(markX - 2, 1, 1, 1);
+        ctx.fillRect(markX + 1, 1, 1, 1);
+        ctx.fillStyle = workPulse > 0.55 ? '#f2d17b' : '#d78355';
+        ctx.fillRect(markX, 0, 1, 1);
+        ctx.fillRect(markX + (workPulse > 0.5 ? 2 : -2), -1, 1, 1);
+      } else if (activity === 'building' || activity === 'crafting') {
+        // A small plank with a bright fastener distinguishes making/repairing.
+        ctx.fillStyle = '#9b6b48';
+        ctx.fillRect(markX - 3, 2, 6, 1);
+        ctx.fillRect(markX - 2, 1, 4, 1);
+        ctx.fillStyle = '#d7b475';
+        ctx.fillRect(markX - 1, 1, 1, 1);
+        ctx.fillRect(markX + 2, 0, 1, 1);
       } else if (activity === 'harvesting' || activity === 'gathering' || activity === 'collecting') {
         ctx.fillStyle = '#78a85e';
         ctx.fillRect(markX - 1, 1, 1, 2);
@@ -1553,6 +1584,45 @@
         ctx.fillRect(markX + 1, 2, 2, 1);
         ctx.fillStyle = '#e8c66a';
         ctx.fillRect(markX - 2, 0, 1, 1);
+      } else if (activity === 'reading') {
+        // An open book and a slow, paired page glint anchor quiet reading.
+        ctx.fillStyle = '#8b6248';
+        ctx.fillRect(markX - 3, 1, 3, 2);
+        ctx.fillRect(markX, 1, 3, 2);
+        ctx.fillStyle = '#ead9b4';
+        ctx.fillRect(markX - 2, 1, 2, 1);
+        ctx.fillRect(markX + 1, 1, 2, 1);
+        ctx.fillStyle = workPulse > 0.5 ? '#fff0c2' : '#d7b475';
+        ctx.fillRect(markX + (workPulse > 0.5 ? 3 : -3), -1, 1, 1);
+      } else if (activity === 'socializing') {
+        // Two neighboring footprints with a warm shared conversational spark.
+        ctx.fillStyle = '#c99c82';
+        ctx.fillRect(markX - 3, 1, 2, 2);
+        ctx.fillRect(markX + 2, 1, 2, 2);
+        ctx.fillStyle = workPulse > 0.5 ? '#f4d66f' : '#e8bf62';
+        ctx.fillRect(markX - 1, -1, 1, 1);
+        ctx.fillRect(markX + 1, -1, 1, 1);
+      } else if (activity === 'resting' || activity === 'sleeping') {
+        // A small folded blanket mark shifts from dusk blue to sleep lavender.
+        ctx.fillStyle = activity === 'sleeping' ? '#8e83aa' : '#8da2ad';
+        ctx.fillRect(markX - 3, 1, 6, 2);
+        ctx.fillRect(markX - 2, 0, 4, 1);
+        ctx.fillStyle = activity === 'sleeping' ? '#d7cbe8' : '#d5e2dc';
+        ctx.fillRect(markX - 1, 1, 2, 1);
+        if (activity === 'sleeping') {
+          ctx.fillStyle = '#fff0c2';
+          ctx.fillRect(markX + (workPulse > 0.5 ? 3 : -3), -1, 1, 1);
+        }
+      } else if (activity === 'sewing') {
+        // A tiny spool and crossed thread identify hand-stitching at ground level.
+        ctx.fillStyle = '#b48bc3';
+        ctx.fillRect(markX - 2, 0, 2, 3);
+        ctx.fillRect(markX - 3, 0, 4, 1);
+        ctx.fillRect(markX - 3, 2, 4, 1);
+        ctx.fillStyle = '#f0dcec';
+        ctx.fillRect(markX + 1, 0, 1, 1);
+        ctx.fillRect(markX + 2, 1, 1, 1);
+        ctx.fillRect(markX + 3, 2, 1, 1);
       }
       ctx.globalAlpha = traceAlpha;
     } else if ((activity === 'fishing' || activity === 'chopping' || activity === 'mining') && activityBlend > 0.001) {
@@ -1570,12 +1640,24 @@
         ctx.fillRect(3 - drift, 2, 2, 1);
         ctx.fillStyle = '#78c7db';
         ctx.fillRect(-3 + drift, 3, 1, 1);
+      } else if (activity === 'chopping') {
+        ctx.fillStyle = '#8b6248';
+        ctx.fillRect(-3 + drift, 2, 6, 1);
+        ctx.fillRect(-2 + drift, 1, 4, 1);
+        ctx.fillStyle = '#e1c48a';
+        ctx.fillRect(-4 + drift, 0, 2, 1);
+        ctx.fillRect(3 - drift, 1, 2, 1);
+        ctx.fillStyle = '#c99c62';
+        ctx.fillRect(1 - drift, 0, 1, 1);
       } else {
-        ctx.fillStyle = activity === 'mining' ? '#b7c3cc' : '#c99c62';
-        ctx.fillRect(-6 + drift, 2, 1, 1);
-        ctx.fillRect(5 - drift, 1, 1, 1);
-        ctx.fillStyle = activity === 'mining' ? '#e8d8b8' : '#e1c48a';
-        ctx.fillRect(-2 - drift * 0.4, 3, 1, 1);
+        ctx.fillStyle = '#b7c3cc';
+        ctx.fillRect(-3 + drift, 2, 6, 1);
+        ctx.fillRect(-2 + drift, 1, 4, 1);
+        ctx.fillStyle = '#e8d8b8';
+        ctx.fillRect(-4 + drift, 0, 2, 1);
+        ctx.fillRect(3 - drift, 1, 2, 1);
+        ctx.fillStyle = '#d78355';
+        ctx.fillRect(1 - drift, 0, 1, 1);
       }
       ctx.globalAlpha = groundAlpha;
     }
