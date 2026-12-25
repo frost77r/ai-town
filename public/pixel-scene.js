@@ -1943,7 +1943,10 @@
       // paused. Simulation time can be sliced or frozen independently without
       // leaving a paused camera halfway through its transition.
       const cameraDelta = Math.min(rawDelta, 100);
-      pendingFrameDelta = Math.min(1000, pendingFrameDelta + rawDelta);
+      // Limit the movement slice per frame, but never discard a hitch backlog:
+      // a fixed queue cap makes the simulated day run slower after sustained
+      // load. Hidden-tab time is still cleared by resumeFrame below.
+      pendingFrameDelta += rawDelta;
       const delta = Math.min(pendingFrameDelta, maxFrameDelta);
       pendingFrameDelta -= delta;
       if (!state?.paused && !document.hidden && !reduceMotion) {
