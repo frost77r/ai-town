@@ -197,7 +197,7 @@
   function normalizeActivity(value) {
     const raw = activityText(value);
     const key = String(raw == null ? '' : raw).toLowerCase().trim();
-    if (activityAliases[key]) return activityAliases[key];
+    if (Object.prototype.hasOwnProperty.call(activityAliases, key)) return activityAliases[key];
     // Descriptive English status strings are also accepted, matching the server's
     // Chinese descriptions without turning this renderer into a behavior layer.
     if (/exercis|workout|train(?:ing)?|jog(?:ging)?/.test(key)) return 'exercising';
@@ -1883,7 +1883,7 @@
       swimming: ['#78c7db', '#4d8993', 'swim'],
       gifting: ['#e8bf62', '#e87570', 'gift'], playing: ['#d7b475', '#76513b', 'instrument'], resting: ['#b7a9d2', '#645b7a', 'zzz'], sleeping: ['#b7a9d2', '#645b7a', 'zzz']
     };
-    const icon = icons[key];
+    const icon = Object.prototype.hasOwnProperty.call(icons, key) ? icons[key] : null;
     if (!icon) return;
     const s = spriteScale(scale);
     const suppliedFrame = finiteNumber(frame, NaN);
