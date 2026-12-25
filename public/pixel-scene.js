@@ -1970,16 +1970,15 @@
           if (Math.hypot(panInertia.vx, panInertia.vy) < .08) panInertia = null;
           clampCamera();
         }
-        // Shorten the chase time while following a moving resident: the normal
-        // easing feels soft for camera acquisition, but leaves a speed-dependent
-        // gap behind a continuously moving target. Scale the chase with the
-        // square root of the simulation speed so 4x travel does not pull the
-        // resident toward the edge while keeping enough damping to avoid shake.
+        // Scale the chase more closely with simulated travel speed: the prior
+        // square-root response let the 4x resident outrun the camera by roughly
+        // twice the 1x steady-state distance. Keep a small damping floor so the
+        // tighter high-speed follow still eases instead of snapping each frame.
         const followedWalk = followedResident && walks.get(followedResident);
         const followedArrival = followedResident && arrivals.get(followedResident);
         const followSpeed = followedWalk?.speed || followedArrival?.speed || 1;
         const followingMotion = autoFollow && Boolean(followedWalk || followedArrival);
-        const cameraEase = followingMotion ? Math.max(28, 55 / Math.sqrt(followSpeed)) : 85;
+        const cameraEase = followingMotion ? Math.max(20, 55 / Math.pow(followSpeed, .75)) : 85;
         const blend = 1 - Math.exp(-cameraDelta / cameraEase);
         zoom += (aimZoom - zoom) * blend;
         camX += (aimCamX - camX) * blend;
