@@ -972,14 +972,28 @@
         ctx.beginPath(); ctx.moveTo(point.x + 4, point.y - 1); ctx.lineTo(pickX, pickY); ctx.stroke();
         ctx.strokeStyle = '#d8e2c0'; ctx.lineWidth = 1;
         ctx.beginPath(); ctx.moveTo(pickX - 4, pickY + 1); ctx.lineTo(pickX + 4, pickY - 1); ctx.stroke();
-        ctx.fillStyle = '#88b6a4'; ctx.fillRect(point.x - 9, point.y + 1, 3, 3);
+        // Keep a small ore seam beside the miner so the tool has a clear target;
+        // its recoil is a continuous function of the same swing phase, not a
+        // frame-counted shake that can pop when the animation is interrupted.
+        const miningBeat = (phase * 1.7 - Math.PI / 2 + Math.PI * 2) % (Math.PI * 2);
+        const impactLife = miningBeat / (Math.PI * 2);
+        const hit = !reduceMotion && impactLife < .2 ? 1 - impactLife / .2 : 0;
+        const oreShift = swing * .3 + Math.sin(impactLife * Math.PI * 5) * hit * 1.1;
+        ctx.fillStyle = '#7b7660';
+        ctx.fillRect(point.x + 12 + oreShift, point.y - 5, 6, 5);
+        ctx.fillRect(point.x + 13 + oreShift, point.y - 7, 3, 2);
+        ctx.fillStyle = '#9a9478';
+        ctx.fillRect(point.x + 13 + oreShift, point.y - 4, 3, 2);
+        ctx.fillStyle = '#88b6a4';
+        ctx.fillRect(point.x + 15 + oreShift, point.y - 6, 2, 2);
+        ctx.fillRect(point.x - 9, point.y + 1, 3, 3);
         // Time the strike accent and stone chips from one deterministic cycle.
         // The short impact flash lands at the downswing, while the fragments
         // travel on smooth arcs and fade out before the next mining beat.
         if (!reduceMotion) {
           // Start the impact at the positive swing crest, where the pickaxe
-          // reaches its forward-most position; fragments then trail the follow-through.
-          const beat = (phase * 1.7 - Math.PI / 2 + Math.PI * 2) % (Math.PI * 2);
+          // reaches its forward-most position.
+          const beat = miningBeat;
           const impactLife = beat / (Math.PI * 2);
           if (impactLife < .58) {
             const flight = impactLife / .58;
