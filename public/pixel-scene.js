@@ -1406,6 +1406,32 @@
       }
       ctx.restore();
     }
+    function drawTreeDapple(now = elapsed) {
+      const hour = ((smoothClock(now) % 1440) + 1440) % 1440 / 60;
+      // Sunlit canopy flecks peak around midday and fade cleanly at dusk. Keep
+      // them on open grass just beyond each tree so the effect never paints over
+      // roads, landmarks, water, buildings, or the tree's own sprite.
+      const daylight = hour >= 7 && hour < 19
+        ? Math.sin(Math.PI * (hour - 7) / 12) : 0;
+      if (daylight < .03) return;
+      const drift = reduceMotion ? 0 : Math.floor(now / 760) % 2;
+      ctx.save();
+      ctx.fillStyle = '#e5e5a0';
+      ctx.globalAlpha = daylight * .12;
+      for (const { x, y } of treeTiles) {
+        const seed = (x * 17 + y * 31) % 4;
+        const dx = x + (seed % 2 ? 1 : -1);
+        const dy = y + (seed > 1 ? 1 : 0);
+        const code = canonicalTile(map.tiles?.[dy]?.[dx]);
+        if (!['g', 'G'].includes(code) || isHomeLand(dx, dy) || nearBuilding(dx, dy)
+          || nearAnchor(dx, dy) || isRoad(dx + .5, dy + .5)) continue;
+        ctx.fillRect(dx * tile + 4 + drift + seed % 3, dy * tile + 8, 2, 1);
+        if (daylight > .55 && seed % 2 === 0) {
+          ctx.fillRect(dx * tile + 9 - drift, dy * tile + 5 + seed % 2, 1, 1);
+        }
+      }
+      ctx.restore();
+    }
     function renderTerrainLayer(now) {
       const seconds = reduceMotion ? 0 : now / 1000;
       // Explicit trees are cached in the terrain. Repaint each tiny tree patch
@@ -1606,6 +1632,7 @@
       renderStaticLayer();
       ctx.drawImage(staticCanvas, 0, 0);
       drawTreeShadows(elapsed);
+      drawTreeDapple(elapsed);
       drawMorningDew(elapsed);
       drawWater(elapsed);
       drawFarmAnimation(elapsed);
