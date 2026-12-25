@@ -607,6 +607,21 @@
         else if (mark.side === 'top') ctx.fillRect(left + 4 + wave, top + 1, 8, 2);
         else ctx.fillRect(left + 4 + wave, top + tile - 3, 8, 2);
       }
+      // A sparse moonlit ribbon gives the river a distinct night depth cue.
+      // Keep the glints inside water tiles and fade them continuously with the
+      // existing day/night clock; the static marks avoid any frame-rate stepping.
+      const moonlight = tone(state?.gameTime, now).starAlpha;
+      if (moonlight > 0.01) {
+        ctx.fillStyle = '#d6e8dc';
+        for (let index = 0; index < waterMarks.length; index += 7) {
+          const mark = waterMarks[index];
+          const phase = seconds * 0.7 + mark.offset * 1.4 + mark.row;
+          const shimmerAlpha = moonlight * (0.12 + (Math.sin(phase) + 1) * 0.13);
+          const drift = Math.sin(phase * 0.53) * 2;
+          ctx.globalAlpha = shimmerAlpha;
+          ctx.fillRect(Math.round(mark.x * tile + 5 + drift), mark.y * tile + 11, 3, 1);
+        }
+      }
       ctx.restore();
     }
     function drawFarmAnimation(now) {
