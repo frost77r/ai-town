@@ -312,6 +312,17 @@
 - 新增 `nearestReachableInteractables()`：按真实可达路线筛选交互点，支持地点、动作、类型、最大距离和数量限制，返回路线及恒速移动时长；这只是地图查询，不写死居民活动或改变服务端状态。
 - 本轮仅修改 `public/pixel-map.js` 与 `docs/pixel-map.md`；不改 `server.js`、行为 API、存档状态或其他文件。
 
-`interactableRoute(from, interactableOrId, options)` 接受起点格和交互点 ID/对象，返回可复用的 `tileRouteMotion`；无效或不可达点返回 `null`。`interactableRouteSampleAtTime` 额外返回交互点引用，并保留 `moving`、`walkFrame`、`heading`、`arrivalBlend` 等连续运动字段。`nearestReachableInteractables` 以 A* 的 `cost` 排序，而不是只看曼哈顿距离，因此不会把河对岸或被围栏阻挡的点误报成最近目标。
+`interactableRoute(from, interactableOrId, options)` 接受起点格和交互点 ID/对象，返回可复用的 `tileRouteMotion`；无效或不可达点返回 `null`。`interactableRouteSampleAtTime` 额外返回交互点引用，并保留 `moving`、`walkFrame`、`heading`、`arrivalBlend` 等连续运动字段。`nearestReachableInteractables` 以 A* 的 `cost` 排序，而不是只看曼哈顿距离，因此不会把河对岸或被围栏阻挡的点误报成最近目标。每个结果同时暴露 `access`（居民到达后站立格）、`target`（设施/资源格）、`facing`（从站立格朝向目标格）及路线对象，调用方可以直接驱动到点后的朝向、交互命中与动作表现，不必重新解析交互点坐标。查询只返回可达静态候选，不挑选居民行为，也不写入状态。
 
-验证：`node --check public/pixel-map.js`、地图契约 smoke check 与 `npm test` 通过；检查从西岸到东岸交互点会使用木桥，站立格路线与时间采样保持恒速和抵达站立语义。
+
+
+## 第 9 轮 loop 记录（2026-12-25）
+
+- 先核对最近提交、上一轮地图说明与 `server.js` 的 12 个地点 ID，保留既有地图布局、路径/桥、建筑、交互点与沙盒规则，不重复扩写已完成的地图内容。
+- 增强 `nearestReachableInteractables()` 结果字段，直接提供交互点的站立格 `access`、目标格 `target` 与朝向 `facing`，渲染层和动作层可复用一次可达性查询的结果完成到点站立、朝向和命中定位。
+- 本轮仅修改 `public/pixel-map.js` 与 `docs/pixel-map.md`；不改服务端决策、居民状态 API、存档或其他文件。
+- 验证：地图契约 smoke check 校验坐标/方向字段与有效路线对象；`npm test` 通过。
+
+`nearestReachableInteractables(from, options)` 的每个结果带有 `access`（居民到达后站立格）、`target`（设施/资源格）、`facing`（从站立格朝向目标格）及路线对象，不必重新解析交互点坐标。查询只返回可达静态候选，不挑选居民行为，也不写入状态。
+
+验证：`PixelMap.validate()` 返回 `ok: true`，可达交互候选的坐标、朝向与路线一致；`npm test` 通过。

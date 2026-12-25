@@ -1241,7 +1241,16 @@
       if (!motion) continue;
       const durationMs = motion.distance * Math.max(1, renderHints.motion.tileTravelMs || 1);
       if (options.maxDistance != null && motion.distance > options.maxDistance) continue;
-      results.push({ item, motion, distance: motion.distance, cost: motion.cost ?? motion.distance, durationMs });
+      results.push({
+        item,
+        access: item.access,
+        target: { x: item.x, y: item.y },
+        facing: item.facing || (item.x < item.access.x ? 'left' : item.x > item.access.x ? 'right' : item.y < item.access.y ? 'up' : 'down'),
+        motion,
+        distance: motion.distance,
+        cost: motion.cost ?? motion.distance,
+        durationMs,
+      });
     }
     results.sort((a, b) => a.cost - b.cost || a.distance - b.distance || a.item.id.localeCompare(b.item.id));
     return options.limit == null ? results : results.slice(0, Math.max(0, Math.floor(options.limit)));
