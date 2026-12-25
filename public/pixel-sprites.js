@@ -45,6 +45,12 @@
   const textSegmenter = typeof Intl !== 'undefined' && typeof Intl.Segmenter === 'function'
     ? new Intl.Segmenter(undefined, { granularity: 'grapheme' })
     : null;
+  const stateAdapterFields = ['state', 'behavior', 'currentState', 'statusState'];
+  const activityFrameFields = ['activityFrame', 'actionFrame', 'animationFrame', 'frame', 'phase', 'frameIndex'];
+  const nestedActivityFields = ['activity', 'subActivity', 'currentActivity', 'action'];
+  const activityBlendFields = ['activityBlend', 'actionBlend', 'workBlend'];
+  const directionAdapterFields = ['dir', 'direction', 'facing', 'orientation'];
+  const carriedItemAliasFields = ['name', 'itemName', 'displayName', 'label', 'value', 'item', 'heldItem', 'holdingItem', 'carryingItem', 'heldObject', 'inventoryItem', 'currentItem', 'id'];
 
   function finiteNumber(value, fallback) {
     try {
@@ -265,7 +271,7 @@
       const text = activityText(value, depth);
       if (text) return text;
       // Some state adapters put the activity record below a generic state node.
-      for (const field of ['state', 'behavior', 'currentState', 'statusState']) {
+      for (const field of stateAdapterFields) {
         const state = safeOption(value, field);
         const result = unwrap(state, depth + 1);
         if (result) return result;
@@ -276,7 +282,7 @@
       const value = unwrap(safeOption(r, field), 0);
       if (value) return normalizeActivity(value);
     }
-    for (const field of ['state', 'behavior', 'currentState', 'statusState']) {
+    for (const field of stateAdapterFields) {
       const value = unwrap(safeOption(r, field), 0);
       if (value) return normalizeActivity(value);
     }
@@ -312,7 +318,7 @@
     if (nestedFrame != null) return loopPhase(nestedFrame);
     // Keep phase metadata aligned when the adapter stores both the activity and
     // its frame inside a generic state node (the same fallback as activityFor).
-    for (const field of ['state', 'behavior', 'currentState', 'statusState']) {
+    for (const field of stateAdapterFields) {
       const stateFrame = nestedActivityFrame(safeOption(r, field), 0);
       if (stateFrame != null) return loopPhase(stateFrame);
     }
@@ -321,7 +327,7 @@
 
   function nestedActivityFrame(value, depth) {
     if (!value || typeof value !== 'object' || depth >= 3) return null;
-    const fields = ['activityFrame', 'actionFrame', 'animationFrame', 'frame', 'phase', 'frameIndex'];
+    const fields = activityFrameFields;
     for (const field of fields) {
       const valueAtField = safeOption(value, field);
       if (valueAtField == null || valueAtField === '') continue;
@@ -333,7 +339,7 @@
     if (direct != null) return direct;
     // Mirror activityFor's tolerant state-node lookup so a wrapped activity's
     // phase stays synchronized with its pose as well as its activity key.
-    for (const field of ['state', 'behavior', 'currentState', 'statusState']) {
+    for (const field of stateAdapterFields) {
       const stateFrame = nestedActivityFrame(safeOption(value, field), depth + 1);
       if (stateFrame != null) return stateFrame;
     }
@@ -342,7 +348,7 @@
 
   function nestedActivityBlend(value, depth) {
     if (!value || typeof value !== 'object' || depth >= 3) return null;
-    for (const field of ['activityBlend', 'actionBlend', 'workBlend']) {
+    for (const field of activityBlendFields) {
       const rawBlend = safeOption(value, field);
       if (rawBlend == null || rawBlend === '') continue;
       const blend = finiteNumber(rawBlend, NaN);
@@ -351,7 +357,7 @@
     const nested = safeOption(value, 'activity') || safeOption(value, 'subActivity') || safeOption(value, 'currentActivity') || safeOption(value, 'action');
     const direct = nestedActivityBlend(nested, depth + 1);
     if (direct != null) return direct;
-    for (const field of ['state', 'behavior', 'currentState', 'statusState']) {
+    for (const field of stateAdapterFields) {
       const stateBlend = nestedActivityBlend(safeOption(value, field), depth + 1);
       if (stateBlend != null) return stateBlend;
     }
@@ -615,7 +621,7 @@
     // Human-readable aliases remain useful when an older snapshot has no stable
     // item identifier. Keep generic database `id` last so a numeric row id never
     // hides a usable display name, while a string id still works as a fallback.
-    for (const field of ['name', 'itemName', 'displayName', 'label', 'value', 'item', 'heldItem', 'holdingItem', 'carryingItem', 'heldObject', 'inventoryItem', 'currentItem', 'id']) {
+    for (const field of carriedItemAliasFields) {
       const candidate = safeOption(value, field);
       if (candidate == null || candidate === '') continue;
       const text = typeof candidate === 'object'
@@ -663,7 +669,7 @@
     }
     // State adapters commonly keep the currently held item beside activity in a
     // snapshot. Read only the known state nodes; never walk arbitrary inventory data.
-    for (const field of ['state', 'behavior', 'currentState', 'statusState']) {
+    for (const field of stateAdapterFields) {
       const state = safeOption(resident, field);
       if (!state || typeof state !== 'object') continue;
       for (const itemField of fields) {
@@ -1080,36 +1086,32 @@
     return '';
   }
 
+  function classifyMood(text) {
+    if (/开心|高兴|快乐|喜悦|兴奋|happy|joy|excited|cheerful/.test(text)) return 'happy';
+    if (/难过|伤心|低落|悲伤|sad|down|blue/.test(text)) return 'sad';
+    if (/疲惫|困倦|累|疲劳|tired|exhausted|sleepy/.test(text)) return 'tired';
+    if (/生病|不适|受伤|疼痛|病|sick|ill|hurt|injured/.test(text)) return 'unwell';
+    if (/生气|愤怒|恼火|angry|mad|annoyed/.test(text)) return 'angry';
+    if (/惊讶|吃惊|震惊|surpris|amazed|astonished/.test(text)) return 'surprised';
+    if (/好奇|疑惑|困惑|curious|confused|wondering|questioning/.test(text)) return 'curious';
+    if (/喜欢|喜爱|亲切|心动|loving|affectionate|fond|heartfelt/.test(text)) return 'affectionate';
+    if (/专注|认真|投入|focused|concentrated|attentive/.test(text)) return 'focused';
+    return '';
+  }
+
   function moodFor(r) {
     if (!r || typeof r !== 'object') return '';
     for (const field of moodFields) {
       const value = safeOption(r, field);
-      const text = moodText(value, 0).toLowerCase().trim();
-      if (!text) continue;
-      if (/开心|高兴|快乐|喜悦|兴奋|happy|joy|excited|cheerful/.test(text)) return 'happy';
-      if (/难过|伤心|低落|悲伤|sad|down|blue/.test(text)) return 'sad';
-      if (/疲惫|困倦|累|疲劳|tired|exhausted|sleepy/.test(text)) return 'tired';
-      if (/生病|不适|受伤|疼痛|病|sick|ill|hurt|injured/.test(text)) return 'unwell';
-      if (/生气|愤怒|恼火|angry|mad|annoyed/.test(text)) return 'angry';
-      if (/惊讶|吃惊|震惊|surpris|amazed|astonished/.test(text)) return 'surprised';
-      if (/好奇|疑惑|困惑|curious|confused|wondering|questioning/.test(text)) return 'curious';
-      if (/喜欢|喜爱|亲切|心动|loving|affectionate|fond|heartfelt/.test(text)) return 'affectionate';
-      if (/专注|认真|投入|focused|concentrated|attentive/.test(text)) return 'focused';
+      const mood = classifyMood(moodText(value, 0).toLowerCase().trim());
+      if (mood) return mood;
     }
     // Keep the renderer tolerant when the state adapter nests condition fields
     // below its generic state/behavior snapshot instead of flattening them.
     for (const field of moodStateFields) {
       const state = safeOption(r, field);
-      const text = moodText(state, 0).toLowerCase().trim();
-      if (/开心|高兴|快乐|喜悦|兴奋|happy|joy|excited|cheerful/.test(text)) return 'happy';
-      if (/难过|伤心|低落|悲伤|sad|down|blue/.test(text)) return 'sad';
-      if (/疲惫|困倦|累|疲劳|tired|exhausted|sleepy/.test(text)) return 'tired';
-      if (/生病|不适|受伤|疼痛|病|sick|ill|hurt|injured/.test(text)) return 'unwell';
-      if (/生气|愤怒|恼火|angry|mad|annoyed/.test(text)) return 'angry';
-      if (/惊讶|吃惊|震惊|surpris|amazed|astonished/.test(text)) return 'surprised';
-      if (/好奇|疑惑|困惑|curious|confused|wondering|questioning/.test(text)) return 'curious';
-      if (/喜欢|喜爱|亲切|心动|loving|affectionate|fond|heartfelt/.test(text)) return 'affectionate';
-      if (/专注|认真|投入|focused|concentrated|attentive/.test(text)) return 'focused';
+      const mood = classifyMood(moodText(state, 0).toLowerCase().trim());
+      if (mood) return mood;
     }
     return '';
   }
@@ -1158,7 +1160,7 @@
     // activity, just like the other renderer adapters. Read only known nodes so
     // a stale snapshot cannot turn this into an arbitrary object walk.
     if (value == null) {
-      for (const field of ['state', 'behavior', 'currentState', 'statusState']) {
+      for (const field of stateAdapterFields) {
         const state = safeOption(r, field);
         if (!state || typeof state !== 'object') continue;
         value = firstBlendValue(state, ['movementBlend', 'gaitBlend', 'walkBlend']);
@@ -1181,7 +1183,7 @@
     // optional and caller-driven; the sprite must not invent a timer.
     let value = firstBlendValue(r, ['activityBlend', 'actionBlend', 'workBlend']);
     if (value == null) {
-      for (const field of ['state', 'behavior', 'currentState', 'statusState']) {
+      for (const field of stateAdapterFields) {
         const state = safeOption(r, field);
         if (!state || typeof state !== 'object') continue;
         value = firstBlendValue(state, ['activityBlend', 'actionBlend', 'workBlend']);
@@ -1207,7 +1209,7 @@
     // migrated snapshot can still use its valid itemBlend fallback.
     let value = firstBlendValue(r, ['carriedItemBlend', 'itemBlend']);
     if (value == null) {
-      for (const field of ['state', 'behavior', 'currentState', 'statusState']) {
+      for (const field of stateAdapterFields) {
         const state = safeOption(r, field);
         if (!state || typeof state !== 'object') continue;
         value = firstBlendValue(state, ['carriedItemBlend', 'itemBlend']);
