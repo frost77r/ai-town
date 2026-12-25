@@ -1360,6 +1360,14 @@
     lively: [1.16, 1.22, 1.08, 0.18, 0.20], wide: [1.22, 1.08, 1.02, -0.12, -0.12], light: [0.74, 0.82, 0.48, 0.10, 0.10],
     brisk: [1.1, 1.02, 0.92, -0.08, -0.14], careful: [0.8, 0.68, 0.62, 0.04, 0.06], formal: [0.9, 0.72, 0.7, -0.02, -0.02]
   };
+  // A second, quieter personality layer applies only while standing: residents
+  // settle onto different sides and hold their arms with slightly different ease.
+  // The values are intentionally independent of the walking gait magnitudes.
+  const idleProfiles = {
+    soft: [-0.22, 0.18], measured: [0.10, -0.08], floating: [0.18, 0.12], grounded: [-0.28, -0.16],
+    bright: [0.14, 0.24], steady: [-0.08, 0.06], lively: [0.25, -0.22], wide: [-0.18, 0.16],
+    light: [0.20, 0.10], brisk: [-0.12, -0.18], careful: [0.08, 0.04], formal: [-0.04, -0.12]
+  };
 
   function drawResident(ctx, r, px, py, dir, frame, scale) {
     if (!ctx) return;
@@ -1415,6 +1423,7 @@
     // phase, position, and stop blending; the 12 people therefore feel distinct
     // in motion without turning this renderer into a behavior system.
     const gaitProfile = gaitProfiles[p.walkStyle] || [1, 1, 1];
+    const idleProfile = idleProfiles[p.walkStyle] || [0, 0];
     const strideScale = gaitProfile[0], armScale = gaitProfile[1], bobScale = gaitProfile[2], leanScale = gaitProfile[3], footRollScale = gaitProfile[4];
     const gaitStep = gait * strideScale;
     const gaitBob = bob * bobScale;
@@ -1497,6 +1506,10 @@
     // A restrained lateral weight shift makes each gait read beyond amplitude
     // alone; the periodic wave returns position and velocity smoothly at the loop seam.
     const walkLean = gaitLean * movingLegFactor;
+    // Stationary residents keep a faint personal weight bias, eased away during
+    // movement and seated/grounded poses so it never fights their planted feet.
+    const idleLean = idleProfile[0] * (1 - movementBlend) * (1 - postureBlend);
+    const idleArmSettle = idleProfile[1] * (1 - movementBlend) * (1 - postureBlend);
     // The middle beat is a passing pose rather than a duplicate standing pose.
     // Use a raised cosine instead of a half-cycle sine: it narrows the stance at
     // phase 2 while both position and velocity return to the same value at the
@@ -1875,13 +1888,13 @@
     // Keep the foot contact layer on the original anchor. Grounded work lowers
     // only the upper body below, rather than translating shoes away from the
     // contact shadow during the crouch.
-    ctx.translate(workLean + walkLean, gaitBob + activityBob + toolImpact - idleBreath);
+    ctx.translate(workLean + walkLean + idleLean, gaitBob + activityBob + toolImpact - idleBreath);
     const rect = (x, y, w, h, color) => { ctx.fillStyle = color; ctx.fillRect(x - 8, y - 20, w, h); };
     const outlineColor = outlineFor(p);
     const outlineRect = (x, y, w, h) => rect(x, y, w, h, outlineColor);
     const leg = (gaitStep + activitySway) * movingLegFactor;
     const footLeg = leg + passStep;
-    const arm = seated ? 0 : (-gaitArm + workReach - activitySway * 0.5) * movingLegFactor;
+    const arm = (-gaitArm + workReach - activitySway * 0.5) * movingLegFactor + idleArmSettle;
     // Ground-work crouches lower the torso, head, arms and props as one unit,
     // while the shoes stay on the contact plane above. This keeps the oval
     // shadow attached to the feet and makes tending actions read as a bend.
