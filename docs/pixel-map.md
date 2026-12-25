@@ -1,4 +1,11 @@
-## 第 29 轮 loop（2026-12-25）：地点视口目录单次组装
+## 第 30 轮 loop（2026-12-25）：交互菜单视口单次组装
+
+- 阅读第 29 轮地点视口目录优化，复核 `server.js` 仍有 `square`、`cafe`、`library`、`park`、`market`、`bakery`、`clinic`、`school`、`workshop`、`river`、`homes`、`townhall` 这 12 个地点；沿用当前 96×72 地图、12 栋建筑/anchors、54 条路径和 49 个交互点，不重复扩建地图内容。
+- `interactionOptionsInBounds()` 之前对可见交互点连续执行 `filter().map()`，并对每项分别过滤动作和能力。本轮改成一次遍历完成地点/类型/动作筛选与结果组装；无动作过滤时直接复制完整动作数组，保持 target/access/both 的次序、角色副本、动作/能力内容及空筛选语义。
+- 仅修改 `public/pixel-map.js` 和本文档；验证地图契约、交互菜单结果与参考组合一致、JS 语法、`git diff --check` 及全量 `npm test`（156 项通过）。不启动常驻服务、不 push、不改 `data/`。
+
+---
+
 
 - 阅读第 28 轮交互视口优化与近期地图基线，核对 `server.js` 中的 12 个地点 ID；沿用 96×72 地图、12 栋建筑/anchors、54 条路径和 49 个交互点，不重复扩建地图内容。
 - `locationsInBounds()` 对固定的 12 个建筑先连续执行 `map`、`filter`、`map`，每次视口请求会产生两份中间数组。改为一次遍历地点声明顺序，在相交时直接组装已有地点视口项；返回字段、顺序、坐标副本和半开边界语义不变。

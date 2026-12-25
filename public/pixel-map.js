@@ -3246,16 +3246,19 @@
       const types = asFilter('types', 'type');
       const actions = asFilter('actions', 'action');
       if ([locations, types, actions].some((filter) => filter && filter.size === 0)) return [];
-      return mapQueries.interactablesInBounds(bounds, mode)
-        .filter(({ item }) => (!locations || locations.has(item.location))
-          && (!types || types.has(item.type))
-          && (!actions || item.actions.some((action) => actions.has(action))))
-        .map(({ item, roles }) => ({
-          item,
-          roles: roles.slice(),
-          actions: item.actions.filter((action) => !actions || actions.has(action)),
-          capabilities: (item.capabilities || []).filter((capability) => !actions || actions.has(capability.action)).slice(),
-        }));
+      const visible = mapQueries.interactablesInBounds(bounds, mode);
+      const optionsInView = [];
+      for (const { item, roles } of visible) {
+        if ((locations && !locations.has(item.location))
+          || (types && !types.has(item.type))
+          || (actions && !item.actions.some((action) => actions.has(action)))) continue;
+        const matchingActions = actions
+          ? item.actions.filter((action) => actions.has(action))
+          : item.actions.slice();
+        const capabilities = (item.capabilities || []).filter((capability) => !actions || actions.has(capability.action));
+        optionsInView.push({ item, roles: roles.slice(), actions: matchingActions, capabilities });
+      }
+      return optionsInView;
     },
     // Resolve a place's available affordances without making callers know the
     // internal index key format. An unknown place/action is intentionally empty
