@@ -74,6 +74,7 @@
   // so the sprite layer can show a prop without changing the behavior/state API.
   const activityAliases = {
     plant: 'planting', farm: 'planting', farming: 'planting', garden: 'planting', gardening: 'planting', water: 'watering', fish: 'fishing', chop: 'chopping', woodcutting: 'chopping', forage: 'gathering', foraging: 'gathering',
+    dig: 'digging', till: 'digging', tilling: 'digging', hoe: 'digging', hoeing: 'digging',
     cook: 'cooking', read: 'reading', mine: 'mining', build: 'building',
     craft: 'crafting', harvest: 'harvesting', gather: 'gathering', collect: 'collecting', paint: 'painting', draw: 'painting', sketch: 'painting',
     clean: 'cleaning', eat: 'eating', drink: 'drinking', walk: 'exploring', talk: 'socializing',
@@ -135,6 +136,7 @@
     if (/fish(?:ing)?|cast(?:ing)? a line/.test(key)) return 'fishing';
     if (/water(?:ing)?|irrigat/.test(key)) return 'watering';
     if (/plant(?:ing)?|sow(?:ing)?|farm(?:ing)?|garden(?:ing)?/.test(key)) return 'planting';
+    if (/till(?:ing)?|hoe(?:ing)?|dig(?:ging)?|plow(?:ing)?|cultivat/.test(key)) return 'digging';
     if (/harvest(?:ing)?|pick(?:ing)? crops/.test(key)) return 'harvesting';
     if (/chop(?:ping)?|woodcut(?:ting)?|fell(?:ing)? trees|lumber/.test(key)) return 'chopping';
     if (/min(?:e|ing)|prospect/.test(key)) return 'mining';
@@ -159,7 +161,7 @@
     // making the sprite layer a second behavior system.
     if (/演奏|弹琴|吹笛|吹奏|拉琴|唱歌|练习乐器/.test(key)) return 'playing';
     if (/钓鱼|捕鱼|渔网|河边/.test(key)) return 'fishing';
-    if (/种植|播种|花草|浇水|农田|耕地|除草|施肥|翻土|耕作|松土/.test(key)) return key.includes('浇水') ? 'watering' : 'planting';
+    if (/种植|播种|花草|浇水|农田|耕地|除草|施肥|翻土|耕作|松土|锄地|挖土/.test(key)) return key.includes('浇水') ? 'watering' : /翻土|耕地|锄地|挖土/.test(key) ? 'digging' : 'planting';
     if (/收获|采摘/.test(key)) return 'harvesting';
     if (/采集|采摘|食材/.test(key)) return 'gathering';
     if (/砍柴|伐木/.test(key)) return 'chopping';
@@ -351,6 +353,12 @@
     } else if (activity === 'planting') {
       mark(hand, 10, 2, 6, wood); mark(hand - side, 9, 4, 1, metal);
       mark(hand, 15, 1, 2, green); mark(hand + side * 2, 14, 2, 1, green);
+    } else if (activity === 'digging') {
+      // Tilling uses a broad hoe sweep and a small soil clod, distinct from
+      // planting's seed placement while sharing the caller-driven work phase.
+      const hoeSweep = Math.sin(cycle * Math.PI / 2) * 1.4;
+      mark(hand, 9 - hoeSweep, 1, 7, wood); mark(hand - side, 8 - hoeSweep, 5, 1, metal);
+      mark(hand + side * 3, 14 + Math.abs(hoeSweep) * .35, 2, 1, '#9b6b48');
     } else if (activity === 'watering') {
       mark(hand, 11, 4, 3, metal); mark(hand + side * 2, 10, 2, 1, metal);
       const waterArc = (1 - Math.cos(cycle * Math.PI / 2)) * 1.5;
@@ -435,13 +443,21 @@
     // without changing the resident's state or introducing timed simulation.
     // Crop tending gets a continuous seed/leaf cue between the crisp beat accents:
     // it rises and settles over a full cycle instead of appearing only on a frame.
-    if (activity === 'planting' || activity === 'harvesting' || activity === 'gathering' || activity === 'collecting') {
+    if (activity === 'planting' || activity === 'digging') {
       const leafLift = Math.sin(cycle * Math.PI / 2) * 1.2;
       const leafDrift = Math.sin(cycle * Math.PI) * 0.7;
-      const leafX = hand + side * (activity === 'planting' ? 3 : 4) + leafDrift;
+      const leafX = hand + side * (activity === 'planting' ? 3 : 2) + leafDrift;
       const leafY = 9 - leafLift;
       ctx.globalAlpha *= 0.45 + pulse * 0.45;
-      mark(leafX, leafY, 2, 1, activity === 'planting' ? '#b8d979' : '#e8bf62');
+      mark(leafX, leafY, 2, 1, activity === 'planting' ? '#b8d979' : '#9b6b48');
+      mark(leafX + side, leafY - 1, 1, 1, activity === 'planting' ? '#78a85e' : '#d8b75f');
+    } else if (activity === 'harvesting' || activity === 'gathering' || activity === 'collecting') {
+      const leafLift = Math.sin(cycle * Math.PI / 2) * 1.2;
+      const leafDrift = Math.sin(cycle * Math.PI) * 0.7;
+      const leafX = hand + side * 4 + leafDrift;
+      const leafY = 9 - leafLift;
+      ctx.globalAlpha *= 0.45 + pulse * 0.45;
+      mark(leafX, leafY, 2, 1, '#e8bf62');
       mark(leafX + side, leafY - 1, 1, 1, '#78a85e');
     }
     if (phase === 1 || phase === 3) {
@@ -452,6 +468,9 @@
       } else if (activity === 'chopping' || activity === 'mining') {
         mark(hand - side * 2, 5 + (phase === 1 ? 0 : 2), 1, 1, '#f4d66f');
         mark(hand - side * 4, 7, 1, 1, '#e8d8b8');
+      } else if (activity === 'digging') {
+        mark(hand + side * 3, 13 + (phase === 1 ? 0 : 1), 2, 1, '#d8b75f');
+        mark(hand + side * 4, 15, 1, 1, '#9b6b48');
       } else if (activity === 'cooking') {
         mark(5 + phase, 10, 1, 1, '#f2d17b');
       } else if (activity === 'sewing') {
@@ -965,7 +984,7 @@
       : activity === 'exercising' ? Math.sin(actionCycle * Math.PI * 2) * 0.3
         : activity === 'swimming' ? Math.sin(actionCycle * Math.PI * 2) * 0.22 : 0;
     const seated = ['reading', 'writing', 'resting', 'sleeping', 'meditating'].includes(activity);
-    const groundWork = ['planting', 'watering', 'harvesting', 'gathering', 'collecting', 'animalCare'].includes(activity);
+    const groundWork = ['planting', 'digging', 'watering', 'harvesting', 'gathering', 'collecting', 'animalCare'].includes(activity);
     const groundCrouch = groundWork ? (1 - Math.cos(actionCycle * Math.PI * 2)) * 0.55 : 0;
     const activityBob = ['dancing', 'exercising', 'swimming', 'playing'].includes(activity)
       ? (1 - Math.cos(actionCycle * Math.PI * 4)) * -0.22
@@ -980,7 +999,7 @@
     // the same periodic envelope as the torso sway gives matching pose and
     // velocity at the activity-loop seam (phase 4 -> 0), avoiding a tiny wrist
     // reversal when callers provide fractional frames at display rate.
-    const working = ['fishing', 'planting', 'watering', 'chopping', 'mining', 'cooking', 'building', 'crafting', 'harvesting', 'gathering', 'collecting', 'repairing', 'cleaning', 'sewing', 'animalCare'].includes(activity);
+    const working = ['fishing', 'planting', 'digging', 'watering', 'chopping', 'mining', 'cooking', 'building', 'crafting', 'harvesting', 'gathering', 'collecting', 'repairing', 'cleaning', 'sewing', 'animalCare'].includes(activity);
     const workReach = working ? Math.sin(actionCycle * Math.PI * 2) * 0.7 : 0;
     // Stationary tasks shift weight between the feet in a small, full-cycle
     // sway. Keep it activity-phase-driven so the silhouette settles exactly at
@@ -1375,7 +1394,7 @@
       repairing: ['#c9d0b5', '#76513b', 'hammer'], cleaning: ['#c9d0b5', '#76513b', 'broom'], painting: ['#e87570', '#735647', 'palette'], healing: ['#fff0c2', '#e87570', 'healing'],
       animalCare: ['#d8b75f', '#9b6b48', 'basket'], sewing: ['#e87570', '#b48bc3', 'craft'],
       exercising: ['#e87570', '#f3d66b', 'exercise'],
-      dancing: ['#e87570', '#b48bc3', 'dance'], meditating: ['#b7a9d2', '#645b7a', 'meditate'],
+      dancing: ['#e87570', '#b48bc3', 'dance'], digging: ['#9b6b48', '#76513b', 'hoe'], meditating: ['#b7a9d2', '#645b7a', 'meditate'],
       swimming: ['#78c7db', '#4d8993', 'swim'],
       gifting: ['#e8bf62', '#e87570', 'gift'], playing: ['#d7b475', '#76513b', 'instrument'], resting: ['#b7a9d2', '#645b7a', 'zzz'], sleeping: ['#b7a9d2', '#645b7a', 'zzz']
     };
