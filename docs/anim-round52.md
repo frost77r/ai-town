@@ -226,13 +226,19 @@
 - 保持身体、腿部、工作和聊天动作的既有过渡与暂停/减少动态效果行为；不改变居民位置、步态、朝向、状态或 API。
 - 仅修改 `public/app.js` 与本记录，未改服务端、Three.js 场景或模拟状态，未启动服务。
 
-**验证：**已运行 `node --check public/app.js`、`node --check public/three-scene.js`、`npm test`（78 项通过）、`git diff --check`；未做真实浏览器/设备截图验证。
-
 ## 第 84 轮 Canvas 昼夜标签跟随视觉相位（2026-12-25）
 
 - 兼容 Canvas 地图顶部的昼夜标签改为读取已插值的视觉分钟，而不是在轮询收到新时间时立即显示目标时段；跨越清晨、白天、黄昏与夜晚边界时，标签与地图环境的平滑过渡保持一致，避免文字提前跳变。
 - 标签只在视觉相位真正改变时更新 DOM；暂停、减少动态效果和既有昼夜环境插值行为保持不变，不改变服务端时间、居民动画或 API。
 - 仅修改 `public/app.js` 与本动画记录，未改服务端或 Three.js 场景，未启动常驻服务。
+
+**验证：**已运行 `node --check public/app.js`、`node --check public/three-scene.js`、`npm test`（78 项通过）、`git diff --check`；未做真实浏览器/设备截图验证。
+
+## 第 85 轮 Canvas 雨雪粒子形态交叉淡化（2026-12-25）
+
+- Canvas 雨雪切换不再用单一阈值瞬间切换整组粒子外观；雨滴与雪花现在分别按各自的平滑权重交叉淡入淡出，切换中间阶段可自然共存，避免粒子群突然全体变形。
+- 保持原有天气总透明度、粒子数量、下落相位、暂停与减少动态效果行为；不改变服务端天气、状态或 API。
+- 仅修改 `public/app.js` 与本记录，未改服务端或 Three.js 场景，未启动常驻服务。
 
 **验证：**已运行 `node --check public/app.js`、`node --check public/three-scene.js`、`npm test`（78 项通过）、`git diff --check`；未做真实浏览器/设备截图验证。
 
