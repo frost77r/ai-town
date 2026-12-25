@@ -1186,7 +1186,7 @@ function updateLighting(delta = 1 / 60) {
     }
   }
 }
-function updateResidents(delta = 1 / 60) {
+function updateResidents(delta = 1 / 60, visualDelta = delta) {
   const now = visualTime;
   const paused = state?.paused === true;
   const directPosition = reduceMotion;
@@ -1292,7 +1292,7 @@ function updateResidents(delta = 1 / 60) {
     const talking = activityMatches(activity, ['talk', 'talking', 'chat', 'conversation']) || activityMatches(action, ['talk', 'talking', 'chat', 'conversation']);
     const resting = activityMatches(activity, ['rest', 'resting']) || activityMatches(action, ['rest', 'resting']);
     const sleeping = activityMatches(activity, ['sleep', 'sleeping']) || activityMatches(action, ['sleep', 'sleeping']);
-    const activityBlendStep = directPosition || paused ? 1 : 1 - Math.exp(-Math.min(delta, 0.05) * 9);
+    const activityBlendStep = directPosition || paused ? 1 : 1 - Math.exp(-Math.max(visualDelta, 0) * 9);
     const workBlend = (model.userData.workBlend || 0)
       + ((working ? 1 : 0) - (model.userData.workBlend || 0)) * activityBlendStep;
     const talkBlend = (model.userData.talkBlend || 0)
@@ -1319,7 +1319,7 @@ function updateResidents(delta = 1 / 60) {
       : THREE.MathUtils.clamp(actualSpeed / cruiseSpeed, 0, 1);
     const gaitBlendRate = gaitTarget > (model.userData.gaitBlend || 0) ? 18 : 7;
     const gaitBlend = directPosition || paused ? 0
-      : (model.userData.gaitBlend || 0) + (gaitTarget - (model.userData.gaitBlend || 0)) * (1 - Math.exp(-Math.min(delta, 0.05) * gaitBlendRate));
+      : (model.userData.gaitBlend || 0) + (gaitTarget - (model.userData.gaitBlend || 0)) * (1 - Math.exp(-Math.max(visualDelta, 0) * gaitBlendRate));
     model.userData.gaitBlend = gaitBlend;
     const idlePhase = model.userData.idlePhase || 0;
     const walkWave = Math.sin((model.userData.walkDistance || 0) * 9 + idlePhase);
@@ -1417,7 +1417,7 @@ function render() {
   // of the scene instead of resuming at the correct phase.
   const delta = Math.min(rawDelta, 0.05);
   if (!state?.paused && !reduceMotion) visualTime += rawDelta;
-  updateLighting(rawDelta); updateWeather(delta); updateWaterRipples(); updateResidents(delta);
+  updateLighting(rawDelta); updateWeather(rawDelta); updateWaterRipples(); updateResidents(delta, rawDelta);
   const controlsDelta = Math.max(1 / 240, delta);
   if (controls) controls.dampingFactor = 1 - (1 - cameraDampingAt60Hz) ** (controlsDelta * 60);
   const controlsChanged = controls?.update(controlsDelta) || false;
