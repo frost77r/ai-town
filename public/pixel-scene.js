@@ -182,6 +182,11 @@
         .filter((point, index, all) => !index || point.x !== all[index - 1].x || point.y !== all[index - 1].y);
     };
     const waterMarks = [], shoreMarks = [], farmTiles = [], flowerTiles = [], treeTiles = [], lampTiles = [];
+    const woodlandFireflies = isModernMap ? [
+      { x: 0.7, y: 2.4, phase: 0.2 }, { x: 2.4, y: 6.2, phase: 1.7 },
+      { x: 4.6, y: 2.8, phase: 3.1 }, { x: 3.7, y: 5.1, phase: 4.4 },
+      { x: 0.7, y: 5.4, phase: 5.6 },
+    ] : [];
     for (let y = 0; y < rows; y += 1) for (let x = 0; x < cols; x += 1) {
       const rawCode = map.tiles?.[y]?.[x];
       const code = canonicalTile(rawCode);
@@ -615,6 +620,27 @@
         ctx.fillStyle = colors[variant];
         ctx.fillRect(left + 3 + sway, top + 7, 2, 2);
         ctx.fillRect(left + 9 + sway, top + 6, 2, 2);
+      }
+      ctx.restore();
+    }
+    function drawWoodlandFireflies(now) {
+      if (reduceMotion || !woodlandFireflies.length) return;
+      const seconds = now / 1000;
+      const night = tone(state?.gameTime, now).starAlpha;
+      if (night <= 0.01) return;
+      ctx.save();
+      for (const mote of woodlandFireflies) {
+        const pulse = (Math.sin(seconds * 1.15 + mote.phase) + 1) * 0.5;
+        const driftX = Math.sin(seconds * 0.42 + mote.phase) * 3;
+        const driftY = Math.cos(seconds * 0.58 + mote.phase * 1.7) * 2;
+        const px = mote.x * tile + driftX;
+        const py = mote.y * tile + driftY;
+        ctx.globalAlpha = night * (0.18 + pulse * 0.48);
+        ctx.fillStyle = '#ffeaa0';
+        ctx.fillRect(px - 2, py - 2, 5, 5);
+        ctx.globalAlpha = night * (0.42 + pulse * 0.58);
+        ctx.fillStyle = '#fff6c7';
+        ctx.fillRect(px, py, 1, 1);
       }
       ctx.restore();
     }
@@ -1447,6 +1473,7 @@
       drawTreeMotion(elapsed);
       drawWindowGlow(state.gameTime, now);
       drawAmbient(elapsed);
+      drawWoodlandFireflies(now);
       drawStreetLights(state.gameTime, now);
       drawBuildingMotion(elapsed);
       drawTownEvents(elapsed);
