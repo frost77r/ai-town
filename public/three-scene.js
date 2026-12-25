@@ -362,6 +362,17 @@ function addProps() {
   const bridgeCenter = new THREE.Vector3(18.15, 0, 2.3);
   const deck = new THREE.Mesh(new THREE.BoxGeometry(5.8, 0.2, 1.7), makeMaterial(0x9a6c43));
   deck.position.set(bridgeCenter.x, 0.12, bridgeCenter.z); deck.name = 'bridge-deck'; deck.castShadow = true; deck.receiveShadow = true; world.add(deck);
+  const underbeamMaterial = makeMaterial(0x785236);
+  const bridgeUnderbeams = new THREE.InstancedMesh(new THREE.BoxGeometry(5.45, 0.2, 0.2), underbeamMaterial, 2);
+  bridgeUnderbeams.name = 'bridge-underbeams';
+  for (const [index, side] of [-1, 1].entries()) {
+    instanceTransform.position.set(bridgeCenter.x, -0.015, bridgeCenter.z + side * 0.62);
+    instanceTransform.rotation.set(0, 0, 0); instanceTransform.scale.set(1, 1, 1); instanceTransform.updateMatrix();
+    bridgeUnderbeams.setMatrixAt(index, instanceTransform.matrix);
+  }
+  bridgeUnderbeams.instanceMatrix.needsUpdate = true;
+  bridgeUnderbeams.castShadow = true;
+  world.add(bridgeUnderbeams);
   const boardMaterial = makeMaterial(0xb17c4c);
   const bridgeBoards = new THREE.InstancedMesh(new THREE.BoxGeometry(5.68, 0.035, 0.16), boardMaterial, 8);
   bridgeBoards.name = 'bridge-deck-boards';
