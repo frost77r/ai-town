@@ -1170,14 +1170,25 @@
       const plaqueWidth = textWidth + 18, plaqueHeight = 22;
       const clampLeft = left => clamp(left, 5, Math.max(5, width - plaqueWidth - 5));
       const clampTop = top => clamp(top, 5, Math.max(5, height - plaqueHeight - 5));
-      const offsets = [
-        [0, 0], [0, -28], [0, 28], [-36, 0], [36, 0], [-24, -24], [24, -24], [-24, 24], [24, 24],
-        [0, -54], [0, 54], [-64, 0], [64, 0], [-54, -36], [54, -36], [-54, 36], [54, 36],
-      ];
+      const stepX = Math.max(24, plaqueWidth + 10), stepY = plaqueHeight + 8;
+      const candidates = [];
+      for (let top = 5; top <= height - plaqueHeight - 5; top += stepY) {
+        for (let left = 5; left <= width - plaqueWidth - 5; left += stepX) {
+          const dx = left + plaqueWidth / 2 - screenX;
+          const dy = top + plaqueHeight / 2 - screenY;
+          candidates.push({ left, top, distance: dx * dx + dy * dy });
+        }
+      }
+      // Include the clamped anchor even when the viewport is too small for a
+      // full grid cell; all candidates are still checked against reserved UI.
+      candidates.push({
+        left: clampLeft(screenX - plaqueWidth / 2),
+        top: clampTop(screenY - plaqueHeight / 2),
+        distance: 0,
+      });
+      candidates.sort((a, b) => a.distance - b.distance);
       let placement = null;
-      for (const [dx, dy] of offsets) {
-        const left = clampLeft(screenX - plaqueWidth / 2 + dx);
-        const top = clampTop(screenY - plaqueHeight / 2 + dy);
+      for (const { left, top } of candidates) {
         const overlaps = occupied.some(rect => left < rect.right + 3 && left + plaqueWidth + 3 > rect.left
           && top < rect.bottom + 3 && top + plaqueHeight + 3 > rect.top);
         if (!overlaps) { placement = { left, top }; break; }
