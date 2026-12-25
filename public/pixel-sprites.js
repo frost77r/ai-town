@@ -23,6 +23,7 @@
   };
   const fallback = residentPalette.mei;
   const dark = '#332c2b';
+  const contour = '#4a3b38';
 
   function spriteScale(value) {
     const scale = Number(value);
@@ -43,7 +44,7 @@
     // cyclic or malformed objects to recurse indefinitely.
     const level = Number(depth) || 0;
     if (level >= 4) return '';
-    const fields = ['key', 'id', 'type', 'activity', 'action', 'name', 'label', 'text', 'value'];
+    const fields = ['activity', 'action', 'subActivity', 'currentActivity', 'key', 'type', 'name', 'label', 'text', 'value', 'id'];
     for (const field of fields) {
       const candidate = value[field];
       if (candidate == null || candidate === '') continue;
@@ -936,10 +937,15 @@
     const stepLift = -gait;
     const bob = -(1 - Math.cos(phase * Math.PI / 2)) / 2 * movementBlend;
     const pose = stopped ? 0 : Math.trunc(phase);
+    // Keep the passing-step blink brief instead of holding closed eyes for the
+    // entire third of the gait cycle. Sleep and meditation remain continuously
+    // closed; this tiny transition window is only a facial accent on a walk.
+    const blink = !stopped && Math.abs(phase - 2) < 0.12;
     const d = normalizeDirection(dir);
     const activity = activityFor(r);
     const actionPhase = activityPhaseFor(r, phase);
     const carriedItem = carriedItemFor(r);
+    const mood = moodFor(r);
     const actionSwing = Math.sin(loopPhase(actionPhase) * Math.PI / 2);
     const actionCycle = loopPhase(actionPhase) / 4;
     // A smooth center-of-mass loop gives stationary expressive activities a
@@ -991,8 +997,20 @@
     // Walking uses distinct stride and passing poses in every direction.
     ctx.translate(0, bob + activityBob);
     const rect = (x, y, w, h, color) => { ctx.fillStyle = color; ctx.fillRect(x - 8, y - 20, w, h); };
+    const outlineRect = (x, y, w, h) => rect(x, y, w, h, contour);
     const leg = seated ? 0 : gait + activitySway;
     const arm = seated ? 0 : -gait + workReach - activitySway * 0.5;
+    // A one-logical-pixel warm outline separates hair, sleeves, and shoes from
+    // busy map tiles while keeping the silhouette soft enough for the top-down
+    // Stardew-like scale. It is drawn once behind the directional fill below.
+    outlineRect(2, 1, 12, 10);
+    outlineRect(3, 9, d === 'down' || d === 'up' ? 10 : 11, 9);
+    if (seated) {
+      outlineRect(2, 15, 5, 4); outlineRect(9, 15, 5, 4);
+    } else {
+      outlineRect(3 + leg, 15 + stepLift, 5, 5);
+      outlineRect(8 - leg, 15 - stepLift, 5, 5);
+    }
     // Seated/quiet activities keep a planted lower body and bring the arms
     // inward; their action loop is layered afterward without foot shuffling.
     if (seated) {
@@ -1024,7 +1042,7 @@
           // Quiet poses close the eyes so sleep and meditation read differently
           // from a resident who is merely standing still.
           rect(5, 6, 2, 1, dark); rect(9, 6, 2, 1, dark);
-        } else if (pose === 2) { rect(5, 6, 2, 1, dark); rect(9, 6, 2, 1, dark); }
+        } else if (blink) { rect(5, 6, 2, 1, dark); rect(9, 6, 2, 1, dark); }
         else { rect(5, 6, 1, 1, dark); rect(10, 6, 1, 1, dark); }
         rect(7, 8, 2, 1, '#b66f68');
         // Tiny personal face marks provide another readable cue at close zoom.
@@ -1179,7 +1197,7 @@
     // Reuse the normalized snapshot for every layered draw. Besides avoiding
     // repeated adapter walks, this keeps pose, carried props, and effects on
     // the same activity if a live state bridge updates during rendering.
-    drawMoodCue(moodFor(r), rect);
+    drawMoodCue(mood, rect);
     drawActionPose(ctx, activity, d, actionPhase, p, rect);
     drawCarriedItem(ctx, r, d, rect, phase, carriedItem, movementBlend);
     drawActionEffects(ctx, activity, d, actionPhase, rect);
