@@ -551,6 +551,38 @@
     const sample = sampleMotion(motion, `${from}:${to}`, distance);
     return sample ? { ...sample, from: motion.from, to: motion.to, pathId: sample.current.pathId, pathIds: motion.pathIds } : null;
   };
+  // Convert a real elapsed-time clock into the same distance-driven sample used
+  // by pathSample/routeSample. Keeping this conversion here gives every scene a
+  // canonical, frame-rate-independent speed and keeps gait phase in sync with
+  // the sampled distance rather than with requestAnimationFrame frequency.
+  const sampleMotionAtTime = (motion, id, elapsedMs, startDistance = 0) => {
+    if (!motion || !Number.isFinite(elapsedMs) || !Number.isFinite(startDistance)) return null;
+    const tileTravelMs = Math.max(1, renderHints.motion.tileTravelMs || 1);
+    const initialDistance = Math.max(0, Math.min(motion.distance, startDistance));
+    const elapsed = Math.max(0, elapsedMs);
+    const distance = Math.min(motion.distance, initialDistance + elapsed / tileTravelMs);
+    const sample = sampleMotion(motion, id, distance);
+    if (!sample) return null;
+    return {
+      ...sample,
+      elapsedMs: elapsed,
+      startDistance: initialDistance,
+      tileTravelMs,
+      speedTilesPerSecond: 1000 / tileTravelMs,
+      durationMs: Math.max(0, (motion.distance - initialDistance) * tileTravelMs),
+      remainingMs: Math.max(0, (motion.distance - distance) * tileTravelMs),
+    };
+  };
+  const samplePathAtTime = (id, elapsedMs, startDistance = 0) => {
+    const motion = pathMotionById[id];
+    const sample = sampleMotionAtTime(motion, id, elapsedMs, startDistance);
+    return sample ? { ...sample, pathId: id } : null;
+  };
+  const sampleRouteAtTime = (from, to, elapsedMs, startDistance = 0) => {
+    const motion = routeMotion(from, to);
+    const sample = sampleMotionAtTime(motion, `${from}:${to}`, elapsedMs, startDistance);
+    return sample ? { ...sample, from: motion.from, to: motion.to, pathId: sample.current.pathId, pathIds: motion.pathIds } : null;
+  };
   const crossings = [
     { id: 'north-wood-bridge', name: '北木桥', bounds: { x: 39, y: 11, w: 9, h: 3 }, west: { x: 38, y: 12 }, east: { x: 48, y: 12 }, path: 'river-crossing-north' },
     { id: 'village-wood-bridge', name: '村中木桥', bounds: { x: 39, y: 20, w: 9, h: 3 }, west: { x: 38, y: 21 }, east: { x: 48, y: 21 }, path: 'river-crossing-middle' },
@@ -1507,6 +1539,14 @@
     },
     routeMotion(from, to) { return routeMotion(from, to); },
     routeSample(from, to, distance) { return sampleRoute(from, to, distance); },
+    pathSampleAtTime(id, elapsedMs, startDistance = 0) { return samplePathAtTime(id, elapsedMs, startDistance); },
+    routeSampleAtTime(from, to, elapsedMs, startDistance = 0) {
+      return sampleRouteAtTime(from, to, elapsedMs, startDistance);
+    },
+    travelDurationMs(from, to) {
+      const motion = routeMotion(from, to);
+      return motion ? motion.distance * Math.max(1, renderHints.motion.tileTravelMs || 1) : null;
+    },
     activitySample(action, elapsedMs) {
       const resolvedAction = activityMotion[action] ? action : 'default';
       const motion = activityMotion[resolvedAction];
@@ -1681,8 +1721,8 @@
       residentAnchorsAreOutdoor: true,
       sandboxChoicesAreOpenEnded: true,
     },
-    indexes: ['locationDirectory', 'pathTileIndex', 'pathStepIndex', 'interactableById', 'landmarkById', 'waterAt', 'shorelineAt', 'interactionCatalog'],
+    indexes: ['locationDirectory', 'pathTileIndex', 'pathStepIndex', 'interactableById', 'landmarkById', 'waterAt', 'shorelineAt', 'interactionCatalog', 'pathSampleAtTime', 'routeSampleAtTime', 'travelDurationMs'],
   };
 
-  window.PixelMap = { tile: 16, cols, rows, tiles, tileVariants, autotileGroups, autotileMasks, renderHints, mapMeta, mapContract, mapQueries, validate, tileLegend, locationOrder, buildings, buildingById, buildingTileIndex, buildingDoorIndex, buildingAccessIndex, anchors, locationAnchorIndex, paths, pathById, pathNodeIndex, pathTileIndex, pathTilesById, pathStepsById, pathStepIndex, pathDistanceById, pathSegmentsById, pathGraph, locationPathIndex, locationRouteIndex, routeMotionByKey, crossings, interactables, landmarks, landmarkById, landmarksByTile, landmarksByKind, interactionRules, activityMotion, interactionResourceByType, resourceRules, interactableIndex, interactableAccessIndex, interactableById, interactablesByLocation, interactablesByAction, interactablesByType, interactablesByLocationAndAction, interactionCatalog, terrainRules, tileMetadata, decorations, decorationIndex, decorationsByType, spawnZones, districts, districtById, districtsByTile, districtsByLandmark, farmPlots, waterway, locationDirectory, locationProfiles, regions, sandbox, activityWindows, walkableTiles, walkableIndex, interactionTiles, interactionIndex };
+  window.PixelMap = { tile: 16, cols, rows, tiles, tileVariants, autotileGroups, autotileMasks, renderHints, mapMeta, mapContract, mapQueries, validate, tileLegend, locationOrder, buildings, buildingById, buildingTileIndex, buildingDoorIndex, buildingAccessIndex, anchors, locationAnchorIndex, paths, pathById, pathNodeIndex, pathTileIndex, pathTilesById, pathStepsById, pathStepIndex, pathDistanceById, pathSegmentsById, pathGraph, locationPathIndex, locationRouteIndex, routeMotionByKey, crossings, interactables, landmarks, landmarkById, landmarksByTile, landmarksByKind, interactionRules, activityMotion, interactionResourceByType, resourceRules, interactableIndex, interactableAccessIndex, interactableById, interactablesByLocation, interactablesByAction, interactablesByType, interactablesByLocationAndAction, interactionCatalog, terrainRules, tileMetadata, decorations, decorationIndex, decorationsByType, spawnZones, districts, districtById, districtsByTile, districtsByLandmark, farmPlots, waterway, locationDirectory, locationProfiles, regions, sandbox, activityWindows, walkableTiles, walkableIndex, interactionTiles, interactionIndex, sampleMotionAtTime, samplePathAtTime, sampleRouteAtTime };
 })();

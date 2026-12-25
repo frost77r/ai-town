@@ -89,7 +89,9 @@
 
 `mapContract` 是可供其他前端模块读取的轻量契约摘要：包含尺寸、12 个地点 ID、地形符号、桥-only 过河、建筑门格保持实体等保证，以及常用索引名称。它不复制地图状态，适合场景初始化时做兼容检查。
 
-`mapQueries` 提供不改变数据的安全查询：`tileAt(x,y)` 越界返回 `null`；`inBounds(x,y)` 判断格坐标，`tileAtPixel(px,py)` 将像素坐标反查为 `{x,y,tile}`，`tileCenter(x,y)` 返回格中心像素；`tileInfo(x,y)` 一次返回格子的字符、变体、自动拼接组/掩码、图块元数据、装饰、建筑和地标引用；`buildingAt(x,y)`、`pathsAt(x,y)`、`landmarksAt(x,y)` 分别做建筑占地、路径覆盖和地标反查，`locationAt(x,y)` 反查该格的地点 anchor；`isWalkable(x,y,allowInteraction)` 按 `terrainRules` 判断可走格（可选将耕地/作物作为交互格）；`location(id)`、`route(from,to)`、`pathSteps(id)`、`pathMotion(id)` 返回地点目录、建议路线、逐格路径或连续运动描述；`pathSample(id,distance)` 按路径距离（格）向边界夹取并在相邻步之间线性插值，返回位置、像素中心、进出方向、转弯标记、剩余距离和归一化进度；采样还提供 `turnFrom`、`turnTo`、`turnBlend`：进入转角前短窗口内从当前行进朝向过渡到下一段朝向，转角处 blend 为 1，直线路段字段为空/为 0。转角窗口按 `turnEaseMs / tileTravelMs` 换算且最多半格，不依赖帧率；采样同时返回 `heading:{x,y,angle}`，为转向前窗口内归一化方向向量与弧度角，直线路段保持当前方向，便于角色连续转身；渲染器可直接使用而无需再次将四方向枚举转成向量，移动位置仍保持恒速。`routeMotion(from,to)` 将 `locationRouteIndex` 的多段路线（含桥）预先拼成一条连续逐格运动缓存，`routeSample(from,to,distance)` 使用与单路径相同的采样契约；两种采样都不会按帧重建路线，距离可由 `deltaMs / renderHints.motion.tileTravelMs` 推进，抵达后再由场景层应用 `arrivalEaseMs`；`waterAt(x,y)` 与 `shorelineAt(x,y)` 直接反查河水/西东岸坐标；`interactablesAt(x,y,'access'|'target')` 反查操作站立格或资源格；`interactablesFor(locationId, action?)` 按地点和可选动作筛选点位；`actionsAt(x,y,mode)` 返回某格去重后的可用动作；`locationActions(locationId)` 汇总地点动作；`isInteractable(x,y,action?,mode)` 判断某格是否有交互点或动作；`decorationsAt(type)` 按 `tree`、`fence`、`flower`、`lamp`、`mineral` 取装饰；`interactionOptions(action,locationId?)` 返回可用的交互点/能力对，`activityWindowsAt(hour)` 返回当前小时的开放节奏提示。查询结果沿用原对象引用，未知 ID 返回 `null` 或空数组，Canvas/输入层无需重复边界判断.
+`pathSampleAtTime(id, elapsedMs, startDistance)` 和 `routeSampleAtTime(from, to, elapsedMs, startDistance)` 是本轮新增的时间驱动移动查询：它们把真实毫秒差按 `renderHints.motion.tileTravelMs` 转为恒速格距离，返回 `speedTilesPerSecond`、`durationMs`、`remainingMs`，并复用转角平滑、距离同步步态与抵达站立帧。场景层可在每次 `requestAnimationFrame` 传入同一动作的真实时间戳，不按帧固定累加，因此 60fps 与低帧率下速度一致；`travelDurationMs(from,to)` 可预估地点路线总时长。
+
+`tileAt(x,y)` 越界返回 `null`；`inBounds(x,y)` 判断格坐标，`tileAtPixel(px,py)` 将像素坐标反查为 `{x,y,tile}`，`tileCenter(x,y)` 返回格中心像素；`tileInfo(x,y)` 一次返回格子的字符、变体、自动拼接组/掩码、图块元数据、装饰、建筑和地标引用；`buildingAt(x,y)`、`pathsAt(x,y)`、`landmarksAt(x,y)` 分别做建筑占地、路径覆盖和地标反查，`locationAt(x,y)` 反查该格的地点 anchor；`isWalkable(x,y,allowInteraction)` 按 `terrainRules` 判断可走格（可选将耕地/作物作为交互格）；`location(id)`、`route(from,to)`、`pathSteps(id)`、`pathMotion(id)` 返回地点目录、建议路线、逐格路径或连续运动描述；`pathSample(id,distance)` 按路径距离（格）向边界夹取并在相邻步之间线性插值，返回位置、像素中心、进出方向、转弯标记、剩余距离和归一化进度；采样还提供 `turnFrom`、`turnTo`、`turnBlend`：进入转角前短窗口内从当前行进朝向过渡到下一段朝向，转角处 blend 为 1，直线路段字段为空/为 0。转角窗口按 `turnEaseMs / tileTravelMs` 换算且最多半格，不依赖帧率；采样同时返回 `heading:{x,y,angle}`，为转向前窗口内归一化方向向量与弧度角，直线路段保持当前方向，便于角色连续转身；渲染器可直接使用而无需再次将四方向枚举转成向量，移动位置仍保持恒速。`routeMotion(from,to)` 将 `locationRouteIndex` 的多段路线（含桥）预先拼成一条连续逐格运动缓存，`routeSample(from,to,distance)` 使用与单路径相同的采样契约；两种采样都不会按帧重建路线，距离可由 `deltaMs / renderHints.motion.tileTravelMs` 推进，抵达后再由场景层应用 `arrivalEaseMs`；`waterAt(x,y)` 与 `shorelineAt(x,y)` 直接反查河水/西东岸坐标；`interactablesAt(x,y,'access'|'target')` 反查操作站立格或资源格；`interactablesFor(locationId, action?)` 按地点和可选动作筛选点位；`actionsAt(x,y,mode)` 返回某格去重后的可用动作；`locationActions(locationId)` 汇总地点动作；`isInteractable(x,y,action?,mode)` 判断某格是否有交互点或动作；`decorationsAt(type)` 按 `tree`、`fence`、`flower`、`lamp`、`mineral` 取装饰；`interactionOptions(action,locationId?)` 返回可用的交互点/能力对，`activityWindowsAt(hour)` 返回当前小时的开放节奏提示。查询结果沿用原对象引用，未知 ID 返回 `null` 或空数组，Canvas/输入层无需重复边界判断.
 
 `validate()` 还会比较这 12 个 ID 与服务端地点表的固定顺序，并检查网格/变体网格尺寸、每格变体范围、图例与图块元数据符号一致、anchor/建筑 ID 精确对齐、建筑完整占地与门外接驳、门口朝向指向室外、显式路线正交且逐格相邻可走、三座桥的完整桥面及其路径覆盖两岸、河流中心线逐行覆盖且与水面/两岸索引一致、菜畦操作门、交互点 access 相邻可走且位于所声明路径以及地点引用有效。它不会在加载时自动运行或修改地图；结果形如 `{ok,errors,checked}`，开发期或自动化 smoke test 可用 `errors` 定位地图契约回归，运行时不应把该检查当作服务器存档/状态校验。
 
@@ -246,6 +248,17 @@
 
 本轮复核地图数据与 `server.js` 地点契约：`PixelMap.validate()` 返回 `{ok:true, errors:[], checked:{locations:12, buildings:12, paths:33, crossings:3, farmPlots:3, interactables:25}}`。天气粒子按索引与时间确定采样，晴天返回 `null`；`npm test` 通过（56 项）。
 
+
+## 第 27 轮 loop 记录（2026-12-25）
+
+- 先核对最近提交、地图说明与 `server.js` 的 12 个地点 ID；保持既有 64×48 地图、12 个地点/建筑、33 条路径、3 座桥、25 个交互点和开放式沙盒规则，不重复改动静态布局。
+- 增加基于真实时间的连续移动采样：`pathSampleAtTime()`、`routeSampleAtTime()` 将毫秒时间差转换为恒速格距离，复用既有 `sampleMotion` 的平滑转向、步态帧和到达停站语义；另提供 `travelDurationMs()` 让场景层能预估路线时长。采样不按帧累加，60fps 与低帧率下速度一致。
+- 仅修改 `public/pixel-map.js` 与 `docs/pixel-map.md`；不改 `server.js`、居民行为 API、存档状态或其他模块。
+- 验证：`node --check public/pixel-map.js`、`PixelMap.validate()` 与 `npm test` 通过；检查路径起点/中途/抵达时间采样、路线总时长和无效输入兜底。
+
+## 验证
+
+本轮复核地图数据与 `server.js` 地点契约：`PixelMap.validate()` 返回 `{ok:true, errors:[], checked:{locations:12, buildings:12, paths:33, crossings:3, farmPlots:3, interactables:25}}`。`pathSampleAtTime` / `routeSampleAtTime` 使用 `tileTravelMs` 将真实毫秒转换为距离，抵达时 `moving:false` 且 `walkFrame:0`；`npm test` 通过（56 项）。
 
 ## 第 26 轮 loop 记录（2026-12-25）
 
