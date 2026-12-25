@@ -647,6 +647,7 @@
       waterShimmerPeriodMs: 950,
       foliagePeriodMs: 1350,
       lampGlowPeriodMs: 2200,
+      weatherParticlePeriodMs: 1400,
       dayNightTransitionMs: 1200,
     },
     // PixelScene can use these constants for frame-rate independent movement:
@@ -1544,6 +1545,8 @@
       const phaseIndex = index < 0 ? phases.length - 1 : index;
       const phase = phases[phaseIndex];
       const duration = Math.max(1, phase.to - phase.from);
+      const solarPhase = ((minutes - 6 * 60) / (12 * 60)) * Math.PI;
+      const daylight = Math.max(0, Math.sin(solarPhase));
       return {
         id: phase.id,
         overlay: phase.overlay,
@@ -1551,20 +1554,43 @@
         from: phase.from,
         to: phase.to,
         progress: Math.max(0, Math.min(1, (normalized - phase.from) / duration)),
+        daylight,
+        nightIntensity: 1 - daylight,
         next: phases[(phaseIndex + 1) % phases.length].id,
       };
     },
     weatherVisual(weather) {
       const aliases = { 晴: 'clear', 小雨: 'rain', 雨: 'rain', 雷雨: 'rain', 大雨: 'rain', 雪: 'snow', 雾: 'fog' };
       const id = aliases[weather] || weather;
-      return renderHints.weather[id] || renderHints.weather.clear;
+      const visual = renderHints.weather[id] || renderHints.weather.clear;
+      return { ...visual, requested: weather, resolved: visual.id };
     },
     visualState(day, minutes, weather) {
       const season = mapQueries.seasonAtDay(day);
       const theme = season ? renderHints.seasons.themes[season.id] || null : null;
       return { season, theme, dayNight: mapQueries.dayNightAt(minutes), weather: mapQueries.weatherVisual(weather) };
     },
-    waterAt(x, y) { return waterway.tileIndex[`${x},${y}`] || null; },
+    animationState(elapsedMs, day, minutes, weather) {
+      if (!Number.isFinite(elapsedMs)) return null;
+      const state = mapQueries.visualState(day, minutes, weather);
+      const period = (name, fallback) => Math.max(1, renderHints.animation[name] || fallback);
+      const cycle = (duration, offset = 0) => ((elapsedMs + offset) % duration + duration) % duration / duration;
+      const wave = (duration, offset = 0) => Math.sin(cycle(duration, offset) * Math.PI * 2);
+      const weatherVisual = state.weather;
+      return {
+        ...state,
+        elapsedMs,
+        water: { phase: cycle(period('waterShimmerPeriodMs', 950)), shimmer: (wave(period('waterShimmerPeriodMs', 950)) + 1) / 2 },
+        foliage: { phase: cycle(period('foliagePeriodMs', 1350)), sway: wave(period('foliagePeriodMs', 1350)) * 0.5 },
+        lamps: { phase: cycle(period('lampGlowPeriodMs', 2200)), glow: 0.72 + wave(period('lampGlowPeriodMs', 2200), 300) * 0.18 },
+        weatherParticles: {
+          phase: cycle(period('weatherParticlePeriodMs', 1400)),
+          intensity: weatherVisual.particles > 0 ? 1 : 0,
+          count: weatherVisual.particles,
+          kind: weatherVisual.id,
+        },
+      };
+    },
     shorelineAt(x, y) { return waterway.shorelineIndex[`${x},${y}`] || null; },
     interactablesAt(x, y, mode = 'target') {
       const index = mode === 'access' ? interactableAccessIndex : interactableIndex;
