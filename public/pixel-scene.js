@@ -1147,6 +1147,25 @@
           }
         }
       }
+      for (let y = 1; y < rows - 1; y += 1) {
+        for (let x = 1; x < cols - 1; x += 1) {
+          const code = canonicalTile(map.tiles?.[y]?.[x]);
+          // A few tiny meadow flowers soften broad grass fields. Restrict them
+          // to open grass so paths, landmarks, crops, buildings, and water stay clear.
+          if (!['g', 'G'].includes(code) || isHomeLand(x, y) || nearBuilding(x, y)
+            || nearAnchor(x, y) || isRoad(x + .5, y + .5)) continue;
+          const seed = (x * 29 + y * 47 + x * y * 5) % 43;
+          if (seed > 2) continue;
+          const left = x * tile, top = y * tile;
+          ctx.fillStyle = '#527348';
+          ctx.fillRect(left + 7, top + 10, 2, 1);
+          ctx.fillRect(left + 8, top + 9, 1, 1);
+          ctx.fillStyle = ['#e8d39a', '#d9a7a0', '#d7dfaa'][seed];
+          ctx.fillRect(left + 7, top + 8, 2, 2);
+          ctx.fillStyle = '#f3e4b8';
+          ctx.fillRect(left + 8, top + 8, 1, 1);
+        }
+      }
       for (let i = 0; i < 12; i += 1) {
         const x = (i * 19 + 3) % cols, y = (i * 11 + 8) % rows;
         const code = canonicalTile(map.tiles?.[y]?.[x]);
