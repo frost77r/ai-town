@@ -347,10 +347,21 @@
       // On first mount, age bubbles from the event timestamp instead of replaying
       // the whole persisted event window as if every line had just been spoken.
       const active = new Set((state?.residents || []).map(resident => resident.id));
+      const firstReplay = lastEvents.size === 0;
       for (const event of [...(state?.events || [])].reverse()) {
         if (!['speech', 'conversation'].includes(event.type) || lastEvents.has(eventKey(event))) continue;
         const timestamp = Date.parse(event.at);
-        const age = Number.isFinite(timestamp) ? clamp(Date.now() - timestamp, 0, 6000) : 0;
+        let age = Number.isFinite(timestamp) ? clamp(Date.now() - timestamp, 0, 6000) : null;
+        // Older saved events may not have an ISO timestamp. Do not make an
+        // entire persisted history look freshly spoken after a reload; retain
+        // only a small current-tick window for those legacy records.
+        if (age === null) {
+          const tickAge = Number.isFinite(state?.tick) && Number.isFinite(Number(event.tick))
+            ? Math.max(0, Number(state.tick) - Number(event.tick)) : null;
+          const sameDay = event.day == null || state?.day == null || Number(event.day) === Number(state.day);
+          if (firstReplay && (!sameDay || tickAge === null || tickAge > 2)) continue;
+          age = tickAge === null ? 0 : clamp(tickAge * 1000, 0, 6000);
+        }
         if (age >= 6000) continue;
         for (const id of (Array.isArray(event.people) ? event.people : [])) {
           if (!active.has(id)) continue;
