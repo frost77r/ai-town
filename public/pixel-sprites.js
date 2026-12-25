@@ -394,19 +394,21 @@
     // A full-cycle lift starts and ends at the same resting height. Reusing this
     // eased envelope for hand-held actions prevents the old integer phase from
     // jumping by several logical pixels at the 3 -> 0 wraparound.
-    const actionLift = (1 - Math.cos(cycle * Math.PI / 2)) * 1.5;
+    const rhythm = activityRhythms[p.walkStyle] || [0, 1, 1, 0];
+    const rhythmPhase = cycle * Math.PI / 2 + rhythm[0];
+    const actionLift = (1 - Math.cos(rhythmPhase)) * 1.5 * rhythm[2];
     // Keep the small tool/prop motions continuous when activityFrame is fed from
     // the same interpolated clock as the resident's gait. Sparkles and other
     // pixel accents still use the nearest logical frame below.
-    const swing = Math.sin(cycle * Math.PI / 2);
-    const drift = Math.sin(cycle * Math.PI) * 0.35;
+    const swing = Math.sin(rhythmPhase) * rhythm[1];
+    const drift = Math.sin(cycle * Math.PI + rhythm[0]) * 0.35;
     // Split the gait into two smooth half-waves.  Activity poses use these
     // envelopes instead of testing an integer frame, so a caller-supplied
     // fractional phase never makes an arm/tool teleport at a beat boundary.
     const leftBeat = Math.max(0, swing);
     const rightBeat = Math.max(0, -swing);
     const pulse = (swing + 1) / 2;
-    const breath = Math.sin(cycle * Math.PI / 2) * 0.5;
+    const breath = Math.sin(rhythmPhase) * 0.5;
     // Work tools use the same eased lift as hand-held props so every pose
     // returns to its resting height continuously at the cycle boundary.
     const toolLift = actionLift;
@@ -1374,6 +1376,13 @@
     soft: [1, 0.11, 0.15], measured: [1, 0.09, 0.62], floating: [2, 0.055, 0.28], grounded: [1, 0.14, 0.92],
     bright: [2, 0.065, 0.48], steady: [1, 0.10, 1.14], lively: [2, 0.07, 0.76], wide: [1, 0.12, 0.34],
     light: [2, 0.05, 1.32], brisk: [1, 0.085, 0.81], careful: [1, 0.095, 0.19], formal: [2, 0.06, 1.02]
+  };
+  // Activity gestures share the caller-owned phase while each resident keeps a
+  // subtle timing, weight, and hand-side signature for readable individuality.
+  const activityRhythms = {
+    soft: [0.08, 0.92, 0.94, -0.16], measured: [0.42, 1.02, 1.04, 0.10], floating: [0.72, 0.78, 0.82, 0.18], grounded: [1.02, 1.08, 1.14, -0.12],
+    bright: [1.34, 1.12, 1.08, 0.16], steady: [1.66, 0.88, 0.96, -0.08], lively: [1.92, 1.20, 1.16, 0.22], wide: [2.18, 1.06, 1.10, -0.18],
+    light: [2.46, 0.82, 0.86, 0.14], brisk: [2.72, 1.10, 1.06, -0.10], careful: [3.02, 0.84, 0.90, 0.06], formal: [3.34, 0.94, 0.98, -0.06]
   };
 
   function drawResident(ctx, r, px, py, dir, frame, scale) {
