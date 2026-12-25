@@ -1,3 +1,14 @@
+## 第 9 轮 loop 记录（2026-12-25）
+
+- 先核对上一轮提交、地图说明和 `server.js` 地点 ID；保持 64×48 地图及既有 12 个地点、路网和交互布局不变。
+- 优化地点组合路线构建：路径逐格数组建立时同步预计算坐标到 step 序号的索引，`routeSlice()` 通过坐标索引直接取两端位置，不再为每条地点间组合路线扫描整条路径数组。
+- 本轮只修改 `public/pixel-map.js` 与本说明；不改服务端、居民 API、路线语义或地图布局。
+- 验证语法、所有组合路线与索引端点一致性、既有地图契约和 `npm test`，完成后提交，不 push、不启动常驻服务。
+
+`pathStepPositionsById[pathId]` 是路径专属的坐标反向索引，键为 `"x,y"`、值为该格在 `pathStepsById[pathId]` 中出现的 step 序号数组；数组形式保留路径重复经过同一格的兼容性。`routeSlice()` 仍从端点候选中选取索引距离最短的一对并返回同样方向的规范 step 切片，组合路线和查询结果不变。
+
+---
+
 ## 第 8 轮 loop 记录（2026-12-25）
 
 - 先看最近提交与地图说明，确认 `server.js` 地点 ID 仍对应 `square`、`cafe`、`library`、`park`、`market`、`bakery`、`clinic`、`school`、`workshop`、`river`、`homes`、`townhall`；保留既有地图和路线数据，不重复已完成的静态地图工作。
