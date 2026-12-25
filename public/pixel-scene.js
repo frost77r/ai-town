@@ -1533,9 +1533,13 @@
         }
         // Shorten the chase time while following a moving resident: the normal
         // easing feels soft for camera acquisition, but leaves a speed-dependent
-        // gap behind a continuously moving target. Keep the slower ease at rest.
-        const followingWalk = autoFollow && followedResident && walks.has(followedResident);
-        const blend = 1 - Math.exp(-delta / (followingWalk ? 55 : 85));
+        // gap behind a continuously moving target. Scale the chase with the
+        // square root of the simulation speed so 4x travel does not pull the
+        // resident toward the edge while keeping enough damping to avoid shake.
+        const followingWalk = autoFollow && followedResident && walks.get(followedResident);
+        const followSpeed = followingWalk ? followingWalk.speed : 1;
+        const cameraEase = followingWalk ? Math.max(28, 55 / Math.sqrt(followSpeed)) : 85;
+        const blend = 1 - Math.exp(-delta / cameraEase);
         zoom += (aimZoom - zoom) * blend;
         camX += (aimCamX - camX) * blend;
         camY += (aimCamY - camY) * blend;
