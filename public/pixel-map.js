@@ -472,6 +472,9 @@
     const incoming = directionBetween(motion.steps[stepIndex - 1], current);
     const outgoing = directionBetween(current, motion.steps[stepIndex + 1]);
     const turning = Boolean(incoming && outgoing && incoming !== outgoing);
+    const motionHints = renderHints.motion;
+    const walkCycle = ((clamped * motionHints.tileTravelMs) / motionHints.walkCycleMs) % 1;
+    const walkFrame = Math.floor(walkCycle * motionHints.walkFrames) % motionHints.walkFrames;
     return {
       id,
       distance: clamped,
@@ -489,6 +492,8 @@
       incoming,
       outgoing: outgoing || direction,
       turning,
+      walkCycle,
+      walkFrame,
       atStart: clamped <= 0,
       atEnd: clamped >= motion.distance,
       current,
@@ -1453,6 +1458,12 @@
     },
     routeMotion(from, to) { return routeMotion(from, to); },
     routeSample(from, to, distance) { return sampleRoute(from, to, distance); },
+    activitySample(action, elapsedMs) {
+      const motion = activityMotion[action] || activityMotion.default;
+      if (!Number.isFinite(elapsedMs)) return null;
+      const phase = ((elapsedMs % motion.loopMs) + motion.loopMs) % motion.loopMs / motion.loopMs;
+      return { action, pose: motion.pose, phase, frame: Math.floor(phase * motion.frames), frames: motion.frames, facing: motion.facing, effect: motion.effect };
+    },
     waterAt(x, y) { return waterway.tileIndex[`${x},${y}`] || null; },
     shorelineAt(x, y) { return waterway.shorelineIndex[`${x},${y}`] || null; },
     interactablesAt(x, y, mode = 'target') {
