@@ -1186,6 +1186,43 @@
         ctx.fillStyle = '#7eaa62'; ctx.fillRect(x - 27, y - 8, 2, 7); ctx.fillRect(x - 25, y - 10, 2, 9);
       }
     }
+    function drawDistrictPlaque(label, x, y, accent) {
+      ctx.save();
+      ctx.font = '9px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      const width = Math.ceil(ctx.measureText(label).width) + 10;
+      const left = x * tile - width / 2, top = y * tile - 6;
+      // District markers are intentionally quiet: they establish the expanded
+      // map's regions without becoming another layer of clickable name tags.
+      ctx.fillStyle = '#26392dcc'; ctx.fillRect(left, top, width, 12);
+      ctx.fillStyle = accent; ctx.fillRect(left, top, 3, 12);
+      ctx.fillStyle = '#f8e8b2'; ctx.fillText(label, x * tile + 1, y * tile);
+      ctx.restore();
+    }
+    function drawDistrictPlaques() {
+      if (!modernLegend) return;
+      drawDistrictPlaque('林地采集区', 4.1, 9.8, '#83b85d');
+      drawDistrictPlaque('社区农田', 3.6, 28.6, '#d7b467');
+      drawDistrictPlaque('商业街', 24.2, 11.1, '#d27d5c');
+      drawDistrictPlaque('河湾钓鱼区', 52.8, 17.1, '#78c7db');
+    }
+    function drawSceneHud() {
+      const events = Array.isArray(state?.events) ? state.events : [];
+      const event = events[0];
+      const kind = event?.type === 'conversation' ? '相遇' : event?.type === 'speech' ? '居民说' : event?.type === 'move' ? '去往' : '小镇消息';
+      const raw = event?.text || event?.name || '';
+      const detail = String(raw).replace(/^.*?[：:「“]/, '').replace(/[」”]$/, '').trim();
+      const message = detail ? `${kind} · ${detail}` : `天气 · ${state?.weather || '晴'}　自由探索中`;
+      ctx.save();
+      ctx.font = '11px sans-serif'; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+      const maxWidth = Math.max(150, width - 32);
+      const barWidth = Math.min(maxWidth, Math.max(174, Math.ceil(ctx.measureText(message).width) + 30));
+      const left = width - barWidth - 12, top = 12;
+      ctx.fillStyle = '#26392de8'; ctx.fillRect(left, top, barWidth, 24);
+      ctx.fillStyle = '#eecb68'; ctx.fillRect(left, top, 4, 24);
+      ctx.fillStyle = '#f8e8b2'; ctx.fillRect(left + 11, top + 9, 5, 5);
+      ctx.fillStyle = '#fff7d8'; ctx.fillText(message, left + 23, top + 12, barWidth - 29);
+      ctx.restore();
+    }
     function drawBuildingMotion(now) {
       const seconds = reduceMotion ? 0 : now / 1000;
       ctx.save();
@@ -1255,6 +1292,7 @@
       for (let x = 17; x < 27 && x < cols; x += 1) { ctx.fillStyle = '#91b75d'; ctx.fillRect(x * tile, Math.min(rows - 1, 25) * tile, tile, 2); ctx.fillStyle = '#d6c488'; ctx.fillRect(x * tile + 4, Math.min(rows - 1, 25) * tile + 3, 2, 8); ctx.fillRect(x * tile + 10, Math.min(rows - 1, 25) * tile + 3, 2, 8); }
       for (const buildingData of map.buildings || []) building(buildingData);
       drawPlaceFeatures();
+      drawDistrictPlaques();
       // Non-building places still need a readable in-canvas label. Keeping this
       // in the static layer avoids recreating DOM labels every state poll and
       // makes the park/river targets discoverable when the semantic controls are
@@ -1623,7 +1661,9 @@
         drawSafeBubble(layout, point.x + dx, point.y + dy - 8 - lift);
         ctx.restore();
       }
-      ctx.restore(); canvas.dataset.phase = phase(state.gameTime);
+      ctx.restore();
+      drawSceneHud();
+      canvas.dataset.phase = phase(state.gameTime);
     }
     function cameraMoving() {
       return !!panInertia || Math.abs(aimZoom - zoom) >= .001 || Math.abs(aimCamX - camX) >= .1 || Math.abs(aimCamY - camY) >= .1;
