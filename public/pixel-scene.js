@@ -331,9 +331,8 @@
       if (walk) return pointAt(walk, clamp((elapsed - walk.start) / walk.duration, 0, 1));
       const arrival = arrivals.get(resident?.id);
       if (arrival) {
-        const progress = clamp((elapsed - arrival.start) / (arrival.duration || 220), 0, 1);
-        const blend = progress * progress * (3 - 2 * progress);
-        return { x: arrival.from.x + (arrival.to.x - arrival.from.x) * blend, y: arrival.from.y + (arrival.to.y - arrival.from.y) * blend, dir: arrival.direction || 'down' };
+        const sample = arrivalSample(arrival);
+        return { ...sample.point, dir: arrival.direction || 'down' };
       }
       if (isTraveling(resident)) {
         const stalled = stalledTravelPoints.get(resident?.id);
@@ -666,6 +665,18 @@
     function smoothStep(progress) {
       const value = clamp(progress, 0, 1);
       return value * value * (3 - 2 * value);
+    }
+    function arrivalSample(arrival) {
+      const settling = clamp((elapsed - arrival.start) / (arrival.duration || 220), 0, 1);
+      const blend = smoothStep(settling);
+      return {
+        settling,
+        blend,
+        point: {
+          x: arrival.from.x + (arrival.to.x - arrival.from.x) * blend,
+          y: arrival.from.y + (arrival.to.y - arrival.from.y) * blend,
+        },
+      };
     }
     function easedProgress(progress) {
       // Keep a constant cruise speed for most of the route, then brake smoothly
@@ -1716,11 +1727,12 @@
         }
         let point = walk
           ? pointAt(walk, clamp((elapsed - walk.start) / walk.duration, 0, 1))
-          : visualPointFor(resident);
+          : stationFor(resident);
         // Keep the camera's target on the same short landing blend that the
         // sprite uses after a route ends, rather than chasing the stale station
         // point for one extra arrival transition.
         const arrival = !walk && arrivals.get(resident.id);
+        let sampledArrivalSample = null;
         if (arrival) {
           if (arrival.speed !== currentSpeed) {
             const progress = clamp((elapsed - arrival.start) / (arrival.duration || 220), 0, 1);
@@ -1728,20 +1740,17 @@
             arrival.start = elapsed - progress * arrival.duration;
             arrival.speed = currentSpeed;
           }
-          const settling = clamp((elapsed - arrival.start) / (arrival.duration || 220), 0, 1);
-          const blend = settling * settling * (3 - 2 * settling);
-          point = {
-            x: arrival.from.x + (arrival.to.x - arrival.from.x) * blend,
-            y: arrival.from.y + (arrival.to.y - arrival.from.y) * blend,
-          };
-        }
+          sampledArrivalSample = arrivalSample(arrival);
+          point = sampledArrivalSample.point;
+        } else if (!walk) point = visualPointFor(resident);
         let entry = drawEntryPool[entryIndex];
-        if (!entry) drawEntryPool[entryIndex] = entry = { resident: null, idKey: '', depth: 0, point: null };
+        if (!entry) drawEntryPool[entryIndex] = entry = { resident: null, idKey: '', depth: 0, point: null, arrivalSample: null };
         if (entry.resident !== resident) entry.idKey = String(resident.id);
         entry.resident = resident;
         entry.point = point;
         entry.arrival = arrival || null;
-        entry.settling = arrival ? clamp((elapsed - arrival.start) / (arrival.duration || 220), 0, 1) : 1;
+        entry.arrivalSample = sampledArrivalSample;
+        entry.settling = arrival ? sampledArrivalSample?.settling ?? 0 : 1;
         entry.depth = point.y;
         drawOrder.push(entry);
         entryIndex += 1;
@@ -1749,7 +1758,7 @@
       const followedEntry = followedResident && drawOrder.find(entry => entry.resident.id === followedResident);
       followPoint = followedEntry?.point || null;
       drawOrder.sort((a, b) => a.depth - b.depth || a.idKey.localeCompare(b.idKey));
-      for (const { resident, point: orderedPoint, arrival: sampledArrival, settling: sampledSettling } of drawOrder) {
+      for (const { resident, point: orderedPoint, arrival: sampledArrival, settling: sampledSettling, arrivalSample: sampledLanding } of drawOrder) {
         const old = previous.get(resident.id);
         previous.set(resident.id, resident.location);
         let point = orderedPoint || stationFor(resident);
@@ -1778,14 +1787,13 @@
         }
         const arrival = sampledArrival || arrivals.get(resident.id);
         if (arrival) {
-          if (sampledArrival) settling = sampledSettling;
-          else {
-            settling = clamp((elapsed - arrival.start) / (arrival.duration || 220), 0, 1);
-            const arrivalBlend = smoothStep(settling);
-            point = {
-              x: arrival.from.x + (arrival.to.x - arrival.from.x) * arrivalBlend,
-              y: arrival.from.y + (arrival.to.y - arrival.from.y) * arrivalBlend,
-            };
+          if (sampledArrival) {
+            settling = sampledLanding?.settling ?? sampledSettling;
+            point = sampledLanding?.point || point;
+          } else {
+            const sampled = arrivalSample(arrival);
+            settling = sampled.settling;
+            point = sampled.point;
           }
           direction = arrival.direction || direction;
           if (settling >= 1) arrivals.delete(resident.id);
