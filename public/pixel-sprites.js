@@ -1028,31 +1028,34 @@
     const actionCycle = loopPhase(actionPhase) / 4;
     // A smooth center-of-mass loop gives stationary expressive activities a
     // continuous weight shift, independent of the discrete sparkle/effect beats.
-    const activitySway = activity === 'dancing' ? Math.sin(actionCycle * Math.PI * 2) * 0.65
+    // The activity envelope also governs the body-level weight shift. Keeping
+    // these offsets in the same eased envelope as the tools/effects prevents a
+    // new task from snapping the torso or shoes before its prop pose fades in.
+    const activitySway = (activity === 'dancing' ? Math.sin(actionCycle * Math.PI * 2) * 0.65
       : activity === 'exercising' ? Math.sin(actionCycle * Math.PI * 2) * 0.3
-        : activity === 'swimming' ? Math.sin(actionCycle * Math.PI * 2) * 0.22 : 0;
-    const seated = ['reading', 'writing', 'resting', 'sleeping', 'meditating'].includes(activity);
-    const groundWork = ['planting', 'digging', 'watering', 'harvesting', 'gathering', 'collecting', 'animalCare'].includes(activity);
-    const groundCrouch = groundWork ? (1 - Math.cos(actionCycle * Math.PI * 2)) * 0.55 : 0;
-    const activityBob = ['dancing', 'exercising', 'swimming', 'playing'].includes(activity)
+        : activity === 'swimming' ? Math.sin(actionCycle * Math.PI * 2) * 0.22 : 0) * activityBlend;
+    const seated = activityBlend > 0.001 && ['reading', 'writing', 'resting', 'sleeping', 'meditating'].includes(activity);
+    const groundWork = activityBlend > 0.001 && ['planting', 'digging', 'watering', 'harvesting', 'gathering', 'collecting', 'animalCare'].includes(activity);
+    const groundCrouch = groundWork ? (1 - Math.cos(actionCycle * Math.PI * 2)) * 0.55 * activityBlend : 0;
+    const activityBob = (['dancing', 'exercising', 'swimming', 'playing'].includes(activity)
       ? (1 - Math.cos(actionCycle * Math.PI * 4)) * -0.22
       : groundWork ? (1 - Math.cos(actionCycle * Math.PI * 2)) * 0.38
-        : seated ? Math.sin(actionCycle * Math.PI * 2) * 0.18 : 0;
+        : seated ? Math.sin(actionCycle * Math.PI * 2) * 0.18 : 0) * activityBlend;
     // Heavy tools dip on the downstroke, when the tool returns to its low
     // position at the activity-loop seam. A rounded periodic pulse keeps the
     // strike weighted while matching pose and velocity across phase 4 -> 0.
-    const toolImpact = activity === 'chopping' || activity === 'mining'
-      ? Math.pow((1 + Math.cos(actionCycle * Math.PI * 2)) / 2, 2) * 0.32 : 0;
+    const toolImpact = (activity === 'chopping' || activity === 'mining')
+      ? Math.pow((1 + Math.cos(actionCycle * Math.PI * 2)) / 2, 2) * 0.32 * activityBlend : 0;
     // Stationary work gets a smooth, full-cycle reach/return in the arms. Using
     // the same periodic envelope as the torso sway gives matching pose and
     // velocity at the activity-loop seam (phase 4 -> 0), avoiding a tiny wrist
     // reversal when callers provide fractional frames at display rate.
     const working = ['fishing', 'planting', 'digging', 'watering', 'chopping', 'mining', 'cooking', 'building', 'crafting', 'harvesting', 'gathering', 'collecting', 'repairing', 'cleaning', 'sewing', 'animalCare'].includes(activity);
-    const workReach = working ? Math.sin(actionCycle * Math.PI * 2) * 0.7 : 0;
+    const workReach = working ? Math.sin(actionCycle * Math.PI * 2) * 0.7 * activityBlend : 0;
     // Stationary tasks shift weight between the feet in a small, full-cycle
     // sway. Keep it activity-phase-driven so the silhouette settles exactly at
     // the same place at every loop boundary, with no renderer-owned clock.
-    const workLean = working ? Math.sin(actionCycle * Math.PI * 2) * 0.22 : 0;
+    const workLean = working ? Math.sin(actionCycle * Math.PI * 2) * 0.22 * activityBlend : 0;
     // The middle beat is a passing pose rather than a duplicate standing pose.
     // Use a raised cosine instead of a half-cycle sine: it narrows the stance at
     // phase 2 while both position and velocity return to the same value at the
