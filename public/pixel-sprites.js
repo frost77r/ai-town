@@ -560,8 +560,10 @@
     else if (/水|药|瓶|drink|potion/.test(item)) kind = 'bottle';
     else if (/篮|筐|basket/.test(item)) kind = 'basket';
     else if (/针|线|缝|needle|thread/.test(item)) kind = 'sewing';
-    else if (/布料|织物|羊毛|棉花|布匹|fabric|cloth|wool|cotton|textile/.test(item)) kind = 'fabric';
-    else if (/陶器|陶杯|陶罐|陶碗|pottery|ceramic|clay pot/.test(item)) kind = 'pottery';
+    else if (/布料|织物|布匹|fabric|cloth|textile/.test(item)) { kind = 'fabric'; variant = 'cloth'; }
+    else if (/羊毛|wool/.test(item)) { kind = 'fabric'; variant = 'wool'; }
+    else if (/棉花|棉絮|cotton/.test(item)) { kind = 'fabric'; variant = 'cotton'; }
+    else if (/陶器|陶杯|陶罐|陶碗|陶土|制陶|陶艺|pottery|ceramic|clay\s*(?:pot|cup|bowl)?/.test(item)) { kind = 'pottery'; variant = /杯|cup/.test(item) ? 'cup' : /碗|bowl/.test(item) ? 'bowl' : 'pot'; }
     else if (/面包|bread/.test(item)) { kind = 'food'; variant = 'bread'; }
     else if (/蜂蜜|奶酪|cheese|honey/.test(item)) { kind = 'food'; variant = 'jar'; }
     else if (/鸡蛋|鸭蛋|egg/.test(item)) { kind = 'food'; variant = 'egg'; }
@@ -684,14 +686,32 @@
     } else if (kind === 'sewing') {
       rect(x, y + 1, 5, 3, '#b48bc3'); rect(x + 2, y, 1, 3, '#c9d0b5'); rect(x + 3, y, 2, 1, '#e87570');
     } else if (kind === 'fabric') {
-      // Folded cloth reads separately from the needle/thread sewing kit.
-      rect(x, y + 2, 5, 3, '#b48bc3'); rect(x + 1, y + 1, 5, 3, '#d7c1d9');
-      rect(x + 2, y + 2, 3, 1, '#f0dcec'); rect(x + 4, y + 1, 2, 1, '#9c78a8');
+      // Folded cloth, fluffy wool, and raw cotton have distinct silhouettes.
+      if (variant === 'wool') {
+        rect(x + 1, y + 1, 4, 4, '#eee7dc'); rect(x, y + 2, 2, 2, '#d7d1c8');
+        rect(x + 2, y, 2, 1, '#fffaf0'); rect(x + 4, y + 3, 2, 2, '#e5ded4');
+      } else if (variant === 'cotton') {
+        rect(x + 1, y + 2, 4, 3, '#fff8e9'); rect(x + 2, y, 3, 3, '#f3ead9');
+        rect(x, y + 3, 2, 2, '#fffdf4'); rect(x + 4, y + 1, 2, 2, '#fffdf4');
+        rect(x + 3, y + 4, 1, 2, '#789c62');
+      } else {
+        rect(x, y + 2, 5, 3, '#b48bc3'); rect(x + 1, y + 1, 5, 3, '#d7c1d9');
+        rect(x + 2, y + 2, 3, 1, '#f0dcec'); rect(x + 4, y + 1, 2, 1, '#9c78a8');
+      }
     } else if (kind === 'pottery') {
-      // A glazed vessel silhouette distinguishes crafted ceramics from bottles.
-      rect(x + 1, y, 4, 1, '#d9b88b'); rect(x, y + 1, 6, 3, '#bd8268');
-      rect(x + 1, y + 4, 4, 1, '#a96958'); rect(x + 1, y + 2, 1, 1, '#e8c5a0');
-      rect(x + 4, y + 1, 1, 2, '#e0aa85');
+      // Cup, bowl, and storage pot keep the handmade silhouette readable.
+      if (variant === 'cup') {
+        rect(x + 1, y, 4, 1, '#e1c69c'); rect(x + 1, y + 1, 4, 4, '#bd8268');
+        rect(x + 2, y + 1, 2, 1, '#704e43'); rect(x + 5, y + 2, 2, 2, '#bd8268');
+        rect(x + 2, y + 4, 2, 1, '#e0aa85');
+      } else if (variant === 'bowl') {
+        rect(x, y + 1, 6, 1, '#d9b88b'); rect(x + 1, y + 2, 4, 2, '#bd8268');
+        rect(x + 2, y + 4, 2, 1, '#a96958'); rect(x + 1, y + 2, 1, 1, '#e0aa85');
+      } else {
+        rect(x + 1, y, 4, 1, '#d9b88b'); rect(x, y + 1, 6, 3, '#bd8268');
+        rect(x + 1, y + 4, 4, 1, '#a96958'); rect(x + 1, y + 2, 1, 1, '#e8c5a0');
+        rect(x + 4, y + 1, 1, 2, '#e0aa85');
+      }
     } else if (kind === 'food') {
       if (variant === 'egg') {
         rect(x + 1, y + 1, 4, 4, '#efe5cb'); rect(x + 2, y, 2, 1, '#fff7df');
