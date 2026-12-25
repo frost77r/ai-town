@@ -897,7 +897,17 @@
       const doorData = buildingData.door && typeof buildingData.door === 'object' ? buildingData.door : null;
       ctx.fillStyle = '#604a38'; ctx.fillRect(x + 2, y + 8, w, h);
       ctx.fillStyle = buildingData.wall || '#d4bd83'; ctx.fillRect(x, y + 5, w, h - 5);
+      // A compact foundation lip separates walls from grass while keeping the
+      // footprint/collision identical. The inset highlights give broad walls a
+      // little masonry depth without competing with their location-specific art.
+      ctx.fillStyle = '#a88c61'; ctx.fillRect(x + 1, y + h - 3, w - 2, 2);
+      ctx.fillStyle = '#ead39a'; ctx.fillRect(x + 2, y + 12, 2, Math.max(3, h - 20));
+      ctx.fillStyle = '#c8ae78'; ctx.fillRect(x + w - 4, y + 12, 2, Math.max(3, h - 20));
       ctx.fillStyle = buildingData.roof || '#a65d4d'; ctx.fillRect(x - 3, y, w + 6, 10);
+      // Pixel roof seam and eave break up large flat roof colors, staying above
+      // the façade's windows and preserving each building's existing hit area.
+      ctx.fillStyle = '#ffffff'; ctx.globalAlpha = .13; ctx.fillRect(x, y + 2, w, 1); ctx.globalAlpha = 1;
+      ctx.fillStyle = '#734a3b'; ctx.fillRect(x - 2, y + 7, w + 4, 2);
       ctx.fillStyle = '#6b4939'; ctx.fillRect(x - 1, y + 9, w + 2, 2);
       const windowTiles = Array.isArray(buildingData.windows) && buildingData.windows.length
         ? buildingData.windows
