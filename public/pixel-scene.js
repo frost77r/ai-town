@@ -738,7 +738,9 @@
       ctx.restore();
     }
     function drawTreeMotion(now) {
-      if (reduceMotion || !treeTiles.length) return;
+      // Seasonal canopy colors are state-driven and should remain visible even
+      // when motion is reduced; only the highlight sway is suppressed.
+      if (!treeTiles.length) return;
       renderTerrainLayer(now);
     }
     function drawAmbient(now) {
@@ -1435,10 +1437,24 @@
       // old canopy began two pixels above the cell, so a tree beside a road,
       // fence, or building visibly intruded into that neighboring space even
       // when the map's collision/path tiles were correct.
+      const season = String(state?.season || 'spring').toLowerCase();
+      const canopy = season === 'autumn'
+        ? (variant ? ['#a94f38', '#c7753e', '#d08a45'] : ['#bf6038', '#d9823d', '#de9b4b'])
+        : season === 'winter'
+          ? (variant ? ['#526d68', '#668179', '#78948a'] : ['#668176', '#7d9789', '#99ab99'])
+          : season === 'summer'
+            ? (variant ? ['#285c3a', '#367249', '#52854b'] : ['#397548', '#4c8950', '#72a34f'])
+            : (variant ? ['#35633d', '#427746', '#52874a'] : ['#427746', '#52874a', '#61944e']);
+      const tone = (x / tile * 3 + y / tile * 5 + variant) % canopy[0].length;
       ctx.fillStyle = '#554332'; ctx.fillRect(x + tile / 2 - 2, y + 9, 4, 6);
-      ctx.fillStyle = variant ? '#35633d' : '#427746'; ctx.fillRect(x + 1, y + 5, 14, 7);
-      ctx.fillStyle = variant ? '#52874a' : '#61944e'; ctx.fillRect(x + 3, y + 2, 10, 7);
-      ctx.fillStyle = '#82a958'; ctx.fillRect(x + 6, y + 3, 3, 2);
+      ctx.fillStyle = canopy[0][tone]; ctx.fillRect(x + 1, y + 5, 14, 7);
+      ctx.fillStyle = canopy[1][tone]; ctx.fillRect(x + 3, y + 2, 10, 7);
+      ctx.fillStyle = canopy[2][tone]; ctx.fillRect(x + 6, y + 3, 3, 2);
+      if (season === 'winter') {
+        ctx.fillStyle = '#dce8df';
+        ctx.fillRect(x + 3, y + 3, 4, 1);
+        ctx.fillRect(x + 10, y + 6, 3, 1);
+      }
     }
     function drawBuildingRoof(buildingData, x, y, w) {
       const id = String(buildingData.id || '');
