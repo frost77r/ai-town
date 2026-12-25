@@ -1,11 +1,9 @@
-## 第 2 轮 loop 记录（2026-12-25）
+## 第 3 轮 loop 记录（2026-12-25）
+- 沿用上一轮路线命中缓存与地图布局；新增格坐标入口 `mapQueries.tileRouteHit(from,to,x,y,options)`，供非 Canvas 输入及居民当前位置恢复直接查询。
+- tile/pixel 入口共用同一命中解析与 WeakMap 反向索引；更新 `mapContract.indexes`。仅改 `public/pixel-map.js` 与本说明，不改布局或服务器。
+- 验证：语法检查、格/像素结果等价与边界 smoke check，以及 `npm test`。
 
-- 沿用上一轮新增的任意格路线像素命中接口，不重做地图布局或已有路线功能。
-- 优化 `mapQueries.tileRouteHitAtPixel()`：路线首次命中时为该不可变 motion 建立逐格 step/segment 反向索引；后续鼠标移动只做 O(1) 当前格查询，避免每帧重复扫描整条路线。索引以 `WeakMap` 按 motion 缓存，不延长路线对象生命周期。
-- 仅修改 `public/pixel-map.js` 与本说明；未触碰 `server.js`、居民 API/状态/存档或其他文件。
-- 验证：脚本语法检查、起点/中段/终点/非路径格命中、步段引用与边界输入 smoke check，以及 `npm test`。
-
-`tileRouteHitAtPixel(from,to,px,py,options)` 的结果契约不变：无效像素为 `null`，有效地图格但路线不可用为 `motion:null` 且空 `steps` / `segments`，可用路线返回原始 `motion` 与规范 step/segment 引用数组。segment 索引覆盖其水平/垂直逐格范围；路线步与段若共享同一格，均会保留。缓存只针对路线对象，且结果不修改地图、路线或居民状态。
+`tileRouteHit(from,to,x,y,options)` 只接受地图内整数格坐标；非法/越界输入返回 `null`，合法格但路线不可用时返回带 `motion:null` 和空 `steps` / `segments` 的命中对象。可达路线结果与 `tileRouteHitAtPixel()` 完全一致：保留原始 motion，step 与 segment 均复用路线规范引用，交叉格的多个命中都不会丢失。两个入口按同一地图坐标索引缓存，不改变地图或居民状态。
 
 
 - 复核近期地图提交、地图契约文档和 `server.js` 的 12 个地点 ID；保留既有 64×48 地图、建筑、路线、交互点与时间驱动移动，不重做已完成布局。
