@@ -846,6 +846,42 @@
     store: { label: '存放', duration: 15, energy: 1, tool: null, output: ['stored-item'], repeatable: true },
     cook: { label: '烹饪', duration: 35, energy: 5, tool: null, output: ['meal'], repeatable: true },
   };
+  // Visual activity cues keep the map-side affordance contract useful to a
+  // Canvas scene without prescribing behavior. `loopMs` is real render time;
+  // the server-side `duration` above remains the gameplay clock in minutes.
+  const activityMotion = {
+    default: { pose: 'idle', loopMs: 900, frames: 2, facing: 'target', effect: null },
+    read: { pose: 'read', loopMs: 1200, frames: 3, facing: 'down', effect: null },
+    post: { pose: 'write', loopMs: 1000, frames: 3, facing: 'target', effect: 'paper' },
+    till: { pose: 'hoe', loopMs: 760, frames: 4, facing: 'target', effect: 'soil-puffs' },
+    plant: { pose: 'plant', loopMs: 1050, frames: 4, facing: 'target', effect: 'seed-spark' },
+    water: { pose: 'water', loopMs: 920, frames: 4, facing: 'target', effect: 'water-drops' },
+    harvest: { pose: 'harvest', loopMs: 1080, frames: 4, facing: 'target', effect: 'leaf-spark' },
+    fish: { pose: 'fish', loopMs: 1450, frames: 4, facing: 'target', effect: 'ripples' },
+    trade: { pose: 'trade', loopMs: 1150, frames: 3, facing: 'target', effect: 'coin-spark' },
+    sell: { pose: 'trade', loopMs: 1150, frames: 3, facing: 'target', effect: 'coin-spark' },
+    buy: { pose: 'trade', loopMs: 1150, frames: 3, facing: 'target', effect: 'coin-spark' },
+    gather: { pose: 'gather', loopMs: 900, frames: 4, facing: 'target', effect: 'leaf-spark' },
+    chop: { pose: 'chop', loopMs: 720, frames: 4, facing: 'target', effect: 'wood-chips' },
+    mine: { pose: 'mine', loopMs: 680, frames: 4, facing: 'target', effect: 'stone-chips' },
+    inspect: { pose: 'inspect', loopMs: 1350, frames: 3, facing: 'target', effect: null },
+    craft: { pose: 'craft', loopMs: 1000, frames: 4, facing: 'target', effect: 'craft-spark' },
+    repair: { pose: 'craft', loopMs: 1000, frames: 4, facing: 'target', effect: 'craft-spark' },
+    build: { pose: 'build', loopMs: 900, frames: 4, facing: 'target', effect: 'dust' },
+    rest: { pose: 'rest', loopMs: 1800, frames: 2, facing: 'down', effect: null },
+    talk: { pose: 'talk', loopMs: 1250, frames: 3, facing: 'other', effect: 'speech' },
+    observe: { pose: 'observe', loopMs: 1400, frames: 3, facing: 'target', effect: null },
+    drink: { pose: 'drink', loopMs: 1200, frames: 3, facing: 'target', effect: 'steam' },
+    return: { pose: 'read', loopMs: 1200, frames: 3, facing: 'target', effect: 'paper' },
+    borrow: { pose: 'read', loopMs: 1200, frames: 3, facing: 'target', effect: 'paper' },
+    'check-in': { pose: 'write', loopMs: 1000, frames: 3, facing: 'target', effect: 'paper' },
+    learn: { pose: 'read', loopMs: 1200, frames: 3, facing: 'down', effect: null },
+    teach: { pose: 'talk', loopMs: 1250, frames: 3, facing: 'other', effect: 'speech' },
+    report: { pose: 'write', loopMs: 1000, frames: 3, facing: 'target', effect: 'paper' },
+    request: { pose: 'write', loopMs: 1000, frames: 3, facing: 'target', effect: 'paper' },
+    store: { pose: 'carry', loopMs: 1100, frames: 3, facing: 'target', effect: null },
+    cook: { pose: 'cook', loopMs: 950, frames: 4, facing: 'target', effect: 'steam' },
+  };
   const interactionResourceByType = {
     noticeboard: 'town-news', farm: 'community-crops', 'crop-plot': 'crop-row', fishing: 'river-fish',
     stall: 'market-goods', tree: 'wild-tree', mine: 'stone-vein', crafting: 'workbench', shop: 'bakery-goods',
@@ -881,6 +917,7 @@
     item.capabilities = item.actions.map((action) => ({
       action,
       ...(interactionRules[action] || { label: action, duration: 20, energy: 1, tool: null, output: [], repeatable: true }),
+      motion: activityMotion[action] || activityMotion.default,
     }));
   }
   // Access orientation points residents toward the resource or fixture when
@@ -1169,6 +1206,7 @@
     exploration,
     events: eventTemplates,
     interactionCatalog,
+    activityMotion,
     activityWindows,
     discoveryRules,
   };
@@ -1302,6 +1340,10 @@
       if (distance > 1) add(`interactable ${item.id} is not adjacent to access`);
       if (!locationIds.includes(item.location)) add(`interactable ${item.id} has unknown location ${item.location}`);
       if (!pathById[item.path] || !(pathTileIndex[coordKey(item.access)] || []).some((candidate) => candidate.pathId === item.path)) add(`interactable ${item.id} access is not on its path`);
+      for (const capability of item.capabilities || []) {
+        if (!capability.motion || !Number.isFinite(capability.motion.loopMs) || capability.motion.loopMs <= 0
+          || !Number.isInteger(capability.motion.frames) || capability.motion.frames < 2) add(`interactable ${item.id} action ${capability.action} has invalid motion`);
+      }
     }
     return { ok: errors.length === 0, errors, checked: { locations: locationIds.length, buildings: buildings.length, paths: paths.length, crossings: crossings.length, farmPlots: farmPlots.length, interactables: interactables.length } };
   };
@@ -1461,5 +1503,5 @@
     indexes: ['locationDirectory', 'pathTileIndex', 'pathStepIndex', 'interactableById', 'landmarkById', 'waterAt', 'shorelineAt', 'interactionCatalog'],
   };
 
-  window.PixelMap = { tile: 16, cols, rows, tiles, tileVariants, autotileGroups, autotileMasks, renderHints, mapMeta, mapContract, mapQueries, validate, tileLegend, locationOrder, buildings, buildingById, buildingTileIndex, buildingDoorIndex, buildingAccessIndex, anchors, locationAnchorIndex, paths, pathById, pathNodeIndex, pathTileIndex, pathTilesById, pathStepsById, pathStepIndex, pathDistanceById, pathSegmentsById, pathGraph, locationPathIndex, locationRouteIndex, routeMotionByKey, crossings, interactables, landmarks, landmarkById, landmarksByTile, landmarksByKind, interactionRules, interactionResourceByType, resourceRules, interactableIndex, interactableAccessIndex, interactableById, interactablesByLocation, interactablesByAction, interactablesByType, interactablesByLocationAndAction, interactionCatalog, terrainRules, tileMetadata, decorations, decorationIndex, decorationsByType, spawnZones, districts, districtById, districtsByTile, districtsByLandmark, farmPlots, waterway, locationDirectory, locationProfiles, regions, sandbox, activityWindows, walkableTiles, walkableIndex, interactionTiles, interactionIndex };
+  window.PixelMap = { tile: 16, cols, rows, tiles, tileVariants, autotileGroups, autotileMasks, renderHints, mapMeta, mapContract, mapQueries, validate, tileLegend, locationOrder, buildings, buildingById, buildingTileIndex, buildingDoorIndex, buildingAccessIndex, anchors, locationAnchorIndex, paths, pathById, pathNodeIndex, pathTileIndex, pathTilesById, pathStepsById, pathStepIndex, pathDistanceById, pathSegmentsById, pathGraph, locationPathIndex, locationRouteIndex, routeMotionByKey, crossings, interactables, landmarks, landmarkById, landmarksByTile, landmarksByKind, interactionRules, activityMotion, interactionResourceByType, resourceRules, interactableIndex, interactableAccessIndex, interactableById, interactablesByLocation, interactablesByAction, interactablesByType, interactablesByLocationAndAction, interactionCatalog, terrainRules, tileMetadata, decorations, decorationIndex, decorationsByType, spawnZones, districts, districtById, districtsByTile, districtsByLandmark, farmPlots, waterway, locationDirectory, locationProfiles, regions, sandbox, activityWindows, walkableTiles, walkableIndex, interactionTiles, interactionIndex };
 })();

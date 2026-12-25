@@ -76,6 +76,7 @@
 - `locationProfiles` 将各地点与实际可用的 `interactables` 关联，供居民活动选择；每个地点至少映射一个对应点位（如咖啡馆外摆桌、图书归还口、诊所接待处和学校院门）。这些只是静态能力提示，不会自行改变服务器状态。
 - `pathMotionById` 按路径缓存逐格运动描述，包含总距离、规范化步骤和连续方向段；`pathMotion(id)` 返回该描述，`pathSample(id, distance)` 将距离夹在路径首尾并在相邻格之间线性插值，同时给出像素中心、方向和当前/下一步，场景层可用时间差乘恒定速度驱动，不按帧跳格。
 - `items`、`tools`、`recipes`、`crops` 声明物品、工具动作、合成配方、作物季节和生长规则。
+- `activityMotion` 为每个交互动作提供非状态化的动作表现提示（姿态、循环时长、帧数、朝向与粒子效果）；`interactable.capabilities[].motion` 已绑定对应提示，PixelScene 可用真实时间循环活动动作而不把居民行为写死。服务端 `duration` 仍是游戏时间，不能用渲染帧代替。
 - `economy`、`relationshipRules`、`buildingRules`、`exploration` 声明经济、好感、建造、寻路和探索能力；`seasons`、`events` 提供天气/季节和可选事件模板。
 - `rules` 提供时间、交互距离、资源再生、能量消耗和天气修正等默认值。
 
@@ -190,5 +191,13 @@
 - 新增 `pathMotionById`、`pathMotion(id)` 与 `pathSample(id,distance)`，为平滑移动层提供路径总距离、缓存步骤/方向段、夹取后的连续格坐标和像素中心坐标，渲染器可使用时间差实现恒速插值。
 - 本轮只改 `public/pixel-map.js` 与 `docs/pixel-map.md`；未改 `server.js`、居民/存档状态或其他文件。
 - 验证：地图 smoke check 返回 `ok: true`，地点 12 / 建筑 12 / 路径 33 / 桥 3 / 田块 3 / 交互点 25；路径采样检查覆盖路径首尾、方向和夹取；`npm test` 56/56 通过。
+
+## 第 18 轮 loop 记录（2026-12-25）
+
+- 先核对 `git log`、`server.js` 的 12 个地点 ID 与上一轮的连续路线缓存，沿用既有 64×48 地图、12 个地点/建筑、33 条路径、3 座桥、25 个交互点和开放式沙盒目录。
+- 新增 `activityMotion` 及 `interactable.capabilities[].motion`：为采集、钓鱼、种植、制作、交谈、休息等动作声明真实时间循环的姿态、帧数、朝向和补充效果，供 Canvas 层做流畅活动动画；不改变服务端行为、游戏时间或居民选择。
+- `validate()` 现在校验交互动作表现提示的循环时长和帧数，避免渲染层拿到不可播放的动作元数据。
+- 本轮仅修改 `public/pixel-map.js` 与 `docs/pixel-map.md`；不改服务端、行为 API、居民/存档状态或其他文件。
+- 验证：`PixelMap.validate()` 返回 `ok: true`，地点 12 / 建筑 12 / 路径 33 / 桥 3 / 田块 3 / 交互点 25；`npm test` 通过。
 
 历史审计文档记录了 3D 资产阶段，不代表当前方向；主视图按已定版的 2D Canvas 像素地图契约演进。旧 Three.js 资产不属于本轮修改范围。
