@@ -574,7 +574,7 @@
         ctx.stroke();
         ctx.globalAlpha = 1;
         const label = String(resident.name || resident.id || '居民').slice(0, 12);
-        const action = String(resident.activity || resident.action || '').slice(0, 14);
+        const action = String(activityText(resident.activity || resident.action || '')).slice(0, 14);
         ctx.font = '10px sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
