@@ -1218,8 +1218,8 @@
         bubbleBoxes.push({ left, right: left + boxWidth, top, bottom: top + boxHeight });
         // Fade in/out over a short window so a newly polled conversation does
         // not pop at full opacity and an expired bubble does not vanish mid-frame.
-        const fadeIn = reduceMotion ? 1 : clamp((now - bubble.born) / 180, 0, 1);
-        const fadeOut = reduceMotion ? 1 : clamp((bubble.until - now) / 420, 0, 1);
+        const fadeIn = reduceMotion ? 1 : clamp((bubbleNow - bubble.born) / 180, 0, 1);
+        const fadeOut = reduceMotion ? 1 : clamp((bubble.until - bubbleNow) / 420, 0, 1);
         ctx.save();
         ctx.globalAlpha = Math.min(fadeIn, fadeOut);
         (sprites.drawBubble || ((c, label, x, y) => { c.fillStyle = '#fff5cd'; c.fillRect(x - 38, y - 30, 76, 17); c.fillStyle = '#423a2d'; c.font = '10px sans-serif'; c.textAlign = 'center'; c.fillText(label, x, y - 19, 70); }))(ctx, text, point.x + dx, point.y + dy - 8);
