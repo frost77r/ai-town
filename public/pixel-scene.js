@@ -415,7 +415,21 @@
           if (!previousNode.has(next)) { previousNode.set(next, current); queue.push(next); }
         }
       }
-      if (!previousNode.has(to)) return fallbackRoute(from, to);
+      if (!previousNode.has(to)) {
+        // A legacy landmark graph can be disconnected even though the expanded
+        // map still has a safe tile route. Prefer that collision-aware route to
+        // the old midpoint fallback so a long trip never cuts through a house
+        // or water when a named-road edge is missing.
+        const start = pos(from), finish = pos(to);
+        const startTile = { x: Math.floor(start.x / tile), y: Math.floor(start.y / tile) };
+        const finishTile = { x: Math.floor(finish.x / tile), y: Math.floor(finish.y / tile) };
+        const tileMotion = map.tileRouteMotion?.(startTile, finishTile);
+        if (tileMotion?.steps?.length) {
+          return [start, ...tileMotion.steps.map(step => ({ x: (step.x + .5) * tile, y: (step.y + .5) * tile })), finish]
+            .filter((point, index, all) => !index || point.x !== all[index - 1].x || point.y !== all[index - 1].y);
+        }
+        return fallbackRoute(from, to);
+      }
       const ids = [];
       for (let id = to; id; id = previousNode.get(id)) ids.unshift(id);
       return ids.slice(1).reduce((points, id, index) => points.concat(orthogonal(ids[index], id).slice(1)), [pos(ids[0])]);
