@@ -1664,7 +1664,7 @@
       }
     } else {
       for (const unit of text) {
-        if (visibleUnits >= limit) break;
+        if (visibleUnits >= limit || scannedUnits >= scanLimit) break;
         append(unit);
       }
     }
