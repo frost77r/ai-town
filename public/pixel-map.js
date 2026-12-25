@@ -375,6 +375,7 @@
     buildingAccessIndex[`${building.entry.access.x},${building.entry.access.y}`] = building;
   }
   const pathById = Object.create(null);
+  const pathOrderById = Object.create(null);
   const pathNodeIndex = Object.create(null);
   const pathTileIndex = Object.create(null);
   const pathTilesById = Object.create(null);
@@ -393,8 +394,9 @@
     pathTilesByRow[y].push(entry);
     nextPathTileOrder += 1;
   };
-  for (const path of paths) {
+  for (const [pathOrder, path] of paths.entries()) {
     pathById[path.id] = path;
+    pathOrderById[path.id] = pathOrder;
     path.nodes.forEach(([x, y], index) => {
       const key = `${x},${y}`;
       if (!pathNodeIndex[key]) pathNodeIndex[key] = [];
@@ -2393,6 +2395,7 @@
       const bottom = Math.min(rows, Math.ceil(bounds.y + bounds.h));
       if (left >= right || top >= bottom) return [];
       let firstPathId = null;
+      let secondPathId = null;
       let visibleIds = null;
       for (let rowIndex = lowerBoundPathRowY(occupiedPathRows, top); rowIndex < occupiedPathRows.length && occupiedPathRows[rowIndex].y < bottom; rowIndex += 1) {
         const row = occupiedPathRows[rowIndex].entries;
@@ -2400,16 +2403,22 @@
         for (let index = firstVisibleIndex; index < row.length && row[index].x < right; index += 1) {
           const pathId = row[index].pathId;
           if (firstPathId === null) firstPathId = pathId;
-          else if (visibleIds) visibleIds.add(pathId);
-          else if (pathId !== firstPathId) visibleIds = new Set([firstPathId, pathId]);
+          else if (pathId !== firstPathId && secondPathId === null) secondPathId = pathId;
+          else if (pathId !== firstPathId && pathId !== secondPathId) {
+            if (!visibleIds) visibleIds = new Set([firstPathId, secondPathId]);
+            visibleIds.add(pathId);
+          }
         }
       }
       if (firstPathId === null) return [];
-      // Most small viewports hit one route. Delay allocating a Set until a
-      // second distinct path actually appears in the sparse row scan.
-      if (!visibleIds) return [pathById[firstPathId]];
-      // Paths are a compact canonical directory; restoring declaration order
-      // here avoids sorting every visible tile when callers only need path IDs.
+      // Narrow viewports usually contain one or two routes. Keep those results
+      // allocation-light and restore canonical declaration order by ID lookup.
+      if (secondPathId === null) return [pathById[firstPathId]];
+      if (!visibleIds) {
+        return pathOrderById[firstPathId] < pathOrderById[secondPathId] ? [pathById[firstPathId], pathById[secondPathId]] : [pathById[secondPathId], pathById[firstPathId]];
+      }
+      // Paths are a compact canonical directory; restore declaration order only
+      // when the viewport spans enough routes to require a membership set.
       return paths.filter((path) => visibleIds.has(path.id));
     },
     pathsInPixelBounds(px, py, width, height, scale = 1) {
