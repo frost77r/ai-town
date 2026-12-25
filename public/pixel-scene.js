@@ -1086,6 +1086,29 @@
       ctx.fillStyle = shirt; ctx.fillRect(point.x - 4, point.y - 2, 8, 8); ctx.fillRect(point.x - 6, point.y - 1 - stride, 2, 5); ctx.fillRect(point.x + 4, point.y - 1 + stride, 2, 5);
       ctx.fillStyle = '#f0c298'; ctx.fillRect(point.x - 3, point.y - 7, 6, 5); ctx.fillStyle = '#443a32'; ctx.fillRect(point.x - 4, point.y - 8, 8, 3);
     }
+    function drawSafeBubble(text, px, py) {
+      if (typeof ctx.measureText !== 'function') return;
+      ctx.save();
+      ctx.font = '10px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      const label = Array.from(String(text || ''));
+      const maxTextWidth = 104;
+      let visible = '', index = 0;
+      while (index < label.length) {
+        const next = visible + label[index];
+        if (ctx.measureText(next).width > maxTextWidth) { visible += '…'; break; }
+        visible = next; index += 1;
+      }
+      if (index < label.length && !visible.endsWith('…')) visible += '…';
+      const textWidth = ctx.measureText(visible).width;
+      const boxWidth = Math.max(34, Math.min(116, Math.ceil(textWidth) + 12));
+      const left = Math.round(px - boxWidth / 2), top = Math.round(py - 30);
+      ctx.fillStyle = '#fff5cd'; ctx.strokeStyle = '#4b4030'; ctx.lineWidth = 2;
+      ctx.fillRect(left, top, boxWidth, 19); ctx.strokeRect(left, top, boxWidth, 19);
+      ctx.fillStyle = '#fff5cd'; ctx.fillRect(px - 3, top + 17, 6, 4);
+      ctx.fillStyle = '#423a2d'; ctx.fillText(visible, px, top + 9);
+      ctx.restore();
+    }
+
     function draw(now = performance.now()) {
       state = getState?.() || state; if (!state) return; syncResidentState(); updateBubbles(); assignResidentSprites();
       followTarget();
@@ -1222,7 +1245,7 @@
         const fadeOut = reduceMotion ? 1 : clamp((bubble.until - bubbleNow) / 420, 0, 1);
         ctx.save();
         ctx.globalAlpha = Math.min(fadeIn, fadeOut);
-        (sprites.drawBubble || ((c, label, x, y) => { c.fillStyle = '#fff5cd'; c.fillRect(x - 38, y - 30, 76, 17); c.fillStyle = '#423a2d'; c.font = '10px sans-serif'; c.textAlign = 'center'; c.fillText(label, x, y - 19, 70); }))(ctx, text, point.x + dx, point.y + dy - 8);
+        drawSafeBubble(text, point.x + dx, point.y + dy - 8);
         ctx.restore();
       }
       ctx.restore(); canvas.dataset.phase = phase(state.gameTime);
