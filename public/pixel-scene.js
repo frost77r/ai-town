@@ -1994,6 +1994,10 @@
       if (document.hidden || reduceMotion) {
         if (raf) cancelAnimationFrame(raf);
         raf = 0;
+        // A queued hitch backlog predates the suspension; replaying it after a
+        // long hidden-tab interval would make the first visible frames sprint.
+        // The simulation clock is intentionally frozen while no RAF is running.
+        pendingFrameDelta = 0;
         return;
       }
       // Pausing the simulation must not strand a camera ease or a dialogue
