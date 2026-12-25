@@ -166,7 +166,7 @@
       return [start, ...points.map(mapPoint), finish]
         .filter((point, index, all) => !index || point.x !== all[index - 1].x || point.y !== all[index - 1].y);
     };
-    const waterMarks = [], shoreMarks = [], bankPebbles = [], waterweedMarks = [], farmTiles = [], tilledTiles = [], cropTiles = [], flowerTiles = [], treeTiles = [], lampTiles = [], lampReflections = [], dewMarks = [], fireflyMarks = [];
+    const waterMarks = [], shoreMarks = [], bankPebbles = [], waterweedMarks = [], farmTiles = [], tilledTiles = [], cropTiles = [], flowerTiles = [], treeTiles = [], lampTiles = [], lampReflections = [], dewMarks = [], fireflyMarks = [], rainPuddleMarks = [];
     for (let y = 0; y < rows; y += 1) for (let x = 0; x < cols; x += 1) {
       const rawCode = map.tiles?.[y]?.[x];
       const code = canonicalTile(rawCode);
@@ -218,6 +218,13 @@
       if (code === 'W' && !isHomeLand(x, y)) {
         const bankLamp = [[-1, 0], [1, 0], [0, -1], [0, 1]].some(([dx, dy]) => ['L', 'l'].includes(canonicalTile(map.tiles?.[y + dy]?.[x + dx])));
         if (bankLamp && (x * 11 + y * 7) % 2 === 0) lampReflections.push({ x, y, phase: (x * 3 + y * 5) % 6 });
+      }
+      // Fixed sparse wet-ground flecks appear only on open grass in rain; keep
+      // them clear of roads, landmarks, doors, and building footprints.
+      if (['g', 'G'].includes(code) && !isHomeLand(x, y) && !nearBuilding(x, y)
+        && !nearAnchor(x, y) && !isRoad(x + .5, y + .5)
+        && (x * 19 + y * 31 + x * y * 5) % 29 === 0) {
+        rainPuddleMarks.push({ x, y, phase: (x * 7 + y * 11) % 13 });
       }
     }
     const tileAtlas = { G: [5, 0], D: [6, 0], W: [0, 0], B: [8, 0], F: [5, 1], Q: [5, 1], C: [5, 1], f: [8, 0], S: [7, 0], T: [5, 0] };
@@ -861,6 +868,20 @@
           const width = cycle < .1 ? 3 : 5;
           ctx.fillRect(Math.round(x - width / 2), Math.round(y), width, 1);
           if (cycle < .055) ctx.fillRect(Math.round(x), Math.round(y - 1), 1, 1);
+        }
+        // Rain darkens occasional open-grass patches and leaves a cool, broken
+        // highlight. Static tile anchors prevent the wet sheen from flickering
+        // across paths, building entrances, or resident interaction targets.
+        for (const mark of rainPuddleMarks) {
+          const x = mark.x * tile, y = mark.y * tile;
+          const pulse = reduceMotion ? .5 : Math.sin(seconds * .8 + mark.phase) * .5 + .5;
+          ctx.globalAlpha = .07 + pulse * .035;
+          ctx.fillStyle = '#315e55';
+          ctx.fillRect(x + 4, y + 10, 8, 2);
+          ctx.globalAlpha = .06 + pulse * .05;
+          ctx.fillStyle = '#c3ded1';
+          ctx.fillRect(x + 6 + Math.round(pulse * 2), y + 10, 3, 1);
+          if (mark.phase % 3 === 0) ctx.fillRect(x + 10 - Math.round(pulse), y + 8, 1, 1);
         }
       } else {
         ctx.fillStyle = 'rgba(255, 250, 224, .78)';
