@@ -2087,6 +2087,15 @@
           : pos(resident.location);
         return { resident, depth: point.y };
       }).sort((a, b) => compareResidentDepth(a.depth, a.resident.id, b.depth, b.resident.id));
+      // Paint every contact shadow before any actor. Per-resident interleaving
+      // let a later resident's ground mark cross over an earlier resident's
+      // shoes, props, or activity animation when their depth rows overlapped.
+      for (const { resident } of residents) {
+        const walk = walks.get(resident.id);
+        const progress = walk ? clamp((elapsed - walk.start) / walk.duration, 0, 1) : 1;
+        const point = walk ? pointAt(walk, progress) : pos(resident.location);
+        drawResidentGrounding(resident, point, !!walk && progress < 1, elapsed);
+      }
       for (const { resident } of residents) {
         const old = previous.get(resident.id);
         if (old && old !== resident.location) {
