@@ -1864,11 +1864,16 @@
   const interactablesByAction = Object.create(null);
   const interactablesByType = Object.create(null);
   const interactablesByLocationAndAction = Object.create(null);
+  const interactablesByTargetRow = Array.from({ length: rows }, () => []);
+  const interactablesByAccessRow = Array.from({ length: rows }, () => []);
   const addToIndex = (index, key, item) => {
     if (!index[key]) index[key] = [];
     index[key].push(item);
   };
-  for (const item of interactables) {
+  for (let itemIndex = 0; itemIndex < interactables.length; itemIndex += 1) {
+    const item = interactables[itemIndex];
+    interactablesByTargetRow[item.y].push({ item, itemIndex, x: item.x });
+    interactablesByAccessRow[item.access.y].push({ item, itemIndex, x: item.access.x });
     interactableById[item.id] = item;
     addToIndex(interactableIndex, `${item.x},${item.y}`, item);
     addToIndex(interactableAccessIndex, `${item.access.x},${item.access.y}`, item);
@@ -1879,6 +1884,8 @@
       addToIndex(interactablesByLocationAndAction, `${item.location}:${action}`, item);
     }
   }
+  for (const row of interactablesByTargetRow) row.sort((a, b) => a.x - b.x || a.itemIndex - b.itemIndex);
+  for (const row of interactablesByAccessRow) row.sort((a, b) => a.x - b.x || a.itemIndex - b.itemIndex);
   // A data-only capability manifest keeps the map useful to a future sandbox
   // layer without coupling this file to server state. The server may choose,
   // combine, or ignore these options; they are affordances rather than a script.
@@ -3087,19 +3094,31 @@
       const bottom = Math.min(rows, Math.ceil(bounds.y + bounds.h));
       if (left >= right || top >= bottom) return [];
       const roleHits = [];
-      for (let itemIndex = 0; itemIndex < interactables.length; itemIndex += 1) {
-        const item = interactables[itemIndex];
-        if (resolvedMode !== 'access' && item.x >= left && item.x < right && item.y >= top && item.y < bottom) {
-          roleHits.push({ item, role: 'target', itemIndex, x: item.x, y: item.y });
-        }
-        if (resolvedMode !== 'target' && item.access.x >= left && item.access.x < right
-          && item.access.y >= top && item.access.y < bottom) {
-          roleHits.push({ item, role: 'access', itemIndex, x: item.access.x, y: item.access.y });
+      for (let y = top; y < bottom; y += 1) {
+        const targetRow = interactablesByTargetRow[y];
+        const accessRow = interactablesByAccessRow[y];
+        let targetIndex = 0;
+        let accessIndex = 0;
+        while (targetIndex < targetRow.length || accessIndex < accessRow.length) {
+          const target = targetRow[targetIndex];
+          const access = accessRow[accessIndex];
+          if (access === undefined || (target !== undefined
+            && (target.x < access.x || target.x === access.x))) {
+            if (resolvedMode !== 'access' && target.x >= left && target.x < right) {
+              roleHits.push({ item: target.item, role: 'target', itemIndex: target.itemIndex, x: target.x, y });
+            }
+            targetIndex += 1;
+          } else {
+            if (resolvedMode !== 'target' && access.x >= left && access.x < right) {
+              roleHits.push({ item: access.item, role: 'access', itemIndex: access.itemIndex, x: access.x, y });
+            }
+            accessIndex += 1;
+          }
+          if (targetIndex >= targetRow.length && accessIndex >= accessRow.length) break;
+          if (targetIndex < targetRow.length && targetRow[targetIndex].x >= right
+            && (accessIndex >= accessRow.length || accessRow[accessIndex].x >= right)) break;
         }
       }
-      roleHits.sort((a, b) => a.y - b.y || a.x - b.x
-        || (a.role === 'target' ? 0 : 1) - (b.role === 'target' ? 0 : 1)
-        || a.itemIndex - b.itemIndex);
       const found = new Map();
       for (const { item, role } of roleHits) {
         let result = found.get(item.id);
