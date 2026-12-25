@@ -1192,6 +1192,29 @@ test('bundled crop watering spends one watering-can durability per plot atomical
   assert.equal(town.executeSystemActivity('ning', 'water:plot-2,plot-3'), null, 'a stale bundle fails as a whole');
   assert.equal(plots[2].wateredDay, state.day - 1);
 });
+test('bundled crop watering rejects stale or invalid plots atomically', () => {
+  const state = town._getState();
+  const own = state.residents.ning;
+  own.location = 'park';
+  own.inventory = { watering_can: 1 };
+  own.toolDurability = { watering_can: 4 };
+  const [waterable, ready, empty] = state.farmland.slice(0, 3);
+  waterable.soil = 'tilled'; waterable.cropId = 'turnip'; waterable.ready = false; waterable.wateredDay = state.day - 1;
+  ready.soil = 'tilled'; ready.cropId = 'turnip'; ready.ready = true; ready.growth = town.CROPS.turnip.days; ready.wateredDay = state.day - 1;
+  empty.soil = 'tilled'; empty.cropId = null; empty.ready = false; empty.wateredDay = null;
+
+  assert.equal(town.waterPlots('ning', [waterable.id, ready.id]), false, 'a mature plot rejects the complete batch');
+  assert.equal(waterable.wateredDay, state.day - 1);
+  assert.equal(own.toolDurability.watering_can, 4);
+  assert.equal(town.waterPlots('ning', [waterable.id, empty.id]), false, 'an empty plot rejects the complete batch');
+  assert.equal(waterable.wateredDay, state.day - 1);
+  assert.equal(own.toolDurability.watering_can, 4);
+  assert.equal(town.waterPlots('ning', [waterable.id]), true);
+  assert.equal(waterable.wateredDay, state.day);
+  assert.equal(own.toolDurability.watering_can, 3);
+  assert.equal(town.waterPlots('ning', [waterable.id]), false, 'the same plot cannot be watered twice in one day');
+  assert.equal(own.toolDurability.watering_can, 3);
+});
 test('farming proficiency conserves hoe and watering-can durability for grouped plots', () => {
   const state = town._getState();
   const own = state.residents.ning;

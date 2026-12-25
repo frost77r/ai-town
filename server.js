@@ -877,6 +877,11 @@ function waterPlots(residentId, plotIds) {
   const own = state.residents[residentId];
   if (!own || !Array.isArray(plotIds) || !plotIds.length || new Set(plotIds).size !== plotIds.length) return false;
   const plots = plotIds.map((id) => state.farmland.find((entry) => entry.id === id));
+  // Candidate generation filters to living, unwatered crops, but settlement must
+  // repeat the whole farm-state check for stale/model/direct actions. Keep the
+  // batch atomic: an empty, mature, already-watered, or foreign plot rejects the
+  // complete operation without spending any can durability.
+  if (plots.some((plot) => !plot || own.location !== plot.location || !plot.cropId || !CROPS[plot.cropId] || plot.ready || plot.wateredDay === state.day)) return false;
   const requiredUses = farmToolUsesFor(own, plots.length);
   if (!toolUsesAvailable(own, 'watering_can', requiredUses)) return false;
   for (const plot of plots) plot.wateredDay = state.day;
