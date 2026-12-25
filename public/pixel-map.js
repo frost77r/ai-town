@@ -1900,6 +1900,35 @@
       if (!hit) return null;
       return { ...hit, options: mapQueries.interactionOptionsAt(hit.x, hit.y, mode) };
     },
+    // Collect affordances in a tile-space viewport without scanning every
+    // interactable. Targets and resident access tiles are reported separately,
+    // while a per-item role list prevents duplicate entries when both fall in
+    // the same viewport.
+    interactablesInBounds(bounds, mode = 'both') {
+      if (!bounds || ![bounds.x, bounds.y, bounds.w, bounds.h].every(Number.isFinite) || bounds.w <= 0 || bounds.h <= 0) return [];
+      const resolvedMode = mode === 'target' || mode === 'access' ? mode : 'both';
+      const left = Math.max(0, Math.floor(bounds.x));
+      const top = Math.max(0, Math.floor(bounds.y));
+      const right = Math.min(cols, Math.ceil(bounds.x + bounds.w));
+      const bottom = Math.min(rows, Math.ceil(bounds.y + bounds.h));
+      if (left >= right || top >= bottom) return [];
+      const found = new Map();
+      for (let y = top; y < bottom; y += 1) for (let x = left; x < right; x += 1) {
+        const key = `${x},${y}`;
+        const matches = [];
+        if (resolvedMode !== 'access') for (const item of interactableIndex[key] || []) matches.push([item, 'target']);
+        if (resolvedMode !== 'target') for (const item of interactableAccessIndex[key] || []) matches.push([item, 'access']);
+        for (const [item, role] of matches) {
+          let result = found.get(item.id);
+          if (!result) {
+            result = { item, roles: [] };
+            found.set(item.id, result);
+          }
+          if (!result.roles.includes(role)) result.roles.push(role);
+        }
+      }
+      return [...found.values()];
+    },
     // Resolve a place's available affordances without making callers know the
     // internal index key format. An unknown place/action is intentionally empty
     // so AI choice code can treat it as an unavailable option.
@@ -1941,7 +1970,7 @@
       residentAnchorsAreOutdoor: true,
       sandboxChoicesAreOpenEnded: true,
     },
-    indexes: ['locationDirectory', 'pathTileIndex', 'pathStepIndex', 'interactableById', 'landmarkById', 'waterAt', 'shorelineAt', 'interactionCatalog', 'pathSampleAtTime', 'routeSampleAtTime', 'tileRouteMotion', 'tileRouteSampleAtTime', 'interactableRoute', 'interactableRouteSampleAtTime', 'nearestReachableInteractables', 'interactionApproachesAt', 'interactionApproachesAtPixel', 'interactionOptionsAt', 'interactionOptionsAtPixel', 'travelDurationMs'],
+    indexes: ['locationDirectory', 'pathTileIndex', 'pathStepIndex', 'interactableById', 'landmarkById', 'waterAt', 'shorelineAt', 'interactionCatalog', 'pathSampleAtTime', 'routeSampleAtTime', 'tileRouteMotion', 'tileRouteSampleAtTime', 'interactableRoute', 'interactableRouteSampleAtTime', 'nearestReachableInteractables', 'interactionApproachesAt', 'interactionApproachesAtPixel', 'interactionOptionsAt', 'interactionOptionsAtPixel', 'interactablesInBounds', 'travelDurationMs'],
   };
 
   window.PixelMap = { tile: 16, cols, rows, tiles, tileVariants, autotileGroups, autotileMasks, renderHints, mapMeta, mapContract, mapQueries, validate, tileLegend, locationOrder, buildings, buildingById, buildingTileIndex, buildingDoorIndex, buildingAccessIndex, anchors, locationAnchorIndex, paths, pathById, pathNodeIndex, pathTileIndex, pathTilesById, pathStepsById, pathStepIndex, pathDistanceById, pathSegmentsById, pathGraph, locationPathIndex, locationRouteIndex, routeMotionByKey, crossings, interactables, landmarks, landmarkById, landmarksByTile, landmarksByKind, interactionRules, activityMotion, interactionResourceByType, resourceRules, interactableIndex, interactableAccessIndex, interactableById, interactablesByLocation, interactablesByAction, interactablesByType, interactablesByLocationAndAction, interactionCatalog, terrainRules, tileMetadata, decorations, decorationIndex, decorationsByType, spawnZones, districts, districtById, districtsByTile, districtsByLandmark, farmPlots, waterway, locationDirectory, locationProfiles, regions, sandbox, activityWindows, walkableTiles, walkableIndex, interactionTiles, interactionIndex, sampleMotionAtTime, samplePathAtTime, sampleRouteAtTime };

@@ -2,6 +2,15 @@
 
 `public/pixel-map.js` 暴露 `window.PixelMap`，为 Canvas 2D 俯视场景提供静态地图与沙盒能力声明。地图为 **64×48 格**，每格 16 像素，坐标原点左上、x 向右、y 向下。
 
+## 第 13 轮 loop 记录（2026-12-25）
+
+- 核对上一轮提交、地图契约和 `server.js` 的 12 个地点 ID；保留既有地图布局、33 条路线、3 座桥、25 个交互点和沙盒目录，不重复扩充静态内容。
+- 新增 `mapQueries.interactablesInBounds(bounds, mode)`：按格视口扫描坐标索引，汇总视口内交互点，并区分目标格/接驳格角色；同一点落入多格视口时只返回一次，支持 Canvas 视口裁剪和交互提示预加载。
+- 更新 `mapContract.indexes` 与文档。本轮仅修改 `public/pixel-map.js` 和 `docs/pixel-map.md`；不改服务端、居民行为 API、存档或其他模块。
+- 验证：`node --check public/pixel-map.js`、地图契约 smoke check 与 `npm test`。
+
+`interactablesInBounds({x,y,w,h}, mode)` 使用格坐标视口，允许小数并向外取整，自动裁剪到地图范围；每项返回 `{item,roles}`，`roles` 为 `target`、`access` 或两者。`mode` 可指定 `target` / `access`，其他值按 `both` 处理；无效、非正尺寸或完全越界的视口返回空数组。查询只读静态索引，不改变交互点或居民状态。
+
 ## 第 32 轮 loop 记录（2026-12-25）
 
 - 复核上一轮地图契约与 `server.js` 的 12 个地点 ID；沿用已完成的 64×48 俯视地图、12 栋建筑、33 条路线、3 座木桥、25 个交互点及开放式沙盒规则，不重复扩充静态布局。
