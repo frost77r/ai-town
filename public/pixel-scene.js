@@ -905,10 +905,14 @@
       ctx.restore();
     }
     function tree(x, y, variant = 0) {
-      ctx.fillStyle = '#554332'; ctx.fillRect(x + tile / 2 - 2, y + tile / 2, 4, 9);
-      ctx.fillStyle = variant ? '#35633d' : '#427746'; ctx.fillRect(x + 2, y + 1, 12, 9);
-      ctx.fillStyle = variant ? '#52874a' : '#61944e'; ctx.fillRect(x + 4, y - 2, 8, 7);
-      ctx.fillStyle = '#82a958'; ctx.fillRect(x + 6, y, 3, 2);
+      // Keep the entire tree silhouette inside its own 16px terrain cell. The
+      // old canopy began two pixels above the cell, so a tree beside a road,
+      // fence, or building visibly intruded into that neighboring space even
+      // when the map's collision/path tiles were correct.
+      ctx.fillStyle = '#554332'; ctx.fillRect(x + tile / 2 - 2, y + 9, 4, 6);
+      ctx.fillStyle = variant ? '#35633d' : '#427746'; ctx.fillRect(x + 1, y + 5, 14, 7);
+      ctx.fillStyle = variant ? '#52874a' : '#61944e'; ctx.fillRect(x + 3, y + 2, 10, 7);
+      ctx.fillStyle = '#82a958'; ctx.fillRect(x + 6, y + 3, 3, 2);
     }
     function building(buildingData) {
       const x = buildingData.x * tile, y = buildingData.y * tile, w = buildingData.w * tile, h = buildingData.h * tile;
