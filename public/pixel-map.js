@@ -73,7 +73,7 @@
   // trees, crops, or the market footprint.
   road(35, 8, 37, 8, 2); road(37, 8, 37, 4, 2);
   road(40, 12, 40, 16, 2); road(47, 12, 57, 12, 2); road(57, 10, 57, 15, 2);
-  road(48, 28, 50, 28, 2); road(48, 28, 49, 35, 2); road(49, 28, 57, 28, 2); road(57, 28, 57, 27, 2);
+  road(48, 21, 48, 28, 2); road(48, 28, 50, 28, 2); road(48, 28, 49, 35, 2); road(49, 28, 57, 28, 2); road(57, 28, 57, 27, 2);
   road(57, 15, 58, 15, 2);
   road(7, 25, 5, 23, 2); put(5, 23, 'r'); road(5, 23, 4, 21, 2); road(5, 23, 4, 25, 2); road(18, 30, 18, 39, 2);
   road(40, 12, 40, 17, 2);
@@ -322,7 +322,7 @@
     { id: 'quarry-link', nodes: [[35, 8], [37, 8], [37, 5], [37, 4]] },
     { id: 'west-bank-fishing', nodes: [[35, 12], [40, 12], [40, 16]] },
     { id: 'east-orchard', nodes: [[47, 12], [57, 12], [57, 10], [57, 15]] },
-    { id: 'east-bank-fishing', nodes: [[48, 28], [50, 28]] },
+    { id: 'east-bank-fishing', nodes: [[48, 21], [48, 28], [50, 28]] },
     { id: 'east-bank-tree-c', nodes: [[49, 28], [57, 28], [57, 27]] },
     { id: 'orchard-tree-b-access', nodes: [[57, 15], [58, 15]] },
     { id: 'square-doorstep', nodes: [[12, 14], [12, 22]] },
@@ -360,6 +360,20 @@
     { id: 'north-meadow-picnic-spur', nodes: [[10, 8], [10, 5]] },
     { id: 'east-garden-loop', nodes: [[68, 35], [69, 35], [69, 40], [68, 40], [67, 40], [66, 40], [65, 40], [65, 42], [65, 44]] },
   ];
+  // Restore route surface after decorative terrain/lamps/flowers are painted;
+  // bridge and plaza tiles retain their special materials.
+  for (const path of paths) for (let index = 0; index < path.nodes.length - 1; index += 1) {
+    const [x1, y1] = path.nodes[index];
+    const [x2, y2] = path.nodes[index + 1];
+    const dx = Math.sign(x2 - x1);
+    const dy = Math.sign(y2 - y1);
+    const distance = Math.abs(x2 - x1) + Math.abs(y2 - y1);
+    for (let step = 0; step <= distance; step += 1) {
+      const x = x1 + dx * step;
+      const y = y1 + dy * step;
+      if (tiles[y][x] !== 'b' && tiles[y][x] !== 'p') put(x, y, 'r');
+    }
+  }
   const buildingById = Object.create(null);
   const buildingTileIndex = Object.create(null);
   const buildingDoorIndex = Object.create(null);
@@ -2165,11 +2179,14 @@
     if (Object.keys(tileMetadata).some((tile) => !Object.prototype.hasOwnProperty.call(tileLegend, tile))
       || Object.keys(tileLegend).some((tile) => !Object.prototype.hasOwnProperty.call(tileMetadata, tile))) add('tile legend and metadata symbols do not match');
     const buildingIds = buildings.map((building) => building.id);
+    const anchorIds = Object.keys(anchors);
     if (serverLocationIds.length !== locationIds.length
       || serverLocationIds.some((id, index) => id !== locationIds[index])) add('map location IDs do not match server.js order');
     if (buildings.length !== locationIds.length || new Set(buildingIds).size !== buildings.length
       || buildingIds.some((id) => !Object.prototype.hasOwnProperty.call(anchors, id))
       || locationIds.some((id) => !buildingById[id])) add('building and anchor IDs do not match exactly');
+    if (anchorIds.length !== serverLocationIds.length
+      || serverLocationIds.some((id, index) => anchorIds[index] !== id)) add('anchor IDs do not match server.js order exactly');
     for (const [id, anchor] of Object.entries(anchors)) {
       if (!inBounds(anchor.x, anchor.y)) add(`anchor ${id} is out of bounds`);
       else if (!mapQueries.isWalkable(anchor.x, anchor.y)) add(`anchor ${id} is not walkable`);
@@ -2181,6 +2198,24 @@
     // connected: a missing bridge or broken junction can strand a district.
     // Validate every directed location pair against the composed route used by
     // residents, including endpoints and every step's walkability/adjacency.
+    // Every authored road/boardwalk segment should belong to the same town
+    // network; pairwise location routes alone can miss isolated exploration spurs.
+    const allPathTileKeys = Object.keys(pathTileIndex);
+    if (allPathTileKeys.length) {
+      const reachedPathTiles = new Set([allPathTileKeys[0]]);
+      const pendingPathTiles = [allPathTileKeys[0]];
+      for (let index = 0; index < pendingPathTiles.length; index += 1) {
+        const [x, y] = pendingPathTiles[index].split(',').map(Number);
+        for (const [nx, ny] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]]) {
+          const key = `${nx},${ny}`;
+          if (pathTileIndex[key] && !reachedPathTiles.has(key)) {
+            reachedPathTiles.add(key);
+            pendingPathTiles.push(key);
+          }
+        }
+      }
+      if (reachedPathTiles.size !== allPathTileKeys.length) add(`road network has ${allPathTileKeys.length - reachedPathTiles.size} disconnected path tiles`);
+    }
     for (const from of locationIds) for (const to of locationIds) {
       if (from === to) continue;
       const motion = routeMotionByKey[`${from}:${to}`];
@@ -2239,6 +2274,7 @@
       for (let i = 0; i < steps.length; i += 1) {
         const step = steps[i];
         if (!inBounds(step.x, step.y) || !mapQueries.isWalkable(step.x, step.y)) add(`path ${path.id} crosses blocked tile ${step.x},${step.y}`);
+        if (!['r', 'b', 'p'].includes(tiles[step.y]?.[step.x])) add(`path ${path.id} has non-road surface at ${step.x},${step.y}`);
         if (i > 0 && Math.abs(step.x - steps[i - 1].x) + Math.abs(step.y - steps[i - 1].y) !== 1) add(`path ${path.id} has a non-adjacent traversal step`);
       }
     }
