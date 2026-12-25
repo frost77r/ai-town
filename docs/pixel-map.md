@@ -1,3 +1,11 @@
+## 第 10 轮 loop（2026-12-25）：路网连通性覆盖全部步道
+
+- 阅读第 9 轮记录与近期提交，沿用已扩建的 96×72 地图、12 个地点/建筑/anchors、54 条路径、3 座桥及 49 个交互点；从 `server.js` 确认地点 ID 仍为 `square`、`cafe`、`library`、`park`、`market`、`bakery`、`clinic`、`school`、`workshop`、`river`、`homes`、`townhall`。
+- 第 9 轮逐对验证 12 个地点间路线，但孤立的探索支路不一定属于任何地点间路线。本轮检查所有路径覆盖瓦片的整体四向连通性，并发现东岸钓鱼支路的 11 格与主路网脱节；将其接至河湾小屋东侧步道，再加入契约检查，避免孤立路段漏网。
+- 仅修改 `public/pixel-map.js` 和本文档；验证地图契约、全地点成对路线、脚本语法、`git diff --check` 与全量 `npm test`。不启动常驻服务、不 push、不改 `data/`。
+
+---
+
 ## 第 9 轮 loop（2026-12-25）：地图契约校验全地点路网连通
 
 - 阅读最近地图记录与提交，确认主地图已扩展为 96×72 格，含 12 个服务端地点、12 栋建筑及 anchors、54 条路径、3 座木桥、6 块菜畦和 49 个交互点；从 `server.js` 复核地点 ID 顺序为 `square`、`cafe`、`library`、`park`、`market`、`bakery`、`clinic`、`school`、`workshop`、`river`、`homes`、`townhall`，不重复扩图或装饰。

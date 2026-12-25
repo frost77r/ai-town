@@ -73,7 +73,7 @@
   // trees, crops, or the market footprint.
   road(35, 8, 37, 8, 2); road(37, 8, 37, 4, 2);
   road(40, 12, 40, 16, 2); road(47, 12, 57, 12, 2); road(57, 10, 57, 15, 2);
-  road(48, 28, 50, 28, 2); road(48, 28, 49, 35, 2); road(49, 28, 57, 28, 2); road(57, 28, 57, 27, 2);
+  road(48, 21, 48, 28, 2); road(48, 28, 50, 28, 2); road(48, 28, 49, 35, 2); road(49, 28, 57, 28, 2); road(57, 28, 57, 27, 2);
   road(57, 15, 58, 15, 2);
   road(7, 25, 5, 23, 2); put(5, 23, 'r'); road(5, 23, 4, 21, 2); road(5, 23, 4, 25, 2); road(18, 30, 18, 39, 2);
   road(40, 12, 40, 17, 2);
@@ -322,7 +322,7 @@
     { id: 'quarry-link', nodes: [[35, 8], [37, 8], [37, 5], [37, 4]] },
     { id: 'west-bank-fishing', nodes: [[35, 12], [40, 12], [40, 16]] },
     { id: 'east-orchard', nodes: [[47, 12], [57, 12], [57, 10], [57, 15]] },
-    { id: 'east-bank-fishing', nodes: [[48, 28], [50, 28]] },
+    { id: 'east-bank-fishing', nodes: [[48, 21], [48, 28], [50, 28]] },
     { id: 'east-bank-tree-c', nodes: [[49, 28], [57, 28], [57, 27]] },
     { id: 'orchard-tree-b-access', nodes: [[57, 15], [58, 15]] },
     { id: 'square-doorstep', nodes: [[12, 14], [12, 22]] },
@@ -2181,6 +2181,24 @@
     // connected: a missing bridge or broken junction can strand a district.
     // Validate every directed location pair against the composed route used by
     // residents, including endpoints and every step's walkability/adjacency.
+    // Every authored road/boardwalk segment should belong to the same town
+    // network; pairwise location routes alone can miss isolated exploration spurs.
+    const allPathTileKeys = Object.keys(pathTileIndex);
+    if (allPathTileKeys.length) {
+      const reachedPathTiles = new Set([allPathTileKeys[0]]);
+      const pendingPathTiles = [allPathTileKeys[0]];
+      for (let index = 0; index < pendingPathTiles.length; index += 1) {
+        const [x, y] = pendingPathTiles[index].split(',').map(Number);
+        for (const [nx, ny] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]]) {
+          const key = `${nx},${ny}`;
+          if (pathTileIndex[key] && !reachedPathTiles.has(key)) {
+            reachedPathTiles.add(key);
+            pendingPathTiles.push(key);
+          }
+        }
+      }
+      if (reachedPathTiles.size !== allPathTileKeys.length) add(`road network has ${allPathTileKeys.length - reachedPathTiles.size} disconnected path tiles`);
+    }
     for (const from of locationIds) for (const to of locationIds) {
       if (from === to) continue;
       const motion = routeMotionByKey[`${from}:${to}`];
