@@ -1112,6 +1112,20 @@
     } else if (p.detail === 'hat') {
       rect(6, 12, 4, 1, '#d6e3ad'); rect(7, 14, 2, 1, p.trim);
     }
+    // Give the rear view its own clothing construction instead of leaving every
+    // resident with the same flat shirt panel. These marks stay within the torso
+    // and echo each resident's front-facing signature without pretending to be a
+    // second copy of the front accessory.
+    if (d === 'up') {
+      if (p.detail === 'apron') { rect(5, 11, 1, 3, p.trim); rect(10, 11, 1, 3, p.trim); rect(6, 14, 4, 1, p.trim); }
+      else if (p.detail === 'vest') { rect(6, 12, 4, 1, p.trim); rect(7, 13, 1, 2, '#f0d39c'); }
+      else if (p.detail === 'satchel') { rect(5, 11, 1, 4, p.trim); rect(10, 11, 1, 3, p.trim); rect(6, 14, 4, 1, '#eee0bd'); }
+      else if (p.detail === 'scarf') { rect(5, 10, 6, 2, p.trim); rect(6, 12, 4, 1, '#fff0c2'); }
+      else if (p.detail === 'collar') { rect(5, 10, 2, 2, '#fff1c7'); rect(9, 10, 2, 2, '#fff1c7'); rect(7, 12, 2, 1, p.trim); }
+      else if (p.detail === 'brooch') { rect(6, 11, 4, 1, p.trim); rect(7, 12, 2, 1, '#f4d66f'); }
+      else if (p.detail === 'toolbelt') { rect(5, 15, 6, 1, p.trim); rect(7, 14, 2, 1, '#d8c39a'); }
+      else if (p.detail === 'hat') { rect(6, 10, 4, 1, '#d6e3ad'); rect(5, 11, 6, 1, p.trim); }
+    }
     // A shared pair of tiny sleeve pixels gives the shirt a finished edge;
     // resident-specific trim color keeps the cue consistent with each palette.
     rect(3, 14, 1, 1, p.trim); rect(12, 14, 1, 1, p.trim);
