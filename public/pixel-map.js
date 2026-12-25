@@ -1145,12 +1145,14 @@
   const decorationIndex = Object.create(null);
   const decorationsByType = Object.create(null);
   const decorationTileIndex = Object.create(null);
+  const decorationsByRow = Array.from({ length: rows }, () => []);
   for (let y = 0; y < rows; y += 1) for (let x = 0; x < cols; x += 1) {
     const type = decorationTypes[tiles[y][x]];
     if (type) {
       const decoration = { id: `${type}-${x}-${y}`, type, x, y, tile: tiles[y][x], solid: tileMetadata[tiles[y][x]].solid };
       const key = `${x},${y}`;
       decorations.push(decoration);
+      decorationsByRow[y].push(decoration);
       decorationIndex[key] = decoration;
       decorationTileIndex[key] = [decoration];
       if (!decorationsByType[type]) decorationsByType[type] = [];
@@ -3017,9 +3019,8 @@
       const tileSize = mapMeta.tileSize * scale;
       return mapQueries.landmarksInBounds({ x: px / tileSize, y: py / tileSize, w: width / tileSize, h: height / tileSize }, options);
     },
-    // Return visible prop records from a tile-space half-open viewport. The
-    // decoration catalog is already row-major and stable, so filter its compact
-    // records directly rather than walking every cell in a large viewport.
+    // Decoration records are row-major. Restrict both axes with binary searches
+    // so a narrow viewport does not scan the full catalog (or every map row).
     decorationsInBounds(bounds, options = {}) {
       if (!bounds || ![bounds.x, bounds.y, bounds.w, bounds.h].every(Number.isFinite) || bounds.w <= 0 || bounds.h <= 0) return [];
       const query = options && typeof options === 'object' ? options : {};
@@ -3033,9 +3034,23 @@
       const right = Math.min(cols, bounds.x + bounds.w);
       const bottom = Math.min(rows, bounds.y + bounds.h);
       if (left >= right || top >= bottom) return [];
-      return decorations.filter((decoration) => (!types || types.has(decoration.type))
-        && decoration.x < right && decoration.x + 1 > left
-        && decoration.y < bottom && decoration.y + 1 > top);
+      const firstRow = Math.max(0, Math.floor(top));
+      const lastRow = Math.min(rows, Math.ceil(bottom));
+      const visible = [];
+      for (let y = firstRow; y < lastRow; y += 1) {
+        const row = decorationsByRow[y];
+        let low = 0;
+        let high = row.length;
+        while (low < high) {
+          const middle = (low + high) >>> 1;
+          if (row[middle].x + 1 <= left) low = middle + 1;
+          else high = middle;
+        }
+        for (let i = low; i < row.length && row[i].x < right; i += 1) {
+          if (!types || types.has(row[i].type)) visible.push(row[i]);
+        }
+      }
+      return visible;
     },
     decorationsInPixelBounds(px, py, width, height, scale = 1, options = {}) {
       if (![px, py, width, height, scale].every(Number.isFinite) || width <= 0 || height <= 0 || scale <= 0) return [];
