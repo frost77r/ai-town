@@ -2453,6 +2453,7 @@
       // reuse that directory instead of scanning sparse rows, deduplicating, and sorting.
       if (left === 0 && top === 0 && right === cols && bottom === rows) return allPathSegmentRecords.slice();
       let firstVisibleRecord = null;
+      let secondVisibleRecord = null;
       let visible = null;
       for (let rowIndex = lowerBoundPathRowY(occupiedPathSegmentRows, top); rowIndex < occupiedPathSegmentRows.length && occupiedPathSegmentRows[rowIndex].y < bottom; rowIndex += 1) {
         const row = occupiedPathSegmentRows[rowIndex].entries;
@@ -2461,15 +2462,17 @@
           const record = row[index].record;
           if (!firstVisibleRecord) {
             firstVisibleRecord = record;
-          } else if (!visible) {
-            if (record !== firstVisibleRecord) visible = new Set([firstVisibleRecord, record]);
-          } else {
+          } else if (record !== firstVisibleRecord && !secondVisibleRecord) {
+            secondVisibleRecord = record;
+          } else if (record !== firstVisibleRecord && record !== secondVisibleRecord) {
+            if (!visible) visible = new Set([firstVisibleRecord, secondVisibleRecord]);
             visible.add(record);
           }
         }
       }
       if (!firstVisibleRecord) return [];
-      if (!visible) return [firstVisibleRecord];
+      if (!secondVisibleRecord) return [firstVisibleRecord];
+      if (!visible) return [firstVisibleRecord, secondVisibleRecord].sort((a, b) => a.order - b.order);
       // The hit subset is usually much smaller than the complete path catalog;
       // sort by the precomputed declaration/traversal order instead of scanning
       // every segment after collecting visible tiles.
