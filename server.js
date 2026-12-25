@@ -366,7 +366,22 @@ function normalizeInventory(value, capacity = 24) {
   }
   return result;
 }
-function normalizeMarketInventory(value) { if (!value || typeof value !== 'object' || Array.isArray(value)) return {}; return Object.fromEntries(Object.entries(value).filter(([id, count]) => ITEMS[id] && Number.isInteger(count) && count >= 0)); }
+function normalizeMarketInventory(value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
+  const result = {};
+  for (const [id, count] of Object.entries(value)) {
+    const item = ITEMS[id];
+    if (!item || !Number.isSafeInteger(count) || count < 0) continue;
+    const maxStock = TOOL_DURABILITY[id] ? 1 : Math.max(0, item.stack || 99);
+    result[id] = Math.min(count, maxStock);
+  }
+  return result;
+}
+function normalizeMarketPrices(value, day) {
+  const fallback = marketPricesForDay(day);
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return fallback;
+  return Object.fromEntries(Object.keys(ITEMS).map((id) => [id, validMarketPrice(value[id]) || fallback[id]]));
+}
 function normalizeExploration(value, day = 1, tick = 0) {
   if (!Array.isArray(value)) return [];
   return value.filter((entry) => {
@@ -461,18 +476,14 @@ function normalizeWorldState(saved, defaults) {
   saved.exploration = normalizeExploration(saved.exploration, saved.day, saved.tick);
   saved.market = saved.market && typeof saved.market === 'object' && !Array.isArray(saved.market) ? { ...defaults.market, ...saved.market } : { ...defaults.market };
   saved.market.inventory = { ...defaults.market.inventory, ...normalizeMarketInventory(saved.market.inventory) };
-  saved.market.prices = saved.market.prices && typeof saved.market.prices === 'object' && !Array.isArray(saved.market.prices) ? saved.market.prices : {};
-  const hadPriceDay = Number.isInteger(saved.market.priceDay);
-  saved.market.priceDay = hadPriceDay ? saved.market.priceDay : 0;
-  if (!hadPriceDay || saved.market.priceDay !== saved.day || Object.keys(saved.market.prices).length === 0) {
+  saved.market.prices = normalizeMarketPrices(saved.market.prices, saved.day);
+  saved.market.priceDay = safeInteger(saved.market.priceDay, saved.day, 1);
+  if (saved.market.priceDay !== saved.day) {
     saved.market.prices = marketPricesForDay(saved.day);
     saved.market.priceDay = saved.day;
   }
-  const fallbackPrices = marketPricesForDay(saved.day);
-  for (const itemId of Object.keys(ITEMS)) {
-    saved.market.prices[itemId] = validMarketPrice(saved.market.prices[itemId]) || fallbackPrices[itemId];
-  }
-  saved.market.resetDay = Number.isInteger(saved.market.resetDay) ? saved.market.resetDay : 1;
+  saved.market.resetDay = safeInteger(saved.market.resetDay, saved.day, 1);
+  if (saved.market.resetDay > saved.day) saved.market.resetDay = saved.day;
   for (const [residentId, resident] of Object.entries(saved.residents)) {
     resident.relationshipHistory = normalizeRelationshipHistory(resident.relationshipHistory, residentId, saved.day, saved.tick);
     resident.inventoryCapacity = Number.isInteger(resident.inventoryCapacity) ? Math.max(1, Math.min(200, resident.inventoryCapacity)) : 24;
