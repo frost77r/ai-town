@@ -1062,11 +1062,17 @@
       ctx.fillRect(x - 2, y + 8, 2, 2); ctx.fillRect(x + w, y + 8, 2, 2);
       ctx.globalAlpha = 1;
       // Short, low-contrast roof courses break up broad flat roofs without
-      // changing the silhouette, click target, or façade details below.
+      // changing the silhouette, click target, or façade details below. A
+      // staggered, softer return-light row makes the texture read as roofing
+      // rather than isolated scratches at the default town-view scale.
       const roofCourse = id.length % 3;
       ctx.fillStyle = '#512f2d'; ctx.globalAlpha = .2;
       for (let courseX = 3 + roofCourse * 5; courseX < w - 4; courseX += 12) {
         ctx.fillRect(x + courseX, y + 4, 5, 1);
+      }
+      ctx.fillStyle = '#fff0c0'; ctx.globalAlpha = .13;
+      for (let courseX = 8 + roofCourse * 5; courseX < w - 5; courseX += 12) {
+        ctx.fillRect(x + courseX, y + 6, 3, 1);
       }
       ctx.globalAlpha = 1;
       ctx.fillStyle = '#ffffff'; ctx.globalAlpha = .13; ctx.fillRect(x, y + 2, w, 1); ctx.globalAlpha = 1;
