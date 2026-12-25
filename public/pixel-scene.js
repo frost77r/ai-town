@@ -248,12 +248,16 @@
       return [{ x: a.x, y: a.y }, { x: midX, y: a.y }, { x: midX, y: b.y }, { x: b.x, y: b.y }]
         .filter((point, index, all) => !index || point.x !== all[index - 1].x || point.y !== all[index - 1].y);
     };
-    const neighbors = id => roadPaths.reduce((out, edge) => {
-      if (!Array.isArray(edge) || edge.length < 2) return out;
-      if (edge[0] === id) out.push(edge[1]);
-      if (edge[1] === id) out.push(edge[0]);
-      return out;
-    }, []);
+    const roadNeighbors = new Map();
+    for (const edge of roadPaths) {
+      if (!Array.isArray(edge) || edge.length < 2) continue;
+      const [a, b] = edge;
+      if (!roadNeighbors.has(a)) roadNeighbors.set(a, new Set());
+      if (!roadNeighbors.has(b)) roadNeighbors.set(b, new Set());
+      roadNeighbors.get(a).add(b);
+      roadNeighbors.get(b).add(a);
+    }
+    const neighbors = id => [...(roadNeighbors.get(id) || [])];
     function orthogonal(from, to) {
       const a = pos(from), b = pos(to);
       if (Math.abs(a.x - b.x) < 1 || Math.abs(a.y - b.y) < 1) return [a, b];
@@ -279,9 +283,8 @@
       const bridgePath = (from === 'homes' || to === 'homes') ? bridgeRoute(from, to) : null;
       if (bridgePath) return bridgePath;
       const queue = [from], previousNode = new Map([[from, null]]);
-      while (queue.length) {
-        const current = queue.shift();
-        if (current === to) break;
+      for (let head = 0; head < queue.length && !previousNode.has(to); head += 1) {
+        const current = queue[head];
         for (const next of neighbors(current)) {
           if (!previousNode.has(next)) { previousNode.set(next, current); queue.push(next); }
         }
