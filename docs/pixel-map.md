@@ -7,11 +7,19 @@
 
 ---
 
+## 第 23 轮 loop（2026-12-25）：地图分区查询 API
+
+- 先看近期提交、地图说明与 `server.js` 里的 12 个地点 ID；沿用 96×72 地图、12 栋建筑/anchors、54 条路径、49 个交互点及现有 region 查询，不重复已完成的野外点位工作。
+- 本轮发现地图已有 14 个 `districts` 与预建 `districtsByTile`，但查询层没有暴露分区查找。新增 `districtsAt(x,y)`、`districtsInBounds(bounds)` 与 `district(id)`，以支持默认地图视口分区识别与地图面板检索；重叠区域按声明顺序返回，非法/越界请求安全返回空数组或 `null`。
+- 不改地形、建筑、路线、交互点或服务端；只修改 `public/pixel-map.js` 和本文档。检查语法、地图契约、分区边界查询及全量 `npm test`；不启动常驻服务、不 push、不改 `data/`。
+
+---
+
 ## 当前地图基线（2026-12-25）
 
 当前主地图为 **96×72 格**（每格 16px，1536×1152px），是原 64×48 格的 2.25 倍面积。地图保留服务端的 12 个地点 ID、12 栋建筑、门外土路接驳和 12 个 anchors，并覆盖中央村绿地、商业街、镇心广场、公共服务与学堂区、社区农田、河谷、河东果园与住宅区、河东共享菜园、东境林野、南境林间湖及西麓林塘。当前静态目录有 **54 条路径**、3 座主河木桥、6 块菜畦和 **49 个交互点**。第 20 轮补齐地点能力清单，让所有交互点都能从所属地点 profile 查到，并将地点 profile 和探索子区引用纳入地图契约检查。
 
-`PixelMap.validate()` 是地图侧契约自检，当前应返回 `{ok:true, errors:[]}`。`mapQueries.regionsAt(x, y)` 返回坐标所处的所有宽区/子区，`regionsInBounds(bounds)` 返回与矩形相交的区域，`region(id)` 按 ID 查单区；重叠区域按声明顺序保留。交互点、资源再生、工具/天气/季节限制、居民决策和存档仍由 `server.js` 负责；地图数据只提供可达目标格、接驳格、推荐路径和沙盒能力提示。
+`PixelMap.validate()` 是地图侧契约自检，当前应返回 `{ok:true, errors:[]}`。`mapQueries.regionsAt(x, y)` / `regionsInBounds(bounds)` / `region(id)` 查询重叠的探索区域；`districtsAt(x, y)` / `districtsInBounds(bounds)` / `district(id)` 查询更大尺度的地图分区，空间检索按地图声明顺序稳定返回。交互点、资源再生、工具/天气/季节限制、居民决策和存档仍由 `server.js` 负责；地图数据只提供可达目标格、接驳格、推荐路径和沙盒能力提示。
 
 ---
 
