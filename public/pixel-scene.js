@@ -665,11 +665,20 @@
       const lights = lampTiles.length ? lampTiles.map(({ x, y }) => [x, y]) : fallbackLights;
       ctx.save();
       for (const [x, y] of lights) {
-        ctx.globalAlpha = dusk * .85;
+        const phase = reduceMotion ? 0 : Math.sin(now / 1250 + x * .71 + y * .43) * .035;
+        const glow = dusk * (.85 + phase);
+        ctx.globalAlpha = glow;
         ctx.fillStyle = '#594733'; ctx.fillRect(x * tile, y * tile - 8, 2, 10);
         ctx.fillStyle = '#edc96c'; ctx.fillRect(x * tile - 2, y * tile - 10, 6, 3);
-        ctx.globalAlpha = dusk * .13;
+        ctx.globalAlpha = dusk * (.13 + phase * .4);
         ctx.fillStyle = '#ffd66f'; ctx.fillRect(x * tile - 7, y * tile - 15, 16, 14);
+        // A stepped pool at the lamp's feet connects the lantern to the path;
+        // keep it low-contrast so nearby sprites and terrain remain readable.
+        ctx.globalAlpha = dusk * (.11 + phase * .35);
+        ctx.fillStyle = '#f1c96f';
+        ctx.fillRect(x * tile - 4, y * tile + 8, 10, 2);
+        ctx.globalAlpha = dusk * (.07 + phase * .25);
+        ctx.fillRect(x * tile - 7, y * tile + 10, 16, 2);
       }
       ctx.restore();
     }
