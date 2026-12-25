@@ -458,6 +458,18 @@
     if (!from || !to || (from.x === to.x && from.y === to.y)) return null;
     return to.x < from.x ? 'left' : to.x > from.x ? 'right' : to.y < from.y ? 'up' : 'down';
   };
+  const directionVector = (direction) => ({
+    left: { x: -1, y: 0 }, right: { x: 1, y: 0 }, up: { x: 0, y: -1 }, down: { x: 0, y: 1 },
+  }[direction] || { x: 0, y: 1 });
+  const smoothHeading = (direction, turnFrom, turnTo, turnBlend) => {
+    const start = directionVector(turnFrom || direction);
+    const end = directionVector(turnTo || direction || turnFrom);
+    const blend = turnFrom && turnTo ? Math.max(0, Math.min(1, turnBlend)) : 0;
+    const x = start.x + (end.x - start.x) * blend;
+    const y = start.y + (end.y - start.y) * blend;
+    const length = Math.hypot(x, y) || 1;
+    return { x: x / length, y: y / length, angle: Math.atan2(y, x) };
+  };
   const sampleMotion = (motion, id, distance) => {
     if (!motion || !motion.steps.length || !Number.isFinite(distance)) return null;
     const clamped = Math.max(0, Math.min(motion.distance, distance));
@@ -500,6 +512,7 @@
     const moving = clamped < motion.distance;
     const walkCycle = moving ? ((clamped * motionHints.tileTravelMs) / motionHints.walkCycleMs) % 1 : 0;
     const walkFrame = moving ? Math.floor(walkCycle * motionHints.walkFrames) % motionHints.walkFrames : 0;
+    const heading = smoothHeading(direction, turnFrom, turnTo, turnBlend);
     return {
       id,
       distance: clamped,
@@ -520,6 +533,7 @@
       turnFrom,
       turnTo,
       turnBlend,
+      heading,
       moving,
       walkCycle,
       walkFrame,
