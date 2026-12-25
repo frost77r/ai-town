@@ -2,14 +2,14 @@
 
 `public/pixel-map.js` 暴露 `window.PixelMap`，为 Canvas 2D 俯视场景提供静态地图与沙盒能力声明。地图为 **64×48 格**，每格 16 像素，坐标原点左上、x 向右、y 向下。
 
-## 第 10 轮 loop 记录（2026-12-25）
+## 第 11 轮 loop 记录（2026-12-25）
 
-- 核对近期提交、文档与 `server.js` 的 12 个地点 ID；延续已完成的地图布局、路线、桥、交互点与可达路线查询，不重复扩充静态地图。
-- 新增 `interactionApproachesAt(x,y)`，统一返回坐标命中的交互目标格与居民站立接驳格信息，保留同格多种命中角色及朝向，方便地图点击/触屏层准确区分资源点和操作位置。
-- 本轮仅修改 `public/pixel-map.js` 与 `docs/pixel-map.md`；不改服务端、居民决策/状态 API 或存档。
+- 核对最近提交、文档与 `server.js` 的 12 个地点 ID；保留既有 64×48 地图、12 栋建筑、33 条路线、3 座桥、25 个交互点和开放式沙盒规则，不重复扩充静态布局。
+- 为交互命中补充越界安全与 Canvas 像素入口：`interactionApproachesAt(x,y)` 越界返回空数组，新增 `interactionApproachesAtPixel(px,py)` 将像素命中转换为格坐标并返回目标/接驳角色，新增 `interactionOptionsAt(x,y,mode)` 返回复制的动作与能力列表，避免输入层重复坐标换算或直接修改地图元数据。
+- 本轮仅修改 `public/pixel-map.js` 与 `docs/pixel-map.md`；不改服务端、居民决策/状态 API、存档或其他文件。
 - 验证：运行 `node --check`、地图契约 smoke check 与 `npm test`。
 
-`interactionApproachesAt(x,y)` 会返回坐标对应的交互命中清单：`role:'target'` 表示该格是资源/设施目标，`role:'access'` 表示居民可站在此处操作；每项都包含原始交互对象、目标格、接驳格和面向，重叠坐标按角色分别保留。适用于地图点击和触屏选择，不改变服务端状态。
+`interactionApproachesAtPixel(px,py)` 返回 `{x,y,tile,approaches}`，越界像素返回 `null`；`interactionOptionsAt(x,y,mode)` 的 `mode` 可为 `target`、`access` 或默认的 `both`，每个结果保留原始 `item` 引用，但对 `actions` / `capabilities` 返回浅复制数组，输入层可安全筛选而不污染静态地图。
 
 
 `mapMeta` 是前端地图契约的单一入口：声明地图版本、尺寸（像素与格数）、坐标系、移动方式、碰撞约定和 CC0 素材策略。`locationOrder` 按地图建筑声明顺序列出 12 个地点 ID；它与 `server.js` 的地点表（`square`、`cafe`、`library`、`park`、`market`、`bakery`、`clinic`、`school`、`workshop`、`river`、`homes`、`townhall`）保持同序，`tileLegend` 是字符到中文地形名的直接索引；这两个派生字段让渲染器、命中测试和存档校验无需复制常量。地图版本 7 继续保持 64×48 格、16 像素单元和四方向移动契约。
