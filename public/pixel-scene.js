@@ -1082,9 +1082,50 @@
           ctx.fillRect(berryX, berryY - 1, 1, 1);
         }
       } else if (/craft|build|制作|合成|建造|修理|打磨|整理工具/.test(activity)) {
-        ctx.fillStyle = '#b77b4f'; ctx.fillRect(point.x + 6, point.y - 4 - lift, 2, 8);
-        ctx.fillStyle = '#d6a45d'; ctx.fillRect(point.x + 8 + Math.round(swing), point.y - 6 - lift, 5, 4);
-        ctx.fillStyle = '#e4d198'; ctx.fillRect(point.x + 9 + Math.round(swing), point.y - 5 - lift, 2, 2);
+        // A small workbench cycle separates measuring, fitting, and fastening.
+        // Components glide into place on a stable time phase, then a brief tool
+        // tap and a couple of settling flecks make the craft action readable.
+        const craftCycle = (elapsed / 3100 + residentPhase(resident.id)) % 1;
+        const measure = Math.max(0, 1 - Math.abs(craftCycle - .18) / .16);
+        const fit = Math.max(0, 1 - Math.abs(craftCycle - .5) / .19);
+        const fasten = Math.max(0, 1 - Math.abs(craftCycle - .78) / .13);
+        const partSlide = 5 * (1 - fit);
+        const toolLift = measure * 2.5 + fasten * 3;
+        const benchX = point.x + 7;
+        const benchY = point.y + 5;
+        // Bench legs and a wooden top ground the hand-scale assembly.
+        ctx.fillStyle = '#70513a';
+        ctx.fillRect(benchX - 2, benchY + 2, 2, 4);
+        ctx.fillRect(benchX + 8, benchY + 2, 2, 4);
+        ctx.fillStyle = '#b77b4f';
+        ctx.fillRect(benchX - 4, benchY, 14, 2);
+        // Two parts approach the center, then remain joined through the rest
+        // of the loop instead of disappearing on a frame boundary.
+        ctx.fillStyle = '#d6a45d';
+        ctx.fillRect(benchX - 2 + partSlide, benchY - 3, 5, 3);
+        ctx.fillStyle = '#e4d198';
+        ctx.fillRect(benchX + 3 - partSlide, benchY - 4, 4, 4);
+        ctx.fillStyle = '#8a6545';
+        ctx.fillRect(benchX + 1, benchY - 2, 2, 2);
+        // The arm/tool motion is strongest during fastening, while the slow
+        // measuring beat keeps the activity from reading as repeated hammering.
+        ctx.fillStyle = '#b77b4f';
+        ctx.fillRect(point.x + 5, point.y - 2 - toolLift, 2, 7);
+        ctx.strokeStyle = '#9b6a48'; ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(point.x + 6, point.y - 1 - toolLift);
+        ctx.lineTo(point.x + 9 + fasten * 2, benchY - 4 + fasten * 2);
+        ctx.stroke();
+        ctx.fillStyle = '#d8e2c0';
+        ctx.fillRect(point.x + 8 + fasten * 2, benchY - 5 + fasten * 2, 4, 2);
+        if (!reduceMotion && fasten > .65) {
+          const settle = (fasten - .65) / .35;
+          ctx.globalAlpha *= 1 - settle;
+          ctx.fillStyle = '#f4df9d';
+          ctx.fillRect(benchX + 2 + settle * 3, benchY - 7 - settle * 2, 1, 1);
+          ctx.fillRect(benchX + 5 + settle * 2, benchY - 6 - settle * 3, 1, 1);
+          ctx.globalAlpha /= 1 - settle || 1;
+        }
       } else if (/cook|烘焙|做饭|烹饪|准备明日食材|招待客人|清洁烤炉|喝咖啡|尝试新品|吃点东西/.test(activity)) {
         ctx.fillStyle = '#d6a55a'; ctx.fillRect(point.x + 6, point.y - 2 - lift, 5, 4);
         ctx.fillStyle = '#fff0bd'; ctx.fillRect(point.x + 7, point.y - 5 - lift, 3, 2);
