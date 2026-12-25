@@ -43,7 +43,7 @@
     // cyclic or malformed objects to recurse indefinitely.
     const level = Number(depth) || 0;
     if (level >= 4) return '';
-    const fields = ['key', 'id', 'type', 'activity', 'action', 'name', 'label', 'text', 'value'];
+    const fields = ['activity', 'action', 'subActivity', 'currentActivity', 'key', 'type', 'name', 'label', 'text', 'value', 'id'];
     for (const field of fields) {
       const candidate = value[field];
       if (candidate == null || candidate === '') continue;
@@ -940,6 +940,7 @@
     const activity = activityFor(r);
     const actionPhase = activityPhaseFor(r, phase);
     const carriedItem = carriedItemFor(r);
+    const mood = moodFor(r);
     const actionSwing = Math.sin(loopPhase(actionPhase) * Math.PI / 2);
     const actionCycle = loopPhase(actionPhase) / 4;
     // A smooth center-of-mass loop gives stationary expressive activities a
@@ -1179,7 +1180,7 @@
     // Reuse the normalized snapshot for every layered draw. Besides avoiding
     // repeated adapter walks, this keeps pose, carried props, and effects on
     // the same activity if a live state bridge updates during rendering.
-    drawMoodCue(moodFor(r), rect);
+    drawMoodCue(mood, rect);
     drawActionPose(ctx, activity, d, actionPhase, p, rect);
     drawCarriedItem(ctx, r, d, rect, phase, carriedItem, movementBlend);
     drawActionEffects(ctx, activity, d, actionPhase, rect);
