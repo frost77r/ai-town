@@ -965,7 +965,7 @@
       : activity === 'exercising' ? Math.sin(actionCycle * Math.PI * 2) * 0.3
         : activity === 'swimming' ? Math.sin(actionCycle * Math.PI * 2) * 0.22 : 0;
     const seated = ['reading', 'writing', 'resting', 'sleeping', 'meditating'].includes(activity);
-    const groundWork = ['planting', 'watering', 'harvesting', 'gathering', 'collecting'].includes(activity);
+    const groundWork = ['planting', 'watering', 'harvesting', 'gathering', 'collecting', 'animalCare'].includes(activity);
     const groundCrouch = groundWork ? (1 - Math.cos(actionCycle * Math.PI * 2)) * 0.55 : 0;
     const activityBob = ['dancing', 'exercising', 'swimming', 'playing'].includes(activity)
       ? (1 - Math.cos(actionCycle * Math.PI * 4)) * -0.22
