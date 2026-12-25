@@ -1772,6 +1772,30 @@ test('fishing batches consume one rod durability per fish and reject overuse ato
   assert.equal(resident.toolDurability.wooden_rod, 0, 'overuse must not consume durability');
 });
 
+test('gathering skill reduces fishing-rod wear while preserving atomic batch checks', () => {
+  const state = town._getState(); const resident = state.residents.tao;
+  resident.location = 'river'; resident.inventory = { wooden_rod: 1 }; resident.toolDurability = { wooden_rod: 4 };
+  resident.skills.gathering = 0;
+  assert.equal(town.fishingRodUsesFor(resident, 4), 4);
+  assert.equal(town.collectResource('tao', 'river-fish', 4), true);
+  assert.equal(resident.toolDurability.wooden_rod, 0);
+
+  resident.inventory = { wooden_rod: 1 }; resident.toolDurability = { wooden_rod: 2 };
+  resident.skills.gathering = 50;
+  assert.equal(town.fishingRodUsesFor(resident, 4), 2);
+  assert.equal(town.collectResource('tao', 'river-fish', 4), false, 'the depleted node cannot be bypassed by skill');
+  assert.equal(resident.toolDurability.wooden_rod, 2, 'failed collection never spends durability');
+  state.resources['river-fish'].remaining = 4;
+  assert.equal(town.collectResource('tao', 'river-fish', 4), true);
+  assert.equal(resident.toolDurability.wooden_rod, 0);
+
+  resident.inventory = { wooden_rod: 1 }; resident.toolDurability = { wooden_rod: 1 };
+  resident.skills.gathering = 100;
+  state.resources['river-fish'].remaining = 4;
+  assert.equal(town.fishingRodUsesFor(resident, 4), 1);
+  assert.equal(town.collectResource('tao', 'river-fish', 4), true);
+  assert.equal(resident.toolDurability.wooden_rod, 0);
+});
 test('local fishing candidates respect batch rod durability', () => {
   const state = town._getState();
   const resident = state.residents.mei;
