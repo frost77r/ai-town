@@ -71,6 +71,7 @@
     let drag = null, suppressClickUntil = 0, raf = 0, last = 0, elapsed = 0, state;
     let panInertia = null;
     let visualClock = null, visualClockTarget = null, visualClockStart = 0, visualClockChangedAt = 0;
+    let seasonalWash = null, seasonalWashTarget = null, seasonalWashStart = 0, seasonalWashChangedAt = 0;
     let staticCanvas = null, staticCtx = null, staticDirty = true;
     let disposed = false;
     const reduceMotionQuery = window.matchMedia?.('(prefers-reduced-motion: reduce)');
@@ -626,6 +627,51 @@
         ctx.fillRect(x + 3, y - 5 - Math.round(pulse), 2, 3);
         ctx.restore();
       }
+    }
+    function drawSeasonalAtmosphere(now, animationTime = elapsed) {
+      const season = String(state?.season || 'spring').toLowerCase();
+      const palette = {
+        spring: { color: [244, 173, 190], alpha: .035, particle: '#f2c4c6' },
+        summer: { color: [255, 224, 137], alpha: .022, particle: '#f4da85' },
+        autumn: { color: [224, 143, 78], alpha: .052, particle: '#d78a55' },
+        winter: { color: [192, 221, 230], alpha: .075, particle: '#e5f2ed' },
+      };
+      const target = palette[season] || palette.spring;
+      if (seasonalWashTarget !== season) {
+        seasonalWash = seasonalWash || target;
+        seasonalWashTarget = season;
+        seasonalWashStart = seasonalWash;
+        seasonalWashChangedAt = now;
+      }
+      const transition = reduceMotion ? 1 : clamp((now - seasonalWashChangedAt) / 1200, 0, 1);
+      const eased = transition * transition * (3 - 2 * transition);
+      const start = seasonalWashStart || target;
+      seasonalWash = {
+        color: start.color.map((channel, index) => channel + (target.color[index] - channel) * eased),
+        alpha: start.alpha + (target.alpha - start.alpha) * eased,
+        particle: target.particle,
+      };
+      ctx.save();
+      ctx.fillStyle = `rgb(${seasonalWash.color.map(channel => Math.round(channel)).join(',')})`;
+      ctx.globalAlpha = seasonalWash.alpha;
+      ctx.fillRect(0, 0, cols * tile, rows * tile);
+      if (!reduceMotion) {
+        const seconds = animationTime / 1000;
+        const particleCount = season === 'winter' ? 22 : season === 'autumn' ? 14 : season === 'spring' ? 10 : 7;
+        ctx.globalAlpha = season === 'winter' ? .52 : .42;
+        ctx.fillStyle = seasonalWash.particle;
+        for (let index = 0; index < particleCount; index += 1) {
+          const drift = season === 'autumn'
+            ? Math.sin(seconds * .8 + index * 1.7) * 5
+            : season === 'spring' ? Math.sin(seconds * .55 + index * 2.1) * 2 : 0;
+          const speed = season === 'winter' ? 7 + index % 4 : season === 'autumn' ? 5 + index % 3 : 2;
+          const x = (index * 97 + drift + cols * tile) % (cols * tile);
+          const y = (index * 53 + seconds * speed) % (rows * tile);
+          const size = season === 'winter' && index % 5 === 0 ? 2 : 1;
+          ctx.fillRect(Math.round(x), Math.round(y), size, size);
+        }
+      }
+      ctx.restore();
     }
     function drawStreetLights(gameTime, now = elapsed) {
       const rawMinutes = smoothClock(now);
@@ -1203,6 +1249,7 @@
       renderStaticLayer();
       ctx.drawImage(staticCanvas, 0, 0);
       drawWater(elapsed);
+      drawSeasonalAtmosphere(now, elapsed);
       drawFarmAnimation(elapsed);
       drawTreeMotion(elapsed);
       drawWindowGlow(state.gameTime, now);
