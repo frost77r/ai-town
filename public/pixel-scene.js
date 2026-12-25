@@ -181,9 +181,11 @@
       return [start, ...points.map(mapPoint), finish]
         .filter((point, index, all) => !index || point.x !== all[index - 1].x || point.y !== all[index - 1].y);
     };
-    const waterMarks = [], shoreMarks = [], farmTiles = [], treeTiles = [], lampTiles = [];
+    const waterMarks = [], shoreMarks = [], farmTiles = [], flowerTiles = [], treeTiles = [], lampTiles = [];
     for (let y = 0; y < rows; y += 1) for (let x = 0; x < cols; x += 1) {
-      const code = canonicalTile(map.tiles?.[y]?.[x]);
+      const rawCode = map.tiles?.[y]?.[x];
+      const code = canonicalTile(rawCode);
+      if (modernLegend && rawCode === 'f') flowerTiles.push({ x, y, variant: (x * 7 + y * 11) % 4 });
       if (code === 'W' && !isHomeLand(x, y) && (x * 7 + y * 11) % 5 <= 1) {
         waterMarks.push({ x, y, offset: (x * 2 + y) % 4, row: (x + y) % 8, color: (x + y) % 3 ? '#a7d9ca' : '#c1e4d0' });
       }
@@ -594,6 +596,25 @@
           ctx.fillStyle = '#e4c86f';
           ctx.fillRect(x * tile + 5, y * tile + 4 - lift, 1, 2);
         }
+      }
+      ctx.restore();
+    }
+    function drawFlowerMotion(now) {
+      if (!flowerTiles.length) return;
+      const seconds = reduceMotion ? 0 : now / 1000;
+      ctx.save();
+      // Flowers are rendered as tiny, cell-contained pixel clusters. The subtle
+      // sway keeps meadow clearings alive without turning them into noisy noise.
+      for (const { x, y, variant } of flowerTiles) {
+        const sway = reduceMotion ? 0 : Math.round(Math.sin(seconds * .8 + x * .7 + y * .9) * .5);
+        const left = x * tile, top = y * tile;
+        const colors = ['#f0b8a8', '#f3d67b', '#d8a8dc', '#f4e4b1'];
+        ctx.fillStyle = '#6b9a50';
+        ctx.fillRect(left + 7, top + 8, 1, 5);
+        ctx.fillRect(left + 4 + sway, top + 10, 3, 1);
+        ctx.fillStyle = colors[variant];
+        ctx.fillRect(left + 3 + sway, top + 7, 2, 2);
+        ctx.fillRect(left + 9 + sway, top + 6, 2, 2);
       }
       ctx.restore();
     }
@@ -1422,6 +1443,7 @@
       drawSeasonalAtmosphere(now, elapsed);
       drawWeatherAtmosphere(now, elapsed);
       drawFarmAnimation(elapsed);
+      drawFlowerMotion(elapsed);
       drawTreeMotion(elapsed);
       drawWindowGlow(state.gameTime, now);
       drawAmbient(elapsed);
