@@ -55,6 +55,11 @@ const JOB_SKILLS = {
   '市场摊主': { trading: 28, social: 14 }, '渔夫': { gathering: 26, exploration: 10 }, '学生': { exploration: 14, crafting: 8 },
   '园丁': { farming: 30, gathering: 12 }, '咖啡师': { crafting: 18, social: 18 },
 };
+const JOB_PRIMARY_SKILL = {
+  '面包师': 'crafting', '木匠': 'crafting', '图书管理员': 'exploration', '医生': 'social',
+  '教师': 'social', '镇长': 'social', '市场摊主': 'trading', '渔夫': 'gathering',
+  '学生': 'exploration', '园丁': 'farming', '咖啡师': 'crafting',
+};
 function defaultSkills(def) {
   const skills = Object.fromEntries(SKILL_KEYS.map((key) => [key, 0]));
   for (const [key, value] of Object.entries(JOB_SKILLS[def.job] || {})) skills[key] = value;
@@ -68,6 +73,12 @@ function normalizeSkills(value, fallback = {}) {
   }));
 }
 function skillForActivity(action, activity = '') {
+  const text = String(activity);
+  if (action === 'work' && text === '上课学习') return 'exploration';
+  if (action === 'work') {
+    const match = /^从事(.+)工作$/.exec(text);
+    if (match) return JOB_PRIMARY_SKILL[match[1]] || null;
+  }
   const category = activityCategory(action, activity);
   return ({ gather: 'gathering', farming: 'farming', craft: 'crafting', trade: 'trading', social: 'social', explore: 'exploration' })[category] || null;
 }
@@ -2018,7 +2029,12 @@ async function runTick(fetchImpl = global.fetch) {
         const skill = skillForActivity(d.action, d.activity);
         if (skill) awardSkill(own, skill, skillExperienceFor(d.activity));
       }
-      if (d.action === 'work' && !systemResult) settleWorkWage(def.id, def.workplace);
+      if (d.action === 'work' && !systemResult && own.location === def.workplace) {
+        settleWorkWage(def.id, def.workplace);
+        // Workplace practice follows the resident's server-defined occupation,
+        // regardless of which valid sub-activity was selected for this shift.
+        awardSkill(own, JOB_PRIMARY_SKILL[def.job], 1);
+      }
       if (systemResult) {
         own.energy = needClamp((own.energy ?? 75) - systemResult.energyCost, needCeiling(def.id));
         if (systemResult.item) addMemory(def.id, { type: 'game', text: systemResult.message, source: systemResult.item });
@@ -2218,4 +2234,4 @@ if (require.main === module) {
   process.on('SIGINT', shutdown);
   process.on('SIGTERM', shutdown);
 }
-module.exports = { RESIDENTS, LOCATIONS, ITEMS, CROPS, RECIPES, RESOURCE_DEFINITIONS, resourceCapacityForSeason, resourceCapacityForWeather, resourceAvailableAmount, resourceAvailable, cropYieldFor, fishingRodUsesFor, farmToolUsesFor, gatheringYieldFor, recipeOutputFor, skillExperienceFor, awardSkill, residentSellPrice, residentBuyPrice, EXPLORATION_DEFINITIONS, explorationReward, seasonForDay, weatherForDay, giftRelationshipDelta, relationshipStage, activityCategory, activityLabel, activityNarrative, cleanNarrativeText, cleanNarrativeForContext, narrativeContextFits, addEvent, goalMatchesActivity, goalProgressFor, goalProgressGain, goalPriorityMultiplier, conversationSocialNeedCost, conversationMoodGain, advanceDailyGoal, dialogueFor, schedulePhaseFor, activityDurationMinutes, skillAdjustedDuration, activityDescriptor, collectResource, exploreLocation, tillPlot, tillPlots, plantPlot, plantPlots, waterPlot, waterPlots, harvestPlot, harvestPlots, craftItem, sellItem, buyItem, giveGift, participateInEvent, advanceWorldDay, settleWorkWage, executeSystemActivity, fallbackDecision, createServer, requestDecision, runTick, snapshot, generateDailyReport, _getState() { return state; } };
+module.exports = { RESIDENTS, LOCATIONS, ITEMS, CROPS, RECIPES, RESOURCE_DEFINITIONS, resourceCapacityForSeason, resourceCapacityForWeather, resourceAvailableAmount, resourceAvailable, cropYieldFor, fishingRodUsesFor, farmToolUsesFor, gatheringYieldFor, recipeOutputFor, skillForActivity, skillExperienceFor, awardSkill, residentSellPrice, residentBuyPrice, EXPLORATION_DEFINITIONS, explorationReward, seasonForDay, weatherForDay, giftRelationshipDelta, relationshipStage, activityCategory, activityLabel, activityNarrative, cleanNarrativeText, cleanNarrativeForContext, narrativeContextFits, addEvent, goalMatchesActivity, goalProgressFor, goalProgressGain, goalPriorityMultiplier, conversationSocialNeedCost, conversationMoodGain, advanceDailyGoal, dialogueFor, schedulePhaseFor, activityDurationMinutes, skillAdjustedDuration, activityDescriptor, collectResource, exploreLocation, tillPlot, tillPlots, plantPlot, plantPlots, waterPlot, waterPlots, harvestPlot, harvestPlots, craftItem, sellItem, buyItem, giveGift, participateInEvent, advanceWorldDay, settleWorkWage, executeSystemActivity, fallbackDecision, createServer, requestDecision, runTick, snapshot, generateDailyReport, _getState() { return state; } };
