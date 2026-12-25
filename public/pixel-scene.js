@@ -342,6 +342,20 @@
         const a = points[i - 1], b = points[i];
         const length = Math.hypot(b.x - a.x, b.y - a.y);
         if (!length) continue;
+        const prior = segments.at(-1);
+        if (prior) {
+          const priorDx = prior.b.x - prior.a.x, priorDy = prior.b.y - prior.a.y;
+          const nextDx = b.x - prior.b.x, nextDy = b.y - prior.b.y;
+          const cross = priorDx * nextDy - priorDy * nextDx;
+          const dot = priorDx * nextDx + priorDy * nextDy;
+          if (Math.abs(cross) < 0.001 && dot > 0) {
+            prior.b = b;
+            prior.length += length;
+            prior.end += length;
+            distance += length;
+            continue;
+          }
+        }
         segments.push({ a, b, length, start: distance, end: distance + length });
         distance += length;
       }
