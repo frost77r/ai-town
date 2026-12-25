@@ -1796,6 +1796,51 @@ test('gathering skill reduces fishing-rod wear while preserving atomic batch che
   assert.equal(town.collectResource('tao', 'river-fish', 4), true);
   assert.equal(resident.toolDurability.wooden_rod, 0);
 });
+test('gathering proficiency improves material yield without exceeding node stock', () => {
+  const state = town._getState(); const resident = state.residents.jun;
+  resident.location = 'park'; resident.inventory = {}; resident.inventoryCapacity = 24;
+  resident.skills.gathering = 50;
+  state.resources['park-wood'] = { remaining: 4, nextDay: state.day };
+
+  assert.equal(town.gatheringYieldFor(resident, town.RESOURCE_DEFINITIONS.find((node) => node.id === 'park-wood'), 1, 4), 2);
+  assert.equal(town.collectResource('jun', 'park-wood', 1), true);
+  assert.equal(resident.inventory.wood, 2);
+  assert.equal(state.resources['park-wood'].remaining, 2);
+  assert.deepEqual(state.events[0].requested, 1, 'event records chosen workload separately from yield');
+
+  resident.skills.gathering = 100;
+  state.resources['park-wood'] = { remaining: 2, nextDay: state.day };
+  const before = { inventory: { ...resident.inventory }, remaining: state.resources['park-wood'].remaining, eventCount: state.events.length };
+  assert.equal(town.collectResource('jun', 'park-wood', 1), true, 'bonus is clipped to available node stock');
+  assert.equal(resident.inventory.wood, 4);
+  assert.equal(state.resources['park-wood'].remaining, 0);
+  assert.equal(state.events.length, before.eventCount + 1);
+
+  state.resources['park-wood'] = { remaining: 4, nextDay: state.day };
+  resident.inventory = { stone: 1 };
+  resident.inventoryCapacity = 1;
+  const failed = { inventory: { ...resident.inventory }, remaining: state.resources['park-wood'].remaining, eventCount: state.events.length };
+  assert.equal(town.collectResource('jun', 'park-wood', 1), false, 'capacity checks use bonus yield before mutation');
+  assert.deepEqual(resident.inventory, failed.inventory);
+  assert.equal(state.resources['park-wood'].remaining, failed.remaining);
+  assert.equal(state.events.length, failed.eventCount);
+});
+test('local gathering candidates account for proficiency yield and stock caps', () => {
+  const state = town._getState(); const resident = state.residents.jun;
+  const definition = town.RESIDENTS.find((entry) => entry.id === 'jun');
+  resident.location = 'park'; resident.inventory = {}; resident.inventoryCapacity = 24;
+  resident.skills.gathering = 100;
+  state.resources['park-wood'] = { remaining: 4, nextDay: state.day };
+  const decision = town.fallbackDecision(definition, resident, {
+    gameMinutes: 12 * 60, day: state.day, weather: '晴', seed: 'gathering-yield-candidates',
+    world: state, residents: town.RESIDENTS, snapshot: state.residents,
+  });
+  assert.ok(decision.candidates.some((candidate) => candidate.activity === 'gather:park-wood:1'));
+  assert.ok(decision.candidates.some((candidate) => candidate.activity === 'gather:park-wood:2'));
+  assert.ok(decision.candidates.some((candidate) => candidate.activity === 'gather:park-wood:4'), 'larger workload remains feasible and its bonus is clipped at settlement');
+  assert.deepEqual(resident.inventory, {});
+  assert.equal(state.resources['park-wood'].remaining, 4, 'candidate generation remains read-only');
+});
 test('local fishing candidates respect batch rod durability', () => {
   const state = town._getState();
   const resident = state.residents.mei;
