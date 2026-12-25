@@ -29,7 +29,7 @@
     let disposed = false;
     const reduceMotionQuery = window.matchMedia?.('(prefers-reduced-motion: reduce)');
     let reduceMotion = !!reduceMotionQuery?.matches;
-    let autoFollow = true, followedResident = null;
+    let autoFollow = true, followedResident = null, selectedResident = null;
     const previous = new Map(), walks = new Map(), arrivals = new Map(), facing = new Map(), turns = new Map(), bubbles = new Map();
     let lastEvents = new Set(), tileset = null, atlasReady = false, characters = null, charactersReady = false;
     const atlasCells = [], spriteGroups = [];
@@ -521,6 +521,45 @@
       }
       ctx.restore();
     }
+    function drawResidentFocus(resident, point, walking) {
+      const selected = selectedResident === resident.id;
+      const event = resident.activeEvent && resident.activeEvent.day === state?.day ? resident.activeEvent : null;
+      if (!selected && !event) return;
+      const bob = reduceMotion ? 0 : Math.sin(elapsed / 260 + String(resident.id).length) * .8;
+      ctx.save();
+      if (selected) {
+        ctx.globalAlpha = .72;
+        ctx.strokeStyle = '#ffe6a0';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.ellipse(point.x, point.y + 8, walking ? 10 : 8, 3, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+        const label = String(resident.name || resident.id || '居民').slice(0, 12);
+        const action = String(resident.activity || resident.action || '').slice(0, 14);
+        ctx.font = '10px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        const text = action ? `${label} · ${action}` : label;
+        const boxWidth = Math.min(142, Math.max(38, ctx.measureText(text).width + 12));
+        const boxX = point.x - boxWidth / 2, boxY = point.y - 29 + bob;
+        ctx.fillStyle = '#263a2de8';
+        ctx.fillRect(boxX, boxY, boxWidth, 14);
+        ctx.strokeStyle = '#e8ce86';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(boxX + .5, boxY + .5, boxWidth - 1, 13);
+        ctx.fillStyle = '#fff5d2';
+        ctx.fillText(text, point.x, boxY + 7, boxWidth - 8);
+      }
+      if (event) {
+        const pulse = reduceMotion ? 0 : Math.sin(elapsed / 320 + String(resident.id).length) * 1.5;
+        ctx.fillStyle = '#f5cf6c';
+        ctx.fillRect(point.x + 7, point.y - 14 + pulse, 3, 3);
+        ctx.fillStyle = '#fff2b7';
+        ctx.fillRect(point.x + 8, point.y - 17 + pulse, 1, 2);
+      }
+      ctx.restore();
+    }
     function drawActivity(resident, point, walking) {
       if (walking) return;
       const action = activityKey(resident.action);
@@ -945,6 +984,7 @@
         } else drawResidentSprite(resident, spritePoint, direction, frame);
         facing.set(resident.id, direction);
         drawActivity(resident, spritePoint, walking);
+        drawResidentFocus(resident, spritePoint, walking);
         actors.push({ resident, point: spritePoint });
       }
       const lighting = tone(state.gameTime);
@@ -1085,7 +1125,8 @@
       if (performance.now() < suppressClickUntil || event.target.closest?.('button')) return;
       const scale = Math.min(width / (cols * tile), height / (rows * tile)) * zoom;
       const worldX = (event.offsetX - width / 2 - camX) / scale + cols * tile / 2, worldY = (event.offsetY - height / 2 - camY) / scale + rows * tile / 2;
-      for (const resident of state?.residents || []) { let point = pos(resident.location); const walk = walks.get(resident.id); if (walk) point = pointAt(walk, clamp((elapsed - walk.start) / walk.duration, 0, 1)); if (Math.abs(worldX - point.x) < tile * .75 && Math.abs(worldY - point.y) < tile) { followedResident = resident.id; autoFollow = true; if (aimZoom < 1.35) aimZoom = 1.35; const followScale = Math.min(width / (cols * tile), height / (rows * tile)) * aimZoom; aimCamX = (cols * tile / 2 - point.x) * followScale; aimCamY = (rows * tile / 2 - point.y) * followScale; clampCamera(); canvas.dispatchEvent(new CustomEvent('pixel-resident', { detail: resident.id, bubbles: true })); scheduleFrame(); return; } }
+      for (const resident of state?.residents || []) { let point = pos(resident.location); const walk = walks.get(resident.id); if (walk) point = pointAt(walk, clamp((elapsed - walk.start) / walk.duration, 0, 1)); if (Math.abs(worldX - point.x) < tile * .75 && Math.abs(worldY - point.y) < tile) { followedResident = resident.id; selectedResident = resident.id; autoFollow = true; if (aimZoom < 1.35) aimZoom = 1.35; const followScale = Math.min(width / (cols * tile), height / (rows * tile)) * aimZoom; aimCamX = (cols * tile / 2 - point.x) * followScale; aimCamY = (rows * tile / 2 - point.y) * followScale; clampCamera(); canvas.dispatchEvent(new CustomEvent('pixel-resident', { detail: resident.id, bubbles: true })); scheduleFrame(); return; } }
+      selectedResident = null;
       for (const buildingData of map.buildings || []) if (worldX >= buildingData.x * tile - 4 && worldX <= (buildingData.x + buildingData.w) * tile + 4 && worldY >= buildingData.y * tile && worldY <= (buildingData.y + buildingData.h + 1) * tile) { canvas.dispatchEvent(new CustomEvent('pixel-location', { detail: buildingData.id, bubbles: true })); return; }
       // Non-building places such as the park and river still need a Canvas hit target.
       for (const [id, point] of Object.entries(anchors)) if (Math.abs(worldX - point.x * tile) <= tile * 1.5 && Math.abs(worldY - point.y * tile) <= tile * 1.5) { canvas.dispatchEvent(new CustomEvent('pixel-location', { detail: id, bubbles: true })); return; }
