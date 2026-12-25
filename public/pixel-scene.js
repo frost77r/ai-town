@@ -924,6 +924,33 @@
       // on the street or the resident's approach tile.
       ctx.fillStyle = buildingData.trim || '#ead39a';
       ctx.fillRect(x + 3, y + 5, w - 6, 1);
+      // Distinct roof silhouettes keep the major civic and commercial places
+      // recognizable at the default zoom, even before their small badges read.
+      if (id === 'cafe') {
+        ctx.fillStyle = '#d9b47b';
+        ctx.fillRect(x + 2, y + 7, w - 4, 2);
+        ctx.fillStyle = '#b75d50';
+        for (let stripe = 4; stripe < w - 4; stripe += 8) ctx.fillRect(x + stripe, y + 7, 4, 2);
+      } else if (id === 'library') {
+        ctx.fillStyle = '#2d5968';
+        ctx.fillRect(x + Math.floor(w / 2) - 2, y - 2, 4, 3);
+        ctx.fillStyle = '#d5dfc1';
+        ctx.fillRect(x + Math.floor(w / 2) - 1, y - 4, 2, 2);
+      } else if (id === 'clinic') {
+        ctx.fillStyle = '#f4eee0';
+        ctx.fillRect(x + Math.floor(w / 2) - 4, y + 1, 8, 7);
+        ctx.fillStyle = '#c9575b';
+        ctx.fillRect(x + Math.floor(w / 2) - 1, y + 2, 2, 5);
+        ctx.fillRect(x + Math.floor(w / 2) - 3, y + 4, 6, 2);
+      } else if (id === 'townhall') {
+        ctx.fillStyle = '#4b5772';
+        ctx.fillRect(x + Math.floor(w / 2) - 5, y - 3, 10, 4);
+        ctx.fillStyle = '#e8d6a2';
+        ctx.fillRect(x + Math.floor(w / 2) - 3, y - 5, 6, 2);
+      } else if (id === 'market') {
+        ctx.fillStyle = '#f3d183';
+        for (let panel = 3; panel < w - 2; panel += 6) ctx.fillRect(x + panel, y + 7, 3, 2);
+      }
       const badgeX = Math.round(x + w / 2 - 4), badgeY = y + 1;
       ctx.fillStyle = '#302f2b'; ctx.fillRect(badgeX - 1, badgeY, 10, 7);
       ctx.fillStyle = buildingData.signColor || '#fff0b8'; ctx.fillRect(badgeX, badgeY + 1, 8, 5);
