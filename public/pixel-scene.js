@@ -1616,9 +1616,16 @@
         let turn = turns.get(resident.id);
         if (direction !== priorDirection && walking) {
           const speed = [1, 2, 4].includes(Number(state?.speed)) ? Number(state.speed) : 1;
-          const turnDistance = point.turnDistance || tile * .45;
-          turn = { from: priorDirection, to: direction, start: elapsed, duration: turnDistance / (0.09 * speed), speed, distance: turnDistance };
-          turns.set(resident.id, turn);
+          const turnDistance = Math.max(0, point.turnDistance || 0);
+          if (turnDistance <= 0) {
+            // If a long frame lands exactly on/past the corner before the
+            // lookahead could start, do not invent a post-corner fade window.
+            turn = null;
+            turns.delete(resident.id);
+          } else {
+            turn = { from: priorDirection, to: direction, start: elapsed, duration: turnDistance / (0.09 * speed), speed, distance: turnDistance };
+            turns.set(resident.id, turn);
+          }
         }
         let turnProgress = 1;
         if (turn) {
