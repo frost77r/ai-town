@@ -985,6 +985,33 @@ test('work ledger pays one capped wage after four workplace shifts', () => {
   assert.equal(town.settleWorkWage('mei', definition.workplace), 0, 'additional work cannot claim a second daily wage');
 });
 
+test('work wage ledger only counts ordinary workplace shifts, not system actions', async () => {
+  const state = town._getState();
+  const resident = state.residents.mei;
+  const definition = town.RESIDENTS.find((entry) => entry.id === 'mei');
+  resident.location = definition.workplace;
+  resident.energy = 80; resident.hunger = 20; resident.social = 20; resident.mood = 60;
+  resident.inventory = { fish: 2, berry: 2 }; resident.inventoryCapacity = 24;
+  resident.coins = 20; resident.workUnitsToday = 3; resident.workCoinsToday = 0; resident.workDay = state.day;
+  resident.recentActivities = [];
+
+  let chosenSeed;
+  for (let seed = 1; seed < 10000; seed += 1) {
+    const decision = town.fallbackDecision(definition, resident, {
+      gameMinutes: 12 * 60, day: state.day, weather: state.weather, seed,
+      snapshot: state.residents, residents: town.RESIDENTS, world: state,
+    });
+    if (decision.activity === 'craft:meal') { chosenSeed = seed; break; }
+  }
+  assert.ok(chosenSeed, 'find a deterministic seed that chooses crafting');
+  state.tick = chosenSeed - 1;
+  state.gameMinutes = 12 * 60;
+  await town.runTick();
+  assert.equal(resident.activity, 'craft:meal');
+  assert.equal(resident.workUnitsToday, 3, 'crafting must not complete the ordinary-work wage ledger');
+  assert.equal(resident.workCoinsToday, 0);
+  assert.equal(resident.coins, 20);
+});
 test('resident food action is categorized as a need and settles hunger recovery atomically', () => {
   const resident = town._getState().residents.mei;
   resident.inventory = { berry: 1, meal: 1 };
