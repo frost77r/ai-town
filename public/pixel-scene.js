@@ -35,6 +35,9 @@
   // lockstep; a deterministic hash gives each resident a distinct rhythm.
   const residentSeed = id => [...String(id || '')].reduce((sum, char) => (sum * 31 + char.charCodeAt(0)) >>> 0, 7);
   const residentPhase = id => (residentSeed(id) % 997) / 997;
+  // One ordering rule for painter order and exact-distance hit ties: greater
+  // ground depth and later stable IDs are visually in front.
+  const compareResidentDepth = (depthA, idA, depthB, idB) => depthA - depthB || String(idA).localeCompare(String(idB));
   const phase = time => {
     const match = String(time || '').match(/(\d{2}):(\d{2})/);
     const h = Number(match?.[1] || 12), m = Number(match?.[2] || 0), value = h + m / 60;
@@ -1217,7 +1220,7 @@
           ? pointAt(walk, clamp((elapsed - walk.start) / walk.duration, 0, 1))
           : pos(resident.location);
         return { resident, depth: point.y };
-      }).sort((a, b) => a.depth - b.depth || String(a.resident.id).localeCompare(String(b.resident.id)));
+      }).sort((a, b) => compareResidentDepth(a.depth, a.resident.id, b.depth, b.resident.id));
       for (const { resident } of residents) {
         const old = previous.get(resident.id);
         if (old && old !== resident.location) {
@@ -1477,9 +1480,7 @@
         const dx = (worldX - point.x) / (tile * .75), dy = (worldY - point.y) / tile;
         const distance = dx * dx + dy * dy;
         const depth = point.y;
-        const sameDepthFrontmost = depth === nearestDepth
-          && String(resident.id).localeCompare(String(nearestResident?.id)) > 0;
-        if (distance <= 1 && (distance < nearestDistance || (distance === nearestDistance && (depth > nearestDepth || sameDepthFrontmost)))) {
+        if (distance <= 1 && (distance < nearestDistance || (distance === nearestDistance && compareResidentDepth(nearestDepth, nearestResident?.id, depth, resident.id) < 0))) {
           nearestResident = resident;
           nearestDistance = distance;
           nearestDepth = depth;
