@@ -440,9 +440,9 @@ function updateResidentShadows(delta = 1 / 60) {
     if (!model) continue;
     const gaitBlend = THREE.MathUtils.clamp(model.userData.gaitBlend || 0, 0, 1);
     const speedBlend = THREE.MathUtils.clamp((model.userData.actualMoveSpeed ?? model.userData.moveSpeed ?? 0) / 2.6, 0, 1);
-    // Keep the shadow enlarged through the arrival tail, using the same
-    // measured movement signal as the gait instead of the unprojected desired speed.
-    const motionBlend = def.action === 'move' ? 1 : Math.max(gaitBlend, speedBlend);
+    // Keep the shadow tied to measured motion through the arrival tail; a stale
+    // server-side "move" label must not keep an idle resident's shadow enlarged.
+    const motionBlend = Math.max(gaitBlend, speedBlend);
     const targetScale = def.action === 'sleep' ? 0.72 : 0.94 + motionBlend * 0.14;
     const currentScale = model.userData.shadowScale ?? targetScale;
     const shadowScale = currentScale + (targetScale - currentScale) * shadowBlendStep;
