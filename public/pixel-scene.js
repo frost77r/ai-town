@@ -1766,38 +1766,52 @@
     function drawResourceBadges() {
       const resources = state?.resources;
       if (!resources || typeof resources !== 'object') return;
-      // Server-owned resource counts change while the map art stays cached. Draw
-      // small live counters in world space at each resource region's anchor so
-      // gathering progress is visible without invalidating the terrain bitmap.
+      // Anchor each server-owned count to the matching physical affordance, not
+      // the district's generic location marker. This keeps resource feedback
+      // legible in the expanded map and lets depleted nodes remain discoverable.
+      const interactables = Array.isArray(map.interactables) ? map.interactables : [];
+      const targetTypes = {
+        wood: ['tree'], fiber: ['gathering', 'tree'], berry: ['gathering', 'tree'],
+        fish: ['fishing'], stone: ['mine', 'scenic', 'fishing'], ore: ['mine'],
+      };
       const iconFor = id => id.includes('wood') ? '木' : id.includes('fiber') ? '纤'
         : id.includes('berry') ? '果' : id.includes('fish') ? '鱼'
           : id.includes('stone') ? '石' : id.includes('ore') ? '矿' : '物';
-      const groups = new Map();
+      const grouped = new Map();
       for (const [id, resource] of Object.entries(resources)) {
-        const location = String(id).split('-')[0];
-        const anchor = anchors[location];
+        const [location, ...itemParts] = String(id).split('-');
+        const item = itemParts.join('-');
         const remaining = Number(resource?.remaining);
-        if (!anchor || !Number.isFinite(remaining)) continue;
-        if (!groups.has(location)) groups.set(location, []);
-        groups.get(location).push({ id, remaining: Math.max(0, remaining) });
+        if (!Number.isFinite(remaining)) continue;
+        const allowed = targetTypes[item] || [];
+        const candidates = interactables.filter(point => point?.location === location && allowed.includes(point.type));
+        const target = candidates.length ? candidates[0] : anchors[location];
+        if (!target) continue;
+        const point = Number.isFinite(target.x) && Number.isFinite(target.y) ? target : anchors[location];
+        if (!point) continue;
+        const key = `${point.x},${point.y}`;
+        if (!grouped.has(key)) grouped.set(key, { point, entries: [] });
+        grouped.get(key).entries.push({ id, remaining: Math.max(0, remaining) });
       }
       ctx.save();
       ctx.font = '8px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      for (const [location, entries] of groups) {
-        const anchor = anchors[location];
-        const centerX = anchor.x * tile, centerY = anchor.y * tile - 20;
-        const visible = entries.slice(0, 3);
+      for (const { point, entries } of grouped.values()) {
+        const centerX = point.x * tile + tile / 2;
+        const centerY = point.y * tile - 4;
+        const visible = entries;
         visible.forEach((entry, index) => {
           const text = `${iconFor(entry.id)}${entry.remaining}`;
-          const width = 21;
-          const x = centerX + (index - (visible.length - 1) / 2) * (width + 2);
-          ctx.globalAlpha = entry.remaining > 0 ? .88 : .56;
+          const badgeWidth = 21;
+          const column = index % 2, row = Math.floor(index / 2);
+          const x = centerX + (visible.length === 1 ? 0 : column ? badgeWidth / 2 + 1 : -badgeWidth / 2 - 1);
+          const y = centerY - row * 13;
+          ctx.globalAlpha = entry.remaining > 0 ? .9 : .62;
           ctx.fillStyle = entry.remaining > 0 ? '#304b37e8' : '#514b42e8';
-          ctx.fillRect(x - width / 2, centerY - 6, width, 12);
+          ctx.fillRect(x - badgeWidth / 2, y - 6, badgeWidth, 12);
           ctx.strokeStyle = entry.remaining > 0 ? '#b5d28a' : '#a49a83';
-          ctx.lineWidth = 1; ctx.strokeRect(x - width / 2 + .5, centerY - 5.5, width - 1, 11);
+          ctx.lineWidth = 1; ctx.strokeRect(x - badgeWidth / 2 + .5, y - 5.5, badgeWidth - 1, 11);
           ctx.fillStyle = entry.remaining > 0 ? '#f3edc7' : '#d2cbb8';
-          ctx.fillText(text, x, centerY, width - 2);
+          ctx.fillText(text, x, y, badgeWidth - 2);
         });
       }
       ctx.restore();
