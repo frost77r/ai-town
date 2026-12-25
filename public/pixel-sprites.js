@@ -1551,10 +1551,12 @@
     // overlays too; otherwise ponytails, satchels, and badges stay on the wrong side.
     ctx.save();
     if (d === 'left') ctx.scale(-1, 1);
-    // Hair tips and loose accessories follow the same distance-driven gait as
-    // limbs. The tiny continuous drift adds life to the silhouette without
-    // introducing a sprite-owned clock or changing the resident's anchor.
-    const hairDrift = gait * 0.3;
+    // Hair tips respond to both travel and a resident's active weight shift. The
+    // activity terms are already blended by the caller's task envelope, so hair
+    // settles into an idle silhouette as work ends instead of stopping abruptly.
+    const hairResponse = p.style === 'pony' || p.style === 'long' ? 1.2
+      : p.style === 'curl' || p.style === 'fluff' ? 0.72 : 0.48;
+    const hairDrift = gait * 0.3 + (activitySway * 0.45 + workReach * 0.22) * hairResponse;
     // Loose accessories share the movement envelope rather than staying pasted to
     // the torso. Keep the sway subtle so a walking bag/scarf follows the same
     // continuous gait without changing the resident's foot anchor.
