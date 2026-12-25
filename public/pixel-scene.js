@@ -936,12 +936,35 @@
       }
       ctx.fillStyle = '#f3dc91';
       if (/fish|钓|捕鱼|观察水流|修补渔网/.test(activity)) {
-        const rodTipX = point.x + 11 + Math.round(swing * 2);
-        const rodTipY = point.y - 10 - lift;
+        // Keep the rod, line, float and water all on one slow fishing cycle.
+        // The float settles gently between small wave rings, then dips briefly
+        // before rising again; no frame-counted state or random burst is used.
+        const fishingCycle = (elapsed / 4800 + residentPhase(resident.id)) % 1;
+        const rodSway = Math.sin(phase * .72) * 1.5;
+        const rodTipX = point.x + 11 + Math.round(rodSway);
+        const rodTipY = point.y - 10 - Math.round(lift * .5);
+        const castX = point.x + 13 + Math.round(rodSway * 1.4);
+        const castY = point.y + 5;
+        const bite = Math.max(0, 1 - Math.abs(fishingCycle - .79) / .105);
         ctx.strokeStyle = '#d8e8d2'; ctx.lineWidth = 1;
         ctx.beginPath(); ctx.moveTo(point.x + 5, point.y - 2); ctx.lineTo(rodTipX, rodTipY); ctx.stroke();
-        ctx.fillStyle = '#f1c46d'; ctx.fillRect(rodTipX - 1, rodTipY, 3, 2);
-        ctx.fillStyle = '#b9e4d1'; ctx.fillRect(point.x + 10 + Math.round(swing * 2), point.y + 2 + Math.round(pulse * 2), 3, 1);
+        ctx.strokeStyle = '#e7dfbd';
+        ctx.beginPath(); ctx.moveTo(rodTipX, rodTipY); ctx.quadraticCurveTo(castX + 2, point.y - 1, castX, castY + bite * 2); ctx.stroke();
+        ctx.fillStyle = '#f1c46d'; ctx.fillRect(castX - 1, castY + bite * 2, 3, 2);
+        if (!reduceMotion) {
+          const ringPhase = (elapsed / 1500 + residentPhase(resident.id)) % 1;
+          const ringWidth = 2 + ringPhase * 5;
+          const ringAlpha = (1 - ringPhase) * .52;
+          ctx.globalAlpha *= ringAlpha;
+          ctx.strokeStyle = '#b9e4d1'; ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.ellipse(castX, castY + 3, ringWidth, 1 + ringPhase, 0, 0, Math.PI * 2); ctx.stroke();
+          ctx.globalAlpha /= ringAlpha || 1;
+          if (bite > 0) {
+            ctx.fillStyle = '#d9f0dc';
+            ctx.fillRect(castX - 3, castY + 2, 1, 1);
+            ctx.fillRect(castX + 3, castY + 3, 1, 1);
+          }
+        }
       } else if (/min(e|ing)|ore|采矿|挖矿/.test(activity)) {
         const pickX = point.x + 8 + Math.round(swing * 2);
         const pickY = point.y - 9 - lift;
