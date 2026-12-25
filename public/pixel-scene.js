@@ -165,9 +165,13 @@
       return [start, ...points.map(mapPoint), finish]
         .filter((point, index, all) => !index || point.x !== all[index - 1].x || point.y !== all[index - 1].y);
     };
-    const waterMarks = [], shoreMarks = [], farmTiles = [], tilledTiles = [], cropTiles = [], treeTiles = [], lampTiles = [], lampReflections = [];
+    const waterMarks = [], shoreMarks = [], farmTiles = [], tilledTiles = [], cropTiles = [], treeTiles = [], lampTiles = [], lampReflections = [], dewMarks = [];
     for (let y = 0; y < rows; y += 1) for (let x = 0; x < cols; x += 1) {
       const code = canonicalTile(map.tiles?.[y]?.[x]);
+      if (['g', 'G'].includes(code) && !isHomeLand(x, y) && !nearBuilding(x, y)
+        && !nearAnchor(x, y) && !isRoad(x + .5, y + .5) && (x * 31 + y * 19 + x * y * 7) % 41 === 0) {
+        dewMarks.push({ x, y, side: (x + y) % 2 });
+      }
       if (code === 'W' && !isHomeLand(x, y) && (x * 7 + y * 11) % 5 <= 1) {
         waterMarks.push({ x, y, offset: (x * 2 + y) % 4, row: (x + y) % 8, color: (x + y) % 3 ? '#a7d9ca' : '#c1e4d0', glint: (x * 5 + y * 3) % 4 === 0 });
       }
@@ -679,6 +683,23 @@
         ctx.fillRect(x + 3, y - 5 - Math.round(pulse), 2, 3);
         ctx.restore();
       }
+    }
+    function drawMorningDew(now = elapsed) {
+      const hour = ((smoothClock(now) % 1440) + 1440) % 1440 / 60;
+      const morning = hour >= 5 ? 1 - clamp((hour - 5) / 4, 0, 1) : hour < 3 ? 0 : clamp((hour - 3) / 2, 0, 1);
+      if (morning <= .01 || !dewMarks.length) return;
+      ctx.save();
+      for (const mark of dewMarks) {
+        const x = mark.x * tile + (mark.side ? 10 : 4);
+        const y = mark.y * tile + (mark.side ? 7 : 11);
+        ctx.globalAlpha = morning * .42;
+        ctx.fillStyle = '#a9c9a0';
+        ctx.fillRect(x - 1, y, 3, 1);
+        ctx.globalAlpha = morning * .76;
+        ctx.fillStyle = '#e3e9bb';
+        ctx.fillRect(x, y, 1, 1);
+      }
+      ctx.restore();
     }
     function drawStreetLights(gameTime, now = elapsed) {
       const rawMinutes = smoothClock(now);
@@ -1521,6 +1542,7 @@
       renderStaticLayer();
       ctx.drawImage(staticCanvas, 0, 0);
       drawTreeShadows(elapsed);
+      drawMorningDew(elapsed);
       drawWater(elapsed);
       drawFarmAnimation(elapsed);
       drawTreeMotion(elapsed);
