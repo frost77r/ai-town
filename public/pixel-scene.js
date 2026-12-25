@@ -1148,6 +1148,31 @@
       ctx.restore();
     }
 
+    function drawSeasonalCanopy(now = elapsed) {
+      if (!treeTiles.length) return;
+      const season = String(state?.season || '').toLowerCase();
+      if (!['spring', 'autumn', 'winter', '春', '秋', '冬'].includes(season)) return;
+      const normalized = ({ 春: 'spring', 秋: 'autumn', 冬: 'winter' })[season] || season;
+      const pulse = reduceMotion ? .5 : .5 + .5 * Math.sin(now / 2100);
+      ctx.save();
+      for (const { x, y } of treeTiles) {
+        const seed = (x * 17 + y * 31) % 5;
+        if (seed > 2) continue;
+        const left = x * tile, top = y * tile;
+        ctx.globalAlpha = normalized === 'winter' ? .24 + pulse * .08 : .32 + pulse * .1;
+        ctx.fillStyle = normalized === 'spring'
+          ? (seed % 2 ? '#f0b2b0' : '#f5d28c')
+          : normalized === 'autumn'
+            ? (seed % 2 ? '#d58a50' : '#d7ad62')
+            : '#d7e7df';
+        // Tiny crown flecks add seasonal read without changing tree silhouettes,
+        // collision, or the neighboring tile where residents may walk.
+        ctx.fillRect(left + 4 + seed, top + 1 + seed % 2, 2, 1);
+        ctx.fillRect(left + 9 - seed % 2, top + 5, 1, 1);
+      }
+      ctx.restore();
+    }
+
     function drawMorningDew(now = elapsed) {
       const hour = ((smoothClock(now) % 1440) + 1440) % 1440 / 60;
       const morning = hour >= 5 ? 1 - clamp((hour - 5) / 4, 0, 1) : hour < 3 ? 0 : clamp((hour - 3) / 2, 0, 1);
@@ -2382,6 +2407,7 @@
       drawWindowGroundPools(elapsed);
       drawTreeDapple(elapsed);
       drawCanopyLight(elapsed);
+      drawSeasonalCanopy(elapsed);
       drawGoldenHourGround(elapsed);
       drawSeasonalGround(elapsed);
       drawMoonlitCanopy(elapsed);
