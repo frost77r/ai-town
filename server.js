@@ -1048,11 +1048,21 @@ function narrativeContextFits(text, weather = state.weather, gameMinutes = state
   };
   const conflict = weatherClaims[weather];
   if (conflict && conflict.test(text)) return false;
-  if (hour < 11 && /午后|下午|傍晚|夕阳|夜色|深夜|晚上/.test(text)) return false;
-  if (hour >= 11 && hour < 14 && /清晨|早晨|日出|夕阳|夜色|深夜/.test(text)) return false;
-  if (hour >= 14 && hour < 17 && /清晨|早晨|日出|夜色|深夜/.test(text)) return false;
-  if (hour >= 17 && hour < 20 && /清晨|早晨|日出|午餐之前/.test(text)) return false;
-  if (hour >= 20 && /清晨|早晨|日出|上午|午后|下午|午餐之前/.test(text)) return false;
+  const timeClaims = [
+    { pattern: /清晨|早晨|日出/, start: 5, end: 9 },
+    { pattern: /上午/, start: 6, end: 12 },
+    { pattern: /午餐之前/, start: 10, end: 12 },
+    { pattern: /午后/, start: 12, end: 17 },
+    { pattern: /下午/, start: 13, end: 18 },
+    { pattern: /傍晚/, start: 17, end: 20 },
+    { pattern: /夕阳/, start: 17, end: 18 },
+    { pattern: /晚上|夜色/, start: 19, end: 26 },
+    { pattern: /深夜/, start: 22, end: 29 },
+  ];
+  const timeInBand = (hour, start, end) => end <= 24
+    ? hour >= start && hour < end
+    : hour >= start || hour < end - 24;
+  if (timeClaims.some(({ pattern, start, end }) => pattern.test(text) && !timeInBand(hour, start, end))) return false;
   return true;
 }
 function cleanNarrativeForContext(value, maxLength = 240, weather = state.weather, gameMinutes = state.gameMinutes) {
@@ -1065,6 +1075,21 @@ function narrativeFitsSettledLocation(text, locationId) {
   const mentionedLocations = LOCATIONS.filter((location) => location.name && text.includes(location.name));
   return mentionedLocations.every((location) => location.id === locationId)
     && (!mentionedLocations.length || !!actualName);
+}
+function narrativeIsFresh(text, own) {
+  if (typeof text !== 'string' || !text) return false;
+  const previous = [
+    own?.thought,
+    ...(Array.isArray(own?.memory) ? own.memory.slice(-8).filter((entry) => entry?.type === 'thought').map((entry) => entry.text) : []),
+  ].filter((line) => typeof line === 'string' && line);
+  return !previous.includes(text);
+}
+function freshActivityNarrative(def, own, action, activity, weather = state.weather, day = state.day, tick = state.tick) {
+  for (let offset = 0; offset < 4; offset += 1) {
+    const line = activityNarrative(def, own, action, activity, weather, day, tick + offset);
+    if (narrativeIsFresh(line, own)) return line;
+  }
+  return activityNarrative(def, own, action, activity, weather, day, tick);
 }
 function speechForSettledDecision(def, decision, own) {
   if (decision.action !== 'talk' || !RESIDENT_IDS.has(decision.target_resident)) return '';
@@ -1079,6 +1104,7 @@ function updateStatus(own, action, activity = '') {
   if (own.social > 70 && activityCategory(action, activity) !== 'social') return '想找人聊聊';
   if (own.mood < 35 && activityCategory(action, activity) !== 'rest') return '低落';
   if (action === 'sleep') return '熟睡';
+  if (action === 'work' && activity === '准备工作') return '准备中';
   const category = activityCategory(action, activity);
   const activeLabels = {
     gather: '采集中', farming: '照料农田', craft: '制作中', trade: '交易中',
@@ -2144,9 +2170,10 @@ async function runTick(fetchImpl = global.fetch) {
       };
       own.action = d.action; own.activity = d.activity || d.action;
       const readableThought = cleanNarrativeForContext(d.thought, 160, state.weather, state.gameMinutes);
-      own.thought = narrativeFitsSettledLocation(readableThought, own.location)
-        ? readableThought
-        : activityNarrative(def, own, d.action, d.activity || d.action, state.weather, state.day, state.tick);
+      const settledNarrative = narrativeFitsSettledLocation(readableThought, own.location) ? readableThought : '';
+      own.thought = settledNarrative && narrativeIsFresh(settledNarrative, own)
+        ? settledNarrative
+        : freshActivityNarrative(def, own, d.action, d.activity || d.action, state.weather, state.day, state.tick);
       // Goals are server-owned daily state, not model-authored action fields. Keeping
       // them stable prevents a model response from replacing a goal with its own
       // activity and immediately claiming progress for that invented goal.
@@ -2328,4 +2355,4 @@ if (require.main === module) {
   process.on('SIGINT', shutdown);
   process.on('SIGTERM', shutdown);
 }
-module.exports = { RESIDENTS, LOCATIONS, ITEMS, CROPS, RECIPES, RESOURCE_DEFINITIONS, resourceCapacityForSeason, resourceCapacityForWeather, resourceAvailableAmount, resourceAvailable, cropYieldFor, fishingRodUsesFor, farmToolUsesFor, gatheringYieldFor, recipeOutputFor, skillForActivity, skillExperienceFor, awardSkill, residentSellPrice, residentBuyPrice, EXPLORATION_DEFINITIONS, explorationReward, seasonForDay, weatherForDay, giftRelationshipDelta, relationshipStage, recentConversationFactor, activityCategory, activityLabel, activityNarrative, cleanNarrativeText, cleanNarrativeForContext, narrativeContextFits, narrativeFitsSettledLocation, addEvent, goalMatchesActivity, goalProgressFor, goalProgressGain, goalPriorityMultiplier, conversationSocialNeedCost, conversationMoodGain, workMoodDeltaFor, workHungerCostFor, advanceDailyGoal, dialogueFor, schedulePhaseFor, activityDurationMinutes, skillAdjustedDuration, activityDescriptor, collectResource, exploreLocation, tillPlot, tillPlots, plantPlot, plantPlots, waterPlot, waterPlots, harvestPlot, harvestPlots, craftItem, sellItem, buyItem, giveGift, participateInEvent, advanceWorldDay, settleWorkWage, workEnergyCostFor, executeSystemActivity, fallbackDecision, createServer, requestDecision, runTick, snapshot, generateDailyReport, _getState() { return state; } };
+module.exports = { RESIDENTS, LOCATIONS, ITEMS, CROPS, RECIPES, RESOURCE_DEFINITIONS, resourceCapacityForSeason, resourceCapacityForWeather, resourceAvailableAmount, resourceAvailable, cropYieldFor, fishingRodUsesFor, farmToolUsesFor, gatheringYieldFor, recipeOutputFor, skillForActivity, skillExperienceFor, awardSkill, residentSellPrice, residentBuyPrice, EXPLORATION_DEFINITIONS, explorationReward, seasonForDay, weatherForDay, giftRelationshipDelta, relationshipStage, recentConversationFactor, activityCategory, activityLabel, activityNarrative, freshActivityNarrative, cleanNarrativeText, cleanNarrativeForContext, narrativeContextFits, narrativeFitsSettledLocation, addEvent, goalMatchesActivity, goalProgressFor, goalProgressGain, goalPriorityMultiplier, conversationSocialNeedCost, conversationMoodGain, workMoodDeltaFor, workHungerCostFor, advanceDailyGoal, dialogueFor, schedulePhaseFor, activityDurationMinutes, skillAdjustedDuration, activityDescriptor, collectResource, exploreLocation, tillPlot, tillPlots, plantPlot, plantPlots, waterPlot, waterPlots, harvestPlot, harvestPlots, craftItem, sellItem, buyItem, giveGift, participateInEvent, advanceWorldDay, settleWorkWage, workEnergyCostFor, executeSystemActivity, fallbackDecision, createServer, requestDecision, runTick, snapshot, generateDailyReport, _getState() { return state; } };

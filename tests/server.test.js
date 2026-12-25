@@ -912,6 +912,24 @@ test('settled concrete workplace work records career-adjusted duration', async (
   assert.equal(resident.activityLog.at(-1).activity, resident.lastAction.activity);
 });
 
+test('narrative time filters use narrow clock bands instead of allowing stale dayparts', () => {
+  const fits = (text, hour) => town.narrativeContextFits(text, '晴', hour * 60);
+  assert.equal(fits('上午继续处理手头的工作。', 10), true);
+  assert.equal(fits('午后稍作休息再出发。', 10), false);
+  assert.equal(fits('午餐之前把安排确认好。', 11), true);
+  assert.equal(fits('午餐之前把安排确认好。', 12), false);
+  assert.equal(fits('下午继续整理工作。', 14), true);
+  assert.equal(fits('傍晚去广场走走。', 17), true);
+  assert.equal(fits('夕阳下慢慢回家。', 18), false);
+  assert.equal(fits('夜色里收拾工具。', 20), true);
+  assert.equal(fits('晚上收拾工具。', 0), true, 'late-evening language remains valid just after midnight');
+  assert.equal(fits('夜色里收拾工具。', 1), true, 'time checks respect the repeating game clock');
+  assert.equal(fits('晚上收拾工具。', 5), false, 'the overnight wrap does not extend into dawn');
+  assert.equal(fits('深夜终于安静下来。', 20), false);
+  assert.equal(fits('深夜终于安静下来。', 22), true);
+  assert.equal(fits('傍晚还没到就出门。', 22), false);
+});
+
 test('状态文案与实际行动地点保持一致', async () => {
   const state = town._getState();
   const qing = state.residents.qing;
@@ -922,6 +940,17 @@ test('状态文案与实际行动地点保持一致', async () => {
   assert.notEqual(resident.currentLocation, '市场');
 });
 
+test('后备内心文案避开居民最近已经看过的同一句', () => {
+  const state = town._getState();
+  const def = town.RESIDENTS.find((resident) => resident.id === 'mei');
+  const own = state.residents.mei;
+  const first = town.activityNarrative(def, own, 'work', '整理摊位', '晴', state.day, 1);
+  own.thought = first;
+  own.memory = [{ type: 'thought', text: first }];
+  const next = town.freshActivityNarrative(def, own, 'work', '整理摊位', '晴', state.day, 1);
+  assert.notEqual(next, first);
+});
+
 test('resident narrative rejects a named location that conflicts with the settled location', () => {
   assert.equal(town.narrativeFitsSettledLocation('我在市场看看今天的豆种。', 'market'), true);
   assert.equal(town.narrativeFitsSettledLocation('我在市场看看今天的豆种。', 'square'), false);
@@ -929,7 +958,27 @@ test('resident narrative rejects a named location that conflicts with the settle
   assert.equal(town.narrativeFitsSettledLocation('', 'square'), false);
 });
 
-test('model narrative naming a different place falls back to the settled activity', async () => {
+test('模型内心文案也避开居民最近已经看过的同一句', async () => {
+  await closeServer();
+  server = town.createServer({ dataDir: tempDir, budget: 100000, useModelDecisions: true, fetch: async () => responseFor({
+    action: 'work', target_location: 'market', activity: '整理摊位', thought: '今天把手头的事情稳稳做好。',
+  }) });
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  baseUrl = `http://127.0.0.1:${server.address().port}`;
+  const state = town._getState();
+  const resident = state.residents.qing;
+  resident.location = 'market';
+  resident.energy = 80;
+  resident.hunger = 20;
+  resident.thought = '今天把手头的事情稳稳做好。';
+  resident.memory = [{ type: 'thought', text: resident.thought }];
+  state.gameMinutes = 12 * 60;
+  await town.runTick(async () => responseFor({ action: 'work', target_location: 'market', activity: '整理摊位', thought: resident.thought }));
+  assert.notEqual(resident.thought, '今天把手头的事情稳稳做好。');
+});
+
+test('resident narrative naming a different place falls back to the settled activity', async () => {
   await closeServer();
   server = town.createServer({ dataDir: tempDir, budget: 100000, useModelDecisions: true, fetch: async () => responseFor({
     action: 'work', target_location: 'market', activity: '整理摊位', thought: '我在学校准备今天的课程。',
