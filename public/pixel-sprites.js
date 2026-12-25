@@ -462,7 +462,7 @@
     // Item adapters may wrap a payload (for example { item: { id: 'fish' } })
     // or expose a display-only id/name beside the object. Keep this renderer
     // tolerant of those shapes without traversing inventories.
-    for (const field of ['id', 'itemId', 'name', 'itemName', 'displayName', 'type', 'label', 'key', 'value', 'item', 'heldItem', 'holdingItem', 'carryingItem', 'heldObject', 'inventoryItem', 'currentItem']) {
+    for (const field of ['id', 'itemId', 'name', 'itemName', 'displayName', 'type', 'itemType', 'kind', 'slug', 'code', 'resource', 'product', 'material', 'label', 'key', 'value', 'item', 'heldItem', 'holdingItem', 'carryingItem', 'heldObject', 'inventoryItem', 'currentItem']) {
       const candidate = value[field];
       if (candidate == null || candidate === '') continue;
       const text = typeof candidate === 'object'
@@ -542,6 +542,15 @@
     else if (/黄瓜|cucumber/.test(item)) { kind = 'produce'; variant = 'cucumber'; }
     else if (/辣椒|chili|pepper/.test(item)) { kind = 'produce'; variant = 'pepper'; }
     else if (/柠檬|lemon/.test(item)) { kind = 'produce'; variant = 'lemon'; }
+    // Check tool silhouettes before their material words. Composite labels such as
+    // "木斧" or "stone pickaxe" should still read as usable tools, not raw wood/ore.
+    else if (/水壶|喷壶|watering\s*can/.test(item)) { kind = 'tool'; variant = 'wateringCan'; }
+    else if (/鱼竿|钓竿|渔竿|fishing\s*rod|rod/.test(item)) { kind = 'tool'; variant = 'rod'; }
+    else if (/斧|axe/.test(item)) { kind = 'tool'; variant = 'axe'; }
+    else if (/镐|pick/.test(item)) { kind = 'tool'; variant = 'pick'; }
+    else if (/锄|hoe/.test(item)) { kind = 'tool'; variant = 'hoe'; }
+    else if (/铲|shovel/.test(item)) { kind = 'tool'; variant = 'shovel'; }
+    else if (/工具|tool/.test(item)) kind = 'tool';
     else if (/木板|plank|板材/.test(item)) { kind = 'wood'; variant = 'plank'; }
     else if (/木|柴|wood|log/.test(item)) kind = 'wood';
     else if (/书|信|book|note/.test(item)) kind = 'book';
@@ -550,13 +559,6 @@
     else if (/铜矿|铜锭|copper/.test(item)) { kind = 'stone'; variant = 'copper'; }
     else if (/宝石|水晶|gem|crystal/.test(item)) { kind = 'stone'; variant = 'gem'; }
     else if (/矿|石|ore|stone/.test(item)) kind = 'stone';
-    else if (/水壶|喷壶|watering\s*can/.test(item)) { kind = 'tool'; variant = 'wateringCan'; }
-    else if (/鱼竿|钓竿|渔竿|fishing\s*rod|rod/.test(item)) { kind = 'tool'; variant = 'rod'; }
-    else if (/斧|axe/.test(item)) { kind = 'tool'; variant = 'axe'; }
-    else if (/镐|pick/.test(item)) { kind = 'tool'; variant = 'pick'; }
-    else if (/锄|hoe/.test(item)) { kind = 'tool'; variant = 'hoe'; }
-    else if (/铲|shovel/.test(item)) { kind = 'tool'; variant = 'shovel'; }
-    else if (/工具|tool/.test(item)) kind = 'tool';
     else if (/水|药|瓶|drink|potion/.test(item)) kind = 'bottle';
     else if (/篮|筐|basket/.test(item)) kind = 'basket';
     else if (/针|线|缝|needle|thread/.test(item)) kind = 'sewing';
