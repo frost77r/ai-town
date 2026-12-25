@@ -1175,12 +1175,21 @@
       for (const [dx, dy] of offsets) {
         const left = clampLeft(screenX - plaqueWidth / 2 + dx);
         const top = clampTop(screenY - plaqueHeight / 2 + dy);
-        const overlap = occupied.reduce((sum, rect) => sum + Math.max(0, Math.min(left + plaqueWidth + 3, rect.right) - Math.max(left - 3, rect.left))
+        const overlapsReserved = occupied.some(rect => rect.reserved
+          && left < rect.right + 3 && left + plaqueWidth + 3 > rect.left
+          && top < rect.bottom + 3 && top + plaqueHeight + 3 > rect.top);
+        if (overlapsReserved) continue;
+        const overlap = occupied.reduce((sum, rect) => rect.reserved ? sum : sum
+          + Math.max(0, Math.min(left + plaqueWidth + 3, rect.right) - Math.max(left - 3, rect.left))
           * Math.max(0, Math.min(top + plaqueHeight + 3, rect.bottom) - Math.max(top - 3, rect.top)), 0);
         if (overlap === 0) { best = { left, top }; break; }
         if (!best || overlap < best.overlap) best = { left, top, overlap };
       }
-      const { left, top } = best;
+      const placement = best || {
+        left: clampLeft(screenX - plaqueWidth / 2),
+        top: clampTop(screenY - plaqueHeight / 2),
+      };
+      const { left, top } = placement;
       occupied.push({ left, top, right: left + plaqueWidth, bottom: top + plaqueHeight });
       ctx.fillStyle = '#26392de8'; ctx.fillRect(left, top, plaqueWidth, plaqueHeight);
       ctx.fillStyle = accent; ctx.fillRect(left, top, 3, plaqueHeight);
@@ -1198,7 +1207,14 @@
         'river-valley': { x: 37.3, y: 45.2, accent: '#78c7db' },
         'east-orchard': { x: 55.8, y: 44.2, accent: '#91b75d' },
       };
-      const occupied = [];
+      // Reserve fixed screen-space controls/HUD before placing map plaques.
+      // These overlays are drawn above the world and otherwise obscure labels
+      // at overview zoom, even when the labels are clear of one another.
+      const occupied = [
+        { left: 0, top: 0, right: 148, bottom: 54, reserved: true }, // reset-camera control
+        { left: Math.max(0, width - 310), top: 0, right: width, bottom: 52, reserved: true }, // live scene HUD
+        { left: Math.max(0, width - 285), top: Math.max(0, height - 52), right: width, bottom: height, reserved: true }, // map hint
+      ];
       for (const district of map.districts || []) {
         const placement = placements[district.id];
         if (placement && district.name) drawDistrictPlaque(district.name, placement.x, placement.y, placement.accent, occupied);
