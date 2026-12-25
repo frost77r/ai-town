@@ -2206,8 +2206,17 @@
       clearTimeout(setMapActionStatus.timer);
       setMapActionStatus.timer = setTimeout(() => { status.textContent = ''; }, 2200);
     }
+    function releaseResidentFollow() {
+      // A manual map selection is an explicit camera decision. Stop following a
+      // previously selected resident before opening another location, otherwise
+      // the next animation frame can pull the camera away from the clicked place.
+      autoFollow = false;
+      followedResident = null;
+      selectedResident = null;
+      panInertia = null;
+    }
     function resetCamera() {
-      autoFollow = false; followedResident = null; panInertia = null;
+      releaseResidentFollow();
       aimZoom = zoom = START_ZOOM; aimCamX = camX = 0; aimCamY = camY = 0;
       clampCamera(); updateZoomLabel(); setMapActionStatus('已重置地图视角'); draw(); scheduleFrame();
     }
@@ -2399,9 +2408,23 @@
       }
       selectedResident = null;
       const building = hitBuilding(worldX, worldY);
-      if (building) { canvas.dispatchEvent(new CustomEvent('pixel-location', { detail: building.id, bubbles: true })); setMapActionStatus(`已选中地点：${building.name || '建筑'}`); return; }
+      if (building) {
+        releaseResidentFollow();
+        canvas.dispatchEvent(new CustomEvent('pixel-location', { detail: building.id, bubbles: true }));
+        setMapActionStatus(`已选中地点：${building.name || '建筑'}`);
+        draw(); scheduleFrame();
+        return;
+      }
       const place = hitPlace(worldX, worldY);
-      if (place) { canvas.dispatchEvent(new CustomEvent('pixel-location', { detail: place[0], bubbles: true })); setMapActionStatus(`已选中地点：${placeNames[place[0]] || place[0]}`); }
+      if (place) {
+        releaseResidentFollow();
+        canvas.dispatchEvent(new CustomEvent('pixel-location', { detail: place[0], bubbles: true }));
+        setMapActionStatus(`已选中地点：${placeNames[place[0]] || place[0]}`);
+        draw(); scheduleFrame();
+        return;
+      }
+      releaseResidentFollow();
+      draw(); scheduleFrame();
     };
     const wheel = event => {
       event.preventDefault();
