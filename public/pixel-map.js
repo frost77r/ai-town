@@ -2439,6 +2439,48 @@
       const right = Math.min(cols, Math.ceil(bounds.x + bounds.w));
       const bottom = Math.min(rows, Math.ceil(bounds.y + bounds.h));
       if (left >= right || top >= bottom) return [];
+      // A single-tile viewport already has its path records in canonical
+      // declaration/traversal order; avoid row lookup and result sorting for
+      // pixel picking and other point-sized viewport queries.
+      if (right - left === 1 && bottom - top === 1) return (pathTileIndex[`${left},${top}`] || []).slice();
+      // A one-column viewport is cheaper to resolve from the coordinate index
+      // than to binary-search every occupied row. Merge the column buckets and
+      // restore canonical path/traversal order with their precomputed ordinal.
+      if (right - left === 1) {
+        const visible = [];
+        for (let y = top; y < bottom; y += 1) {
+          const bucket = pathTileIndex[`${left},${y}`];
+          if (bucket) for (const entry of bucket) visible.push(entry);
+        }
+        if (visible.length < 2) return visible;
+        return visible.sort((a, b) => a.order - b.order);
+      }
+      // A one-row viewport can read only its occupied coordinate buckets, rather
+      // than entering the sparse-row directory and binary-searching x bounds.
+      if (bottom - top === 1 && right - left <= 8) {
+        let firstVisible = null;
+        let secondVisible = null;
+        let visible = null;
+        for (let x = left; x < right; x += 1) {
+          const bucket = pathTileIndex[`${x},${top}`];
+          if (bucket) for (const entry of bucket) {
+            if (!firstVisible) firstVisible = entry;
+            else if (!secondVisible) secondVisible = entry;
+            else {
+              if (!visible) visible = [firstVisible, secondVisible];
+              visible.push(entry);
+            }
+          }
+        }
+        if (!firstVisible) return [];
+        if (!secondVisible) return [firstVisible];
+        if (!visible) {
+          return firstVisible.order < secondVisible.order
+            ? [firstVisible, secondVisible]
+            : [secondVisible, firstVisible];
+        }
+        return visible.sort((a, b) => a.order - b.order);
+      }
       // Every canonical path tile is visible in a whole-map viewport. Keep the
       // result array isolated while reusing the pre-flattened traversal order.
       if (left === 0 && top === 0 && right === cols && bottom === rows) return allPathTileRecords.slice();
