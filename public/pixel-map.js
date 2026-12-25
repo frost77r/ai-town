@@ -2561,9 +2561,10 @@
       const right = Math.min(cols, Math.ceil(bounds.x + bounds.w));
       const bottom = Math.min(rows, Math.ceil(bounds.y + bounds.h));
       if (left >= right || top >= bottom) return [];
-      const visible = [];
+      const visible = new Array((right - left) * (bottom - top));
+      let index = 0;
       for (let y = top; y < bottom; y += 1) {
-        for (let x = left; x < right; x += 1) visible.push(mapQueries.tileInfo(x, y));
+        for (let x = left; x < right; x += 1) visible[index++] = mapQueries.tileInfo(x, y);
       }
       return visible;
     },

@@ -1,3 +1,11 @@
+## 第 23 轮 loop（2026-12-25）：地形视口结果数组按面积预分配
+
+- 查看第 22 轮地图查询优化与近期提交，复核 `server.js` 的 12 个地点 ID（`square`、`cafe`、`library`、`park`、`market`、`bakery`、`clinic`、`school`、`workshop`、`river`、`homes`、`townhall`）；沿用当前 96×72 地图、12 栋建筑/anchors、54 条路径和 49 个交互点，不重复扩建地图内容。
+- `tilesInBounds()` 已将视口裁剪为整数格矩形，遍历次数因此在分配前已知。本轮将逐格 `push()` 的增长式数组改为一次性按可见面积分配并顺序填充，保留行优先顺序、规范 tileInfo 对象引用、裁剪及空视口语义，减少 Canvas 每帧地形查询的数组扩容。
+- 仅修改 `public/pixel-map.js` 和本文档；验证边界/小数视口、tileInfo 对照、地图契约、JS 语法、`git diff --check` 和全量 `npm test`。不启动常驻服务、不 push、不改 `data/`。
+
+---
+
 ## 第 22 轮 loop（2026-12-25）：地形视口查询跳过重复边界校验
 
 - 阅读第 21 轮记录与现有地图基线，复核 `server.js` 的 12 个地点 ID；保持 96×72 地图、12 个建筑/anchors、54 条路径、49 个交互点及现有探索布局，不重复扩建地图内容。
