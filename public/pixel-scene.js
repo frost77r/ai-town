@@ -26,7 +26,7 @@
         ['school', 'workshop'], ['workshop', 'river'], ['park', 'market'], ['market', 'townhall']],
     };
   })();
-  const colors = { G: '#78a95e', D: '#b89a68', W: '#57989a', B: '#8d6845', F: '#7da34e', T: '#397247', f: '#d6c38b', S: '#91a477' };
+  const colors = { G: '#78a95e', D: '#b89a68', W: '#57989a', B: '#8d6845', F: '#7da34e', Q: '#9a6848', C: '#71984c', T: '#397247', f: '#d6c38b', S: '#91a477' };
   const palette = { mei: '#e9a878', jun: '#6d9db1', an: '#a38ab4', bo: '#6da894', qing: '#e2bf69', lin: '#91a77d', wei: '#d87e70', tao: '#64a8b3', yue: '#aa86c0', ke: '#83ae8f', ning: '#a5c277', mo: '#c89867' };
   const placeNames = { square: '广场', cafe: '咖啡馆', library: '图书馆', park: '公园', market: '市场', bakery: '面包房', clinic: '诊所', school: '学校', workshop: '工坊', river: '河岸', homes: '住宅区', townhall: '镇公所' };
   const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
@@ -127,7 +127,7 @@
     const modernLegend = rawPaths.some(path => !Array.isArray(path) || path.some?.(value => typeof value !== 'string'))
       || (map.tiles || []).some(row => row?.some(code => ['g', 'r', 'w', 'b', 'h', 't', 'c'].includes(code)));
     const canonicalTile = code => modernLegend
-      ? ({ g: 'G', G: 'G', f: 'G', r: 'D', w: 'W', b: 'B', t: 'F', c: 'F', F: 'f', T: 'T', m: 'S', l: 'L', p: 'S', h: 'G' }[code] || code)
+      ? ({ g: 'G', G: 'G', f: 'G', r: 'D', w: 'W', b: 'B', t: 'Q', c: 'C', F: 'f', T: 'T', m: 'S', l: 'L', p: 'S', h: 'G' }[code] || code)
       : code;
     const isHomeLand = (x, y) => !modernLegend && ((x >= 34 && x <= 39 && y >= 3 && y <= 12)
       || (x >= 34 && x <= 36 && y >= 13 && y <= 24));
@@ -164,7 +164,7 @@
       return [start, ...points.map(mapPoint), finish]
         .filter((point, index, all) => !index || point.x !== all[index - 1].x || point.y !== all[index - 1].y);
     };
-    const waterMarks = [], shoreMarks = [], farmTiles = [], treeTiles = [], lampTiles = [];
+    const waterMarks = [], shoreMarks = [], farmTiles = [], cropTiles = [], treeTiles = [], lampTiles = [];
     for (let y = 0; y < rows; y += 1) for (let x = 0; x < cols; x += 1) {
       const code = canonicalTile(map.tiles?.[y]?.[x]);
       if (code === 'W' && !isHomeLand(x, y) && (x * 7 + y * 11) % 5 <= 1) {
@@ -177,11 +177,12 @@
           if (adjacent !== 'W' && adjacent !== 'B') shoreMarks.push({ x, y, side, phase: (x * 13 + y * 7 + dx * 3 + dy) % 17 });
         }
       }
-      if (code === 'F') farmTiles.push({ x, y });
+      if (code === 'Q') farmTiles.push({ x, y });
+      if (code === 'C') cropTiles.push({ x, y });
       if (code === 'T') treeTiles.push({ x, y });
       if (['L', 'l'].includes(code)) lampTiles.push({ x, y });
     }
-    const tileAtlas = { G: [5, 0], D: [6, 0], W: [0, 0], B: [8, 0], F: [5, 1], f: [8, 0], S: [7, 0], T: [5, 0] };
+    const tileAtlas = { G: [5, 0], D: [6, 0], W: [0, 0], B: [8, 0], F: [5, 1], Q: [5, 1], C: [5, 1], f: [8, 0], S: [7, 0], T: [5, 0] };
 
     try {
       tileset = new Image();
@@ -546,6 +547,22 @@
           ctx.fillRect(x * tile + 5, y * tile + 4 - lift, 1, 2);
         }
       }
+      // Crop tiles are distinct from the tilled soil they grow in. Draw a small
+      // two-stage sprout over their static atlas cell so a mature row remains
+      // readable without turning the interaction-only crop into a walkable tile.
+      for (const { x, y } of cropTiles) {
+        const phase = seconds * 1.4 + x * .63 + y * 1.17;
+        const sway = Math.round(Math.sin(phase) * .7);
+        ctx.fillStyle = '#4d7d43';
+        ctx.fillRect(x * tile + 7, y * tile + 7, 2, 6);
+        ctx.fillStyle = '#82ad52';
+        ctx.fillRect(x * tile + 4 + sway, y * tile + 7, 4, 2);
+        ctx.fillRect(x * tile + 9 + sway, y * tile + 5, 3, 2);
+        if ((x + y) % 3 === 0) {
+          ctx.fillStyle = '#e5c96f';
+          ctx.fillRect(x * tile + 10 + sway, y * tile + 4, 2, 2);
+        }
+      }
       ctx.restore();
     }
     function drawTreeMotion(now) {
@@ -841,8 +858,14 @@
       ctx.fillStyle = buildingData.wall || '#d4bd83'; ctx.fillRect(x, y + 5, w, h - 5);
       ctx.fillStyle = buildingData.roof || '#a65d4d'; ctx.fillRect(x - 3, y, w + 6, 10);
       ctx.fillStyle = '#6b4939'; ctx.fillRect(x - 1, y + 9, w + 2, 2);
-      ctx.fillStyle = '#e8d28d'; ctx.fillRect(x + 6, y + 13, 5, 5); ctx.fillRect(x + w - 11, y + 13, 5, 5);
-      ctx.fillStyle = '#fff0b1'; ctx.fillRect(x + 7, y + 14, 2, 2); ctx.fillRect(x + w - 10, y + 14, 2, 2);
+      const windowTiles = Array.isArray(buildingData.windows) && buildingData.windows.length
+        ? buildingData.windows
+        : [{ x: buildingData.x + 1, y: buildingData.y + 1 }, { x: buildingData.x + buildingData.w - 2, y: buildingData.y + 1 }];
+      for (const windowTile of windowTiles) {
+        const wx = Number(windowTile.x) * tile + 3, wy = Number(windowTile.y) * tile + 4;
+        ctx.fillStyle = '#e8d28d'; ctx.fillRect(wx, wy, tile - 6, 6);
+        ctx.fillStyle = '#fff0b1'; ctx.fillRect(wx + 1, wy + 1, 2, 2);
+      }
       ctx.fillStyle = doorData?.color || (typeof buildingData.door === 'string' ? buildingData.door : '#644b35');
       if (doorData) {
         ctx.fillRect(doorData.x * tile, doorData.y * tile, tile, tile);
@@ -945,7 +968,7 @@
         // explicit terrain, road corridors, anchors and arbitrary building
         // footprints so a richer map cannot grow a tree through a roof, bridge
         // or named destination when its layout changes.
-        if (['W', 'B', 'T'].includes(code) || isHomeLand(x, y) || nearBuilding(x, y)
+        if (['W', 'B', 'T', 'Q', 'C'].includes(code) || isHomeLand(x, y) || nearBuilding(x, y)
           || nearAnchor(x, y) || isRoad(x + .5, y + .5) || (x > 14 && x < 30 && y > 3 && y < 24)) continue;
         tree(x * tile, y * tile, i % 3);
       }
@@ -1028,13 +1051,16 @@
       ctx.save();
       ctx.globalAlpha = night * 0.78;
       for (const item of map.buildings || []) {
-        const x = item.x * tile, y = item.y * tile, w = item.w * tile;
+        const windows = Array.isArray(item.windows) && item.windows.length
+          ? item.windows
+          : [{ x: item.x + 1, y: item.y + 1 }, { x: item.x + item.w - 2, y: item.y + 1 }];
         ctx.fillStyle = '#ffd477';
-        ctx.fillRect(x + 6, y + 13, 5, 5);
-        ctx.fillRect(x + w - 11, y + 13, 5, 5);
-        ctx.fillStyle = '#fff0b0';
-        ctx.fillRect(x + 7, y + 14, 2, 2);
-        ctx.fillRect(x + w - 10, y + 14, 2, 2);
+        for (const windowTile of windows) {
+          const wx = Number(windowTile.x) * tile + 3, wy = Number(windowTile.y) * tile + 4;
+          ctx.fillRect(wx, wy, tile - 6, 6);
+          ctx.fillStyle = '#fff0b0'; ctx.fillRect(wx + 1, wy + 1, 2, 2);
+          ctx.fillStyle = '#ffd477';
+        }
       }
       ctx.restore();
     }
