@@ -3250,13 +3250,32 @@
       const optionsInView = [];
       for (const { item, roles } of visible) {
         if ((locations && !locations.has(item.location))
-          || (types && !types.has(item.type))
-          || (actions && !item.actions.some((action) => actions.has(action)))) continue;
-        const matchingActions = actions
-          ? item.actions.filter((action) => actions.has(action))
-          : item.actions.slice();
-        const capabilities = (item.capabilities || []).filter((capability) => !actions || actions.has(capability.action));
-        optionsInView.push({ item, roles: roles.slice(), actions: matchingActions, capabilities });
+          || (types && !types.has(item.type))) continue;
+        const itemActions = item.actions || [];
+        const itemCapabilities = item.capabilities || [];
+        let matchingActions = null;
+        let matchingCapabilities = null;
+        if (actions) {
+          for (const action of itemActions) {
+            if (actions.has(action)) {
+              if (!matchingActions) matchingActions = [];
+              matchingActions.push(action);
+            }
+          }
+          if (!matchingActions) continue;
+          if (itemCapabilities.length) {
+            matchingCapabilities = [];
+            for (const capability of itemCapabilities) {
+              if (actions.has(capability.action)) matchingCapabilities.push(capability);
+            }
+          }
+        }
+        optionsInView.push({
+          item,
+          roles: roles.slice(),
+          actions: matchingActions || itemActions.slice(),
+          capabilities: matchingCapabilities || itemCapabilities.slice(),
+        });
       }
       return optionsInView;
     },

@@ -1,3 +1,11 @@
+## 第 31 轮 loop（2026-12-25）：交互菜单动作筛选单次遍历
+
+- 阅读第 30 轮交互菜单视口组装记录，复核 `server.js` 的 `square`、`cafe`、`library`、`park`、`market`、`bakery`、`clinic`、`school`、`workshop`、`river`、`homes`、`townhall` 12 个地点 ID；沿用既有 96×72 地图、12 栋建筑/anchors、54 条路径和 49 个交互点，不重复扩充地图内容。
+- `interactionOptionsInBounds()` 已单遍组装可见交互项，但对每个有 action 筛选的项目，仍先以 `some()` 检查匹配、再 `filter()` 构造动作列表，并另行过滤能力。本轮在一趟动作遍历中同时收集匹配动作，命中后再单遍筛选能力；未指定动作时仍复制完整数组，结果字段、次序、角色副本和空筛选语义不变。
+- 仅修改 `public/pixel-map.js` 和本文档；验证有/无筛选及 target/access/both 结果与参考实现一致、JS 语法、`git diff --check` 和全量 `npm test`。不启动常驻服务、不 push、不改 `data/`。
+
+---
+
 ## 第 30 轮 loop（2026-12-25）：交互菜单视口单次组装
 
 - 阅读第 29 轮地点视口目录优化，复核 `server.js` 仍有 `square`、`cafe`、`library`、`park`、`market`、`bakery`、`clinic`、`school`、`workshop`、`river`、`homes`、`townhall` 这 12 个地点；沿用当前 96×72 地图、12 栋建筑/anchors、54 条路径和 49 个交互点，不重复扩建地图内容。
