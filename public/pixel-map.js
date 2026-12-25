@@ -590,6 +590,43 @@
     const hit = mapQueries.tileAtPixel(px, py);
     return hit ? routeSegmentsAt(from, to, hit.x, hit.y) : [];
   };
+  // Collect the canonical straight runs of one composed location route that
+  // overlap a clipped viewport. The route-specific tile index avoids scanning
+  // unrelated resident routes, while the canonical segment list preserves
+  // traversal order and keeps a run unique even when several of its tiles are
+  // visible.
+  const routeSegmentsInBounds = (from, to, bounds) => {
+    if (typeof from !== 'string' || typeof to !== 'string' || !from || !to
+      || !bounds || ![bounds.x, bounds.y, bounds.w, bounds.h].every(Number.isFinite)
+      || bounds.w <= 0 || bounds.h <= 0) return [];
+    const left = Math.max(0, Math.floor(bounds.x));
+    const top = Math.max(0, Math.floor(bounds.y));
+    const right = Math.min(cols, Math.ceil(bounds.x + bounds.w));
+    const bottom = Math.min(rows, Math.ceil(bounds.y + bounds.h));
+    if (left >= right || top >= bottom) return [];
+    const routeId = `${from}:${to}`;
+    const index = routeSegmentIndex[routeId];
+    const segments = routeSegmentByKey[routeId];
+    if (!index || !segments) return [];
+    const visible = new Set();
+    for (let y = top; y < bottom; y += 1) {
+      for (let x = left; x < right; x += 1) {
+        for (const segment of index[`${x},${y}`] || []) visible.add(segment);
+      }
+    }
+    return segments.filter((segment) => visible.has(segment));
+  };
+  const routeSegmentsInPixelBounds = (from, to, px, py, width, height, scale = 1) => {
+    if (![px, py, width, height, scale].every(Number.isFinite)
+      || width <= 0 || height <= 0 || scale <= 0) return [];
+    const tileSize = mapMeta.tileSize * scale;
+    return routeSegmentsInBounds(from, to, {
+      x: px / tileSize,
+      y: py / tileSize,
+      w: width / tileSize,
+      h: height / tileSize,
+    });
+  };
   // Resolve one canvas point to both canonical route indexes in one pass. This
   // keeps hover/debug callers from duplicating pixel-to-tile conversion while
   // preserving the existing [] miss semantics of the focused query helpers.
@@ -2079,6 +2116,10 @@
     routeSegmentAt(from, to, index) { return routeSegmentAt(from, to, index); },
     routeSegmentsAt(from, to, x, y) { return routeSegmentsAt(from, to, x, y); },
     routeSegmentsAtPixel(from, to, px, py) { return routeSegmentsAtPixel(from, to, px, py); },
+    routeSegmentsInBounds(from, to, bounds) { return routeSegmentsInBounds(from, to, bounds); },
+    routeSegmentsInPixelBounds(from, to, px, py, width, height, scale = 1) {
+      return routeSegmentsInPixelBounds(from, to, px, py, width, height, scale);
+    },
     pathSteps(id) { return pathStepsById[id] || []; },
     pathMotion(id) { return pathMotionById[id] || null; },
     pathSample(id, distance) {
@@ -2455,7 +2496,7 @@
       residentAnchorsAreOutdoor: true,
       sandboxChoicesAreOpenEnded: true,
     },
-    indexes: ['locationDirectory', 'pathTileIndex', 'pathStepIndex', 'pathTilesAt', 'pathTilesAtPixel', 'pathStepsAt', 'pathStepsAtPixel', 'pathStepAt', 'pathStepAtPixel', 'pathSegmentsAt', 'pathSegmentsAtPixel', 'pathSegmentsInBounds', 'pathSegmentsInPixelBounds', 'routeSteps', 'routeStepAt', 'routeStepsAt', 'routeStepsAtPixel', 'routeHitAtPixel', 'routeSegments', 'routeSegmentAt', 'routeSegmentsAt', 'routeSegmentsAtPixel', 'tileRouteHit', 'tileRouteHitAtPixel', 'interactableById', 'landmarkById', 'landmarkTileIndex', 'decorationTileIndex', 'decorationsInBounds', 'decorationsInPixelBounds', 'tilesInBounds', 'tilesInPixelBounds', 'pathsInBounds', 'pathsInPixelBounds', 'pathTilesInBounds', 'pathTilesInPixelBounds', 'viewportInBounds', 'viewportInPixelBounds', 'landmarksInBounds', 'landmarksInPixelBounds', 'waterAt', 'shorelineAt', 'interactionCatalog', 'pathSampleAtTime', 'routeSampleAtTime', 'tileRouteMotion', 'tileRouteSampleAtTime', 'interactableRoute', 'interactableRouteSampleAtTime', 'nearestReachableInteractables', 'interactionApproachesAt', 'interactionApproachesAtPixel', 'interactionOptionsAt', 'interactionOptionsAtPixel', 'interactablesInBounds', 'interactionOptionsInBounds', 'travelDurationMs'],
+    indexes: ['locationDirectory', 'pathTileIndex', 'pathStepIndex', 'pathTilesAt', 'pathTilesAtPixel', 'pathStepsAt', 'pathStepsAtPixel', 'pathStepAt', 'pathStepAtPixel', 'pathSegmentsAt', 'pathSegmentsAtPixel', 'pathSegmentsInBounds', 'pathSegmentsInPixelBounds', 'routeSteps', 'routeStepAt', 'routeStepsAt', 'routeStepsAtPixel', 'routeHitAtPixel', 'routeSegments', 'routeSegmentAt', 'routeSegmentsAt', 'routeSegmentsAtPixel', 'routeSegmentsInBounds', 'routeSegmentsInPixelBounds', 'tileRouteHit', 'tileRouteHitAtPixel', 'interactableById', 'landmarkById', 'landmarkTileIndex', 'decorationTileIndex', 'decorationsInBounds', 'decorationsInPixelBounds', 'tilesInBounds', 'tilesInPixelBounds', 'pathsInBounds', 'pathsInPixelBounds', 'pathTilesInBounds', 'pathTilesInPixelBounds', 'viewportInBounds', 'viewportInPixelBounds', 'landmarksInBounds', 'landmarksInPixelBounds', 'waterAt', 'shorelineAt', 'interactionCatalog', 'pathSampleAtTime', 'routeSampleAtTime', 'tileRouteMotion', 'tileRouteSampleAtTime', 'interactableRoute', 'interactableRouteSampleAtTime', 'nearestReachableInteractables', 'interactionApproachesAt', 'interactionApproachesAtPixel', 'interactionOptionsAt', 'interactionOptionsAtPixel', 'interactablesInBounds', 'interactionOptionsInBounds', 'travelDurationMs'],
   };
 
   window.PixelMap = { tile: 16, cols, rows, tiles, tileVariants, autotileGroups, autotileMasks, renderHints, mapMeta, mapContract, mapQueries, validate, tileLegend, locationOrder, buildings, buildingById, buildingTileIndex, buildingDoorIndex, buildingAccessIndex, anchors, locationAnchorIndex, paths, pathById, pathNodeIndex, pathTileIndex, pathTilesById, pathStepsById, pathStepIndex, pathDistanceById, pathSegmentsById, pathGraph, locationPathIndex, locationRouteIndex, routeMotionByKey, crossings, interactables, landmarks, landmarkById, landmarksByTile, landmarksByKind, landmarkTileIndex, decorationTileIndex, interactionRules, activityMotion, interactionResourceByType, resourceRules, interactableIndex, interactableAccessIndex, interactableById, interactablesByLocation, interactablesByAction, interactablesByType, interactablesByLocationAndAction, interactionCatalog, terrainRules, tileMetadata, decorations, decorationIndex, decorationsByType, spawnZones, districts, districtById, districtsByTile, districtsByLandmark, farmPlots, waterway, locationDirectory, locationProfiles, regions, sandbox, activityWindows, walkableTiles, walkableIndex, interactionTiles, interactionIndex, sampleMotionAtTime, samplePathAtTime, sampleRouteAtTime };
