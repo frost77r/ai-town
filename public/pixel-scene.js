@@ -941,6 +941,13 @@
       ctx.fillStyle = '#ead39a'; ctx.fillRect(x + 2, y + 12, 2, Math.max(3, h - 20));
       ctx.fillStyle = '#c8ae78'; ctx.fillRect(x + w - 4, y + 12, 2, Math.max(3, h - 20));
       ctx.fillStyle = buildingData.roof || '#a65d4d'; ctx.fillRect(x - 3, y, w + 6, 10);
+      // A restrained ridge highlight and end caps give the flat roof a clearer
+      // top plane at town-view scale without extending its established outline.
+      ctx.fillStyle = '#f0c78a'; ctx.globalAlpha = .32;
+      ctx.fillRect(x + 2, y + 1, Math.max(0, w - 4), 1);
+      ctx.fillStyle = '#4d302d'; ctx.globalAlpha = .25;
+      ctx.fillRect(x - 2, y + 8, 2, 2); ctx.fillRect(x + w, y + 8, 2, 2);
+      ctx.globalAlpha = 1;
       // Short, low-contrast roof courses break up broad flat roofs without
       // changing the silhouette, click target, or façade details below.
       const roofCourse = id.length % 3;
