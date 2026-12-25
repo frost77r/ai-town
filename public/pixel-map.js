@@ -448,6 +448,48 @@
       };
     }
   }
+  // Index the composed location routes by traversal ordinal and coordinate. A
+  // scene restoring an in-flight resident can therefore recover the same route
+  // step metadata used by pathStepAt(), without scanning a full route each time.
+  const routeStepByKey = Object.create(null);
+  const routeStepIndex = Object.create(null);
+  for (const [routeId, motion] of Object.entries(routeMotionByKey)) {
+    const entries = [];
+    const byTile = Object.create(null);
+    for (let index = 0; index < motion.steps.length; index += 1) {
+      const step = motion.steps[index];
+      const previous = motion.steps[index - 1] || null;
+      const next = motion.steps[index + 1] || null;
+      const directionBetween = (from, to) => {
+        if (!from || !to || (from.x === to.x && from.y === to.y)) return null;
+        return to.x < from.x ? 'left' : to.x > from.x ? 'right' : to.y < from.y ? 'up' : 'down';
+      };
+      const entry = {
+        routeId,
+        index,
+        step,
+        previous,
+        next,
+        fromDirection: directionBetween(previous, step),
+        toDirection: directionBetween(step, next),
+      };
+      entries.push(entry);
+      const key = `${step.x},${step.y}`;
+      if (!byTile[key]) byTile[key] = [];
+      byTile[key].push(entry);
+    }
+    routeStepByKey[routeId] = entries;
+    routeStepIndex[routeId] = byTile;
+  }
+  const routeStepAt = (from, to, index) => {
+    if (typeof from !== 'string' || typeof to !== 'string' || !from || !to || !Number.isInteger(index)) return null;
+    const steps = routeStepByKey[`${from}:${to}`];
+    return steps && index >= 0 && index < steps.length ? steps[index] : null;
+  };
+  const routeStepsAt = (from, to, x, y) => {
+    if (typeof from !== 'string' || typeof to !== 'string' || !from || !to || !mapQueries.inBounds(x, y)) return [];
+    return routeStepIndex[`${from}:${to}`]?.[`${x},${y}`] || [];
+  };
   const routeMotion = (from, to) => routeMotionByKey[`${from}:${to}`] || null;
   // Sample either a single path or a composed location route with the same
   // contract. Besides position and heading, expose the local turn so a scene
@@ -1838,6 +1880,9 @@
         .sort((a, b) => a.distance - b.distance || a.item.id.localeCompare(b.item.id));
     },
     route(from, to) { return locationRouteIndex[from]?.[to] ?? null; },
+    routeSteps(from, to) { return routeStepByKey[`${from}:${to}`] || []; },
+    routeStepAt(from, to, index) { return routeStepAt(from, to, index); },
+    routeStepsAt(from, to, x, y) { return routeStepsAt(from, to, x, y); },
     pathSteps(id) { return pathStepsById[id] || []; },
     pathMotion(id) { return pathMotionById[id] || null; },
     pathSample(id, distance) {
@@ -2212,7 +2257,7 @@
       residentAnchorsAreOutdoor: true,
       sandboxChoicesAreOpenEnded: true,
     },
-    indexes: ['locationDirectory', 'pathTileIndex', 'pathStepIndex', 'pathTilesAt', 'pathTilesAtPixel', 'pathStepsAt', 'pathStepsAtPixel', 'pathStepAt', 'interactableById', 'landmarkById', 'landmarkTileIndex', 'decorationTileIndex', 'decorationsInBounds', 'decorationsInPixelBounds', 'tilesInBounds', 'tilesInPixelBounds', 'pathsInBounds', 'pathsInPixelBounds', 'pathTilesInBounds', 'pathTilesInPixelBounds', 'viewportInBounds', 'viewportInPixelBounds', 'landmarksInBounds', 'landmarksInPixelBounds', 'waterAt', 'shorelineAt', 'interactionCatalog', 'pathSampleAtTime', 'routeSampleAtTime', 'tileRouteMotion', 'tileRouteSampleAtTime', 'interactableRoute', 'interactableRouteSampleAtTime', 'nearestReachableInteractables', 'interactionApproachesAt', 'interactionApproachesAtPixel', 'interactionOptionsAt', 'interactionOptionsAtPixel', 'interactablesInBounds', 'interactionOptionsInBounds', 'travelDurationMs'],
+    indexes: ['locationDirectory', 'pathTileIndex', 'pathStepIndex', 'pathTilesAt', 'pathTilesAtPixel', 'pathStepsAt', 'pathStepsAtPixel', 'pathStepAt', 'routeSteps', 'routeStepAt', 'routeStepsAt', 'interactableById', 'landmarkById', 'landmarkTileIndex', 'decorationTileIndex', 'decorationsInBounds', 'decorationsInPixelBounds', 'tilesInBounds', 'tilesInPixelBounds', 'pathsInBounds', 'pathsInPixelBounds', 'pathTilesInBounds', 'pathTilesInPixelBounds', 'viewportInBounds', 'viewportInPixelBounds', 'landmarksInBounds', 'landmarksInPixelBounds', 'waterAt', 'shorelineAt', 'interactionCatalog', 'pathSampleAtTime', 'routeSampleAtTime', 'tileRouteMotion', 'tileRouteSampleAtTime', 'interactableRoute', 'interactableRouteSampleAtTime', 'nearestReachableInteractables', 'interactionApproachesAt', 'interactionApproachesAtPixel', 'interactionOptionsAt', 'interactionOptionsAtPixel', 'interactablesInBounds', 'interactionOptionsInBounds', 'travelDurationMs'],
   };
 
   window.PixelMap = { tile: 16, cols, rows, tiles, tileVariants, autotileGroups, autotileMasks, renderHints, mapMeta, mapContract, mapQueries, validate, tileLegend, locationOrder, buildings, buildingById, buildingTileIndex, buildingDoorIndex, buildingAccessIndex, anchors, locationAnchorIndex, paths, pathById, pathNodeIndex, pathTileIndex, pathTilesById, pathStepsById, pathStepIndex, pathDistanceById, pathSegmentsById, pathGraph, locationPathIndex, locationRouteIndex, routeMotionByKey, crossings, interactables, landmarks, landmarkById, landmarksByTile, landmarksByKind, landmarkTileIndex, decorationTileIndex, interactionRules, activityMotion, interactionResourceByType, resourceRules, interactableIndex, interactableAccessIndex, interactableById, interactablesByLocation, interactablesByAction, interactablesByType, interactablesByLocationAndAction, interactionCatalog, terrainRules, tileMetadata, decorations, decorationIndex, decorationsByType, spawnZones, districts, districtById, districtsByTile, districtsByLandmark, farmPlots, waterway, locationDirectory, locationProfiles, regions, sandbox, activityWindows, walkableTiles, walkableIndex, interactionTiles, interactionIndex, sampleMotionAtTime, samplePathAtTime, sampleRouteAtTime };

@@ -1,3 +1,12 @@
+## 第 5 轮 loop 记录（2026-12-25）
+
+- 先复核 `git log`、本说明和 `server.js` 的 12 个地点 ID；沿用已完成的 64×48 地图、12 栋建筑、路网、桥梁、交互点和时间驱动移动，不重复改动静态布局。
+- 新增组合地点路线的逐格查询：`mapQueries.routeSteps(from,to)`、`routeStepAt(from,to,index)`、`routeStepsAt(from,to,x,y)`，让场景层恢复跨路段路线的索引、相邻格与转向信息，和既有 `routeSampleAtTime()` 使用相同的 canonical steps。
+- 更新 `mapContract.indexes`；本轮仅修改 `public/pixel-map.js` 与 `docs/pixel-map.md`，不改 `server.js`、居民决策/API、存档或其他模块。
+- 验证：语法检查、组合路线首尾/中途/非法输入 smoke check、地图契约与 `npm test`。
+
+`routeSteps(from,to)` 返回已预计算的地点间完整逐格记录；`routeStepAt()` 按非负整数索引返回 `{routeId,index,step,previous,next,fromDirection,toDirection}`，无效地点、不可达路线或越界返回 `null`。`routeStepsAt()` 返回某条组合路线经过指定地图格的所有 canonical 记录（路线自身无重复格，但接口保留数组形态以适配未来重叠路线）；输入越界或无效时返回空数组。所有结果复用只读路线步对象，不修改地图或居民状态。
+
 ## 第 4 轮 loop 记录（2026-12-25）
 
 - 先复核最近提交、地图文档和 `server.js` 的 12 个地点 ID（`square`、`cafe`、`library`、`park`、`market`、`bakery`、`clinic`、`school`、`workshop`、`river`、`homes`、`townhall`）；沿用完成的 64×48 像素地图、建筑、路网、交互点和路线采样，不重复改静态布局。
