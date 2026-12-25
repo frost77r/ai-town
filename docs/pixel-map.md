@@ -303,3 +303,15 @@
 - 为统一的 `sampleMotion` / `pathSampleAtTime` / `routeSampleAtTime` / `tileRouteSampleAtTime` 增加到达减速过渡元数据 `arriving`、`arrivalProgress`、`arrivalBlend`。位置仍按真实时间恒速线性插值，过渡只供渲染层把摆腿平滑收束到站立，抵达后继续返回 `moving:false` 与 `walkFrame:0`。
 - 本轮仅修改 `public/pixel-map.js` 和 `docs/pixel-map.md`；不改 `server.js`、居民行为 API、存档状态或其他模块。
 - 验证：`node --check public/pixel-map.js`、地图契约 smoke check 与 `npm test` 通过；检查中途走路帧、到达窗口和最终站立帧。
+
+
+## 第 8 轮 loop 记录（2026-12-25）
+
+- 先核对上一轮提交、地图文档与 `server.js` 的 12 个地点 ID；保留既有 64×48 俯视地图、12 栋建筑、33 条路径、3 座木桥、25 个交互点和开放式沙盒规则，不重复改动静态布局。
+- 新增 `mapQueries.interactableRoute()` 与 `interactableRouteSampleAtTime()`：从交互点 ID/对象解析 `access` 站立格，复用确定性四方向 A*、道路优先代价和桥-only 过河规则；居民/玩家可沿同一碰撞契约前往农田、钓点、摊位、矿点和制作台。
+- 新增 `nearestReachableInteractables()`：按真实可达路线筛选交互点，支持地点、动作、类型、最大距离和数量限制，返回路线及恒速移动时长；这只是地图查询，不写死居民活动或改变服务端状态。
+- 本轮仅修改 `public/pixel-map.js` 与 `docs/pixel-map.md`；不改 `server.js`、行为 API、存档状态或其他文件。
+
+`interactableRoute(from, interactableOrId, options)` 接受起点格和交互点 ID/对象，返回可复用的 `tileRouteMotion`；无效或不可达点返回 `null`。`interactableRouteSampleAtTime` 额外返回交互点引用，并保留 `moving`、`walkFrame`、`heading`、`arrivalBlend` 等连续运动字段。`nearestReachableInteractables` 以 A* 的 `cost` 排序，而不是只看曼哈顿距离，因此不会把河对岸或被围栏阻挡的点误报成最近目标。
+
+验证：`node --check public/pixel-map.js`、地图契约 smoke check 与 `npm test` 通过；检查从西岸到东岸交互点会使用木桥，站立格路线与时间采样保持恒速和抵达站立语义。

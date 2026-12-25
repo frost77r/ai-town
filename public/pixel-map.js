@@ -1206,6 +1206,47 @@
     return sample ? { ...sample, from: motion.from, to: motion.to, pathId: null, pathIds: [] } : null;
   };
 
+  // Resolve a route to an interaction stand tile without making callers copy
+  // the access-coordinate convention. This deliberately uses the same bounded
+  // A* fallback as arbitrary tile movement, so a future resource placed on a
+  // walkable tile gets the same collision and bridge-only guarantees.
+  const interactableRoute = (from, interactableOrId, options = {}) => {
+    const item = typeof interactableOrId === 'string'
+      ? interactableById[interactableOrId]
+      : interactableOrId;
+    if (!item || !item.access) return null;
+    return tileRouteMotion(from, item.access, options);
+  };
+  const interactableRouteSampleAtTime = (from, interactableOrId, elapsedMs, options = {}) => {
+    const motion = interactableRoute(from, interactableOrId, options);
+    const sample = sampleMotionAtTime(motion, motion?.id, elapsedMs, options.startDistance || 0);
+    if (!sample) return null;
+    const item = typeof interactableOrId === 'string' ? interactableById[interactableOrId] : interactableOrId;
+    return { ...sample, interactable: item, pathId: null, pathIds: [] };
+  };
+
+  // Manhattan distance is useful for a quick hint, but it can select a target
+  // across the river or behind a fence. This query ranks only reachable points
+  // by the actual deterministic route cost and returns the cached motion so an
+  // AI chooser can commit to the same path it previewed.
+  const nearestReachableInteractables = (from, options = {}) => {
+    if (!from || !Number.isInteger(from.x) || !Number.isInteger(from.y)) return [];
+    let pool = options.location ? (interactablesByLocation[options.location] || [])
+      : options.action ? (interactablesByAction[options.action] || []) : interactables;
+    if (options.type) pool = pool.filter((item) => item.type === options.type);
+    if (options.action) pool = pool.filter((item) => item.actions.includes(options.action));
+    const results = [];
+    for (const item of pool) {
+      const motion = interactableRoute(from, item, options);
+      if (!motion) continue;
+      const durationMs = motion.distance * Math.max(1, renderHints.motion.tileTravelMs || 1);
+      if (options.maxDistance != null && motion.distance > options.maxDistance) continue;
+      results.push({ item, motion, distance: motion.distance, cost: motion.cost ?? motion.distance, durationMs });
+    }
+    results.sort((a, b) => a.cost - b.cost || a.distance - b.distance || a.item.id.localeCompare(b.item.id));
+    return options.limit == null ? results : results.slice(0, Math.max(0, Math.floor(options.limit)));
+  };
+
   // Coordinate indexes let the interaction layer resolve a clicked resource or
   // an arriving resident without scanning the full affordance list. Values are
   // arrays because multiple affordances may intentionally share a tile.
@@ -1660,6 +1701,15 @@
     tileRouteSampleAtTime(from, to, elapsedMs, options = {}) {
       return tileRouteSampleAtTime(from, to, elapsedMs, options);
     },
+    interactableRoute(from, interactableOrId, options = {}) {
+      return interactableRoute(from, interactableOrId, options);
+    },
+    interactableRouteSampleAtTime(from, interactableOrId, elapsedMs, options = {}) {
+      return interactableRouteSampleAtTime(from, interactableOrId, elapsedMs, options);
+    },
+    nearestReachableInteractables(from, options = {}) {
+      return nearestReachableInteractables(from, options);
+    },
     pathSampleAtTime(id, elapsedMs, startDistance = 0) { return samplePathAtTime(id, elapsedMs, startDistance); },
     routeSampleAtTime(from, to, elapsedMs, startDistance = 0) {
       return sampleRouteAtTime(from, to, elapsedMs, startDistance);
@@ -1843,7 +1893,7 @@
       residentAnchorsAreOutdoor: true,
       sandboxChoicesAreOpenEnded: true,
     },
-    indexes: ['locationDirectory', 'pathTileIndex', 'pathStepIndex', 'interactableById', 'landmarkById', 'waterAt', 'shorelineAt', 'interactionCatalog', 'pathSampleAtTime', 'routeSampleAtTime', 'tileRouteMotion', 'tileRouteSampleAtTime', 'travelDurationMs'],
+    indexes: ['locationDirectory', 'pathTileIndex', 'pathStepIndex', 'interactableById', 'landmarkById', 'waterAt', 'shorelineAt', 'interactionCatalog', 'pathSampleAtTime', 'routeSampleAtTime', 'tileRouteMotion', 'tileRouteSampleAtTime', 'interactableRoute', 'interactableRouteSampleAtTime', 'nearestReachableInteractables', 'travelDurationMs'],
   };
 
   window.PixelMap = { tile: 16, cols, rows, tiles, tileVariants, autotileGroups, autotileMasks, renderHints, mapMeta, mapContract, mapQueries, validate, tileLegend, locationOrder, buildings, buildingById, buildingTileIndex, buildingDoorIndex, buildingAccessIndex, anchors, locationAnchorIndex, paths, pathById, pathNodeIndex, pathTileIndex, pathTilesById, pathStepsById, pathStepIndex, pathDistanceById, pathSegmentsById, pathGraph, locationPathIndex, locationRouteIndex, routeMotionByKey, crossings, interactables, landmarks, landmarkById, landmarksByTile, landmarksByKind, interactionRules, activityMotion, interactionResourceByType, resourceRules, interactableIndex, interactableAccessIndex, interactableById, interactablesByLocation, interactablesByAction, interactablesByType, interactablesByLocationAndAction, interactionCatalog, terrainRules, tileMetadata, decorations, decorationIndex, decorationsByType, spawnZones, districts, districtById, districtsByTile, districtsByLandmark, farmPlots, waterway, locationDirectory, locationProfiles, regions, sandbox, activityWindows, walkableTiles, walkableIndex, interactionTiles, interactionIndex, sampleMotionAtTime, samplePathAtTime, sampleRouteAtTime };
