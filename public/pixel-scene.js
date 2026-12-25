@@ -182,6 +182,7 @@
         .filter((point, index, all) => !index || point.x !== all[index - 1].x || point.y !== all[index - 1].y);
     };
     const waterMarks = [], currentMarks = [], shoreMarks = [], riverFish = [], farmTiles = [], cropTiles = [], flowerTiles = [], treeTiles = [], lampTiles = [];
+    const waterLeaves = [];
     const canopySeeds = [];
     const weatherPuddles = [];
     const cloudShadowTiles = [];
@@ -209,6 +210,11 @@
       }
       if (code === 'W' && !isHomeLand(x, y) && x > 6 && x < cols - 5 && (x * 17 + y * 29) % 47 === 0) {
         riverFish.push({ x, y, phase: (x * 3 + y * 5) % 19 });
+      }
+      if (code === 'W' && !isHomeLand(x, y) && (x * 31 + y * 17) % 97 === 0) {
+        // A tiny seasonal leaf drifts along the current; pin its channel and
+        // phase to the map so rerenders never spawn or teleport new debris.
+        waterLeaves.push({ x, y, phase: (x * 13 + y * 7) % 29, direction: (x + y) % 2 ? 1 : -1 });
       }
       if (code === 'W' && !isHomeLand(x, y)) {
         const edges = [[-1, 0, 'left'], [1, 0, 'right'], [0, -1, 'top'], [0, 1, 'bottom']];
@@ -798,6 +804,25 @@
           ctx.globalAlpha = shimmerAlpha;
           ctx.fillRect(Math.round(mark.x * tile + 5 + drift), mark.y * tile + 11, 3, 1);
         }
+      }
+      // Autumn leaves and spring petals travel only across selected water
+      // cells. Their continuous drift follows the current marks while remaining
+      // clipped to the originating tile, so neither banks nor bridge planks are
+      // painted over. Sparse deterministic placement avoids noisy repetition.
+      const season = String(state?.season || 'spring').toLowerCase();
+      const debrisColor = season === 'autumn' ? '#c8894f'
+        : season === 'winter' ? '#c5d5c9' : season === 'summer' ? '#d6cf83' : '#e6a8ad';
+      for (const leaf of waterLeaves) {
+        const drift = reduceMotion ? 0 : (seconds * 2.1 + leaf.phase) % 10;
+        const x = leaf.x * tile + 3 + (leaf.direction > 0 ? drift : 10 - drift);
+        const y = leaf.y * tile + 4 + Math.round(Math.sin(seconds * .8 + leaf.phase) * 2);
+        ctx.globalAlpha = .76;
+        ctx.fillStyle = debrisColor;
+        ctx.fillRect(Math.round(x), y, 3, 1);
+        ctx.fillRect(Math.round(x + leaf.direction), y + 1, 1, 1);
+        ctx.globalAlpha = .38;
+        ctx.fillStyle = '#e1eee0';
+        ctx.fillRect(Math.round(x - leaf.direction * 2), y + 2, 2, 1);
       }
       ctx.restore();
     }
