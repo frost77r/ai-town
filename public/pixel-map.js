@@ -731,6 +731,7 @@
   };
   const pathSegmentRecordsById = Object.create(null);
   const pathSegmentIndex = Object.create(null);
+  const pathSegmentTilesByRow = Array.from({ length: rows }, () => []);
   const allPathSegmentRecords = [];
   let nextPathSegmentOrder = 0;
   for (const path of paths) {
@@ -760,9 +761,14 @@
         const key = `${step.x},${step.y}`;
         if (!pathSegmentIndex[key]) pathSegmentIndex[key] = [];
         pathSegmentIndex[key].push(record);
+        pathSegmentTilesByRow[step.y].push({ x: step.x, order: pathSegmentTilesByRow[step.y].length, record });
       }
     }
   }
+  for (const row of pathSegmentTilesByRow) row.sort((a, b) => a.x - b.x || a.order - b.order);
+  const occupiedPathSegmentRows = pathSegmentTilesByRow
+    .map((entries, y) => entries.length ? { y, entries } : null)
+    .filter(Boolean);
 
   // Resolve a pixel into a segment of one named path. A corner tile may belong
   // to two adjacent segments, so the indexed pixel query intentionally returns
@@ -2390,7 +2396,8 @@
       let visibleIds = null;
       for (let rowIndex = lowerBoundPathRowY(occupiedPathRows, top); rowIndex < occupiedPathRows.length && occupiedPathRows[rowIndex].y < bottom; rowIndex += 1) {
         const row = occupiedPathRows[rowIndex].entries;
-        for (let index = lowerBoundPathTileX(row, left); index < row.length && row[index].x < right; index += 1) {
+        const firstVisibleIndex = left <= row[0].x ? 0 : lowerBoundPathTileX(row, left);
+        for (let index = firstVisibleIndex; index < row.length && row[index].x < right; index += 1) {
           const pathId = row[index].pathId;
           if (firstPathId === null) firstPathId = pathId;
           else if (visibleIds) visibleIds.add(pathId);
@@ -2420,7 +2427,8 @@
       const visible = [];
       for (let rowIndex = lowerBoundPathRowY(occupiedPathRows, top); rowIndex < occupiedPathRows.length && occupiedPathRows[rowIndex].y < bottom; rowIndex += 1) {
         const row = occupiedPathRows[rowIndex].entries;
-        for (let index = lowerBoundPathTileX(row, left); index < row.length && row[index].x < right; index += 1) {
+        const firstVisibleIndex = left <= row[0].x ? 0 : lowerBoundPathTileX(row, left);
+        for (let index = firstVisibleIndex; index < row.length && row[index].x < right; index += 1) {
           visible.push(row[index]);
         }
       }
@@ -2441,12 +2449,24 @@
       const right = Math.min(cols, Math.ceil(bounds.x + bounds.w));
       const bottom = Math.min(rows, Math.ceil(bounds.y + bounds.h));
       if (left >= right || top >= bottom) return [];
-      const visible = new Set();
-      for (let y = top; y < bottom; y += 1) {
-        for (let x = left; x < right; x += 1) {
-          for (const record of pathSegmentIndex[`${x},${y}`] || []) visible.add(record);
+      let firstVisibleRecord = null;
+      let visible = null;
+      for (let rowIndex = lowerBoundPathRowY(occupiedPathSegmentRows, top); rowIndex < occupiedPathSegmentRows.length && occupiedPathSegmentRows[rowIndex].y < bottom; rowIndex += 1) {
+        const row = occupiedPathSegmentRows[rowIndex].entries;
+        const firstVisibleIndex = left <= row[0].x ? 0 : lowerBoundPathTileX(row, left);
+        for (let index = firstVisibleIndex; index < row.length && row[index].x < right; index += 1) {
+          const record = row[index].record;
+          if (!firstVisibleRecord) {
+            firstVisibleRecord = record;
+          } else if (!visible) {
+            if (record !== firstVisibleRecord) visible = new Set([firstVisibleRecord, record]);
+          } else {
+            visible.add(record);
+          }
         }
       }
+      if (!firstVisibleRecord) return [];
+      if (!visible) return [firstVisibleRecord];
       // The hit subset is usually much smaller than the complete path catalog;
       // sort by the precomputed declaration/traversal order instead of scanning
       // every segment after collecting visible tiles.
