@@ -1529,8 +1529,12 @@
     const wheel = event => {
       event.preventDefault();
       const pointer = canvasPoint(event);
+      // WheelEvent.deltaY is pixels on most mice, but line/page units on
+      // keyboard-like and some touchpad inputs. Normalize before applying the
+      // exponential zoom so one notch feels consistent across devices.
+      const delta = event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? height : 1);
       const base = Math.min(width / (cols * tile), height / (rows * tile));
-      const old = base * aimZoom, nextZoom = clamp(aimZoom * Math.exp(-event.deltaY * .0012), .75, 2.5), next = base * nextZoom;
+      const old = base * aimZoom, nextZoom = clamp(aimZoom * Math.exp(-clamp(delta, -1200, 1200) * .0012), .75, 2.5), next = base * nextZoom;
       const worldX = (pointer.x - width / 2 - aimCamX) / old, worldY = (pointer.y - height / 2 - aimCamY) / old;
       aimZoom = nextZoom; aimCamX = pointer.x - width / 2 - worldX * next; aimCamY = pointer.y - height / 2 - worldY * next;
       if (reduceMotion) { zoom = aimZoom; camX = aimCamX; camY = aimCamY; }
