@@ -378,6 +378,8 @@
   const pathNodeIndex = Object.create(null);
   const pathTileIndex = Object.create(null);
   const pathTilesById = Object.create(null);
+  const pathTileOrder = new Map();
+  let nextPathTileOrder = 0;
   const addPathTile = (path, x, y, segment, step) => {
     const key = `${x},${y}`;
     if (!pathTileIndex[key]) pathTileIndex[key] = [];
@@ -388,6 +390,8 @@
     pathTileIndex[key].push(entry);
     if (!pathTilesById[path.id]) pathTilesById[path.id] = [];
     pathTilesById[path.id].push(entry);
+    pathTileOrder.set(entry, nextPathTileOrder);
+    nextPathTileOrder += 1;
   };
   for (const path of paths) {
     pathById[path.id] = path;
@@ -2346,32 +2350,26 @@
     pathSegmentsAtPixel(pathId, px, py) {
       return pathSegmentsAtPixel(pathId, px, py);
     },
-    // Return each canonical path that has at least one expanded tile in the
-    // viewport. The tile index makes this proportional to the visible area and
-    // preserves declaration order for deterministic draw/debug output.
     pathsInBounds(bounds) {
       if (!bounds || ![bounds.x, bounds.y, bounds.w, bounds.h].every(Number.isFinite) || bounds.w <= 0 || bounds.h <= 0) return [];
-      const left = Math.max(0, bounds.x);
-      const top = Math.max(0, bounds.y);
-      const right = Math.min(cols, bounds.x + bounds.w);
-      const bottom = Math.min(rows, bounds.y + bounds.h);
+      const left = Math.max(0, Math.floor(bounds.x));
+      const top = Math.max(0, Math.floor(bounds.y));
+      const right = Math.min(cols, Math.ceil(bounds.x + bounds.w));
+      const bottom = Math.min(rows, Math.ceil(bounds.y + bounds.h));
       if (left >= right || top >= bottom) return [];
-      const visible = new Set();
-      for (let y = Math.floor(top); y < Math.ceil(bottom); y += 1) {
-        for (let x = Math.floor(left); x < Math.ceil(right); x += 1) {
-          for (const entry of pathTileIndex[`${x},${y}`] || []) visible.add(entry.pathId);
+      const visiblePaths = new Set();
+      for (let y = top; y < bottom; y += 1) {
+        for (let x = left; x < right; x += 1) {
+          for (const entry of pathTileIndex[`${x},${y}`] || []) visiblePaths.add(entry.pathId);
         }
       }
-      return paths.filter((path) => visible.has(path.id));
+      return paths.filter((path) => visiblePaths.has(path.id));
     },
     pathsInPixelBounds(px, py, width, height, scale = 1) {
       if (![px, py, width, height, scale].every(Number.isFinite) || width <= 0 || height <= 0 || scale <= 0) return [];
       const tileSize = mapMeta.tileSize * scale;
       return mapQueries.pathsInBounds({ x: px / tileSize, y: py / tileSize, w: width / tileSize, h: height / tileSize });
     },
-    // Return only the expanded path tiles inside the viewport. Unlike
-    // pathsInBounds(), this avoids making a renderer clip every full route and
-    // preserves each canonical path-tile record for segment/step metadata.
     pathTilesInBounds(bounds) {
       if (!bounds || ![bounds.x, bounds.y, bounds.w, bounds.h].every(Number.isFinite) || bounds.w <= 0 || bounds.h <= 0) return [];
       const left = Math.max(0, Math.floor(bounds.x));
@@ -2385,13 +2383,7 @@
           for (const entry of pathTileIndex[`${x},${y}`] || []) visible.add(entry);
         }
       }
-      // Follow path declaration and traversal order rather than hash/object
-      // order, so draw order and route-step highlighting stay deterministic.
-      const result = [];
-      for (const path of paths) {
-        for (const entry of pathTilesById[path.id] || []) if (visible.has(entry)) result.push(entry);
-      }
-      return result;
+      return [...visible].sort((a, b) => pathTileOrder.get(a) - pathTileOrder.get(b));
     },
     pathTilesInPixelBounds(px, py, width, height, scale = 1) {
       if (![px, py, width, height, scale].every(Number.isFinite) || width <= 0 || height <= 0 || scale <= 0) return [];
