@@ -1158,7 +1158,7 @@
         ctx.fillStyle = '#7eaa62'; ctx.fillRect(x - 27, y - 8, 2, 7); ctx.fillRect(x - 25, y - 10, 2, 9);
       }
     }
-    function drawDistrictPlaque(label, x, y, accent) {
+    function drawDistrictPlaque(label, x, y, accent, occupied = []) {
       // Keep district text in screen space: the map can fit all 64×48 tiles at
       // a small scale, but labels should remain readable at the overview zoom.
       const mapScale = Math.min(width / (cols * tile), height / (rows * tile)) * zoom;
@@ -1168,8 +1168,20 @@
       ctx.font = '12px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       const textWidth = Math.ceil(ctx.measureText(label).width);
       const plaqueWidth = textWidth + 18, plaqueHeight = 22;
-      const left = clamp(screenX - plaqueWidth / 2, 5, Math.max(5, width - plaqueWidth - 5));
-      const top = clamp(screenY - plaqueHeight / 2, 5, Math.max(5, height - plaqueHeight - 5));
+      const clampLeft = left => clamp(left, 5, Math.max(5, width - plaqueWidth - 5));
+      const clampTop = top => clamp(top, 5, Math.max(5, height - plaqueHeight - 5));
+      const offsets = [[0, 0], [0, -28], [0, 28], [-36, 0], [36, 0], [-24, -24], [24, -24], [-24, 24], [24, 24]];
+      let best = null;
+      for (const [dx, dy] of offsets) {
+        const left = clampLeft(screenX - plaqueWidth / 2 + dx);
+        const top = clampTop(screenY - plaqueHeight / 2 + dy);
+        const overlap = occupied.reduce((sum, rect) => sum + Math.max(0, Math.min(left + plaqueWidth + 3, rect.right) - Math.max(left - 3, rect.left))
+          * Math.max(0, Math.min(top + plaqueHeight + 3, rect.bottom) - Math.max(top - 3, rect.top)), 0);
+        if (overlap === 0) { best = { left, top }; break; }
+        if (!best || overlap < best.overlap) best = { left, top, overlap };
+      }
+      const { left, top } = best;
+      occupied.push({ left, top, right: left + plaqueWidth, bottom: top + plaqueHeight });
       ctx.fillStyle = '#26392de8'; ctx.fillRect(left, top, plaqueWidth, plaqueHeight);
       ctx.fillStyle = accent; ctx.fillRect(left, top, 3, plaqueHeight);
       ctx.fillStyle = '#f8e8b2'; ctx.fillText(label, left + plaqueWidth / 2 + 1, top + plaqueHeight / 2);
@@ -1186,9 +1198,10 @@
         'river-valley': { x: 37.3, y: 45.2, accent: '#78c7db' },
         'east-orchard': { x: 55.8, y: 44.2, accent: '#91b75d' },
       };
+      const occupied = [];
       for (const district of map.districts || []) {
         const placement = placements[district.id];
-        if (placement && district.name) drawDistrictPlaque(district.name, placement.x, placement.y, placement.accent);
+        if (placement && district.name) drawDistrictPlaque(district.name, placement.x, placement.y, placement.accent, occupied);
       }
     }
     function drawSceneHud() {
