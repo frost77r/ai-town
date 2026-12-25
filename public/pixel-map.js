@@ -2383,13 +2383,13 @@
       const right = Math.min(cols, Math.ceil(bounds.x + bounds.w));
       const bottom = Math.min(rows, Math.ceil(bounds.y + bounds.h));
       if (left >= right || top >= bottom) return [];
-      const visible = new Set();
+      const visible = [];
       for (let y = top; y < bottom; y += 1) {
         for (let x = left; x < right; x += 1) {
-          for (const entry of pathTileIndex[`${x},${y}`] || []) visible.add(entry);
+          for (const entry of pathTileIndex[`${x},${y}`] || []) visible.push(entry);
         }
       }
-      return [...visible].sort((a, b) => pathTileOrder.get(a) - pathTileOrder.get(b));
+      return visible.sort((a, b) => pathTileOrder.get(a) - pathTileOrder.get(b));
     },
     pathTilesInPixelBounds(px, py, width, height, scale = 1) {
       if (![px, py, width, height, scale].every(Number.isFinite) || width <= 0 || height <= 0 || scale <= 0) return [];
