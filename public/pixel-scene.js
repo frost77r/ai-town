@@ -374,6 +374,24 @@
       return points;
     }
     function routeToStation(from, resident) {
+      const start = stationFor({ ...resident, location: from });
+      const destination = stationFor(resident);
+      const startTile = { x: Math.floor(start.x / tile), y: Math.floor(start.y / tile) };
+      const destinationTile = { x: Math.floor(destination.x / tile), y: Math.floor(destination.y / tile) };
+      if (startTile.x === destinationTile.x && startTile.y === destinationTile.y) {
+        return [start, destination].filter((point, index, all) => !index || point.x !== all[index - 1].x || point.y !== all[index - 1].y);
+      }
+      const tileMotion = map.tileRouteMotion?.(startTile, destinationTile);
+      if (tileMotion?.steps?.length) {
+        return [start,
+          ...tileMotion.steps.slice(1).map(step => ({ x: (step.x + .5) * tile, y: (step.y + .5) * tile })),
+          destination]
+          .filter((point, index, all) => !index || point.x !== all[index - 1].x || point.y !== all[index - 1].y);
+      }
+      // Legacy maps do not expose the tile navigator. Preserve their established
+      // landmark routing, but never route through a nominal anchor on maps where
+      // the collision-aware navigator exists and reports no safe connection.
+      if (typeof map.tileRouteMotion === 'function') return [start];
       const points = route(from, resident?.location).map(point => ({ x: point.x, y: point.y }));
       return appendStationApproach(points, resident);
     }
