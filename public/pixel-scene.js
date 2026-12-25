@@ -941,8 +941,14 @@
       ctx.fillStyle = '#ead39a'; ctx.fillRect(x + 2, y + 12, 2, Math.max(3, h - 20));
       ctx.fillStyle = '#c8ae78'; ctx.fillRect(x + w - 4, y + 12, 2, Math.max(3, h - 20));
       ctx.fillStyle = buildingData.roof || '#a65d4d'; ctx.fillRect(x - 3, y, w + 6, 10);
-      // Pixel roof seam and eave break up large flat roof colors, staying above
-      // the façade's windows and preserving each building's existing hit area.
+      // Short, low-contrast roof courses break up broad flat roofs without
+      // changing the silhouette, click target, or façade details below.
+      const roofCourse = id.length % 3;
+      ctx.fillStyle = '#512f2d'; ctx.globalAlpha = .2;
+      for (let courseX = 3 + roofCourse * 5; courseX < w - 4; courseX += 12) {
+        ctx.fillRect(x + courseX, y + 4, 5, 1);
+      }
+      ctx.globalAlpha = 1;
       ctx.fillStyle = '#ffffff'; ctx.globalAlpha = .13; ctx.fillRect(x, y + 2, w, 1); ctx.globalAlpha = 1;
       ctx.fillStyle = '#734a3b'; ctx.fillRect(x - 2, y + 7, w + 4, 2);
       ctx.fillStyle = '#6b4939'; ctx.fillRect(x - 1, y + 9, w + 2, 2);
