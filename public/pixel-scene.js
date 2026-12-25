@@ -1261,11 +1261,20 @@
         let turn = turns.get(resident.id);
         if (direction !== priorDirection && walking) {
           const speed = [1, 2, 4].includes(Number(state?.speed)) ? Number(state.speed) : 1;
-          turn = { from: priorDirection, to: direction, start: elapsed, duration: 110 / speed };
+          turn = { from: priorDirection, to: direction, start: elapsed, duration: 110 / speed, speed };
           turns.set(resident.id, turn);
         }
         let turnProgress = 1;
         if (turn) {
+          const speed = [1, 2, 4].includes(Number(state?.speed)) ? Number(state.speed) : 1;
+          if (turn.speed !== speed) {
+            // Preserve the visible blend fraction while changing the remaining
+            // turn time with the same simulation-speed multiplier as walking.
+            const progress = clamp((elapsed - turn.start) / (turn.duration || 110), 0, 1);
+            turn.duration = 110 / speed;
+            turn.start = elapsed - progress * turn.duration;
+            turn.speed = speed;
+          }
           turnProgress = clamp((elapsed - turn.start) / (turn.duration || 110), 0, 1);
           if (turnProgress >= 1) turns.delete(resident.id);
         }
