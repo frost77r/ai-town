@@ -80,6 +80,7 @@ const streetlampMaterial = new THREE.MeshStandardMaterial({ color: 0xe9c978, emi
 const loadingLocations = new Set();
 const loadingResidents = new Set();
 const failedLocations = new Set();
+const streetlampLights = [];
 const loader = new GLTFLoader();
 const weatherParticles = new THREE.Group();
 let weatherParticlesObject = null;
@@ -425,6 +426,13 @@ function addProps() {
   lampPoles.castShadow = lampHeads.castShadow = lampCaps.castShadow = lampBases.castShadow = true;
   lampBases.receiveShadow = true;
   world.add(lampPoles, lampHeads, lampCaps, lampBases);
+  lampPositions.forEach(([x, z], index) => {
+    const lampLight = new THREE.PointLight(0xffc36b, 0, 5.4, 2);
+    lampLight.position.set(x, 2.75, z);
+    lampLight.name = `streetlamp-light-${index + 1}`;
+    streetlampLights.push(lampLight);
+    world.add(lampLight);
+  });
   const bridgeCenter = new THREE.Vector3(18.15, 0, 2.3);
   const deck = new THREE.Mesh(new THREE.BoxGeometry(5.8, 0.2, 1.7), makeMaterial(0x9a6c43));
   deck.position.set(bridgeCenter.x, 0.12, bridgeCenter.z); deck.name = 'bridge-deck'; deck.castShadow = true; deck.receiveShadow = true; world.add(deck);
@@ -935,6 +943,9 @@ function updateLighting(delta = 1 / 60) {
     : dusk ? THREE.MathUtils.lerp(0.04, 1.25, duskBlend) : night ? 1.25 : 0.04;
   streetlampMaterial.emissiveIntensity = morning ? THREE.MathUtils.lerp(0.85, 0.04, dawnBlend)
     : dusk ? THREE.MathUtils.lerp(0.04, 0.85, duskBlend) : night ? 0.85 : 0.04;
+  const streetlampGlow = morning ? THREE.MathUtils.lerp(0.72, 0, dawnBlend)
+    : dusk ? THREE.MathUtils.lerp(0, 0.72, duskBlend) : night ? 0.72 : 0;
+  streetlampLights.forEach((light) => { light.intensity = streetlampGlow; });
   const skyColor = lightingColorScratch.sky;
   scene.fog.color.copy(morning ? skyColor.copy(lightingColors.nightSky).lerp(lightingColors.morningSky, dawnBlend).lerp(lightingColors.daySky, dawnDayBlend)
     : dusk ? skyColor.copy(lightingColors.daySky).lerp(lightingColors.duskSky, duskWarmth).lerp(lightingColors.nightSky, duskNight)
