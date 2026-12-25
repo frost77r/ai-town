@@ -1161,6 +1161,47 @@
     }
   }
 
+  function drawMoodFace(mood, dir, rect) {
+    // Keep the existing overhead cue, but give the mood a tiny face-level acting
+    // mark too. It stays inside the head so the 12 silhouettes remain readable
+    // without changing the public palette or adding a renderer-owned clock.
+    if (!mood) return;
+    const ink = '#4b3735';
+    const blush = '#e78b91';
+    const cool = '#78c7db';
+    if (dir === 'down') {
+      if (mood === 'happy' || mood === 'affectionate') {
+        rect(6, 8, 1, 1, ink); rect(8, 8, 1, 1, ink); rect(7, 9, 1, 1, ink);
+        if (mood === 'affectionate') { rect(4, 7, 1, 1, blush); rect(11, 7, 1, 1, blush); }
+      } else if (mood === 'sad') {
+        rect(7, 8, 2, 1, ink); rect(7, 9, 1, 1, cool); rect(10, 8, 1, 1, cool);
+      } else if (mood === 'surprised') {
+        rect(7, 8, 2, 2, ink); rect(7, 8, 1, 1, '#e7b9a0');
+      } else if (mood === 'angry') {
+        rect(5, 5, 2, 1, ink); rect(10, 5, 2, 1, ink); rect(7, 8, 2, 1, ink);
+      } else if (mood === 'tired') {
+        rect(5, 6, 2, 1, ink); rect(9, 6, 2, 1, ink); rect(7, 8, 2, 1, '#8c6c72');
+      } else if (mood === 'unwell') {
+        rect(5, 7, 2, 1, cool); rect(9, 7, 2, 1, cool); rect(7, 8, 2, 1, '#8c6c72');
+      } else if (mood === 'focused' || mood === 'curious') {
+        rect(5, 5, 2, 1, ink); rect(9, 5, 2, 1, ink); rect(7, 8, 2, 1, ink);
+      }
+    } else if (dir === 'left' || dir === 'right') {
+      if (mood === 'happy' || mood === 'affectionate') {
+        rect(10, 8, 1, 1, ink); rect(10, 9, 1, 1, ink);
+        if (mood === 'affectionate') rect(11, 7, 1, 1, blush);
+      } else if (mood === 'sad') {
+        rect(10, 8, 1, 1, ink); rect(10, 9, 1, 1, cool);
+      } else if (mood === 'surprised') {
+        rect(10, 8, 2, 2, ink); rect(10, 8, 1, 1, '#e7b9a0');
+      } else if (mood === 'angry' || mood === 'focused' || mood === 'curious') {
+        rect(9, 5, 2, 1, ink); rect(10, 8, 1, 1, ink);
+      } else if (mood === 'tired' || mood === 'unwell') {
+        rect(10, 6, 2, 1, ink); rect(10, 8, 1, 1, '#8c6c72');
+      }
+    }
+  }
+
   function firstBlendValue(source, fields) {
     if (!source || typeof source !== 'object') return null;
     for (const field of fields) {
@@ -1970,6 +2011,11 @@
       if (p.style === 'cap') rect(3, 2, 10, 2, p.trim);
       ctx.restore();
     }
+
+    ctx.save();
+    if (d === 'left') ctx.scale(-1, 1);
+    drawMoodFace(mood, d, rect);
+    ctx.restore();
 
     // Distinctive hair silhouettes and small profession/personality accents.
     // The profile body is mirrored for left-facing residents, so mirror these
