@@ -1498,7 +1498,7 @@
         const walk = walks.get(resident.id);
         const point = walk
           ? pointAt(walk, clamp((elapsed - walk.start) / walk.duration, 0, 1))
-          : pos(resident.location);
+          : visualPointFor(resident);
         return { resident, depth: point.y };
       }).sort((a, b) => a.depth - b.depth || String(a.resident.id).localeCompare(String(b.resident.id)));
       for (const { resident } of residents) {
@@ -1781,7 +1781,7 @@
       if (performance.now() < suppressClickUntil || event.target.closest?.('button')) return;
       const scale = Math.min(width / (cols * tile), height / (rows * tile)) * zoom;
       const worldX = (event.offsetX - width / 2 - camX) / scale + cols * tile / 2, worldY = (event.offsetY - height / 2 - camY) / scale + rows * tile / 2;
-      for (const resident of state?.residents || []) { let point = pos(resident.location); const walk = walks.get(resident.id); if (walk) point = pointAt(walk, clamp((elapsed - walk.start) / walk.duration, 0, 1)); if (Math.abs(worldX - point.x) < tile * .75 && Math.abs(worldY - point.y) < tile) { followedResident = resident.id; selectedResident = resident.id; autoFollow = true; if (aimZoom < 1.35) aimZoom = 1.35; const followScale = Math.min(width / (cols * tile), height / (rows * tile)) * aimZoom; aimCamX = (cols * tile / 2 - point.x) * followScale; aimCamY = (rows * tile / 2 - point.y) * followScale; clampCamera(); canvas.dispatchEvent(new CustomEvent('pixel-resident', { detail: resident.id, bubbles: true })); scheduleFrame(); return; } }
+      for (const resident of state?.residents || []) { let point = visualPointFor(resident); const walk = walks.get(resident.id); if (walk) point = pointAt(walk, clamp((elapsed - walk.start) / walk.duration, 0, 1)); if (Math.abs(worldX - point.x) < tile * .75 && Math.abs(worldY - point.y) < tile) { followedResident = resident.id; selectedResident = resident.id; autoFollow = true; if (aimZoom < 1.35) aimZoom = 1.35; const followScale = Math.min(width / (cols * tile), height / (rows * tile)) * aimZoom; aimCamX = (cols * tile / 2 - point.x) * followScale; aimCamY = (rows * tile / 2 - point.y) * followScale; clampCamera(); canvas.dispatchEvent(new CustomEvent('pixel-resident', { detail: resident.id, bubbles: true })); scheduleFrame(); return; } }
       selectedResident = null;
       for (const buildingData of map.buildings || []) if (worldX >= buildingData.x * tile - 4 && worldX <= (buildingData.x + buildingData.w) * tile + 4 && worldY >= buildingData.y * tile && worldY <= (buildingData.y + buildingData.h + 1) * tile) { canvas.dispatchEvent(new CustomEvent('pixel-location', { detail: buildingData.id, bubbles: true })); return; }
       // Non-building places such as the park and river still need a Canvas hit target.
