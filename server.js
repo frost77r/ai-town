@@ -1331,6 +1331,14 @@ function dailyWorkWageFor(residentId, own = state?.residents?.[residentId]) {
   // wages meaningful without letting an unbounded skill value mint coins.
   return DAILY_WORK_WAGE + Math.min(MAX_DAILY_WORK_WAGE - DAILY_WORK_WAGE, Math.floor(proficiency / 50));
 }
+function workUnitsForWage(residentId, own = state?.residents?.[residentId]) {
+  const definition = getResident(residentId);
+  const skill = definition ? JOB_PRIMARY_SKILL[definition.job] : null;
+  const proficiency = Math.max(0, Math.min(100, Number(own?.skills?.[skill]) || 0));
+  // Skilled residents complete the same wage-earning shift in fewer work ticks,
+  // with a two-tick floor so career mastery cannot bypass the daily wage cap.
+  return Math.max(2, WORK_UNITS_FOR_WAGE - Math.floor(proficiency / 50));
+}
 function workEnergyCostFor(residentId, own = state?.residents?.[residentId]) {
   const definition = getResident(residentId);
   const skill = definition ? JOB_PRIMARY_SKILL[definition.job] : null;
@@ -1338,6 +1346,14 @@ function workEnergyCostFor(residentId, own = state?.residents?.[residentId]) {
   // Career mastery makes a settled shift less draining at the same bounded
   // milestones as wage growth, while preserving a meaningful minimum cost.
   return Math.max(4, 6 - Math.floor(proficiency / 50));
+}
+function workMoodDeltaFor(residentId, own = state?.residents?.[residentId]) {
+  const definition = getResident(residentId);
+  const skill = definition ? JOB_PRIMARY_SKILL[definition.job] : null;
+  const proficiency = Math.max(0, Math.min(100, Number(own?.skills?.[skill]) || 0));
+  // Familiarity with a resident's occupation makes ordinary work feel more
+  // satisfying, offsetting its baseline mood cost without creating a bonus.
+  return -2 + Math.floor(proficiency / 50);
 }
 function settleWorkWage(residentId, workplace) {
   const own = state?.residents?.[residentId];
@@ -1352,8 +1368,9 @@ function settleWorkWage(residentId, workplace) {
   }
   const dailyWage = dailyWorkWageFor(residentId, own);
   if (own.workCoinsToday >= dailyWage) return 0;
-  own.workUnitsToday = Math.min(WORK_UNITS_FOR_WAGE, (own.workUnitsToday || 0) + 1);
-  if (own.workUnitsToday < WORK_UNITS_FOR_WAGE) return 0;
+  const unitsForWage = workUnitsForWage(residentId, own);
+  own.workUnitsToday = Math.min(unitsForWage, (own.workUnitsToday || 0) + 1);
+  if (own.workUnitsToday < unitsForWage) return 0;
   const payment = Math.min(dailyWage - (own.workCoinsToday || 0), dailyWage);
   own.workCoinsToday += payment;
   own.workUnitsToday = 0;
@@ -2089,7 +2106,7 @@ async function runTick(fetchImpl = global.fetch) {
       const ateSystemFood = !!systemResult && activityCategory(d.action, d.activity) === 'needs';
       own.hunger = needClamp((own.hunger ?? 25) + (ateSystemFood ? 0 : (d.action === 'work' ? 3 : 1.5)) + (((own.hunger ?? 25) < 45 ? 45 : 0) - (own.hunger ?? 25)) * 0.025, needCeiling(def.id));
       own.social = needClamp((own.social ?? 35) + (d.action === 'talk' ? -conversationSocialNeedCost(own) : ['sleep', 'rest'].includes(d.action) ? 1 : 2) + (((own.social ?? 35) < 42 ? 42 : 0) - (own.social ?? 35)) * 0.035, needCeiling(def.id));
-      const moodDelta = (d.action === 'talk' ? conversationMoodGain(own) : d.action === 'work' ? -2 : d.action === 'rest' ? 1 : 0) + (d.action === 'rest' && state.weather === '晴' ? 1 : 0) - (state.weather === '雨' && d.action === 'move' ? 1 : 0);
+      const moodDelta = (d.action === 'talk' ? conversationMoodGain(own) : d.action === 'work' ? workMoodDeltaFor(def.id, own) : d.action === 'rest' ? 1 : 0) + (d.action === 'rest' && state.weather === '晴' ? 1 : 0) - (state.weather === '雨' && d.action === 'move' ? 1 : 0);
       own.mood = clamp((own.mood ?? 60) + (55 - (own.mood ?? 60)) * 0.06 + moodDelta);
       own.status = updateStatus(own, d.action, d.activity || d.action);
       own.recentActivities ||= [];
@@ -2256,4 +2273,4 @@ if (require.main === module) {
   process.on('SIGINT', shutdown);
   process.on('SIGTERM', shutdown);
 }
-module.exports = { RESIDENTS, LOCATIONS, ITEMS, CROPS, RECIPES, RESOURCE_DEFINITIONS, resourceCapacityForSeason, resourceCapacityForWeather, resourceAvailableAmount, resourceAvailable, cropYieldFor, fishingRodUsesFor, farmToolUsesFor, gatheringYieldFor, recipeOutputFor, skillForActivity, skillExperienceFor, awardSkill, residentSellPrice, residentBuyPrice, EXPLORATION_DEFINITIONS, explorationReward, seasonForDay, weatherForDay, giftRelationshipDelta, relationshipStage, activityCategory, activityLabel, activityNarrative, cleanNarrativeText, cleanNarrativeForContext, narrativeContextFits, addEvent, goalMatchesActivity, goalProgressFor, goalProgressGain, goalPriorityMultiplier, conversationSocialNeedCost, conversationMoodGain, advanceDailyGoal, dialogueFor, schedulePhaseFor, activityDurationMinutes, skillAdjustedDuration, activityDescriptor, collectResource, exploreLocation, tillPlot, tillPlots, plantPlot, plantPlots, waterPlot, waterPlots, harvestPlot, harvestPlots, craftItem, sellItem, buyItem, giveGift, participateInEvent, advanceWorldDay, settleWorkWage, workEnergyCostFor, executeSystemActivity, fallbackDecision, createServer, requestDecision, runTick, snapshot, generateDailyReport, _getState() { return state; } };
+module.exports = { RESIDENTS, LOCATIONS, ITEMS, CROPS, RECIPES, RESOURCE_DEFINITIONS, resourceCapacityForSeason, resourceCapacityForWeather, resourceAvailableAmount, resourceAvailable, cropYieldFor, fishingRodUsesFor, farmToolUsesFor, gatheringYieldFor, recipeOutputFor, skillForActivity, skillExperienceFor, awardSkill, residentSellPrice, residentBuyPrice, EXPLORATION_DEFINITIONS, explorationReward, seasonForDay, weatherForDay, giftRelationshipDelta, relationshipStage, activityCategory, activityLabel, activityNarrative, cleanNarrativeText, cleanNarrativeForContext, narrativeContextFits, addEvent, goalMatchesActivity, goalProgressFor, goalProgressGain, goalPriorityMultiplier, conversationSocialNeedCost, conversationMoodGain, workMoodDeltaFor, advanceDailyGoal, dialogueFor, schedulePhaseFor, activityDurationMinutes, skillAdjustedDuration, activityDescriptor, collectResource, exploreLocation, tillPlot, tillPlots, plantPlot, plantPlots, waterPlot, waterPlots, harvestPlot, harvestPlots, craftItem, sellItem, buyItem, giveGift, participateInEvent, advanceWorldDay, settleWorkWage, workEnergyCostFor, executeSystemActivity, fallbackDecision, createServer, requestDecision, runTick, snapshot, generateDailyReport, _getState() { return state; } };
