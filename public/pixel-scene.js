@@ -1091,7 +1091,12 @@
       if (walking) return;
       const action = forcedAction || activityKey(resident.action);
       const activity = forcedActivity || activityKey(resident.activity || action);
-      const phase = reduceMotion ? 0 : elapsed / 360 + residentPhase(resident.id) * Math.PI * 2;
+      // Keep prop/body accents on the same authored cadence as the activity
+      // motion contract instead of giving every action an arbitrary 360 ms loop.
+      // Unknown or free-form activity labels retain the shared idle rhythm.
+      const motion = map.activityMotion?.[activity] || map.activityMotion?.[action] || map.activityMotion?.default;
+      const loopMs = Number.isFinite(motion?.loopMs) && motion.loopMs > 0 ? motion.loopMs : 900;
+      const phase = reduceMotion ? 0 : elapsed / loopMs * Math.PI * 2 + residentPhase(resident.id) * Math.PI * 2;
       const pulse = Math.sin(phase) * 0.5 + 0.5;
       const lift = Math.round(pulse * 2);
       const swing = Math.sin(phase * 1.7);
