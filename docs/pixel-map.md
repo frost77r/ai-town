@@ -1,3 +1,12 @@
+## 第 3 轮 loop 记录（2026-12-25）
+
+- 复核最近提交、地图说明与 `server.js` 的 12 个地点 ID；沿用已完成的 64×48 地图、12 栋建筑、33 条路线、3 座木桥、25 个交互点和视口查询，不重复改静态布局。
+- 新增 `mapQueries.pathStepsAt(x,y,pathId?)` / `pathStepsAtPixel(px,py,pathId?)`，把居民所在格解析成路线遍历索引、前后相邻格及进入/离开方向，方便从当前位置恢复移动/转向状态。
+- 更新 `mapContract.indexes`；只修改 `public/pixel-map.js` 与 `docs/pixel-map.md`，不改服务端、行为 API、存档或其他模块。
+- 验证：语法检查、格/像素/指定路径点查 smoke check、地图契约和 `npm test`。
+
+`pathStepsAt()` 返回该格所有 `pathStepIndex` 记录，或在传入非空 `pathId` 时只返回该路径的记录；每项含 `index`、`step`、`previous`、`next`、`fromDirection`、`toDirection`，可用于恢复路线步号与转向。输入必须是地图内整数格，否则返回空数组。像素版先通过 16px 格换算复用格查询；返回规范索引记录（结果数组仅在指定 pathId 过滤时新建），不修改路线或居民状态。交叉格默认保留所有路线候选，由调用方根据当前/目标地点选择路径。
+
 ## 第 2 轮 loop 记录（2026-12-25）
 
 - 先复核上一轮提交、地图说明和 `server.js` 的 12 个地点 ID；沿用既有 64×48 地图、建筑、路线、交互数据与视口查询，不重复改静态布局。
