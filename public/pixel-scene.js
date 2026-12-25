@@ -51,7 +51,7 @@
     const map = window.PixelMap || fallback;
     const sprites = window.PixelSprites || {};
     const tile = map.tile || 16, cols = map.cols || 40, rows = map.rows || 28;
-    const START_ZOOM = 1.15;
+    const START_ZOOM = 1.3;
     let width = 1, height = 1, dpr = 1, zoom = START_ZOOM, camX = 0, camY = 0;
     let aimZoom = START_ZOOM, aimCamX = 0, aimCamY = 0;
     let drag = null, suppressClickUntil = 0, raf = 0, last = 0, elapsed = 0, state;
@@ -1410,15 +1410,19 @@
       last = performance.now();
       scheduleFrame();
     };
+    function updateZoomLabel(value = aimZoom) {
+      const label = document.querySelector('#map-zoom-label');
+      if (label) label.textContent = `视野 ${Math.round(value * 100)}%`;
+    }
     function resetCamera() {
       autoFollow = false; followedResident = null; panInertia = null;
       aimZoom = zoom = START_ZOOM; aimCamX = camX = 0; aimCamY = camY = 0;
-      clampCamera(); draw(); scheduleFrame();
+      clampCamera(); updateZoomLabel(); draw(); scheduleFrame();
     }
     function zoomBy(factor) {
       aimZoom = clamp(aimZoom * factor, .75, 2.5);
       if (reduceMotion) { zoom = aimZoom; camX = aimCamX; camY = aimCamY; }
-      clampCamera(); draw(); scheduleFrame();
+      clampCamera(); updateZoomLabel(); draw(); scheduleFrame();
     }
     function residentPoint(resident) {
       const walk = walks.get(resident.id);
@@ -1538,7 +1542,7 @@
       const worldX = (pointer.x - width / 2 - aimCamX) / old, worldY = (pointer.y - height / 2 - aimCamY) / old;
       aimZoom = nextZoom; aimCamX = pointer.x - width / 2 - worldX * next; aimCamY = pointer.y - height / 2 - worldY * next;
       if (reduceMotion) { zoom = aimZoom; camX = aimCamX; camY = aimCamY; }
-      clampCamera(); draw(); scheduleFrame();
+      clampCamera(); updateZoomLabel(); draw(); scheduleFrame();
     };
     const keydown = event => {
       if (event.target.closest?.('button, a, input, select, textarea, [contenteditable="true"]')) return;
@@ -1556,6 +1560,7 @@
       if (!handled) return;
       event.preventDefault(); autoFollow = false; followedResident = null; panInertia = null;
       if (reduceMotion) { zoom = aimZoom; camX = aimCamX; camY = aimCamY; }
+      updateZoomLabel();
       clampCamera(); draw(); scheduleFrame();
     };
     canvas.addEventListener('pointerdown', down); canvas.addEventListener('pointermove', move); canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', cancel); canvas.addEventListener('lostpointercapture', lostCapture); window.addEventListener('blur', blur); canvas.addEventListener('click', click); canvas.addEventListener('wheel', wheel, { passive: false }); canvas.addEventListener('keydown', keydown);
