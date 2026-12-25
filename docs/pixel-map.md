@@ -1,3 +1,12 @@
+## 第 26 轮 loop（2026-12-25）：按步行距离发现地点
+
+- 先读近期提交与地图说明，并核对 `server.js` 的地点 ID；保留现有 96×72 地图、12 栋建筑/anchors、54 条路径、49 个交互点及 14 个分区。
+- 地点锚点到路网的最短路线已预计算，但缺少直接按可步行距离筛选附近地点的轻量查询。本轮增加 `mapQueries.locationsWithinTravelDistance(locationId, maxTiles)`，返回 `{id, distance, route}`，按距离、地点声明顺序稳定排列。
+- 非法/未知起点、负数或非有限阈值返回空数组；默认阈值为无上限。起点自身不纳入结果，不可达地点不伪造直线距离。
+- 不改地图内容、交互或服务端行为；只修改 `public/pixel-map.js` 和本文档。验证脚本语法、地图契约、距离排序/边界/未知地点兜底及全量 `npm test`；不启动服务、不 push、不改 `data/`。
+
+---
+
 ## 第 22 轮 loop（2026-12-25）：区域发现查询 API
 
 - 阅读近期提交和地图说明，确认第 21 轮已补齐探索子区的 ID、边界与交互点空间契约；再次核对 `server.js` 的 12 个地点 ID，保持 96×72 地图、建筑、anchors、路径和交互数据不变。
@@ -37,7 +46,7 @@
 
 当前主地图为 **96×72 格**（每格 16px，1536×1152px），是原 64×48 格的 2.25 倍面积。地图保留服务端的 12 个地点 ID、12 栋建筑、门外土路接驳和 12 个 anchors，并覆盖中央村绿地、商业街、镇心广场、公共服务与学堂区、社区农田、河谷、河东果园与住宅区、河东共享菜园、东境林野、南境林间湖及西麓林塘。当前静态目录有 **54 条路径**、3 座主河木桥、6 块菜畦和 **49 个交互点**。第 20 轮补齐地点能力清单，让所有交互点都能从所属地点 profile 查到，并将地点 profile 和探索子区引用纳入地图契约检查。
 
-`PixelMap.validate()` 是地图侧契约自检，当前应返回 `{ok:true, errors:[]}`。`mapQueries.regionsAt(x, y)` / `regionsInBounds(bounds)` / `region(id)` 查询重叠的探索区域；`districtsAt(x, y)` / `districtsInBounds(bounds)` / `district(id)` 查询更大尺度的地图分区，空间检索按地图声明顺序稳定返回。交互点、资源再生、工具/天气/季节限制、居民决策和存档仍由 `server.js` 负责；地图数据只提供可达目标格、接驳格、推荐路径和沙盒能力提示。
+`PixelMap.validate()` 是地图侧契约自检，当前应返回 `{ok:true, errors:[]}`。`mapQueries.regionsAt(x, y)` / `regionsInBounds(bounds)` / `region(id)` 查询重叠的探索区域；`districtsAt(x, y)` / `districtsInBounds(bounds)` / `district(id)` 查询更大尺度的地图分区；`districtsForLocation(locationId)` 与 `locationsWithinTravelDistance(locationId, maxTiles)` 支持地点反查和路网步行距离检索，空间检索按地图声明顺序稳定返回。交互点、资源再生、工具/天气/季节限制、居民决策和存档仍由 `server.js` 负责；地图数据只提供可达目标格、接驳格、推荐路径和沙盒能力提示。
 
 ---
 
