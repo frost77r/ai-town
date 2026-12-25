@@ -914,8 +914,19 @@
       const x = buildingData.x * tile, y = buildingData.y * tile, w = buildingData.w * tile, h = buildingData.h * tile;
       const id = String(buildingData.id || '');
       const doorData = buildingData.door && typeof buildingData.door === 'object' ? buildingData.door : null;
+      const facadeWindows = Array.isArray(buildingData.windows) && buildingData.windows.length
+        ? buildingData.windows
+        : [{ x: buildingData.x + 1, y: buildingData.y + 2 }, { x: buildingData.x + buildingData.w - 2, y: buildingData.y + 2 }];
       ctx.fillStyle = '#604a38'; ctx.fillRect(x + 2, y + 8, w, h);
       ctx.fillStyle = buildingData.wall || '#d4bd83'; ctx.fillRect(x, y + 5, w, h - 5);
+      // A one-pixel base course and corner posts stop the facade reading as a
+      // single beige slab at the default zoom. Keep these details inside the
+      // footprint so they never spill onto the road or the doorstep tile.
+      ctx.fillStyle = buildingData.trim || '#ead39a';
+      ctx.fillRect(x + 1, y + h - 4, w - 2, 2);
+      ctx.fillStyle = '#ffffff22'; ctx.fillRect(x + 2, y + 9, w - 4, 2);
+      ctx.fillStyle = buildingData.trim || '#ead39a';
+      ctx.fillRect(x + 2, y + 8, 2, h - 13); ctx.fillRect(x + w - 4, y + 8, 2, h - 13);
       ctx.fillStyle = buildingData.roof || '#a65d4d'; ctx.fillRect(x - 3, y, w + 6, 10);
       ctx.fillStyle = '#ffffff22'; ctx.fillRect(x - 1, y + 2, w + 2, 2);
       ctx.fillStyle = '#493b37'; ctx.fillRect(x - 2, y + 8, w + 4, 2);
@@ -978,6 +989,19 @@
       }
       ctx.fillStyle = '#e8d28d'; ctx.fillRect(x + 6, y + 13, 5, 5); ctx.fillRect(x + w - 11, y + 13, 5, 5);
       ctx.fillStyle = '#fff0b1'; ctx.fillRect(x + 7, y + 14, 2, 2); ctx.fillRect(x + w - 10, y + 14, 2, 2);
+      // Windows use the map contract's tile coordinates when supplied, making
+      // the facade layout explicit and keeping each building's identity legible.
+      ctx.fillStyle = buildingData.windowColor || '#8fb9b7';
+      for (const windowData of facadeWindows) {
+        const windowX = Number(windowData.x) * tile;
+        const windowY = Number(windowData.y) * tile;
+        if (!Number.isFinite(windowX) || !Number.isFinite(windowY)) continue;
+        ctx.fillRect(windowX, windowY, tile, tile);
+        ctx.fillStyle = '#d9f0d1';
+        ctx.fillRect(windowX + 2, windowY + 2, tile - 4, 2);
+        ctx.fillRect(windowX + Math.floor(tile / 2) - 1, windowY + 2, 2, tile - 4);
+        ctx.fillStyle = buildingData.windowColor || '#8fb9b7';
+      }
       ctx.fillStyle = doorData?.color || (typeof buildingData.door === 'string' ? buildingData.door : '#644b35');
       if (doorData) {
         ctx.fillRect(doorData.x * tile, doorData.y * tile, tile, tile);
