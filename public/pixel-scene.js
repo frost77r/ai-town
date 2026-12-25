@@ -1766,6 +1766,50 @@
       }
       ctx.restore();
     }
+    function drawResidentStatus(resident, point) {
+      if (selectedResident !== resident?.id) return;
+      // The selected resident gets a compact in-world readout so the sandbox
+      // state is visible without opening the profile modal. Keep this strictly
+      // state-driven: the bars mirror server values and the bag count does not
+      // invent item art or another activity system.
+      const bounded = (value, fallback) => {
+        const number = Number(value);
+        return Number.isFinite(number) ? clamp(number, 0, 100) : fallback;
+      };
+      const mood = bounded(resident?.mood, 60);
+      const energy = bounded(resident?.energy, 75);
+      const hunger = bounded(100 - Number(resident?.hunger ?? 25), 75);
+      const items = Array.isArray(resident?.inventory) ? resident.inventory
+        : Array.isArray(resident?.items) ? resident.items
+          : resident?.inventory && typeof resident.inventory === 'object' ? Object.values(resident.inventory) : [];
+      const bagCount = items.reduce((total, item) => {
+        if (item && typeof item === 'object') {
+          const count = Number(item.count ?? item.quantity ?? 1);
+          return total + (Number.isFinite(count) ? Math.max(0, count) : 1);
+        }
+        return total + 1;
+      }, 0);
+      const width = 128, height = 17, left = Math.round(point.x - width / 2), top = Math.round(point.y - 65);
+      ctx.save();
+      ctx.font = '8px sans-serif';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#263a2de8'; ctx.fillRect(left, top, width, height);
+      ctx.fillStyle = '#e8ce86'; ctx.fillRect(left, top, 3, height);
+      const meter = (offset, label, value, color) => {
+        ctx.fillStyle = '#fff5d2'; ctx.fillText(label, left + offset, top + 8.5);
+        const barLeft = left + offset + 9;
+        ctx.fillStyle = '#17251d'; ctx.fillRect(barLeft, top + 5, 24, 7);
+        ctx.fillStyle = color; ctx.fillRect(barLeft + 1, top + 6, Math.max(1, Math.round(22 * value / 100)), 5);
+      };
+      meter(7, '心', mood, '#dfaa62');
+      meter(40, '力', energy, '#82b78b');
+      meter(73, '饱', hunger, '#d5bd70');
+      ctx.fillStyle = '#fff5d2'; ctx.fillText('包', left + 106, top + 8.5);
+      ctx.fillStyle = '#f0d58d'; ctx.textAlign = 'right'; ctx.fillText(String(bagCount), left + 123, top + 8.5);
+      ctx.restore();
+    }
+
     function drawResidentFocus(resident, point, walking) {
       const selected = selectedResident === resident.id;
       const event = resident.activeEvent && resident.activeEvent.day === state?.day ? resident.activeEvent : null;
@@ -3571,6 +3615,7 @@
           transition.from = transition.target;
         }
         drawResidentFocus(resident, spritePoint, walking);
+        drawResidentStatus(resident, spritePoint);
         actors.push({ resident, point: spritePoint });
       }
       const lighting = tone(state.gameTime, now); // visual clock is eased across state polls
