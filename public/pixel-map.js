@@ -1852,7 +1852,16 @@
     homes: { mood: 'home', activities: ['sleep', 'cook', 'craft', 'talk', 'rest'], hours: [0, 24], interactables: ['orchard-tree-a', 'home-porch'] },
     townhall: { mood: 'civic', activities: ['report', 'request', 'event', 'talk'], hours: [8, 18], interactables: ['townhall-board'] },
   };
-  locationProfiles.park.interactables.push('east-garden-bed-north', 'east-garden-bed-middle', 'east-garden-bed-south');
+  // Keep each location's capability manifest complete as new exploration points
+  // are added. Existing curated entries remain first; the map's canonical
+  // interactable list supplies any omitted affordance without duplicating IDs.
+  for (const profile of Object.values(locationProfiles)) {
+    profile.interactables = [...new Set(profile.interactables)];
+  }
+  for (const item of interactables) {
+    const profile = locationProfiles[item.location];
+    if (profile && !profile.interactables.includes(item.id)) profile.interactables.push(item.id);
+  }
   const regions = [
     { id: 'north-meadow', name: '北风草甸', bounds: { x: 0, y: 0, w: 35, h: 10 }, terrain: 'meadow', forage: ['wild-herb', 'spring-flower'], ambience: 'open' },
     { id: 'village-green', name: '中央村绿地', bounds: { x: 7, y: 8, w: 29, h: 32 }, terrain: 'grass-road', forage: ['wild-herb'], ambience: 'social' },
@@ -1862,6 +1871,15 @@
     { id: 'eastern-wilds', name: '东境林野', bounds: { x: 63, y: 10, w: 33, h: 45 }, terrain: 'forest-meadow', forage: ['wild-herb', 'wild-berry', 'stone'], ambience: 'rustling' },
     { id: 'west-foothills', name: '西麓林塘', bounds: { x: 0, y: 41, w: 29, h: 30 }, terrain: 'woodland-pond', forage: ['wild-herb', 'wild-berry', 'stone'], ambience: 'quiet' },
     { id: 'southern-grove', name: '南境林间湖', bounds: { x: 49, y: 53, w: 47, h: 19 }, terrain: 'lake-forest', forage: ['wild-herb', 'reed', 'wild-berry'], ambience: 'quiet' },
+    // Focused subregions let sandbox consumers discover the recently added
+    // clearings directly while broad regions above continue to describe travel.
+    { id: 'north-picnic-meadow', name: '北风野餐草坪', bounds: { x: 8, y: 2, w: 5, h: 4 }, terrain: 'flower-meadow', forage: ['spring-flower'], ambience: 'social', interactables: ['north-meadow-picnic'] },
+    { id: 'north-ridge-overlook', name: '北岭眺望台', bounds: { x: 68, y: 2, w: 13, h: 11 }, terrain: 'high-meadow', forage: ['wild-herb'], ambience: 'open', interactables: ['north-ridge-overlook'] },
+    { id: 'east-apiary-clearing', name: '东境花蜜园', bounds: { x: 86, y: 11, w: 8, h: 6 }, terrain: 'flower-meadow', forage: ['wild-herb', 'wild-berry'], ambience: 'buzzing', interactables: ['east-apiary'] },
+    { id: 'west-forest-campsite', name: '西麓林间营地', bounds: { x: 0, y: 54, w: 6, h: 6 }, terrain: 'woodland-clearing', forage: ['wild-berry'], ambience: 'quiet', interactables: ['west-forest-campsite'] },
+    { id: 'west-fern-hollow', name: '西麓蕨石幽谷', bounds: { x: 15, y: 56, w: 6, h: 4 }, terrain: 'fern-grove', forage: ['wild-herb'], ambience: 'quiet', interactables: ['west-fern-hollow'] },
+    { id: 'south-lake-boardwalk', name: '芦苇湖栈台', bounds: { x: 69, y: 54, w: 4, h: 6 }, terrain: 'waterside-meadow', forage: ['reed'], ambience: 'flowing', interactables: ['south-lake-boardwalk'] },
+    { id: 'hidden-spring', name: '苔石泉', bounds: { x: 78, y: 64, w: 8, h: 7 }, terrain: 'spring-grove', forage: ['river-herb'], ambience: 'still', interactables: ['south-spring'] },
   ];
   const items = [
     { id: 'wild-herb', name: '野香草', category: 'forage', seasons: ['spring', 'summer', 'autumn'], value: 12, stack: 20 },
@@ -2169,6 +2187,20 @@
         if (!capability.motion || !Number.isFinite(capability.motion.loopMs) || capability.motion.loopMs <= 0
           || !Number.isInteger(capability.motion.frames) || capability.motion.frames < 2) add(`interactable ${item.id} action ${capability.action} has invalid motion`);
       }
+    }
+    for (const [locationId, profile] of Object.entries(locationProfiles)) {
+      const ids = profile.interactables || [];
+      if (new Set(ids).size !== ids.length) add(`location profile ${locationId} contains duplicate interactables`);
+      for (const id of ids) {
+        const item = interactableById[id];
+        if (!item || item.location !== locationId) add(`location profile ${locationId} references invalid interactable ${id}`);
+      }
+      for (const item of interactables.filter((candidate) => candidate.location === locationId)) {
+        if (!ids.includes(item.id)) add(`location profile ${locationId} is missing interactable ${item.id}`);
+      }
+    }
+    for (const region of regions) for (const id of region.interactables || []) {
+      if (!interactableById[id]) add(`region ${region.id} references unknown interactable ${id}`);
     }
     return { ok: errors.length === 0, errors, checked: { locations: locationIds.length, buildings: buildings.length, paths: paths.length, crossings: crossings.length, farmPlots: farmPlots.length, interactables: interactables.length } };
   };
