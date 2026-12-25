@@ -1218,7 +1218,7 @@
     // An empty adapter field is missing metadata, not a request to snap to the
     // first facing. Keep numeric strings compatible while rejecting blank text.
     if (from == null || to == null || rawBlend === '' || rawBlend == null) return null;
-    const blend = Number(rawBlend);
+    const blend = finiteNumber(rawBlend, NaN);
     if (!Number.isFinite(blend)) return null;
     return { from: normalizeDirection(from), to: normalizeDirection(to), blend: Math.max(0, Math.min(1, blend)) };
   }
@@ -1251,7 +1251,7 @@
     // 40px-tall silhouette (20 logical pixels × 2) so residents remain legible
     // at the normal town zoom; callers can still scale the complete sprite.
     const s = spriteScale(scale) * 2;
-    const rawFrame = Number(frame);
+    const rawFrame = finiteNumber(frame, NaN);
     const phase = Number.isFinite(rawFrame) ? ((rawFrame % 4) + 4) % 4 : 0;
     const movementBlend = movementBlendFor(r);
     // A fully eased stop should be visually identical to the canonical standing
@@ -1348,8 +1348,8 @@
     // makes a resident pause for a frame whenever smooth movement crosses a
     // logical pixel, which reads as jitter at 60 fps. The body remains made of
     // integer logical pixels while the whole sprite glides with the world.
-    const anchorX = Number(px), anchorY = Number(py);
-    ctx.translate(Number.isFinite(anchorX) ? anchorX : 0, Number.isFinite(anchorY) ? anchorY : 0);
+    const anchorX = finiteNumber(px, 0), anchorY = finiteNumber(py, 0);
+    ctx.translate(anchorX, anchorY);
     ctx.scale(s, s);
     ctx.imageSmoothingEnabled = false;
 
@@ -1742,10 +1742,10 @@
     const label = fitText(ctx, content, maxWidth, 20);
     const width = Math.max(24, Math.min(96, measureTextSafe(ctx, label) + 12));
     const height = 20;
-    const anchorX = Number(px), anchorY = Number(py);
-    const bubbleX = (Number.isFinite(anchorX) ? anchorX : 0) + offsetX;
-    const tailX = Number.isFinite(anchorX) ? anchorX : 0;
-    const bubbleY = (Number.isFinite(anchorY) ? anchorY : 0) + offsetY;
+    const anchorX = finiteNumber(px, 0), anchorY = finiteNumber(py, 0);
+    const bubbleX = anchorX + offsetX;
+    const tailX = anchorX;
+    const bubbleY = anchorY + offsetY;
     const x = bubbleX - width / 2, y = bubbleY - height - 5;
     // Scene offsets are used to stagger simultaneous dialogue. Move the balloon
     // body, but keep its pointer attached to the resident's real x anchor so a
@@ -1799,9 +1799,9 @@
     const label = fitText(ctx, nameText, maxWidth, 128);
     if (!label) { ctx.restore(); return; }
     const w = Math.min(maxWidth + 8, measureTextSafe(ctx, label) + 8);
-    const anchorX = Number(px), anchorY = Number(py);
-    const labelX = Number.isFinite(anchorX) ? anchorX : 0;
-    const labelY = Number.isFinite(anchorY) ? anchorY : 0;
+    const anchorX = finiteNumber(px, 0), anchorY = finiteNumber(py, 0);
+    const labelX = anchorX;
+    const labelY = anchorY;
     // Keep the optional name label as text only; the former dark pill competed
     // with speech bubbles and visually reduced the sprite to a name bar.
     if (typeof ctx.strokeText === 'function') {
@@ -1842,7 +1842,7 @@
     const icon = icons[key];
     if (!icon) return;
     const s = spriteScale(scale);
-    const suppliedFrame = Number(frame);
+    const suppliedFrame = finiteNumber(frame, NaN);
     const hasSuppliedFrame = frame != null && frame !== '' && Number.isFinite(suppliedFrame);
     // Keep the standalone badge compatible with the same structured activity
     // records accepted by drawResident. Callers may pass { activity: '钓鱼',
