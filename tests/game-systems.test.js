@@ -1522,6 +1522,22 @@ test('career mastery reduces the number of work ticks needed for daily wages', (
   assert.equal(settleShift(100), 2);
   assert.equal(settleShift(999), 2, 'out-of-range skill cannot reduce the shift below its floor');
 });
+test('career mastery gradually makes ordinary work more satisfying', () => {
+  const own = town._getState().residents.mei;
+  own.skills = { gathering: 0, farming: 0, crafting: 0, trading: 0, social: 0, exploration: 0 };
+  assert.equal(town.workMoodDeltaFor('mei', own), -2);
+  own.skills.crafting = 49;
+  assert.equal(town.workMoodDeltaFor('mei', own), -2, 'benefits use explicit mastery milestones');
+  own.skills.crafting = 50;
+  assert.equal(town.workMoodDeltaFor('mei', own), -1);
+  own.skills.crafting = 100;
+  assert.equal(town.workMoodDeltaFor('mei', own), 0, 'career mastery offsets but never adds a mood bonus');
+  own.skills.crafting = 100;
+  own.skills.gathering = 100;
+  assert.equal(town.workMoodDeltaFor('mei', own), 0, 'unrelated mastery has no effect');
+  assert.equal(town.workMoodDeltaFor('missing-resident', own), -2);
+});
+
 test('career mastery reduces work fatigue at bounded milestones', () => {
   const own = town._getState().residents.mei;
   own.skills = { gathering: 0, farming: 0, crafting: 0, trading: 0, social: 0, exploration: 0 };
