@@ -1205,7 +1205,7 @@
         // previous highlight position remains in the framebuffer as a smear.
         tree(x * tile, y * tile, variant);
         ctx.fillStyle = variant ? '#82a958' : '#9ab968';
-        ctx.fillRect(x * tile + 5 + sway, y * tile - 1, 3, 2);
+        ctx.fillRect(x * tile + 5 + sway, y * tile + 3, 3, 2);
       }
     }
     function tone(gameTime, now = elapsed) {
