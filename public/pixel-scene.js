@@ -1050,6 +1050,28 @@
         ctx.fillRect(x - 1, y - 8 - Math.round(pulse * 2), 2, 5);
         ctx.fillRect(x - 5, y - 5 - Math.round(pulse), 2, 3);
         ctx.fillRect(x + 3, y - 5 - Math.round(pulse), 2, 3);
+        // Three offset droplets arc out from the fountain's jets and return to
+        // the basin on a wall-clock cycle. Position is continuous between frames;
+        // only the final pixel coordinate is rounded for the crisp canvas style.
+        if (!reduceMotion) {
+          for (let jet = 0; jet < 3; jet += 1) {
+            const cycle = (seconds * .72 + jet / 3) % 1;
+            const arc = Math.sin(cycle * Math.PI);
+            const side = jet - 1;
+            const dropX = Math.round(x + side * (2 + cycle * 5));
+            const dropY = Math.round(y - 3 - arc * (5 + (jet === 1 ? 3 : 0)));
+            ctx.globalAlpha = .38 + arc * .48;
+            ctx.fillStyle = jet === 1 ? '#f2f4db' : '#b9e4d6';
+            ctx.fillRect(dropX, dropY, 2, 2);
+            if (cycle > .82) {
+              const splash = (cycle - .82) / .18;
+              ctx.globalAlpha = (1 - splash) * .48;
+              ctx.fillStyle = '#d9f1df';
+              ctx.fillRect(Math.round(x + side * 4 - splash * 2), y + 4, 2, 1);
+              ctx.fillRect(Math.round(x + side * 4 + splash * 2), y + 4, 2, 1);
+            }
+          }
+        }
         ctx.restore();
       }
     }
