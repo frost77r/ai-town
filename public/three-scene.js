@@ -311,6 +311,27 @@ function addProps() {
     crowns.setColorAt(index, new THREE.Color(foliageColors[index]));
   });
   trunks.instanceMatrix.needsUpdate = true; crowns.instanceMatrix.needsUpdate = true; world.add(trunks, crowns);
+  const canopyAccentMaterial = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.92, vertexColors: true });
+  const canopyAccents = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.66, 0), canopyAccentMaterial, treePositions.length * 2);
+  canopyAccents.name = 'town-tree-canopy-clusters';
+  const canopyAccentColors = [0x59894f, 0x477747, 0x628d52, 0x527d49, 0x6a9054, 0x59894f, 0x477747, 0x628d52];
+  treePositions.forEach(([x, z, crownScale, rotation], index) => {
+    for (let cluster = 0; cluster < 2; cluster++) {
+      const angle = rotation + cluster * Math.PI;
+      const offset = crownScale * 0.48;
+      instanceTransform.position.set(x + Math.cos(angle) * offset, 2.22 + (cluster ? 0.12 : -0.04), z + Math.sin(angle) * offset);
+      instanceTransform.rotation.set(0, rotation + cluster * 0.7, 0);
+      instanceTransform.scale.set(crownScale * 0.72, crownScale * (cluster ? 0.58 : 0.66), crownScale * 0.72);
+      instanceTransform.updateMatrix();
+      canopyAccents.setMatrixAt(index * 2 + cluster, instanceTransform.matrix);
+      canopyAccents.setColorAt(index * 2 + cluster, new THREE.Color(canopyAccentColors[index]));
+    }
+  });
+  canopyAccents.instanceMatrix.needsUpdate = true;
+  if (canopyAccents.instanceColor) canopyAccents.instanceColor.needsUpdate = true;
+  canopyAccents.castShadow = true;
+  canopyAccents.receiveShadow = true;
+  world.add(canopyAccents);
   const treeBaseMaterial = makeMaterial(0x6f8259, 0.98);
   const treeBaseRings = new THREE.InstancedMesh(new THREE.CircleGeometry(0.92, 8), treeBaseMaterial, treePositions.length);
   treeBaseRings.name = 'town-tree-base-rings';
