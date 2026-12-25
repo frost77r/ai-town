@@ -1125,12 +1125,24 @@
           ctx.fillRect(left + 4 + sway, top + 10, 3, 2);
           ctx.fillRect(left + 9 - sway, top + 7, 2, 2);
           ctx.fillStyle = '#e0b36a'; ctx.fillRect(left + 6 + sway, top + 9, 1, 1);
+          // A loose leaf drifts only within its reserved meadow tile, so it
+          // adds seasonal motion without crossing paths or interactive targets.
+          const drift = reduceMotion ? 0 : Math.floor((now / 145) % 8);
+          ctx.globalAlpha = .38 + pulse * .12;
+          ctx.fillStyle = mark.phase % 2 ? '#c97c4b' : '#e0ad59';
+          ctx.fillRect(left + 3 + (mark.phase % 5) + drift % 3, top + 3 + (drift + mark.phase) % 9, 2, 1);
         } else {
           ctx.globalAlpha = .32 + pulse * .08;
           ctx.fillStyle = '#dce8d6';
           ctx.fillRect(left + 3, top + 11, 5, 1);
           ctx.fillRect(left + 8, top + 9, 4, 1);
           ctx.fillStyle = '#f4f2d9'; ctx.fillRect(left + 5, top + 10, 2, 1);
+          // Cold glints meander gently over clear meadow cells; they remain
+          // clipped to each cell and become still under reduced-motion settings.
+          const drift = reduceMotion ? 0 : Math.floor((now / 230) % 10);
+          ctx.globalAlpha = .3 + pulse * .14;
+          ctx.fillStyle = '#f8f5de';
+          ctx.fillRect(left + 2 + (drift + mark.phase) % 12, top + 2 + (mark.phase % 9), 1, 1);
         }
       }
       ctx.restore();
