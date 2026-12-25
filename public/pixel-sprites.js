@@ -257,7 +257,7 @@
   }
 
   function loopPhase(value) {
-    const frame = Number(value);
+    const frame = finiteNumber(value, NaN);
     if (!Number.isFinite(frame)) return 0;
     return ((frame % 4) + 4) % 4;
   }
@@ -271,7 +271,7 @@
     const directFields = ['activityFrame', 'actionFrame', 'animationFrame'];
     for (const field of directFields) {
       if (r[field] == null || r[field] === '') continue;
-      const frame = Number(r[field]);
+      const frame = finiteNumber(r[field], NaN);
       if (Number.isFinite(frame)) return loopPhase(frame);
     }
     // Activity adapters sometimes keep the phase alongside the structured
@@ -296,7 +296,7 @@
     const fields = ['activityFrame', 'actionFrame', 'animationFrame', 'frame', 'phase', 'frameIndex'];
     for (const field of fields) {
       if (value[field] == null || value[field] === '') continue;
-      const frame = Number(value[field]);
+      const frame = finiteNumber(value[field], NaN);
       if (Number.isFinite(frame)) return frame;
     }
     const nested = value.activity || value.subActivity || value.currentActivity || value.action;
@@ -315,7 +315,7 @@
     if (!value || typeof value !== 'object' || depth >= 3) return null;
     for (const field of ['activityBlend', 'actionBlend', 'workBlend']) {
       if (value[field] == null || value[field] === '') continue;
-      const blend = Number(value[field]);
+      const blend = finiteNumber(value[field], NaN);
       if (Number.isFinite(blend)) return blend;
     }
     const nested = value.activity || value.subActivity || value.currentActivity || value.action;
@@ -718,16 +718,18 @@
     // Carried props belong to the same interpolated pose as the resident. A
     // small gait-synced bob keeps a basket, tool, or fish from looking pinned to
     // the torso while the caller moves the resident between logical pixels.
-    const motion = Number(frame);
-    const gaitEnvelope = Number.isFinite(Number(movementBlend))
-      ? Math.max(0, Math.min(1, Number(movementBlend)))
+    const motion = finiteNumber(frame, NaN);
+    const rawMovementBlend = finiteNumber(movementBlend, NaN);
+    const gaitEnvelope = Number.isFinite(rawMovementBlend)
+      ? Math.max(0, Math.min(1, rawMovementBlend))
       : 1;
     const itemBob = Number.isFinite(motion)
       ? Math.sin(loopPhase(motion) * Math.PI / 2) * 0.35 * gaitEnvelope
       : 0;
     ctx.save();
-    const taskEnvelope = Number.isFinite(Number(itemBlend))
-      ? Math.max(0, Math.min(1, Number(itemBlend)))
+    const taskEnvelopeValue = finiteNumber(itemBlend, NaN);
+    const taskEnvelope = Number.isFinite(taskEnvelopeValue)
+      ? Math.max(0, Math.min(1, taskEnvelopeValue))
       : 1;
     const inheritedAlpha = typeof ctx.globalAlpha === 'number' && Number.isFinite(ctx.globalAlpha)
       ? Math.max(0, Math.min(1, ctx.globalAlpha))
@@ -1131,7 +1133,7 @@
       }
     }
     if (value == null) return 1;
-    const blend = Number(value);
+    const blend = finiteNumber(value, NaN);
     if (!Number.isFinite(blend)) return 1;
     // Treat the adapter value as a normalized envelope, then ease its edges so
     // a linear scene-side stop does not make limbs snap into the idle pose.
@@ -1160,7 +1162,7 @@
       );
     }
     if (value == null || value === '') return 1;
-    const blend = Number(value);
+    const blend = finiteNumber(value, NaN);
     if (!Number.isFinite(blend)) return 1;
     const t = Math.max(0, Math.min(1, blend));
     return t * t * (3 - t * 2);
@@ -1182,7 +1184,7 @@
     // Preserve the original activity-synchronized fade unless the caller
     // explicitly supplies an item-specific transition envelope.
     if (value == null || value === '') return activityBlend;
-    const blend = Number(value);
+    const blend = finiteNumber(value, NaN);
     if (!Number.isFinite(blend)) return 1;
     const t = Math.max(0, Math.min(1, blend));
     return t * t * (3 - 2 * t);
@@ -1857,7 +1859,8 @@
     // resident pose: a tiny eased hover avoids a static sticker look without
     // introducing a timer or frame-rate-dependent animation.
     const hover = Math.sin(phase * Math.PI / 2) * 0.65;
-    ctx.save(); ctx.translate(Number.isFinite(Number(px)) ? Number(px) : 0, (Number.isFinite(Number(py)) ? Number(py) : 0) - 25 * s + hover * s); ctx.scale(s, s);
+    const anchorX = finiteNumber(px, 0), anchorY = finiteNumber(py, 0);
+    ctx.save(); ctx.translate(anchorX, anchorY - 25 * s + hover * s); ctx.scale(s, s);
     ctx.fillStyle = 'rgba(35,40,34,.18)'; ctx.fillRect(-6, -6, 12, 12);
     ctx.fillStyle = '#fff8df'; ctx.fillRect(-7, -7, 14, 12);
     ctx.fillStyle = '#5a4b39'; ctx.fillRect(-7, -7, 14, 1); ctx.fillRect(-7, 4, 14, 1);
