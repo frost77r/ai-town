@@ -270,6 +270,21 @@
         }
       }
     }
+    const woodlandLeafLitter = [];
+    if (isModernMap) {
+      // Thin leaf drifts break up broad clearings without adding another plant
+      // silhouette. Place only on open woodland grass and keep props legible.
+      for (const [x, y] of [[3, 2], [9, 3], [11, 6], [2, 9], [10, 9]]) {
+        const code = canonicalTile(map.tiles?.[y]?.[x]);
+        const occupied = [...woodlandFungi, ...woodlandFerns, ...woodlandBerryShrubs,
+          ...woodlandFallenLogs, ...woodlandStones].some(prop => Math.hypot(prop.x - x, prop.y - y) < 1.25);
+        if (['G', 'f', 'g'].includes(code) && !occupied && !isRoad(x + .5, y + .5)
+          && !nearAnchor(x + .5, y + .5) && !nearBuilding(x + .5, y + .5)
+          && !treeTiles.some(tree => Math.hypot(tree.x - x, tree.y - y) < 1.4)) {
+          woodlandLeafLitter.push({ x, y, phase: (x * 1.9 + y * 2.7) % (Math.PI * 2), variant: (x + y * 2) % 3 });
+        }
+      }
+    }
     for (let y = 0; y < rows; y += 1) for (let x = 0; x < cols; x += 1) {
       const rawCode = map.tiles?.[y]?.[x];
       const code = canonicalTile(rawCode);
@@ -1228,6 +1243,32 @@
           ctx.fillStyle = '#5f6b63';
           ctx.fillRect(x + 10, y + 9 + settle, 1, 1);
         }
+      }
+      ctx.restore();
+    }
+
+    function drawWoodlandLeafLitter(now) {
+      if (!woodlandLeafLitter.length) return;
+      const season = String(state?.season || 'spring').toLowerCase();
+      const winter = season === 'winter' || season === 'snow';
+      const palette = winter ? ['#887e68', '#9a8f78', '#726d5f']
+        : season === 'autumn' ? ['#a36c3f', '#bd8245', '#805b42']
+          : ['#8d8756', '#9b935b', '#776e4b'];
+      const night = tone(state?.gameTime, now).starAlpha;
+      ctx.save();
+      for (const patch of woodlandLeafLitter) {
+        const x = patch.x * tile, y = patch.y * tile;
+        ctx.globalAlpha = .66 - night * .14;
+        ctx.fillStyle = palette[patch.variant];
+        // A few flat, angular leaf pixels read as fallen foliage, not another shrub.
+        ctx.fillRect(x + 3, y + 9, 3, 1);
+        ctx.fillRect(x + 5, y + 7, 2, 2);
+        ctx.fillRect(x + 7, y + 10, 4, 1);
+        ctx.fillRect(x + 10, y + 8, 2, 2);
+        ctx.fillStyle = winter ? '#b2aa91' : '#c49a5d';
+        ctx.fillRect(x + 4 + patch.variant, y + 8, 1, 1);
+        ctx.fillStyle = '#5c6344';
+        ctx.fillRect(x + 8, y + 9, 1, 1);
       }
       ctx.restore();
     }
@@ -3366,6 +3407,7 @@
       drawWoodlandBerryShrubs(elapsed);
       drawWoodlandFallenLogs(elapsed);
       drawWoodlandStones(elapsed);
+      drawWoodlandLeafLitter(elapsed);
       drawWoodlandFireflies(now);
       drawWoodlandButterflies(now);
       drawStreetLights(state.gameTime, now);
