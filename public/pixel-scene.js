@@ -1820,11 +1820,13 @@
           if (turnProgress >= 1) turns.delete(resident.id);
         }
         if (arrival && settling < 1) {
-          // Blend the last distance-synchronised gait pose into idle instead of
-          // snapping directly to frame zero when the resident reaches a stop.
-          ctx.save(); ctx.globalAlpha = 1 - settling;
+          // Match the pose crossfade to the eased landing position. Linear alpha
+          // changes are most noticeable at the exact frames when the sprite is
+          // braking into and settling at the station.
+          const arrivalBlend = settling * settling * (3 - 2 * settling);
+          ctx.save(); ctx.globalAlpha = 1 - arrivalBlend;
           drawResidentSprite(resident, spritePoint, direction, arrival.frame);
-          ctx.globalAlpha = settling;
+          ctx.globalAlpha = arrivalBlend;
           drawResidentSprite(resident, spritePoint, direction, 0);
           ctx.restore();
         } else if (turn && turnProgress < 1) {
