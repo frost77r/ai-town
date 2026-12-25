@@ -1475,6 +1475,24 @@
     // Keep the front/back torso solid; profile gets the same planted core.
     if (d === 'down' || d === 'up') rect(4, 10, 8, 7, p.shirt);
     else rect(4, 10, 9, 7, p.shirt);
+    // A restrained directional cloth-light pass gives the torso volume at game
+    // zoom without changing its outline or competing with resident-specific marks.
+    // The lit shoulder follows the facing while the lower hem stays softly shaded.
+    const clothTone = (hex, amount) => {
+      const value = Number.parseInt(String(hex).slice(1), 16);
+      if (!Number.isFinite(value)) return hex;
+      const channel = (shift) => Math.max(0, Math.min(255, ((value >> shift) & 255) + amount));
+      return `rgb(${channel(16)},${channel(8)},${channel(0)})`;
+    };
+    const clothShade = clothTone(p.shirt, -24);
+    const clothLight = clothTone(p.shirt, 20);
+    if (d === 'down') {
+      rect(4, 15, 8, 2, clothShade); rect(4, 10, 2, 1, clothLight);
+    } else if (d === 'up') {
+      rect(4, 15, 8, 2, clothShade); rect(10, 10, 2, 1, clothLight);
+    } else {
+      rect(4, 15, 9, 2, clothShade); rect(d === 'right' ? 4 : 11, 10, 2, 1, clothLight);
+    }
     if (seated) {
       rect(2, 13, 3, 3, p.shirt); rect(11, 13, 3, 3, p.shirt);
       rect(3, 15, 2, 2, p.skin); rect(11, 15, 2, 2, p.skin);
