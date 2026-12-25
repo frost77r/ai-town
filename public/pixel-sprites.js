@@ -1435,10 +1435,14 @@
     // perfectly static oval under a moving body. The small range keeps feet
     // grounded while making the gait read continuously between logical frames.
     const stride = seated ? 0 : Math.min(1, Math.abs(gait));
-    const shadowWidth = 8 + stride * 0.45;
-    const shadowDepth = 2 - stride * 0.12;
-    const highlightWidth = 6 + stride * 0.25;
-    const highlightDepth = 1 - stride * 0.04;
+    // Ground work lowers the torso while the shoes stay planted. Let the contact
+    // oval broaden and flatten slightly as a resident bends, and let heavy tool
+    // impacts add a tiny compression pulse; both remain centered on the foot
+    // anchor, so the shadow never drifts with the upper-body pose.
+    const shadowWidth = 8 + stride * 0.45 + postureBlend * 0.7 + toolImpact * 0.45;
+    const shadowDepth = 2 - stride * 0.12 - postureBlend * 0.22 - toolImpact * 0.12;
+    const highlightWidth = 6 + stride * 0.25 + postureBlend * 0.35;
+    const highlightDepth = 1 - stride * 0.04 - postureBlend * 0.08;
     ctx.save();
     // Preserve the interpolated anchor supplied by PixelScene. Rounding here
     // makes a resident pause for a frame whenever smooth movement crosses a
