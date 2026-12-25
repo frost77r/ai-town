@@ -1681,7 +1681,19 @@
       drawOrder.length = 0;
       let entryIndex = 0;
       for (const resident of state.residents || []) {
-        const walk = walks.get(resident.id);
+        const old = previous.get(resident.id);
+        let walk = walks.get(resident.id);
+        if (old && old !== resident.location) {
+          if (walk) {
+            const progress = clamp((elapsed - walk.start) / walk.duration, 0, 1);
+            const currentPoint = pointAt(walk, progress);
+            beginMove(resident, old, resident.location, currentPoint, walk, progress);
+          } else {
+            beginMove(resident, old, resident.location);
+          }
+          walk = walks.get(resident.id);
+        }
+        previous.set(resident.id, resident.location);
         const point = walk
           ? pointAt(walk, clamp((elapsed - walk.start) / walk.duration, 0, 1))
           : visualPointFor(resident);
@@ -1710,15 +1722,6 @@
           activeWalk.duration = Math.max(1, activeWalk.length / (0.09 * currentSpeed));
           activeWalk.start = elapsed - progress * activeWalk.duration;
           activeWalk.speed = currentSpeed;
-        }
-        if (old && old !== resident.location) {
-          if (activeWalk) {
-            const progress = clamp((elapsed - activeWalk.start) / activeWalk.duration, 0, 1);
-            const currentPoint = pointAt(activeWalk, progress);
-            beginMove(resident, old, resident.location, currentPoint, activeWalk, progress);
-          } else {
-            beginMove(resident, old, resident.location);
-          }
         }
         previous.set(resident.id, resident.location);
         let point = orderedPoint || stationFor(resident);
