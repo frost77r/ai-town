@@ -270,10 +270,20 @@
 
 **验证：**已运行 `node --check public/app.js`、`node --check public/three-scene.js`、`npm test`（78 项通过）、`git diff --check`；未做真实浏览器/设备截图验证。
 
-## 第 89 轮 Three.js 居民步态相位错峰（2026-12-25）
+## 第 90 轮 Canvas 居民改道步态相位衔接（2026-12-25）
 
-- Three.js 居民的腿摆、身体起伏与手臂摆动在共享行走距离的基础上叠加稳定身份相位；多位居民同时开始移动时不再完全同相，降低三维居民群体动作的机械同步感。
-- 继续使用既有帧率无关速度、到达刹车、活动动作门控、影子和暂停/减少动态效果分支；不改变位置、步频、步幅、朝向、状态或 API。
-- 仅修改 `public/three-scene.js` 与本记录，未启动常驻服务。
+- 居民正在行走时收到新的目的地、路线被重建后，新路线的步态相位从旧路线当前相位接续，不再因 phaseOffset 重新按身份初始化而造成腿摆瞬时跳相。
+- 抽出共享步态相位计算用于绘制与改道衔接；仅影响 Canvas 路线改道时的步态相位，不改变移动距离、速度、方向、刹车、动作或 Three.js 行为。
+- 仅修改 `public/app.js` 与本记录，未改服务端或模拟/API，未启动常驻服务。
 
-**验证：**已运行 `node --check public/three-scene.js`、`node --check public/app.js`、`npm test`（78 项通过）、`git diff --check`；未做真实浏览器/设备截图验证。
+**验证：**已运行 `node --check public/app.js`、`node --check public/three-scene.js`、`npm test`（78 项通过）、`git diff --check`；未做真实浏览器/设备截图验证。
+
+
+
+
+## 第 92 轮 Canvas 居民活动缓存清理
+
+- 将居民活动混合缓存的清理移到状态渲染入口，仅在 2.5 秒状态更新时检查居民集合；逐帧更新活动姿态时不再每帧创建 Set 并扫描缓存，减少 Canvas 动画循环中的短命分配。
+- 居民动作混合、离开小镇后的缓存释放、移动和 Three.js 行为均保持不变；仅修改 `public/app.js` 与本记录，未改服务端，未启动常驻服务。
+
+**验证：**已运行 `node --check public/app.js`、`node --check public/three-scene.js`、`npm test`（78 项通过）、`git diff --check`；未做真实浏览器/设备截图验证。

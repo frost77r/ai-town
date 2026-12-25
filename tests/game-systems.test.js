@@ -78,6 +78,20 @@ test('save migration clamps crop growth and repairs inconsistent plot state', as
   assert.equal(empty.location, 'park');
 });
 
+test('save migration keeps ready crops at their mature growth threshold', async () => {
+  const state = town._getState();
+  state.farmland = [
+    { id: 'ready-plot', location: 'park', soil: 'tilled', cropId: 'turnip', growth: 0, ready: true, plantedDay: 1 },
+  ];
+  fs.writeFileSync(path.join(tempDir, 'state.json'), JSON.stringify(state));
+  const closed = once(server, 'close'); server.close(); await closed;
+  server = town.createServer({ dataDir: tempDir, budget: 0 });
+  server.listen(0, '127.0.0.1'); await once(server, 'listening');
+  const plot = town._getState().farmland[0];
+  assert.equal(plot.ready, true);
+  assert.equal(plot.growth, town.CROPS.turnip.days);
+});
+
 test('save migration makes duplicate farmland IDs unique before actions use them', async () => {
   const state = town._getState();
   state.farmland = [
@@ -98,6 +112,29 @@ test('save migration makes duplicate farmland IDs unique before actions use them
   assert.equal(plots[1].cropId, 'beans', 'a duplicate save ID must not alias another plot');
 });
 
+test('save migration rejects crop day markers before planting or beyond the current day', async () => {
+  const state = town._getState();
+  state.day = 5;
+  state.farmland = [
+    { id: 'invalid-dates', location: 'park', soil: 'tilled', cropId: 'turnip', growth: 1, ready: false, plantedDay: 0, wateredDay: 4, growthDay: 4 },
+    { id: 'future-dates', location: 'park', soil: 'tilled', cropId: 'beans', growth: 1, ready: false, plantedDay: 6, wateredDay: 6, growthDay: 6 },
+    { id: 'out-of-order', location: 'park', soil: 'tilled', cropId: 'turnip', growth: 1, ready: false, plantedDay: 3, wateredDay: 2, growthDay: 2 },
+  ];
+  fs.writeFileSync(path.join(tempDir, 'state.json'), JSON.stringify(state));
+  const closed = once(server, 'close'); server.close(); await closed;
+  server = town.createServer({ dataDir: tempDir, budget: 0 });
+  server.listen(0, '127.0.0.1'); await once(server, 'listening');
+  const [invalid, future, outOfOrder] = town._getState().farmland;
+  assert.equal(invalid.plantedDay, null);
+  assert.equal(invalid.wateredDay, null);
+  assert.equal(invalid.growthDay, null);
+  assert.equal(future.plantedDay, null);
+  assert.equal(future.wateredDay, null);
+  assert.equal(future.growthDay, null);
+  assert.equal(outOfOrder.plantedDay, 3);
+  assert.equal(outOfOrder.wateredDay, null);
+  assert.equal(outOfOrder.growthDay, null);
+});
 test('market save migration preserves explicitly depleted zero stock', async () => {
   const state = town._getState();
   state.market.inventory = { berry: 0, meal: 0, turnip_seed: 4 };
