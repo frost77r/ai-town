@@ -2449,12 +2449,24 @@
       const right = Math.min(cols, Math.ceil(bounds.x + bounds.w));
       const bottom = Math.min(rows, Math.ceil(bounds.y + bounds.h));
       if (left >= right || top >= bottom) return [];
-      const visible = new Set();
+      let firstVisibleRecord = null;
+      let visible = null;
       for (let rowIndex = lowerBoundPathRowY(occupiedPathSegmentRows, top); rowIndex < occupiedPathSegmentRows.length && occupiedPathSegmentRows[rowIndex].y < bottom; rowIndex += 1) {
         const row = occupiedPathSegmentRows[rowIndex].entries;
         const firstVisibleIndex = left <= row[0].x ? 0 : lowerBoundPathTileX(row, left);
-        for (let index = firstVisibleIndex; index < row.length && row[index].x < right; index += 1) visible.add(row[index].record);
+        for (let index = firstVisibleIndex; index < row.length && row[index].x < right; index += 1) {
+          const record = row[index].record;
+          if (!firstVisibleRecord) {
+            firstVisibleRecord = record;
+          } else if (!visible) {
+            if (record !== firstVisibleRecord) visible = new Set([firstVisibleRecord, record]);
+          } else {
+            visible.add(record);
+          }
+        }
       }
+      if (!firstVisibleRecord) return [];
+      if (!visible) return [firstVisibleRecord];
       // The hit subset is usually much smaller than the complete path catalog;
       // sort by the precomputed declaration/traversal order instead of scanning
       // every segment after collecting visible tiles.
