@@ -990,16 +990,21 @@
       ctx.fillStyle = 'rgba(37,48,34,.18)';
       ctx.beginPath(); ctx.ellipse(0, .35, highlightWidth, highlightDepth, 0, 0, Math.PI * 2); ctx.fill();
     } else {
-      // Rasterize the same stride-responsive oval as stepped pixel rows. Derive
-      // each row from the current radii so old Canvas implementations preserve
-      // both the breathing footprint and zoom proportions of the ellipse path.
+      // Rasterize the same stride-responsive oval as stepped pixel rows. Sample
+      // each logical pixel at its center and keep every rectangle on the integer
+      // sprite grid; fractional row positions otherwise soften the fallback on
+      // canvases without ellipse() and can make the shadow look detached.
       const pixelEllipse = (centerY, radiusX, radiusY) => {
-        for (let row = -2; row <= 2; row += 1) {
-          const normalizedY = (row + 0.5) / Math.max(0.5, radiusY);
+        const centerRow = Math.round(centerY);
+        const halfRows = Math.ceil(radiusY);
+        for (let row = -halfRows; row <= halfRows; row += 1) {
+          const sampleY = centerRow + row + 0.5 - centerY;
+          const normalizedY = sampleY / Math.max(0.5, radiusY);
+          if (Math.abs(normalizedY) > 1) continue;
           const span = radiusX * Math.sqrt(Math.max(0, 1 - normalizedY * normalizedY));
           const left = Math.floor(-span);
           const right = Math.ceil(span);
-          ctx.fillRect(left, centerY + row, Math.max(1, right - left), 1);
+          ctx.fillRect(left, centerRow + row, Math.max(1, right - left), 1);
         }
       };
       pixelEllipse(1, shadowWidth, shadowDepth);
