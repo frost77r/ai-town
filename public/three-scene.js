@@ -539,7 +539,9 @@ function addProps() {
     const dx = to[0] - from[0];
     const dz = to[1] - from[1];
     const length = Math.hypot(dx, dz);
-    instanceTransform.position.set((from[0] + to[0]) * 0.5 - 0.16, 0.006, (from[1] + to[1]) * 0.5);
+    const westNormalX = -Math.abs(dz) / length;
+    const westNormalZ = dx * Math.sign(dz || 1) / length;
+    instanceTransform.position.set((from[0] + to[0]) * 0.5 + westNormalX * 0.17, 0.006, (from[1] + to[1]) * 0.5 + westNormalZ * 0.17);
     instanceTransform.rotation.set(0, Math.atan2(dx, dz), 0);
     instanceTransform.scale.set(1, 1, length);
     instanceTransform.updateMatrix();
