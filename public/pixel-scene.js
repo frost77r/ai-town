@@ -950,6 +950,19 @@
         ctx.strokeStyle = '#d8e2c0'; ctx.lineWidth = 1;
         ctx.beginPath(); ctx.moveTo(pickX - 4, pickY + 1); ctx.lineTo(pickX + 4, pickY - 1); ctx.stroke();
         ctx.fillStyle = '#88b6a4'; ctx.fillRect(point.x - 9, point.y + 1, 3, 3);
+        // Chips arc away from the impact point on a continuous per-resident
+        // cycle. Keeping the cycle deterministic avoids every miner striking in
+        // lockstep, and the eased alpha makes each burst fade rather than pop.
+        if (!reduceMotion) {
+          const burst = (phase * .7 + residentPhase(resident.id) * 4) % (Math.PI * 2);
+          const burstLife = (burst % (Math.PI * 2)) / (Math.PI * 2);
+          if (burstLife < .72) {
+            ctx.globalAlpha *= 1 - burstLife / .72;
+            ctx.fillStyle = '#d8e2c0';
+            ctx.fillRect(point.x + 12 + burstLife * 6, point.y - 8 - Math.sin(burstLife * Math.PI) * 5, 2, 2);
+            ctx.fillRect(point.x + 15 + burstLife * 4, point.y - 4 - Math.sin(burstLife * Math.PI) * 3, 1, 1);
+          }
+        }
       } else if (/gather|forage|采集|采摘|harvest|收/.test(activity)) {
         ctx.fillStyle = '#9b6a48'; ctx.fillRect(point.x + 5, point.y - 2 - lift, 2, 7);
         ctx.fillStyle = '#d76f62'; ctx.fillRect(point.x + 7 + Math.round(swing), point.y - 6 - lift, 3, 3);
