@@ -203,6 +203,46 @@ test('system execution rejects stale or forged actions without partial effects',
   assert.equal(state.resources['river-fish'].remaining, 4);
 });
 
+test('system execution enforces the same energy affordability as candidate generation', () => {
+  const state = town._getState(); const own = state.residents.mei;
+  own.location = 'park'; own.inventory = {}; own.energy = 2;
+  const remaining = state.resources['park-wood'].remaining;
+  assert.equal(town.executeSystemActivity('mei', 'gather:park-wood:1'), null);
+  assert.equal(state.resources['park-wood'].remaining, remaining, 'unaffordable action does not consume the node');
+  assert.deepEqual(own.inventory, {}, 'unaffordable action does not add items');
+  own.energy = 3;
+  assert.ok(town.executeSystemActivity('mei', 'gather:park-wood:1'));
+  assert.equal(own.inventory.wood, 1);
+  assert.equal(state.resources['park-wood'].remaining, remaining - 1);
+});
+
+test('tick settlement charges a system action once instead of adding generic work cost', async () => {
+  const state = town._getState(); const own = state.residents.mei;
+  const def = town.RESIDENTS.find((resident) => resident.id === 'mei');
+  own.location = 'park'; own.inventory = {}; own.energy = 50; own.hunger = 20; own.social = 20; own.mood = 60;
+  own.recentActivities = []; own.skills = { gathering: 0, farming: 0, crafting: 0, trading: 0, social: 0, exploration: 0 };
+  let selected;
+  for (let seed = 1; seed < 2000 && !selected; seed += 1) {
+    const decision = town.fallbackDecision(def, own, {
+      gameMinutes: 12 * 60, day: state.day, weather: '晴', seed,
+      world: state, residents: town.RESIDENTS, snapshot: state.residents,
+    });
+    if (decision.activity === 'gather:park-wood:1') selected = decision;
+  }
+  assert.ok(selected, 'find a deterministic seed that chooses the one-item gather action');
+  const seed = Number([...Array(2000).keys()].find((index) => {
+    const decision = town.fallbackDecision(def, own, {
+      gameMinutes: 12 * 60, day: state.day, weather: '晴', seed: index + 1,
+      world: state, residents: town.RESIDENTS, snapshot: state.residents,
+    });
+    return decision.activity === selected.activity;
+  })) + 1;
+  state.tick = seed - 1; state.gameMinutes = 12 * 60;
+  await town.runTick();
+  assert.equal(own.activity, selected.activity);
+  assert.ok(Math.abs(own.energy - 47.2) < 1e-9, `system action should cost 3 once, got ${own.energy}`);
+});
+
 test('gift appreciation depends on the recipient preference while preserving the daily cap', () => {
   const state = town._getState();
   const giver = state.residents.mei;

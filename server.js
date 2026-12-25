@@ -625,6 +625,7 @@ function settleWorkWage(residentId, workplace) {
   return payment;
 }
 function systemActionEnergyCost(own, kind, first, second) {
+  if (kind === 'eat' && first === 'best') return 0;
   const quantity = ['harvest', 'water', 'till', 'plant'].includes(kind) ? first.split(',').length
     : kind === 'gather' || kind === 'sell' || kind === 'buy' ? (second ? Number(second) : 1) : 1;
   const baseEnergyCost = kind === 'gather' ? 2 + Math.ceil(quantity / 2)
@@ -643,6 +644,10 @@ function executeSystemActivity(residentId, activity) {
   const match = /^(gather|explore|craft|harvest|water|till|plant|sell|buy|gift|eat):(.+?)(?::(.+))?$/.exec(activity);
   if (!match) return null;
   const [, kind, first, second] = match;
+  const energyCost = systemActionEnergyCost(own, kind, first, second);
+  // Candidate generation is only advisory: model decisions, stale snapshots, and
+  // direct callers must meet the same affordability rule before any mutation.
+  if (!Number.isFinite(energyCost) || (own.energy ?? 0) < energyCost) return null;
   let ok = false; let item = null;
   if (kind === 'eat' && first === 'best') {
     const food = ['meal', 'fish', 'berry'].find((id) => (own.inventory?.[id] || 0) > 0);
@@ -650,7 +655,7 @@ function executeSystemActivity(residentId, activity) {
     own.inventory[food]--;
     own.energy = needClamp((own.energy || 0) + (food === 'meal' ? 22 : 10), needCeiling(residentId));
     own.hunger = needClamp((own.hunger || 0) - (food === 'meal' ? 32 : 18), needCeiling(residentId));
-    return { energyCost: 0, item: food, message: `${getResident(residentId).name}吃了${ITEMS[food].name}。` };
+    return { energyCost, item: food, message: `${getResident(residentId).name}吃了${ITEMS[food].name}。` };
   }
   if (kind === 'gather') { const node = RESOURCE_DEFINITIONS.find((entry) => entry.id === first); const amount = second ? Number(second) : 1; ok = !!node && Number.isInteger(amount) && amount > 0 && collectResource(residentId, first, amount); item = node?.item; }
   else if (kind === 'explore') { const result = exploreLocation(residentId, first); ok = !!result; item = Object.keys(result?.reward?.items || {})[0] || null; }
@@ -664,7 +669,7 @@ function executeSystemActivity(residentId, activity) {
   else if (kind === 'gift') { item = second; ok = giveGift(residentId, first, second); }
   if (!ok) return null;
   const message = `${getResident(residentId).name}完成${activity}。`;
-  return { energyCost: systemActionEnergyCost(own, kind, first, second), item, message };
+  return { energyCost, item, message };
 }
 function fallbackDecision(def, own, context = {}) {
   const mins = (context.gameMinutes ?? state.gameMinutes) % 1440;
@@ -1212,7 +1217,7 @@ async function runTick(fetchImpl = global.fetch) {
       own.action = d.action; own.activity = d.activity || d.action; own.thought = d.thought;
       own.goal = d.goal || own.goal; own.goalActivity = d.goalActivity || own.goalActivity;
       if (own.goalActivity && own.activity === own.goalActivity) own.goalProgress = clamp((own.goalProgress ?? 0) + 1);
-      own.energy = needClamp((own.energy ?? 75) + (d.action === 'sleep' ? 5 : d.action === 'rest' ? 5 : d.action === 'work' ? -6 : -3) + ((55 - (own.energy ?? 75)) * 0.025), needCeiling(def.id));
+      own.energy = needClamp((own.energy ?? 75) + (systemResult ? 0 : (d.action === 'sleep' ? 5 : d.action === 'rest' ? 5 : d.action === 'work' ? -6 : -3)) + ((55 - (own.energy ?? 75)) * 0.025), needCeiling(def.id));
       own.hunger = needClamp((own.hunger ?? 25) + (d.activity === '吃点东西' ? -24 : d.action === 'work' ? 3 : 1.5) + (((own.hunger ?? 25) < 45 ? 45 : 0) - (own.hunger ?? 25)) * 0.025, needCeiling(def.id));
       own.social = needClamp((own.social ?? 35) + (d.action === 'talk' ? -18 : ['sleep', 'rest'].includes(d.action) ? 1 : 2) + (((own.social ?? 35) < 42 ? 42 : 0) - (own.social ?? 35)) * 0.035, needCeiling(def.id));
       const moodDelta = (d.action === 'talk' ? 2 : d.action === 'work' ? -2 : d.action === 'rest' ? 1 : 0) + (d.action === 'rest' && state.weather === '晴' ? 1 : 0) - (state.weather === '雨' && d.action === 'move' ? 1 : 0);
