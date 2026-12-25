@@ -1,3 +1,11 @@
+## 第 24 轮 loop（2026-12-25）：视口地形读取跳过逐格重复校验
+
+- 查看最近提交和地图基线，复核 `server.js` 的 12 个地点 ID；沿用 96×72 地图、12 个建筑/anchors、54 条路径和 49 个交互点，不重复扩建地图内容。
+- `tilesInBounds()` 已裁剪出合法整数矩形，但每格仍经 `tileInfo()` 再次执行坐标整数/边界验证。本轮提取内部 `tileInfoAt()` 供已裁剪的视口循环直接读取；公开单点查询仍完整验证输入并对非法坐标返回 `null`，视口顺序、地形/装饰/路径/地标引用保持一致。
+- 仅修改 `public/pixel-map.js` 和本文档；通过 `node --check public/pixel-map.js`、`git diff --check` 及全量 `npm test`（156 项通过）。不启动常驻服务、不 push、不改 `data/`。
+
+---
+
 ## 第 23 轮 loop（2026-12-25）：地形视口结果数组按面积预分配
 
 - 查看第 22 轮地图查询优化与近期提交，复核 `server.js` 的 12 个地点 ID（`square`、`cafe`、`library`、`park`、`market`、`bakery`、`clinic`、`school`、`workshop`、`river`、`homes`、`townhall`）；沿用当前 96×72 地图、12 栋建筑/anchors、54 条路径和 49 个交互点，不重复扩建地图内容。

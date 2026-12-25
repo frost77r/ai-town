@@ -2301,6 +2301,23 @@
     }
     return { ok: errors.length === 0, errors, checked: { locations: locationIds.length, buildings: buildings.length, paths: paths.length, crossings: crossings.length, farmPlots: farmPlots.length, interactables: interactables.length, regions: regions.length } };
   };
+  const tileInfoAt = (x, y) => {
+    const tile = tiles[y][x];
+    const key = `${x},${y}`;
+    return {
+      x,
+      y,
+      tile,
+      variant: tileVariants[y][x],
+      metadata: tileMetadata[tile],
+      autotileGroup: autotileGroups[tile] || null,
+      autotileMask: autotileMasks[y][x],
+      decoration: decorationIndex[key] || null,
+      building: buildingTileIndex[key] || null,
+      paths: pathTileIndex[key] || [],
+      landmarks: landmarksByTile[key] || [],
+    };
+  };
   const mapQueries = {
     tileAt(x, y) {
       return Number.isInteger(x) && Number.isInteger(y) && x >= 0 && y >= 0 && x < cols && y < rows
@@ -2324,22 +2341,7 @@
     // renderer from duplicating bounds, variant, autotile, prop, and landmark
     // lookup rules in several mouse/paint paths.
     tileInfo(x, y) {
-      if (!mapQueries.inBounds(x, y)) return null;
-      const tile = tiles[y][x];
-      const key = `${x},${y}`;
-      return {
-        x,
-        y,
-        tile,
-        variant: tileVariants[y][x],
-        metadata: tileMetadata[tile],
-        autotileGroup: autotileGroups[tile] || null,
-        autotileMask: autotileMasks[y][x],
-        decoration: decorationIndex[key] || null,
-        building: buildingTileIndex[key] || null,
-        paths: pathTileIndex[key] || [],
-        landmarks: landmarksByTile[key] || [],
-      };
+      return mapQueries.inBounds(x, y) ? tileInfoAt(x, y) : null;
     },
     buildingAt(x, y) {
       return buildingTileIndex[`${x},${y}`] || null;
@@ -2564,7 +2566,7 @@
       const visible = new Array((right - left) * (bottom - top));
       let index = 0;
       for (let y = top; y < bottom; y += 1) {
-        for (let x = left; x < right; x += 1) visible[index++] = mapQueries.tileInfo(x, y);
+        for (let x = left; x < right; x += 1) visible[index++] = tileInfoAt(x, y);
       }
       return visible;
     },
