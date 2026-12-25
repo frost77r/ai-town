@@ -415,9 +415,10 @@ function tillPlots(residentId, plotIds) {
   const own = state.residents[residentId];
   if (!own || !Array.isArray(plotIds) || !plotIds.length || new Set(plotIds).size !== plotIds.length) return false;
   const plots = plotIds.map((id) => state.farmland.find((entry) => entry.id === id));
-  if (plots.some((plot) => !plot || own.location !== plot.location || plot.soil !== 'untilled' || plot.cropId || plot.ready) || !hasUsableTool(own, 'hoe')) return false;
+  if (plots.some((plot) => !plot || own.location !== plot.location || plot.soil !== 'untilled' || plot.cropId || plot.ready)
+    || !toolUsesAvailable(own, 'hoe', plots.length)) return false;
   for (const plot of plots) plot.soil = 'tilled';
-  consumeTool(own, 'hoe');
+  for (let index = 0; index < plots.length; index += 1) consumeTool(own, 'hoe');
   return true;
 }
 function plantPlots(residentId, plotIds, cropId) {
@@ -436,9 +437,9 @@ function waterPlots(residentId, plotIds) {
   if (!own || !Array.isArray(plotIds) || !plotIds.length || new Set(plotIds).size !== plotIds.length) return false;
   const plots = plotIds.map((id) => state.farmland.find((entry) => entry.id === id));
   if (plots.some((plot) => !plot || !plot.cropId || plot.ready || own.location !== plot.location || plot.wateredDay === state.day)) return false;
-  if (!hasUsableTool(own, 'watering_can')) return false;
+  if (!toolUsesAvailable(own, 'watering_can', plots.length)) return false;
   for (const plot of plots) plot.wateredDay = state.day;
-  consumeTool(own, 'watering_can');
+  for (let index = 0; index < plots.length; index += 1) consumeTool(own, 'watering_can');
   return true;
 }
 function waterPlot(residentId, plotId) { return waterPlots(residentId, [plotId]); }
@@ -864,7 +865,13 @@ function fallbackDecision(def, own, context = {}) {
   const inventory = own.inventory || {};
   const addSystem = (action, location, activity, weight) => {
     const match = /^(gather|explore|craft|harvest|water|till|plant|sell|buy|gift|eat):(.+?)(?::(.+))?$/.exec(activity);
-    if (match && match[1] !== 'eat' && energy < systemActionEnergyCost(own, match[1], match[2], match[3])) return;
+    if (match && match[1] !== 'eat') {
+      const quantity = ['water', 'till'].includes(match[1]) ? match[2].split(',').length
+        : match[1] === 'gather' ? Math.max(1, Number(match[3]) || 1) : 1;
+      if (energy < systemActionEnergyCost(own, match[1], match[2], match[3])) return;
+      if (match[1] === 'water' && !toolUsesAvailable(own, 'watering_can', quantity)) return;
+      if (match[1] === 'till' && !toolUsesAvailable(own, 'hoe', quantity)) return;
+    }
     add(action, location, activity, weight);
   };
   // A resident should not choose a collection action that is already impossible
