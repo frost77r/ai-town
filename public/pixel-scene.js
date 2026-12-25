@@ -62,7 +62,7 @@
     let reduceMotion = !!reduceMotionQuery?.matches;
     let autoFollow = true, followedResident = null, selectedResident = null;
     const previous = new Map(), walks = new Map(), arrivals = new Map(), facing = new Map(), turns = new Map(), bubbles = new Map();
-    let lastEvents = new Set(), lastBubbleEvents = null, lastBubbleTick = null, tileset = null, atlasReady = false, characters = null, charactersReady = false;
+    let lastEvents = new Set(), lastBubbleEvents = null, lastBubbleTick = null, eventLookupSource = null, eventLookup = new Map(), tileset = null, atlasReady = false, characters = null, charactersReady = false;
     const atlasCells = [], spriteGroups = [];
     let characterColumns = 0, characterRows = 0;
     const spriteSeeds = new Map();
@@ -628,13 +628,22 @@
       }
       ctx.restore();
     }
+    function eventFor(id) {
+      const events = state?.events || [];
+      if (events !== eventLookupSource) {
+        eventLookupSource = events;
+        eventLookup = new Map();
+        for (const event of events) if (event?.id != null && !eventLookup.has(event.id)) eventLookup.set(event.id, event);
+      }
+      return eventLookup.get(id);
+    }
     function drawTownEvents(now) {
       const currentDay = state?.day;
       const events = new Map();
       for (const resident of state?.residents || []) {
         const event = resident.activeEvent;
         if (!event || event.day !== currentDay || !event.location || events.has(event.location)) continue;
-        const detail = (state.events || []).find(item => item.id === event.id) || event;
+        const detail = eventFor(event.id) || event;
         events.set(event.location, detail);
       }
       if (!events.size) return;
