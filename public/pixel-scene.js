@@ -85,6 +85,9 @@
       const nodes = Array.isArray(path?.nodes) ? path.nodes.map(pointFor).filter(Boolean) : [];
       for (let i = 1; i < nodes.length; i += 1) addCoordinateEdge(nodes[i - 1], nodes[i]);
     }
+    // Lowercase `f` is also the legacy map's fence code, so it cannot by
+    // itself identify the richer lowercase terrain legend. Detect that format
+    // from its unambiguous road/water/bridge/house/field/crop codes instead.
     const modernLegend = rawPaths.some(path => !Array.isArray(path) || path.some?.(value => typeof value !== 'string'))
       || (map.tiles || []).some(row => row?.some(code => ['g', 'r', 'w', 'b', 'h', 't', 'c'].includes(code)));
     const canonicalTile = code => modernLegend
@@ -1119,11 +1122,14 @@
     resetButton?.addEventListener('click', resetCamera);
     const motionChanged = event => { reduceMotion = event.matches; if (reduceMotion) { walks.clear(); arrivals.clear(); } draw(); if (!reduceMotion) scheduleFrame(); };
     const refresh = () => { const current = getState?.(); if (current) state = current; draw(); scheduleFrame(); };
-    const observer = new ResizeObserver(resize); observer.observe(canvas); window.addEventListener('resize', resize); resize(); scheduleFrame();
+    const resizeObserver = typeof window.ResizeObserver === 'function' ? new window.ResizeObserver(resize) : null;
+    resizeObserver?.observe(canvas);
+    if (!resizeObserver) window.addEventListener('resize', resize);
+    resize(); scheduleFrame();
     if (reduceMotionQuery?.addEventListener) reduceMotionQuery.addEventListener('change', motionChanged);
     document.addEventListener('visibilitychange', resumeFrame);
     canvas.__pixelSceneRefresh = refresh;
-    const cleanup = () => { disposed = true; cancelAnimationFrame(raf); observer.disconnect(); window.removeEventListener('resize', resize); document.removeEventListener('visibilitychange', resumeFrame); resetButton?.removeEventListener('click', resetCamera); if (reduceMotionQuery?.removeEventListener) reduceMotionQuery.removeEventListener('change', motionChanged); canvas.removeEventListener('pointerdown', down); canvas.removeEventListener('pointermove', move); canvas.removeEventListener('pointerup', up); canvas.removeEventListener('pointercancel', cancel); canvas.removeEventListener('click', click); canvas.removeEventListener('wheel', wheel); canvas.removeEventListener('keydown', keydown); delete canvas.__pixelSceneRefresh; if (canvas.__pixelSceneCleanup === cleanup) delete canvas.__pixelSceneCleanup; };
+    const cleanup = () => { disposed = true; cancelAnimationFrame(raf); resizeObserver?.disconnect(); window.removeEventListener('resize', resize); document.removeEventListener('visibilitychange', resumeFrame); resetButton?.removeEventListener('click', resetCamera); if (reduceMotionQuery?.removeEventListener) reduceMotionQuery.removeEventListener('change', motionChanged); canvas.removeEventListener('pointerdown', down); canvas.removeEventListener('pointermove', move); canvas.removeEventListener('pointerup', up); canvas.removeEventListener('pointercancel', cancel); canvas.removeEventListener('click', click); canvas.removeEventListener('wheel', wheel); canvas.removeEventListener('keydown', keydown); delete canvas.__pixelSceneRefresh; if (canvas.__pixelSceneCleanup === cleanup) delete canvas.__pixelSceneCleanup; };
     canvas.__pixelSceneCleanup = cleanup;
     return cleanup;
   }
