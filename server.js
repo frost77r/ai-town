@@ -765,6 +765,12 @@ function exploreLocation(residentId, spotId) {
   return { spotId, reward: { ...reward } };
 }
 
+function conversationRelationshipDelta(own) {
+  const social = Math.max(0, Math.min(100, Number(own?.skills?.social) || 0));
+  // Skilled conversationalists build trust a little faster, with a small cap so
+  // one chat never replaces repeated, reciprocal interaction.
+  return 2 + Math.floor(social / 50);
+}
 function explorationMoodBonus(own) {
   // Careful observers get a small, bounded mood lift from discoveries; rewards
   // remain deterministic and this never changes item, coin, or inventory rules.
@@ -2008,10 +2014,10 @@ async function runTick(fetchImpl = global.fetch) {
         const relation = other.relationships[def.id];
         const current = relationScore(other, def.id);
         other.relationshipScores ||= {};
-        other.relationshipScores[def.id] = clamp(current + 2);
+        other.relationshipScores[def.id] = clamp(current + conversationRelationshipDelta(other));
         other.relationships[def.id] = relationLabel(other.relationshipScores[def.id]);
         own.relationshipScores ||= {};
-        own.relationshipScores[d.target_resident] = clamp(relationScore(own, d.target_resident) + 2);
+        own.relationshipScores[d.target_resident] = clamp(relationScore(own, d.target_resident) + conversationRelationshipDelta(own));
         own.relationships[d.target_resident] = relationLabel(own.relationshipScores[d.target_resident]);
         own.relationshipProgress ||= {};
         own.relationshipProgress[d.target_resident] = clamp((own.relationshipProgress[d.target_resident] || 0) + 1);
