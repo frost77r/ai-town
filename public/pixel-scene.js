@@ -313,9 +313,23 @@
       const points = startPoint && activeWalk
         ? continueRoute(activeWalk, progress, to)
         : startPoint ? [{ x: startPoint.x, y: startPoint.y }, ...route(from, to)] : route(from, to);
-      const length = points.slice(1).reduce((sum, point, index) => sum + Math.hypot(point.x - points[index].x, point.y - points[index].y), 0);
+      const segments = routeSegments(points);
+      const length = segments.length ? segments[segments.length - 1].end : 0;
       const speed = [1, 2, 4].includes(Number(state?.speed)) ? Number(state.speed) : 1;
-      walks.set(resident.id, { points, start: elapsed, duration: Math.max(1, length / (0.09 * speed)), length, speed, destination: to, distanceOffset: activeWalk ? (activeWalk.distanceOffset || 0) + activeWalk.length * easedProgress(progress) : 0 });
+      walks.set(resident.id, { points, segments, start: elapsed, duration: Math.max(1, length / (0.09 * speed)), length, speed, destination: to, distanceOffset: activeWalk ? (activeWalk.distanceOffset || 0) + activeWalk.length * easedProgress(progress) : 0 });
+    }
+
+    function routeSegments(points) {
+      const segments = [];
+      let distance = 0;
+      for (let i = 1; i < points.length; i += 1) {
+        const a = points[i - 1], b = points[i];
+        const length = Math.hypot(b.x - a.x, b.y - a.y);
+        if (!length) continue;
+        segments.push({ a, b, length, start: distance, end: distance + length });
+        distance += length;
+      }
+      return segments;
     }
 
     function easedProgress(progress) {
@@ -329,18 +343,20 @@
     }
     function pointAt(walk, t) {
       const targetDistance = walk.length * easedProgress(t);
-      let remaining = targetDistance;
-      for (let i = 1; i < walk.points.length; i += 1) {
-        const a = walk.points[i - 1], b = walk.points[i], length = Math.hypot(b.x - a.x, b.y - a.y);
-        if (remaining <= length || i === walk.points.length - 1) {
-          const ratio = length ? remaining / length : 1;
-          const dir = Math.abs(b.x - a.x) > Math.abs(b.y - a.y)
-            ? (b.x >= a.x ? 'right' : 'left') : (b.y >= a.y ? 'down' : 'up');
-          return { x: a.x + (b.x - a.x) * ratio, y: a.y + (b.y - a.y) * ratio, dir, distance: targetDistance };
-        }
-        remaining -= length;
+      const segments = walk.segments || (walk.segments = routeSegments(walk.points));
+      let low = 0, high = segments.length - 1;
+      while (low < high) {
+        const middle = (low + high) >> 1;
+        if (targetDistance <= segments[middle].end) high = middle;
+        else low = middle + 1;
       }
-      return { ...walk.points[walk.points.length - 1], dir: 'down' };
+      const segment = segments[low];
+      if (!segment) return { ...walk.points[walk.points.length - 1], dir: 'down', distance: targetDistance };
+      const ratio = clamp((targetDistance - segment.start) / segment.length, 0, 1);
+      const { a, b } = segment;
+      const dir = Math.abs(b.x - a.x) > Math.abs(b.y - a.y)
+        ? (b.x >= a.x ? 'right' : 'left') : (b.y >= a.y ? 'down' : 'up');
+      return { x: a.x + (b.x - a.x) * ratio, y: a.y + (b.y - a.y) * ratio, dir, distance: targetDistance };
     }
     function updateBubbles() {
       // The event list is stable between API polls. Compare the array itself
