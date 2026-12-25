@@ -1,3 +1,11 @@
+## 第 17 轮 loop（2026-12-25）：活动区索引桶成员与顺序校验
+
+- 阅读第 16 轮活动区反向索引校验提交、地图文档及近期提交；从 `server.js` 复核地点 ID 仍为 `square`、`cafe`、`library`、`park`、`market`、`bakery`、`clinic`、`school`、`workshop`、`river`、`homes`、`townhall`。地图继续沿用已扩至 96×72 格的布局及 9 个活动区，不重复扩图或改服务端契约。
+- 第 16 轮检查了反向索引中每个已存在区域引用的合法性，却未能发现某个地图格的整个索引桶被删掉/清空，也未严格确认桶内成员是否恰好匹配覆盖该格的活动区及其声明顺序。本轮对每个存在的桶按其坐标重建期望成员目录，校验空桶、完整成员和顺序；并对活动区 ID 索引校验 key 集合与目录完全一致。
+- 不改地图内容、活动区定义、查询行为或 `server.js`。仅修改 `public/pixel-map.js` 和本文档；验证语法、`PixelMap.validate()`、定向索引异常注入检查、`git diff --check` 与全量 `npm test`。不启动常驻服务、不 push、不改 `data/`。
+
+---
+
 ## 第 16 轮 loop（2026-12-25）：活动区反向索引完整性校验
 
 - 先查看第 15 轮提交、地图文档和近期记录，复核 `server.js` 中地点 ID 仍为 `square`、`cafe`、`library`、`park`、`market`、`bakery`、`clinic`、`school`、`workshop`、`river`、`homes`、`townhall`；继续沿用 96×72 地图、12 个建筑/anchors、54 条路径和 9 个活动区，不重复扩图或改服务端契约。

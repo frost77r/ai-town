@@ -2488,6 +2488,11 @@
         }
       }
     }
+    const activityZoneIndexIds = Object.keys(activityZoneById);
+    if (activityZoneIndexIds.length !== activityZones.length) add('activity zone ID index has unexpected entries');
+    for (const id of activityZoneIndexIds) {
+      if (!activityZoneIds.has(id) || activityZoneById[id]?.id !== id) add(`activity zone ID index has unexpected key ${id}`);
+    }
     for (const [key, indexedZones] of Object.entries(activityZonesByTile)) {
       const [x, y] = key.split(',').map(Number);
       if (!inBounds(x, y) || !Array.isArray(indexedZones)) {
@@ -2504,6 +2509,12 @@
         if (!bounds || x < bounds.x || y < bounds.y || x >= bounds.x + bounds.w || y >= bounds.y + bounds.h) {
           add(`activity zone ${zone.id} has extraneous tile index ${key}`);
         }
+      }
+      const expected = activityZones.filter((zone) => x >= zone.bounds.x && y >= zone.bounds.y
+        && x < zone.bounds.x + zone.bounds.w && y < zone.bounds.y + zone.bounds.h);
+      if (!expected.length) add(`activity zone tile index has empty/extraneous bucket ${key}`);
+      if (indexedZones.length !== expected.length || indexedZones.some((zone, index) => zone !== expected[index])) {
+        add(`activity zone tile index ${key} has incorrect declaration order or membership`);
       }
     }
     return { ok: errors.length === 0, errors, checked: { locations: locationIds.length, buildings: buildings.length, paths: paths.length, crossings: crossings.length, farmPlots: farmPlots.length, interactables: interactables.length, regions: regions.length, activityZones: activityZones.length, activityZoneIndexEntries } };
