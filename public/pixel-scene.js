@@ -1080,7 +1080,8 @@
         return;
       }
       if (sprites.drawResident && direction !== 'left' && direction !== 'right') return sprites.drawResident(ctx, resident, point.x, point.y, direction, frame, 1);
-      const shirt = palette[resident.id] || '#879';
+      const identity = sprites.residentPalette?.[resident.id] || [palette[resident.id] || '#879', '#443a32'];
+      const shirt = identity[0], hair = identity[1] || '#443a32';
       ctx.fillStyle = '#324638'; ctx.fillRect(point.x - 5, point.y + 6, 10, 3);
       ctx.fillStyle = '#4b392e'; const step = frame % 4;
       const stride = step === 1 ? 1 : step === 3 ? -1 : 0;
@@ -1100,7 +1101,7 @@
       }
       ctx.fillStyle = '#f0c298';
       ctx.fillRect(side ? point.x - 2 : point.x - 3, point.y - 7, side ? 5 : 6, 5);
-      ctx.fillStyle = '#443a32';
+      ctx.fillStyle = hair;
       if (direction === 'up') {
         ctx.fillRect(point.x - 4, point.y - 8, 8, 5);
         ctx.fillRect(point.x - 3, point.y - 4, 6, 2);
