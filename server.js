@@ -217,9 +217,9 @@ function loadState() {
         .map(([id, relation]) => [id, typeof relation === 'number' && Number.isFinite(relation) ? clamp(relation) : (RELATION_SCORES[relation] !== undefined ? relation : '熟人')]));
       own.relationshipProgress = own.relationshipProgress && typeof own.relationshipProgress === 'object' && !Array.isArray(own.relationshipProgress) ? own.relationshipProgress : {};
       own.memory = Array.isArray(own.memory) ? own.memory : [];
-      own.recentActivities = Array.isArray(own.recentActivities) ? own.recentActivities : [];
-      own.recentSpeech = Array.isArray(own.recentSpeech) ? own.recentSpeech : [];
-      own.speechHistory = Array.isArray(own.speechHistory) ? own.speechHistory : [];
+      own.recentActivities = normalizeRecentActivities(own.recentActivities, Number.isSafeInteger(saved.day) && saved.day >= 1 ? saved.day : defaults.day, Number.isSafeInteger(saved.tick) && saved.tick >= 0 ? saved.tick : defaults.tick);
+      own.recentSpeech = Array.isArray(own.recentSpeech) ? own.recentSpeech.filter((line) => typeof line === 'string').slice(-8) : [];
+      own.speechHistory = Array.isArray(own.speechHistory) ? own.speechHistory.filter((line) => typeof line === 'string').slice(-120) : [];
       own.relationshipHistory = Array.isArray(own.relationshipHistory) ? own.relationshipHistory : [];
       own.relationshipScores = own.relationshipScores && typeof own.relationshipScores === 'object' && !Array.isArray(own.relationshipScores) ? own.relationshipScores : {};
       own.activityEvidence = own.activityEvidence && typeof own.activityEvidence === 'object' && !Array.isArray(own.activityEvidence) ? own.activityEvidence : {};
@@ -403,6 +403,15 @@ function normalizeExploration(value, day = 1, tick = 0) {
     };
   });
 }
+function normalizeRecentActivities(value, day, tick) {
+  if (!Array.isArray(value)) return [];
+  return value.filter((entry) => entry && typeof entry === 'object' && !Array.isArray(entry)
+    && Number.isSafeInteger(entry.day) && entry.day >= 1 && entry.day <= day
+    && Number.isSafeInteger(entry.tick) && entry.tick >= 0 && entry.tick <= tick
+    && LOCATION_IDS.has(entry.location) && typeof entry.activity === 'string' && entry.activity.length > 0)
+    .slice(-8)
+    .map((entry) => ({ day: entry.day, tick: entry.tick, location: entry.location, activity: entry.activity.slice(0, 160) }));
+}
 function normalizeActiveEvent(value, day) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
   const definition = EVENT_DEFINITIONS.find((event) => event.id === value.id);
@@ -499,11 +508,11 @@ function normalizeWorldState(saved, defaults) {
     resident.inventoryCapacity = Number.isInteger(resident.inventoryCapacity) ? Math.max(1, Math.min(200, resident.inventoryCapacity)) : 24;
     resident.inventory = normalizeInventory(resident.inventory, resident.inventoryCapacity);
     resident.toolDurability = normalizeToolDurability(resident.toolDurability, resident.inventory);
-    resident.coins = Number.isInteger(resident.coins) ? Math.max(0, resident.coins) : 20;
-    resident.giftsToday = resident.giftsToday && typeof resident.giftsToday === 'object' ? Object.fromEntries(Object.entries(resident.giftsToday).filter(([id, giftDay]) => RESIDENT_IDS.has(id) && id !== residentId && Number.isInteger(giftDay) && giftDay >= 1)) : {};
-    resident.workUnitsToday = Number.isInteger(resident.workUnitsToday) ? Math.max(0, Math.min(WORK_UNITS_FOR_WAGE, resident.workUnitsToday)) : 0;
-    resident.workCoinsToday = Number.isInteger(resident.workCoinsToday) ? Math.max(0, Math.min(DAILY_WORK_WAGE, resident.workCoinsToday)) : 0;
-    resident.workDay = Number.isInteger(resident.workDay) ? resident.workDay : saved.day;
+    resident.coins = Number.isSafeInteger(resident.coins) ? Math.max(0, Math.min(1_000_000_000, resident.coins)) : 20;
+    resident.giftsToday = resident.giftsToday && typeof resident.giftsToday === 'object' && !Array.isArray(resident.giftsToday) ? Object.fromEntries(Object.entries(resident.giftsToday).filter(([id, giftDay]) => RESIDENT_IDS.has(id) && id !== residentId && Number.isSafeInteger(giftDay) && giftDay >= 1 && giftDay <= saved.day)) : {};
+    resident.workUnitsToday = Number.isSafeInteger(resident.workUnitsToday) && resident.workUnitsToday >= 0 && resident.workUnitsToday <= WORK_UNITS_FOR_WAGE ? resident.workUnitsToday : 0;
+    resident.workCoinsToday = Number.isSafeInteger(resident.workCoinsToday) && resident.workCoinsToday >= 0 && resident.workCoinsToday <= DAILY_WORK_WAGE ? resident.workCoinsToday : 0;
+    resident.workDay = Number.isSafeInteger(resident.workDay) && resident.workDay >= 1 && resident.workDay <= saved.day ? resident.workDay : saved.day;
     resident.skills = normalizeSkills(resident.skills, defaultSkills(getResident(resident.id) || {}));
   }
 }

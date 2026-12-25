@@ -532,16 +532,22 @@ function addProps() {
   const lampHeads = new THREE.InstancedMesh(new THREE.BoxGeometry(0.52, 0.38, 0.52), streetlampMaterial, lampPositions.length);
   const lampCaps = new THREE.InstancedMesh(new THREE.BoxGeometry(0.64, 0.08, 0.64), lampMetal, lampPositions.length);
   const lampBases = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.2, 0.23, 0.08, 8), lampMetal, lampPositions.length);
+  const lampFootingMaterial = makeMaterial(0xb6aa8c, 0.96);
+  const lampFootings = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.38, 0.42, 0.035, 8), lampFootingMaterial, lampPositions.length);
+  lampFootings.name = 'streetlamp-stone-footings';
   lampPoles.name = 'streetlamp-poles'; lampHeads.name = 'streetlamp-heads'; lampCaps.name = 'streetlamp-caps'; lampBases.name = 'streetlamp-bases';
   lampPositions.forEach(([x, z], index) => {
+    instanceTransform.position.set(x, 0.018, z); instanceTransform.rotation.set(0, 0, 0); instanceTransform.scale.set(1, 1, 1); instanceTransform.updateMatrix(); lampFootings.setMatrixAt(index, instanceTransform.matrix);
     for (const [mesh, y] of [[lampPoles, 1.65], [lampHeads, 3.38], [lampCaps, 3.59], [lampBases, 0.04]]) {
       instanceTransform.position.set(x, y, z); instanceTransform.rotation.set(0, 0, 0); instanceTransform.scale.set(1, 1, 1); instanceTransform.updateMatrix(); mesh.setMatrixAt(index, instanceTransform.matrix);
     }
   });
+  lampFootings.instanceMatrix.needsUpdate = true;
+  lampFootings.receiveShadow = true;
   lampPoles.instanceMatrix.needsUpdate = true; lampHeads.instanceMatrix.needsUpdate = true; lampCaps.instanceMatrix.needsUpdate = true; lampBases.instanceMatrix.needsUpdate = true;
   lampPoles.castShadow = lampHeads.castShadow = lampCaps.castShadow = lampBases.castShadow = true;
   lampBases.receiveShadow = true;
-  world.add(lampPoles, lampHeads, lampCaps, lampBases);
+  world.add(lampFootings, lampPoles, lampHeads, lampCaps, lampBases);
   lampPositions.forEach(([x, z], index) => {
     const lampLight = new THREE.PointLight(0xffc36b, 0, 5.4, 2);
     lampLight.position.set(x, 2.75, z);
@@ -575,6 +581,19 @@ function addProps() {
   bridgePiers.castShadow = true;
   bridgePiers.receiveShadow = true;
   world.add(bridgePiers);
+  const bridgePierFootingMaterial = makeMaterial(0x756f5a, 0.96);
+  const bridgePierFootings = new THREE.InstancedMesh(new THREE.BoxGeometry(0.56, 0.12, 1.04), bridgePierFootingMaterial, 2);
+  bridgePierFootings.name = 'bridge-pier-footings';
+  [17.0, 19.3].forEach((x, index) => {
+    instanceTransform.position.set(x, -0.018, bridgeCenter.z);
+    instanceTransform.rotation.set(0, 0, 0);
+    instanceTransform.scale.set(1, 1, 1);
+    instanceTransform.updateMatrix();
+    bridgePierFootings.setMatrixAt(index, instanceTransform.matrix);
+  });
+  bridgePierFootings.instanceMatrix.needsUpdate = true;
+  bridgePierFootings.receiveShadow = true;
+  world.add(bridgePierFootings);
   const bridgeFastenerMaterial = makeMaterial(0x664a35);
   const bridgeFasteners = new THREE.InstancedMesh(new THREE.BoxGeometry(0.055, 0.025, 0.055), bridgeFastenerMaterial, 16);
   bridgeFasteners.name = 'bridge-deck-fasteners';
@@ -708,6 +727,19 @@ function addProps() {
     instanceTransform.position.set(x, 0.18, z); instanceTransform.rotation.set(0, 0, 0); instanceTransform.scale.set(1.5 * scale, 0.62 * scale, 0.8 * scale); instanceTransform.updateMatrix(); stones.setMatrixAt(index, instanceTransform.matrix);
   });
   stones.instanceMatrix.needsUpdate = true; world.add(stones);
+  const shorelinePebbleMaterial = makeMaterial(0xa29b80, 0.98);
+  const shorelinePebbles = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(0.3, 0), shorelinePebbleMaterial, 6);
+  shorelinePebbles.name = 'riverbank-shoreline-pebbles';
+  [[15.15, -13.1, 0.76], [14.95, -7.2, 0.62], [15.05, -0.2, 0.72], [15.0, 8.8, 0.68], [15.3, 12.4, 0.58], [15.15, 14.6, 0.64]].forEach(([x, z, scale], index) => {
+    instanceTransform.position.set(x, 0.035, z);
+    instanceTransform.rotation.set(0, index * 0.43, 0);
+    instanceTransform.scale.set(1.25 * scale, 0.22 * scale, 0.76 * scale);
+    instanceTransform.updateMatrix();
+    shorelinePebbles.setMatrixAt(index, instanceTransform.matrix);
+  });
+  shorelinePebbles.instanceMatrix.needsUpdate = true;
+  shorelinePebbles.receiveShadow = true;
+  world.add(shorelinePebbles);
   const shorelineMaterial = makeMaterial(0x6f684f);
   const shorelineEdges = new THREE.InstancedMesh(new THREE.BoxGeometry(0.34, 0.045, 1), shorelineMaterial, 6);
   shorelineEdges.name = 'riverbank-shoreline-edges';
@@ -1118,6 +1150,8 @@ function updateResidents(delta = 1 / 60) {
         model.userData.moveSpeed = 0;
         model.userData.gaitBlend = 0;
         model.userData.facingYaw = undefined;
+        model.userData.moveDirectionX = undefined;
+        model.userData.moveDirectionZ = undefined;
       }
     }
     const dx = target.x - model.position.x, dz = target.z - model.position.z;
@@ -1138,10 +1172,27 @@ function updateResidents(delta = 1 / 60) {
       model.userData.moveSpeed = 0;
     } else model.userData.moveSpeed = (model.userData.moveSpeed || 0)
       + (desiredSpeed - (model.userData.moveSpeed || 0)) * (1 - Math.exp(-Math.min(delta, 0.05) * 14));
+    const turnStep = directPosition || paused ? 1 : 1 - Math.exp(-Math.min(delta, 0.05) * 16);
+    if (distance > 1e-5 && !directPosition && !paused) {
+      const desiredX = dx / distance;
+      const desiredZ = dz / distance;
+      const previousX = model.userData.moveDirectionX ?? desiredX;
+      const previousZ = model.userData.moveDirectionZ ?? desiredZ;
+      const nextX = previousX + (desiredX - previousX) * turnStep;
+      const nextZ = previousZ + (desiredZ - previousZ) * turnStep;
+      const directionLength = Math.hypot(nextX, nextZ) || 1;
+      model.userData.moveDirectionX = nextX / directionLength;
+      model.userData.moveDirectionZ = nextZ / directionLength;
+    } else if (distance > 1e-5) {
+      model.userData.moveDirectionX = dx / distance;
+      model.userData.moveDirectionZ = dz / distance;
+    }
+    const moveDirectionX = model.userData.moveDirectionX ?? (distance > 1e-5 ? dx / distance : 0);
+    const moveDirectionZ = model.userData.moveDirectionZ ?? (distance > 1e-5 ? dz / distance : 0);
     const travel = Math.min(distance, directPosition ? distance : paused ? 0 : settling ? 0 : (model.userData.moveSpeed || 0) * delta);
     if (distance > 1e-5 && travel > 0) {
-      model.position.x += dx / distance * travel;
-      model.position.z += dz / distance * travel;
+      model.position.x += moveDirectionX * travel;
+      model.position.z += moveDirectionZ * travel;
     }
     if (distance > 1e-5 && travel >= distance) {
       // Land exactly on the anchor so floating-point residue cannot keep the
@@ -1152,7 +1203,7 @@ function updateResidents(delta = 1 / 60) {
     }
     const walking = travel > 1e-5;
     if (walking) {
-      model.userData.facingYaw = Math.atan2(dx, dz);
+      model.userData.facingYaw = Math.atan2(moveDirectionX, moveDirectionZ);
       model.userData.walkDistance = (model.userData.walkDistance || 0) + travel;
     } else if (!directPosition && !paused && distance <= settleDistance) {
       const anchor = activityAnchors[def.location];

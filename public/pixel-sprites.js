@@ -1027,8 +1027,43 @@
     return 'down';
   }
 
+  function directionTransition(value) {
+    if (!value || typeof value !== 'object') return null;
+    const from = value.from != null ? value.from : value.previous;
+    const to = value.to != null ? value.to : value.next;
+    const rawBlend = value.blend != null ? value.blend : value.turnBlend;
+    // An empty adapter field is missing metadata, not a request to snap to the
+    // first facing. Keep numeric strings compatible while rejecting blank text.
+    if (from == null || to == null || rawBlend === '' || rawBlend == null) return null;
+    const blend = Number(rawBlend);
+    if (!Number.isFinite(blend)) return null;
+    return { from: normalizeDirection(from), to: normalizeDirection(to), blend: Math.max(0, Math.min(1, blend)) };
+  }
+
   function drawResident(ctx, r, px, py, dir, frame, scale) {
     if (!ctx) return;
+    const transition = directionTransition(dir);
+    if (transition && transition.from !== transition.to && transition.blend > 0 && transition.blend < 1) {
+      // Scene adapters may provide the previous and next facing during a turn.
+      // Crossfade two deterministic poses rather than snapping the silhouette;
+      // direction remains caller-owned and no renderer clock is introduced.
+      const t = transition.blend * transition.blend * (3 - 2 * transition.blend);
+      // Canvas exposes globalAlpha as a number. Treat absent or malformed mock
+      // values as the default opacity, but preserve an intentional numeric zero.
+      const sceneAlpha = ctx.globalAlpha;
+      const baseAlpha = typeof sceneAlpha === 'number' && Number.isFinite(sceneAlpha)
+        ? Math.max(0, Math.min(1, sceneAlpha))
+        : 1;
+      ctx.save();
+      ctx.globalAlpha = baseAlpha * (1 - t);
+      drawResident(ctx, r, px, py, transition.from, frame, scale);
+      ctx.restore();
+      ctx.save();
+      ctx.globalAlpha = baseAlpha * t;
+      drawResident(ctx, r, px, py, transition.to, frame, scale);
+      ctx.restore();
+      return;
+    }
     const p = paletteFor(r);
     const s = spriteScale(scale);
     const rawFrame = Number(frame);
@@ -1053,7 +1088,7 @@
     // entire third of the gait cycle. Sleep and meditation remain continuously
     // closed; this tiny transition window is only a facial accent on a walk.
     const blink = !stopped && Math.abs(phase - 2) < 0.12;
-    const d = normalizeDirection(dir);
+    const d = transition ? (transition.blend >= 1 ? transition.to : transition.from) : normalizeDirection(dir);
     const activity = activityFor(r);
     const actionPhase = activityPhaseFor(r, phase);
     const carriedItem = carriedItemFor(r);
