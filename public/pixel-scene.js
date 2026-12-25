@@ -986,11 +986,15 @@
     }
     function renderTerrainLayer(now) {
       const seconds = reduceMotion ? 0 : now / 1000;
-      // Explicit trees are already part of the cached terrain. Only repaint the
-      // tiny highlight strip that sways, avoiding a full-world terrain redraw.
+      // Explicit trees are cached in the terrain. Repaint each tiny tree patch
+      // to clear its prior highlight position, without rebuilding the world.
       for (const {x,y} of treeTiles) {
+        const variant = (x + y) % 3;
         const sway = Math.round(Math.sin(seconds * .9 + x * .7 + y * 1.4));
-        ctx.fillStyle = (x + y) % 3 ? '#82a958' : '#9ab968';
+        // Repaint this tiny tree before moving the highlight. Otherwise each
+        // previous highlight position remains in the framebuffer as a smear.
+        tree(x * tile, y * tile, variant);
+        ctx.fillStyle = variant ? '#82a958' : '#9ab968';
         ctx.fillRect(x * tile + 5 + sway, y * tile - 1, 3, 2);
       }
     }
