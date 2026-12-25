@@ -2801,6 +2801,31 @@
           ctx.fillRect(point.x - 2, y + 1, 4, 1);
         }
       }
+      // In rain, a landing on one of the preselected road puddles sends out
+      // a tiny splash instead of dry-road dust. Keep it attached to the current
+      // tile and gait beat so fast/slow rendering cannot leave stale particles.
+      if (walking && !reduceMotion && state?.weather === '雨' && weatherPuddles.length) {
+        const puddle = weatherPuddles.find(mark => mark.x === tileX && mark.y === tileY);
+        if (puddle) {
+          const beat = ((gaitPhase % 2) + 2) % 2;
+          const impact = Math.max(0, 1 - Math.abs(beat - 0.08) / 0.28);
+          if (impact > 0) {
+            const centerX = tileX * tile + 8;
+            const centerY = tileY * tile + 10;
+            ctx.globalAlpha = impact * 0.38;
+            ctx.strokeStyle = '#d3e8dc';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.ellipse(centerX, centerY, 2 + (1 - impact) * 3, 1 + (1 - impact), 0, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.globalAlpha = impact * 0.52;
+            ctx.fillStyle = '#e6f3e7';
+            const side = direction === 'left' ? -1 : direction === 'right' ? 1 : 0;
+            ctx.fillRect(centerX - 3 + side, centerY - 3, 1, 1);
+            ctx.fillRect(centerX + 2 + side, centerY - 2, 1, 1);
+          }
+        }
+      }
       ctx.restore();
     }
     function draw(now = performance.now()) {
