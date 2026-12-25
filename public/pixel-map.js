@@ -1852,7 +1852,16 @@
     homes: { mood: 'home', activities: ['sleep', 'cook', 'craft', 'talk', 'rest'], hours: [0, 24], interactables: ['orchard-tree-a', 'home-porch'] },
     townhall: { mood: 'civic', activities: ['report', 'request', 'event', 'talk'], hours: [8, 18], interactables: ['townhall-board'] },
   };
-  locationProfiles.park.interactables.push('east-garden-bed-north', 'east-garden-bed-middle', 'east-garden-bed-south');
+  // Keep each location's capability manifest complete as new exploration points
+  // are added. Existing curated entries remain first; the map's canonical
+  // interactable list supplies any omitted affordance without duplicating IDs.
+  for (const profile of Object.values(locationProfiles)) {
+    profile.interactables = [...new Set(profile.interactables)];
+  }
+  for (const item of interactables) {
+    const profile = locationProfiles[item.location];
+    if (profile && !profile.interactables.includes(item.id)) profile.interactables.push(item.id);
+  }
   const regions = [
     { id: 'north-meadow', name: '北风草甸', bounds: { x: 0, y: 0, w: 35, h: 10 }, terrain: 'meadow', forage: ['wild-herb', 'spring-flower'], ambience: 'open' },
     { id: 'village-green', name: '中央村绿地', bounds: { x: 7, y: 8, w: 29, h: 32 }, terrain: 'grass-road', forage: ['wild-herb'], ambience: 'social' },
@@ -2178,6 +2187,20 @@
         if (!capability.motion || !Number.isFinite(capability.motion.loopMs) || capability.motion.loopMs <= 0
           || !Number.isInteger(capability.motion.frames) || capability.motion.frames < 2) add(`interactable ${item.id} action ${capability.action} has invalid motion`);
       }
+    }
+    for (const [locationId, profile] of Object.entries(locationProfiles)) {
+      const ids = profile.interactables || [];
+      if (new Set(ids).size !== ids.length) add(`location profile ${locationId} contains duplicate interactables`);
+      for (const id of ids) {
+        const item = interactableById[id];
+        if (!item || item.location !== locationId) add(`location profile ${locationId} references invalid interactable ${id}`);
+      }
+      for (const item of interactables.filter((candidate) => candidate.location === locationId)) {
+        if (!ids.includes(item.id)) add(`location profile ${locationId} is missing interactable ${item.id}`);
+      }
+    }
+    for (const region of regions) for (const id of region.interactables || []) {
+      if (!interactableById[id]) add(`region ${region.id} references unknown interactable ${id}`);
     }
     return { ok: errors.length === 0, errors, checked: { locations: locationIds.length, buildings: buildings.length, paths: paths.length, crossings: crossings.length, farmPlots: farmPlots.length, interactables: interactables.length } };
   };
