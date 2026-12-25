@@ -1090,6 +1090,20 @@ function goalMatchesActivity(goalActivity, decision, def = null, settledLocation
   if (goalActivity === '吃点东西') return category === 'needs';
   return false;
 }
+function goalProgressFor(goalActivity, decision, def = null, settledLocation = null) {
+  if (goalMatchesActivity(goalActivity, decision, def, settledLocation)) return true;
+  const category = activityCategory(decision.action, decision.activity || decision.action);
+  if (goalActivity === '照顾自己的状态' || goalActivity === '吃点东西') return category === 'needs';
+  if (goalActivity === '找人聊天') return category === 'social' && decision.action === 'talk';
+  if (goalActivity?.startsWith('从事') || goalActivity === '上课学习') return decision.action === 'work'
+    && (!def?.workplace || decision.target_location === def.workplace)
+    && (settledLocation == null || settledLocation === def?.workplace);
+  if (def && (RESIDENT_PROFILES[def.id]?.favoriteActivities || []).includes(goalActivity)) {
+    return category === activityCategory('work', goalActivity)
+      && decision.activity === goalActivity;
+  }
+  return false;
+}
 function decisionReason(own, decision, def, context = {}) {
   const activity = decision.activity || decision.action || '';
   if ((own.hunger ?? 0) > 65 && activityCategory(decision.action, activity) === 'needs') return '饥饿需求';
@@ -1800,6 +1814,7 @@ async function runTick(fetchImpl = global.fetch) {
     // 所有居民并发决策；预算耗尽后改由内置规则继续生活。
       const requests = RESIDENTS.filter((def) => awake() || state.residents[def.id].action !== 'sleep').slice(0, 12);
       const results = [];
+      const settledTalkPairs = new Set();
     // 本地规则统一读取 tick 开始快照，避免先后顺序影响选择。
     const batch = [];
     let reservedTokens = state.daily.tokens;
@@ -1851,6 +1866,14 @@ async function runTick(fetchImpl = global.fetch) {
         d.target_resident = null;
       }
       const staleAction = systemLocationMismatch || talkTargetMismatch;
+      if (d.action === 'talk' && !staleAction) {
+        // Explicit talk is a paired interaction: settle only the first decision for
+        // a resident pair this tick so reciprocal model decisions cannot double-award.
+        const pairKey = [def.id, d.target_resident].sort().join(':');
+        if (settledTalkPairs.has(pairKey)) {
+          d.action = 'rest'; d.activity = '休息'; d.say = ''; d.thought = ''; d.target_resident = null;
+        } else settledTalkPairs.add(pairKey);
+      }
       if (!staleAction && (d.action === 'move' || d.action === 'talk')) own.location = target;
       else if (d.action === 'sleep') own.location = def.home;
       else if (d.action === 'wake') own.location = def.home;
@@ -1898,7 +1921,7 @@ async function runTick(fetchImpl = global.fetch) {
       const goalLocation = own.location;
       const goalCategory = activityCategory(d.action, d.activity || d.action);
       const systemGoalSettled = !['gather', 'farming', 'craft', 'trade', 'explore', 'needs'].includes(goalCategory) || !!systemResult;
-      if (systemGoalSettled && goalMatchesActivity(goalActivity, d, def, goalLocation)) own.goalProgress = clamp((own.goalProgress ?? 0) + 1);
+      if (systemGoalSettled && goalProgressFor(goalActivity, d, def, goalLocation)) own.goalProgress = clamp((own.goalProgress ?? 0) + 1);
       own.goal = goalText; own.goalActivity = goalActivity;
       own.energy = needClamp((own.energy ?? 75) + (systemResult ? 0 : (d.action === 'sleep' ? 5 : d.action === 'rest' ? 5 : d.action === 'work' ? -6 : -3)) + ((55 - (own.energy ?? 75)) * 0.025), needCeiling(def.id));
       const ateSystemFood = !!systemResult && activityCategory(d.action, d.activity) === 'needs';
@@ -2061,4 +2084,4 @@ if (require.main === module) {
   process.on('SIGINT', shutdown);
   process.on('SIGTERM', shutdown);
 }
-module.exports = { RESIDENTS, LOCATIONS, ITEMS, CROPS, RECIPES, RESOURCE_DEFINITIONS, resourceCapacityForSeason, resourceCapacityForWeather, resourceAvailableAmount, resourceAvailable, cropYieldFor, fishingRodUsesFor, gatheringYieldFor, recipeOutputFor, EXPLORATION_DEFINITIONS, explorationReward, seasonForDay, weatherForDay, giftRelationshipDelta, relationshipStage, activityCategory, activityLabel, activityNarrative, cleanNarrativeText, cleanNarrativeForContext, narrativeContextFits, addEvent, goalMatchesActivity, dialogueFor, schedulePhaseFor, collectResource, exploreLocation, tillPlot, tillPlots, plantPlot, plantPlots, waterPlot, waterPlots, harvestPlot, harvestPlots, craftItem, sellItem, buyItem, giveGift, participateInEvent, advanceWorldDay, settleWorkWage, executeSystemActivity, fallbackDecision, createServer, requestDecision, runTick, snapshot, generateDailyReport, _getState() { return state; } };
+module.exports = { RESIDENTS, LOCATIONS, ITEMS, CROPS, RECIPES, RESOURCE_DEFINITIONS, resourceCapacityForSeason, resourceCapacityForWeather, resourceAvailableAmount, resourceAvailable, cropYieldFor, fishingRodUsesFor, gatheringYieldFor, recipeOutputFor, EXPLORATION_DEFINITIONS, explorationReward, seasonForDay, weatherForDay, giftRelationshipDelta, relationshipStage, activityCategory, activityLabel, activityNarrative, cleanNarrativeText, cleanNarrativeForContext, narrativeContextFits, addEvent, goalMatchesActivity, goalProgressFor, dialogueFor, schedulePhaseFor, collectResource, exploreLocation, tillPlot, tillPlots, plantPlot, plantPlots, waterPlot, waterPlots, harvestPlot, harvestPlots, craftItem, sellItem, buyItem, giveGift, participateInEvent, advanceWorldDay, settleWorkWage, executeSystemActivity, fallbackDecision, createServer, requestDecision, runTick, snapshot, generateDailyReport, _getState() { return state; } };
