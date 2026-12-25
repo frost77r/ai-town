@@ -439,9 +439,9 @@ function updateResidentShadows(delta = 1 / 60) {
     const model = residents.get(def.id);
     if (!model) continue;
     const gaitBlend = THREE.MathUtils.clamp(model.userData.gaitBlend || 0, 0, 1);
-    const speedBlend = THREE.MathUtils.clamp((model.userData.moveSpeed || 0) / 2.6, 0, 1);
+    const speedBlend = THREE.MathUtils.clamp((model.userData.actualMoveSpeed ?? model.userData.moveSpeed ?? 0) / 2.6, 0, 1);
     // Keep the shadow enlarged through the arrival tail, using the same
-    // movement signal as the gait instead of only the server action label.
+    // measured movement signal as the gait instead of the unprojected desired speed.
     const motionBlend = def.action === 'move' ? 1 : Math.max(gaitBlend, speedBlend);
     const targetScale = def.action === 'sleep' ? 0.72 : 0.94 + motionBlend * 0.14;
     const currentScale = model.userData.shadowScale ?? targetScale;
@@ -722,7 +722,8 @@ function updateResidents(delta = 1 / 60) {
     // carries the resident past the arrival anchor or makes them orbit it.
     const forwardDistance = Math.max(0, moveDirectionX * dx + moveDirectionZ * dz);
     const travel = Math.min(distance, directPosition ? distance : paused ? 0 : settling ? 0 : (model.userData.moveSpeed || 0) * delta, forwardDistance);
-    const actualSpeed = delta > 1e-5 ? travel / delta : 0;
+    const actualSpeed = directPosition || paused || delta <= 1e-5 ? 0 : travel / delta;
+    model.userData.actualMoveSpeed = actualSpeed;
     if (distance > 1e-5 && travel > 0) {
       model.position.x += moveDirectionX * travel;
       model.position.z += moveDirectionZ * travel;
