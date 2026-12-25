@@ -243,7 +243,7 @@ function loadState() {
     saved.weather = ['晴', '雨', '雪', '雾'].includes(saved.weather) ? saved.weather : '晴';
     normalizeWorldState(saved, defaults);
     for (const resident of Object.values(saved.residents)) resident.activeEvent = normalizeActiveEvent(resident.activeEvent, saved.day);
-    saved.events = Array.isArray(saved.events) ? saved.events : []; saved.reports = Array.isArray(saved.reports) ? saved.reports : [];
+    saved.events = normalizeEventHistory(saved.events, saved.day, saved.tick); saved.reports = Array.isArray(saved.reports) ? saved.reports : [];
     saved.recentDialogue = Array.isArray(saved.recentDialogue) ? saved.recentDialogue : [];
     return saved;
   } catch (err) {
@@ -458,6 +458,33 @@ function normalizeLastAction(value, day, tick) {
     category: value.category,
   };
 }
+function normalizeRecentDialogue(value, day, tick) {
+  if (!Array.isArray(value)) return [];
+  return value.filter((entry) => entry && typeof entry === 'object' && !Array.isArray(entry)
+    && Number.isSafeInteger(entry.day) && entry.day >= 1 && entry.day <= day
+    && Number.isSafeInteger(entry.tick) && entry.tick >= 0 && entry.tick <= tick
+    && LOCATION_IDS.has(entry.location) && RESIDENT_IDS.has(entry.speaker)
+    && (entry.target === null || RESIDENT_IDS.has(entry.target))
+    && typeof entry.text === 'string' && entry.text.trim().length > 0)
+    .slice(-60)
+    .map((entry) => ({
+      day: entry.day,
+      tick: entry.tick,
+      location: entry.location,
+      speaker: entry.speaker,
+      target: entry.target,
+      text: entry.text.trim().slice(0, 240),
+    }));
+}
+function normalizeReports(value, day) {
+  if (!Array.isArray(value)) return [];
+  return value.filter((entry) => entry && typeof entry === 'object' && !Array.isArray(entry)
+    && Number.isSafeInteger(entry.day) && entry.day >= 1 && entry.day <= day
+    && typeof entry.text === 'string' && entry.text.trim().length > 0
+    && typeof entry.at === 'string' && Number.isFinite(Date.parse(entry.at)))
+    .slice(0, 30)
+    .map((entry) => ({ day: entry.day, text: entry.text.trim().slice(0, 4000), at: new Date(entry.at).toISOString() }));
+}
 function normalizeSchedule(value, day) {
   const phases = new Set(['night', 'morning', 'work', 'afternoon', 'late-afternoon', 'evening']);
   if (!value || typeof value !== 'object' || Array.isArray(value)
@@ -465,6 +492,68 @@ function normalizeSchedule(value, day) {
     || !phases.has(value.phase) || !LOCATION_IDS.has(value.workplace)
     || typeof value.reason !== 'string' || value.reason.length === 0) return null;
   return { day: value.day, phase: value.phase, workplace: value.workplace, reason: value.reason.slice(0, 160) };
+}
+function normalizeEventHistory(value, day, tick) {
+  const types = new Set(['budget', 'conversation', 'craft', 'daily', 'event-participation', 'explore', 'gather', 'gift', 'move', 'speech', 'system', 'town', 'trade', 'wage', 'weather']);
+  if (!Array.isArray(value)) return [];
+  return value.filter((entry) => entry && typeof entry === 'object' && !Array.isArray(entry)
+    && typeof entry.id === 'string' && /^[\w-]{1,80}$/.test(entry.id)
+    && types.has(entry.type)
+    && Number.isSafeInteger(entry.day) && entry.day >= 1 && entry.day <= day
+    && Number.isSafeInteger(entry.tick) && entry.tick >= 0 && entry.tick <= tick
+    && typeof entry.time === 'string' && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(entry.time)
+    && typeof entry.text === 'string' && entry.text.length > 0
+    && Array.isArray(entry.people) && entry.people.length <= 12 && entry.people.every((id) => RESIDENT_IDS.has(id))
+    && (entry.location === null || LOCATION_IDS.has(entry.location))
+    && typeof entry.at === 'string' && Number.isFinite(Date.parse(entry.at)))
+    .slice(0, 300)
+    .map((entry) => {
+      const clean = {
+        id: entry.id,
+        tick: entry.tick,
+        day: entry.day,
+        time: entry.time,
+        type: entry.type,
+        text: entry.text.slice(0, 600),
+        people: [...new Set(entry.people)],
+        location: entry.location,
+        at: new Date(entry.at).toISOString(),
+      };
+      const extras = {
+        item: (id) => !!ITEMS[id],
+        amount: (number) => Number.isSafeInteger(number) && number > 0 && number <= 999,
+        node: (id) => RESOURCE_DEFINITIONS.some((node) => node.id === id),
+        spotId: (id) => EXPLORATION_DEFINITIONS.some((spot) => spot.id === id),
+        recipeId: (id) => !!RECIPES[id],
+        eventId: (id) => EVENT_DEFINITIONS.some((event) => event.id === id),
+        side: (side) => side === 'buy' || side === 'sell',
+        unitPrice: (number) => Number.isSafeInteger(number) && number > 0 && number <= 1_000_000,
+        coins: (number) => Number.isSafeInteger(number) && number >= 0 && number <= 1_000_000_000,
+        delta: (number) => Number.isSafeInteger(number) && number >= -100 && number <= 100,
+        relationshipProgress: (number) => Number.isFinite(number) && number >= 0 && number <= 100,
+        weather: (weather) => WEATHER.includes(weather),
+        activities: (activities) => Array.isArray(activities) && activities.length <= 20 && activities.every((activity) => typeof activity === 'string' && activity.length <= 160),
+        repaired: (ids) => Array.isArray(ids) && ids.length <= 12 && ids.every((id) => !!TOOL_DURABILITY[id]),
+        inputs: (items) => validEventItemCounts(items),
+        output: (items) => validEventItemCounts(items),
+        reward: (reward) => reward && typeof reward === 'object' && !Array.isArray(reward) && validEventReward(reward),
+        impact: (impact) => typeof impact === 'string' && impact.length <= 160,
+      };
+      for (const [key, valid] of Object.entries(extras)) {
+        if (Object.hasOwn(entry, key) && valid(entry[key])) clean[key] = entry[key];
+      }
+      return clean;
+    });
+}
+function validEventItemCounts(items) {
+  return !!items && typeof items === 'object' && !Array.isArray(items)
+    && Object.keys(items).length <= 20
+    && Object.entries(items).every(([id, count]) => !!ITEMS[id] && Number.isSafeInteger(count) && count > 0 && count <= 999);
+}
+function validEventReward(reward) {
+  return Object.keys(reward).every((key) => ['coins', 'items'].includes(key))
+    && (reward.coins === undefined || (Number.isSafeInteger(reward.coins) && reward.coins >= 0 && reward.coins <= 1_000_000_000))
+    && (reward.items === undefined || validEventItemCounts(reward.items));
 }
 function normalizeActiveEvent(value, day) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return null;

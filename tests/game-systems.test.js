@@ -215,6 +215,34 @@ test('save migration repairs malformed top-level clock and budget fields', async
   assert.equal(restored.daily.pausedByBudget, false);
 });
 
+test('save migration validates public event history and strips forged payload fields', async () => {
+  const state = town._getState();
+  state.day = 3;
+  state.tick = 20;
+  state.events = [
+    { id: 'valid-event-1', tick: 18, day: 3, time: '10:30', type: 'gather', text: '获得木料', people: ['mei'], location: 'park', at: '2026-12-25T10:30:00.000Z', item: 'wood', amount: 2, node: 'park-wood', extra: 'drop' },
+    { id: 'bad-future', tick: 21, day: 3, time: '10:30', type: 'gather', text: '未来活动', people: ['mei'], location: 'park', at: '2026-12-25T10:30:00.000Z' },
+    { id: 'bad-type', tick: 10, day: 2, time: '09:00', type: 'injected', text: '未知事件', people: [], location: null, at: '2026-12-24T09:00:00.000Z' },
+    { id: 'bad-person', tick: 10, day: 2, time: '09:00', type: 'gift', text: '伪造对象', people: ['ghost'], location: 'market', at: '2026-12-24T09:00:00.000Z', item: 'berry', delta: 8 },
+    { id: 'bad-item', tick: 10, day: 2, time: '09:00', type: 'gather', text: '伪造物品', people: ['mei'], location: 'park', at: '2026-12-24T09:00:00.000Z', item: 'unknown', amount: 999999 },
+    null,
+  ];
+  fs.writeFileSync(path.join(tempDir, 'state.json'), JSON.stringify(state));
+  const closed = once(server, 'close'); server.close(); await closed;
+  server = town.createServer({ dataDir: tempDir, budget: 0 });
+  server.listen(0, '127.0.0.1'); await once(server, 'listening');
+
+  const events = town._getState().events;
+  assert.equal(events.length, 2);
+  assert.deepEqual(events[0], {
+    id: 'valid-event-1', tick: 18, day: 3, time: '10:30', type: 'gather', text: '获得木料',
+    people: ['mei'], location: 'park', at: '2026-12-25T10:30:00.000Z', item: 'wood', amount: 2, node: 'park-wood',
+  });
+  assert.deepEqual(events[1], {
+    id: 'bad-item', tick: 10, day: 2, time: '09:00', type: 'gather', text: '伪造物品',
+    people: ['mei'], location: 'park', at: '2026-12-24T09:00:00.000Z',
+  }, 'invalid optional item identifiers and out-of-range amounts are omitted');
+});
 test('save migration validates active resident events against the current day and definition', async () => {
   const state = town._getState();
   state.residents.mei.activeEvent = { id: 'unknown-event', day: state.day, location: 'moon', participated: 'yes' };
