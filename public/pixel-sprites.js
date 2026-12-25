@@ -21,6 +21,17 @@
     '林梅': 'mei', '陈峻': 'jun', '苏安': 'an', '周博': 'bo', '唐晴': 'qing', '许琳': 'lin',
     '吴薇': 'wei', '赵涛': 'tao', '叶悦': 'yue', '何可': 'ke', '白宁': 'ning', '顾墨': 'mo'
   };
+  // Keep the rich object palette as the public source of truth, while exposing
+  // non-enumerable tuple slots for the scene's tiny legacy side-view fallback.
+  // That fallback reads [0]/[1] (shirt/hair); without these aliases a side-facing
+  // resident could lose both colors even though drawResident itself was correct.
+  Object.keys(residentPalette).forEach((id) => {
+    const palette = residentPalette[id];
+    Object.defineProperties(palette, {
+      0: { value: palette.shirt, enumerable: false },
+      1: { value: palette.hair, enumerable: false }
+    });
+  });
   const fallback = residentPalette.mei;
   const dark = '#332c2b';
   const contour = '#4a3b38';
