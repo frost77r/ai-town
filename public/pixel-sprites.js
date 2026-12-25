@@ -1597,7 +1597,14 @@
     // the same activity if a live state bridge updates during rendering.
     drawMoodCue(mood, rect);
     ctx.save();
-    ctx.globalAlpha *= activityBlend;
+    // Lightweight Canvas mocks and a few embedded renderers leave globalAlpha
+    // undefined until the first assignment. Normalize that inherited opacity
+    // before applying the activity envelope; `undefined * blend` would turn all
+    // work poses/effects into NaN and make the resident disappear in those
+    // renderers, even though native Canvas defaults to 1.
+    const inheritedActivityAlpha = typeof ctx.globalAlpha === 'number' && Number.isFinite(ctx.globalAlpha)
+      ? Math.max(0, Math.min(1, ctx.globalAlpha)) : 1;
+    ctx.globalAlpha = inheritedActivityAlpha * activityBlend;
     drawActionPose(ctx, activity, d, actionPhase, p, rect);
     drawActionEffects(ctx, activity, d, actionPhase, rect);
     ctx.restore();
