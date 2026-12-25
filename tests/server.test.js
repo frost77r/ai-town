@@ -510,6 +510,8 @@ test('status labels translate internal actions and goals advance by real action 
   assert.equal(town.goalMatchesActivity('吃点东西', { action: 'work', activity: '备课' }), false);
   assert.equal(town.goalMatchesActivity(`从事${resident.job}工作`, { action: 'work', activity: '完成工作', target_location: resident.workplace }, resident), true);
   assert.equal(town.goalMatchesActivity(`从事${resident.job}工作`, { action: 'work', activity: '完成工作', target_location: 'market' }, resident), false);
+  assert.equal(town.goalMatchesActivity(`从事${resident.job}工作`, { action: 'work', activity: '完成工作', target_location: resident.workplace }, resident, 'market'), false, '工作目标必须在真实工作地点结算');
+  assert.equal(town.goalMatchesActivity('找时间喝咖啡', { action: 'work', activity: '找时间喝咖啡' }), true);
 });
 
 test('generated dialogue uses relevant time and weather and translates internal actions', () => {

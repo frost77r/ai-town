@@ -1052,16 +1052,19 @@ function activityNarrative(def, own, action, activity, weather = state.weather, 
 function activityNarrativeForDecision(def, own, decision, context = {}) {
   return activityNarrative(def, own, decision.action, decision.activity || decision.action, context.weather ?? state.weather, context.day ?? state.day, context.seed ?? state.tick);
 }
-function goalMatchesActivity(goalActivity, decision, def = null) {
+function goalMatchesActivity(goalActivity, decision, def = null, settledLocation = null) {
   if (!goalActivity) return false;
   const activity = decision.activity || '';
-  if (activity === goalActivity) return true;
   const category = activityCategory(decision.action, activity);
+  if (goalActivity.startsWith('从事') || goalActivity === '上课学习') {
+    const workplace = def?.workplace;
+    return decision.action === 'work'
+      && (!workplace || decision.target_location === workplace)
+      && (settledLocation == null || settledLocation === workplace);
+  }
+  if (activity === goalActivity) return true;
   if (goalActivity === '找人聊天') return decision.action === 'talk' && RESIDENT_IDS.has(decision.target_resident);
   if (goalActivity === '吃点东西') return category === 'needs';
-  if (goalActivity.startsWith('从事') || goalActivity === '上课学习') {
-    return decision.action === 'work' && (!def || decision.target_location === def.workplace);
-  }
   return false;
 }
 function decisionReason(own, decision, def, context = {}) {
@@ -1826,7 +1829,10 @@ async function runTick(fetchImpl = global.fetch) {
       };
       own.action = d.action; own.activity = d.activity || d.action; own.thought = cleanNarrativeText(d.thought, 160) || activityNarrative(def, own, d.action, d.activity || d.action, state.weather, state.day, state.tick);
       own.goal = d.goal || own.goal; own.goalActivity = d.goalActivity || own.goalActivity;
-      if (goalMatchesActivity(own.goalActivity, d, def)) own.goalProgress = clamp((own.goalProgress ?? 0) + 1);
+      const goalLocation = own.location;
+      const goalCategory = activityCategory(d.action, d.activity || d.action);
+      const systemGoalSettled = !['gather', 'farming', 'craft', 'trade', 'explore', 'needs'].includes(goalCategory) || !!systemResult;
+      if (systemGoalSettled && goalMatchesActivity(own.goalActivity, d, def, goalLocation)) own.goalProgress = clamp((own.goalProgress ?? 0) + 1);
       own.energy = needClamp((own.energy ?? 75) + (systemResult ? 0 : (d.action === 'sleep' ? 5 : d.action === 'rest' ? 5 : d.action === 'work' ? -6 : -3)) + ((55 - (own.energy ?? 75)) * 0.025), needCeiling(def.id));
       const ateSystemFood = !!systemResult && activityCategory(d.action, d.activity) === 'needs';
       own.hunger = needClamp((own.hunger ?? 25) + (ateSystemFood ? 0 : (d.action === 'work' ? 3 : 1.5)) + (((own.hunger ?? 25) < 45 ? 45 : 0) - (own.hunger ?? 25)) * 0.025, needCeiling(def.id));
