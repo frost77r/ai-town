@@ -982,15 +982,21 @@
 
     // Soft, two-tone oval contact shadow. The public anchor is the foot center,
     // so keep the oval directly under the shoes rather than leaving a visible
-    // gap between the resident and the ground.
+    // gap between the resident and the ground. It shares the resident transform
+    // so zooming the sprite also zooms its contact footprint.
     ctx.fillStyle = 'rgba(37,48,34,.24)';
     if (typeof ctx.ellipse === 'function') {
       ctx.beginPath(); ctx.ellipse(0, 1, shadowWidth, shadowDepth, 0, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = 'rgba(37,48,34,.18)';
       ctx.beginPath(); ctx.ellipse(0, .35, highlightWidth, highlightDepth, 0, 0, Math.PI * 2); ctx.fill();
     } else {
-      ctx.fillRect(-8, 0, 16, 2);
-      ctx.fillStyle = 'rgba(37,48,34,.18)'; ctx.fillRect(-6, 0, 12, 1);
+      // Stepped rows preserve an oval footprint in minimal Canvas mocks and
+      // older implementations without ellipse(), rather than a hard rectangle.
+      ctx.fillRect(-5, 0, 10, 1);
+      ctx.fillRect(-7, 1, 14, 1);
+      ctx.fillStyle = 'rgba(37,48,34,.18)';
+      ctx.fillRect(-4, 0, 8, 1);
+      ctx.fillRect(-6, 1, 12, 1);
     }
 
     // Local character canvas: 16x20 logical pixels, anchored at the feet.
