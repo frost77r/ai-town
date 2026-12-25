@@ -2029,11 +2029,22 @@
         // roads, grass and water-side tiles. It follows the interpolated feet,
         // but never changes the walk grid or the resident's hit target.
         ctx.save();
-        ctx.globalAlpha = .22;
-        ctx.fillStyle = '#352f28';
+        const hour = ((smoothClock(elapsed) % 1440) + 1440) % 1440 / 60;
+        const night = hour >= 20 || hour < 5 ? 1
+          : hour < 7 ? 1 - clamp((hour - 5) / 2, 0, 1)
+            : hour >= 18 ? clamp((hour - 18) / 2, 0, 1) : 0;
+        ctx.globalAlpha = .19 + night * .09;
+        ctx.fillStyle = night > .55 ? '#283d45' : '#352f28';
         ctx.fillRect(Math.round(spritePoint.x - 4), Math.round(spritePoint.y + 4), 8, 1);
         ctx.fillRect(Math.round(spritePoint.x - 6), Math.round(spritePoint.y + 5), 12, 2);
         ctx.fillRect(Math.round(spritePoint.x - 4), Math.round(spritePoint.y + 7), 8, 1);
+        // A restrained cool edge separates feet from dark grass at night without
+        // changing the shadow footprint or the resident's interpolated position.
+        if (night > .15) {
+          ctx.globalAlpha = night * .12;
+          ctx.fillStyle = '#a7c9c1';
+          ctx.fillRect(Math.round(spritePoint.x - 3), Math.round(spritePoint.y + 8), 6, 1);
+        }
         ctx.restore();
         const frame = walking ? Math.floor(((walk.distanceOffset || 0) + (point.distance || 0)) / 5) % 4 : 0;
         const priorDirection = facing.get(resident.id) || direction;
