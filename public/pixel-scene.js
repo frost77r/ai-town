@@ -520,6 +520,17 @@
           ctx.fillRect(x + ((drift + 1) % 4), y, 4, 1);
         }
       }
+      // A muted inner-bank contour adds depth between the grass and water. It
+      // stays one pixel inside the water tile, leaving bridge tiles untouched.
+      ctx.globalAlpha = .48;
+      ctx.fillStyle = '#3f7775';
+      for (const mark of shoreMarks) {
+        const left = mark.x * tile, top = mark.y * tile;
+        if (mark.side === 'left') ctx.fillRect(left + 1, top + 2, 1, 12);
+        else if (mark.side === 'right') ctx.fillRect(left + tile - 2, top + 2, 1, 12);
+        else if (mark.side === 'top') ctx.fillRect(left + 2, top + 1, 12, 1);
+        else ctx.fillRect(left + 2, top + tile - 2, 12, 1);
+      }
       // A narrow animated foam line makes the river bank legible even when a
       // tileset is unavailable. Keep it on the water edge instead of repainting
       // the whole terrain layer, so the motion stays cheap at high zoom.
@@ -529,10 +540,10 @@
       for (const mark of shoreMarks) {
         const wave = Math.round(Math.sin(seconds * 1.8 + mark.phase));
         const left = mark.x * tile, top = mark.y * tile;
-        if (mark.side === 'left') ctx.fillRect(left + 1, top + 4 + wave, 2, 8);
-        else if (mark.side === 'right') ctx.fillRect(left + tile - 3, top + 4 + wave, 2, 8);
-        else if (mark.side === 'top') ctx.fillRect(left + 4 + wave, top + 1, 8, 2);
-        else ctx.fillRect(left + 4 + wave, top + tile - 3, 8, 2);
+        if (mark.side === 'left') ctx.fillRect(left + 2, top + 4 + wave, 2, 8);
+        else if (mark.side === 'right') ctx.fillRect(left + tile - 4, top + 4 + wave, 2, 8);
+        else if (mark.side === 'top') ctx.fillRect(left + 4 + wave, top + 2, 8, 2);
+        else ctx.fillRect(left + 4 + wave, top + tile - 4, 8, 2);
       }
       ctx.restore();
     }
