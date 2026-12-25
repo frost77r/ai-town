@@ -365,7 +365,7 @@
   // size a canvas or validate a saved tile coordinate without duplicating the
   // coordinate convention in PixelScene or a future interaction layer.
   const mapMeta = {
-    version: 6,
+    version: 7,
     name: '柳影小镇',
     coordinateSystem: 'top-left tile grid; x east, y south',
     tileSize: 16,
@@ -928,8 +928,42 @@
     { id: 'lantern-evening', name: '河畔灯会', location: 'square', season: 'summer', window: [18, 22], activities: ['talk', 'observe', 'event'], reward: 'relationship' },
     { id: 'harvest-fair', name: '收获小庆典', location: 'townhall', season: 'autumn', window: [10, 18], activities: ['trade', 'event', 'talk'], reward: 'coin' },
   ];
+  // A compact interaction catalog groups map affordances by the action labels
+  // that an AI chooser or input layer can reason about. Each entry keeps the
+  // canonical item reference; this is an index, not a second mutable state.
+  const interactionCatalog = Object.create(null);
+  for (const item of interactables) {
+    for (const capability of item.capabilities) {
+      if (!interactionCatalog[capability.action]) interactionCatalog[capability.action] = [];
+      interactionCatalog[capability.action].push({ item, capability });
+    }
+  }
+
+  // A small, data-only daily rhythm gives sandbox consumers useful context
+  // without prescribing a resident's route or activity. The server remains the
+  // authority for decisions, time, inventory, and saved state.
+  const activityWindows = [
+    { id: 'dawn-forage', name: '晨光采集', hours: [5, 9], actions: ['gather', 'observe'], regions: ['north-meadow', 'east-orchard'] },
+    { id: 'market-morning', name: '早市往来', hours: [8, 12], actions: ['buy', 'sell', 'trade', 'talk'], locations: ['market', 'bakery', 'square'] },
+    { id: 'midday-work', name: '午间劳作', hours: [9, 16], actions: ['plant', 'water', 'craft', 'teach', 'repair'], locations: ['park', 'workshop', 'school'] },
+    { id: 'golden-hour', name: '金色散步', hours: [16, 20], actions: ['fish', 'rest', 'observe', 'talk'], locations: ['river', 'park', 'square', 'cafe'] },
+    { id: 'evening-home', name: '晚餐与邻聚', hours: [18, 23], actions: ['cook', 'drink', 'talk', 'rest'], locations: ['homes', 'cafe', 'square'] },
+  ];
+
+  // Static discovery hints describe optional world rules for a future UI. They
+  // intentionally do not turn resources into a fixed sequence or mutate tiles.
+  const discoveryRules = {
+    interactableIndex: 'interactableIndex',
+    accessIndex: 'interactableAccessIndex',
+    actions: 'interactablesByAction',
+    seasonalForage: true,
+    weatherSensitiveFishing: true,
+    bridgeOnlyWaterTraversal: true,
+    rule: 'choose any reachable affordance; validate distance, tools, time, weather, and save state server-side',
+  };
+
   const sandbox = {
-    version: 1,
+    version: 2,
     rules: {
       dayMinutes: 24 * 60,
       seasonDays: 28,
@@ -951,6 +985,9 @@
     buildingRules,
     exploration,
     events: eventTemplates,
+    interactionCatalog,
+    activityWindows,
+    discoveryRules,
   };
 
   // Keep a callable integrity check beside the query API. It is useful in
@@ -1153,9 +1190,17 @@
       return action == null ? items.length > 0 : items.some((item) => item.actions.includes(action));
     },
     decorationsAt(type) { return decorationsByType[type] || []; },
+    interactionOptions(action, locationId = null) {
+      const options = interactionCatalog[action] || [];
+      return locationId == null ? options : options.filter(({ item }) => item.location === locationId);
+    },
+    activityWindowsAt(hour) {
+      if (!Number.isFinite(hour)) return [];
+      return activityWindows.filter((window) => hour >= window.hours[0] && hour < window.hours[1]);
+    },
   };
   const mapContract = {
-    version: 1,
+    version: 2,
     dimensions: { tile: 16, cols, rows },
     locationIds: locationOrder.slice(),
     terrainSymbols: Object.keys(tileMetadata),
@@ -1165,9 +1210,10 @@
       buildingDoorsRemainSolid: true,
       interactionAccessIsWalkable: true,
       residentAnchorsAreOutdoor: true,
+      sandboxChoicesAreOpenEnded: true,
     },
-    indexes: ['locationDirectory', 'pathTileIndex', 'pathStepIndex', 'interactableById', 'landmarkById', 'waterAt', 'shorelineAt'],
+    indexes: ['locationDirectory', 'pathTileIndex', 'pathStepIndex', 'interactableById', 'landmarkById', 'waterAt', 'shorelineAt', 'interactionCatalog'],
   };
 
-  window.PixelMap = { tile: 16, cols, rows, tiles, tileVariants, autotileGroups, autotileMasks, renderHints, mapMeta, mapContract, mapQueries, validate, tileLegend, locationOrder, buildings, buildingById, buildingTileIndex, buildingDoorIndex, buildingAccessIndex, anchors, locationAnchorIndex, paths, pathById, pathNodeIndex, pathTileIndex, pathTilesById, pathStepsById, pathStepIndex, pathDistanceById, pathSegmentsById, pathGraph, locationPathIndex, locationRouteIndex, crossings, interactables, landmarks, landmarkById, landmarksByTile, interactionRules, interactionResourceByType, resourceRules, interactableIndex, interactableAccessIndex, interactableById, interactablesByLocation, interactablesByAction, interactablesByType, interactablesByLocationAndAction, terrainRules, tileMetadata, decorations, decorationIndex, decorationsByType, spawnZones, districts, districtById, districtsByTile, districtsByLandmark, farmPlots, waterway, locationDirectory, locationProfiles, regions, sandbox };
+  window.PixelMap = { tile: 16, cols, rows, tiles, tileVariants, autotileGroups, autotileMasks, renderHints, mapMeta, mapContract, mapQueries, validate, tileLegend, locationOrder, buildings, buildingById, buildingTileIndex, buildingDoorIndex, buildingAccessIndex, anchors, locationAnchorIndex, paths, pathById, pathNodeIndex, pathTileIndex, pathTilesById, pathStepsById, pathStepIndex, pathDistanceById, pathSegmentsById, pathGraph, locationPathIndex, locationRouteIndex, crossings, interactables, landmarks, landmarkById, landmarksByTile, interactionRules, interactionResourceByType, resourceRules, interactableIndex, interactableAccessIndex, interactableById, interactablesByLocation, interactablesByAction, interactablesByType, interactablesByLocationAndAction, interactionCatalog, terrainRules, tileMetadata, decorations, decorationIndex, decorationsByType, spawnZones, districts, districtById, districtsByTile, districtsByLandmark, farmPlots, waterway, locationDirectory, locationProfiles, regions, sandbox, activityWindows };
 })();
