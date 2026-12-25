@@ -250,6 +250,12 @@
       [0, 0], [-.68, 0], [.68, 0], [0, -.62], [0, .62],
       [-.52, -.52], [.52, -.52], [-.52, .52], [.52, .52], [-1.05, 0], [1.05, 0],
       [-1.05, -.62], [1.05, -.62], [-1.05, .62], [1.05, .62],
+      // If the immediate landmark perimeter is blocked or fully occupied, look
+      // one more tile outward for reachable ground instead of stacking actors
+      // or falling back onto a building/anchor tile.
+      [-2, -2], [-1, -2], [0, -2], [1, -2], [2, -2],
+      [2, -1], [2, 0], [2, 1], [2, 2], [1, 2],
+      [0, 2], [-1, 2], [-2, 2], [-2, 1], [-2, 0], [-2, -1],
     ];
     const stationPointKey = point => `${Math.round(point.x * 10)}:${Math.round(point.y * 10)}`;
     const stationCandidates = location => {
