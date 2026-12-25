@@ -72,6 +72,7 @@
     let panInertia = null;
     let visualClock = null, visualClockTarget = null, visualClockStart = 0, visualClockChangedAt = 0;
     let seasonalWash = null, seasonalWashTarget = null, seasonalWashStart = 0, seasonalWashChangedAt = 0;
+    let weatherOpacity = 0, weatherOpacityStart = 0, weatherOpacityTarget = 0, weatherOpacityChangedAt = 0;
     let staticCanvas = null, staticCtx = null, staticDirty = true;
     let disposed = false;
     const reduceMotionQuery = window.matchMedia?.('(prefers-reduced-motion: reduce)');
@@ -673,6 +674,48 @@
       }
       ctx.restore();
     }
+    function drawWeatherAtmosphere(now, animationTime = elapsed) {
+      const weather = String(state?.weather || '晴');
+      const targets = { 晴: 0, 雨: .72, 雪: .88, 雾: .48 };
+      const target = targets[weather] ?? 0;
+      if (weatherOpacityTarget !== target) {
+        weatherOpacityStart = weatherOpacity;
+        weatherOpacityTarget = target;
+        weatherOpacityChangedAt = now;
+      }
+      const progress = reduceMotion ? 1 : clamp((now - weatherOpacityChangedAt) / 950, 0, 1);
+      const eased = progress * progress * (3 - 2 * progress);
+      weatherOpacity = weatherOpacityStart + (weatherOpacityTarget - weatherOpacityStart) * eased;
+      if (weatherOpacity <= .005) return;
+      const seconds = reduceMotion ? 0 : animationTime / 1000;
+      ctx.save();
+      if (weather === '雾') {
+        // Layered low-contrast veils preserve map readability while giving fog
+        // a slow drift independent of the game's coarse state polling cadence.
+        ctx.fillStyle = '#dce7df';
+        ctx.globalAlpha = weatherOpacity * .13;
+        ctx.fillRect(0, 0, cols * tile, rows * tile);
+        ctx.globalAlpha = weatherOpacity * .16;
+        for (let band = 0; band < 5; band += 1) {
+          const y = (band * 131 + seconds * (5 + band)) % (rows * tile);
+          const x = Math.sin(seconds * .12 + band) * 18;
+          ctx.fillRect(x, y, cols * tile, 12 + band % 3 * 4);
+        }
+      } else {
+        const flakes = weather === '雪';
+        const count = flakes ? 34 : 58;
+        ctx.globalAlpha = weatherOpacity * (flakes ? .72 : .58);
+        ctx.fillStyle = flakes ? '#f1f6f0' : '#c8e0ec';
+        for (let index = 0; index < count; index += 1) {
+          const x = (index * 83 + (flakes ? Math.sin(seconds * .42 + index) * 8 : -seconds * 22) + cols * tile) % (cols * tile);
+          const y = (index * 47 + seconds * (flakes ? 10 + index % 5 : 31 + index % 17)) % (rows * tile);
+          const px = Math.round(x), py = Math.round(y);
+          if (flakes) ctx.fillRect(px, py, index % 7 === 0 ? 2 : 1, index % 7 === 0 ? 2 : 1);
+          else ctx.fillRect(px, py, 1, 4 + index % 3);
+        }
+      }
+      ctx.restore();
+    }
     function drawStreetLights(gameTime, now = elapsed) {
       const rawMinutes = smoothClock(now);
       const value = ((rawMinutes % 1440) + 1440) % 1440 / 60;
@@ -1250,6 +1293,7 @@
       ctx.drawImage(staticCanvas, 0, 0);
       drawWater(elapsed);
       drawSeasonalAtmosphere(now, elapsed);
+      drawWeatherAtmosphere(now, elapsed);
       drawFarmAnimation(elapsed);
       drawTreeMotion(elapsed);
       drawWindowGlow(state.gameTime, now);
