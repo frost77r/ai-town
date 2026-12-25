@@ -396,6 +396,19 @@
     p: { surface: 'stone', walkable: true, solid: false, atlas: 'stone' },
     h: { surface: 'building', walkable: false, solid: true, atlas: 'building' },
   };
+  // Four-neighbor connection masks allow atlas renderers to choose edge/corner
+  // variants without changing terrain or route semantics. Bit order: N=1,E=2,S=4,W=8.
+  const autotileGroups = { r: 'lane', p: 'lane', b: 'lane', w: 'water', F: 'fence' };
+  const autotileMasks = tiles.map((row, y) => row.map((tile, x) => {
+    const group = autotileGroups[tile];
+    if (!group) return 0;
+    const connected = (nx, ny) => ny >= 0 && ny < rows && nx >= 0 && nx < cols
+      && autotileGroups[tiles[ny][nx]] === group;
+    return (connected(x, y - 1) ? 1 : 0)
+      | (connected(x + 1, y) ? 2 : 0)
+      | (connected(x, y + 1) ? 4 : 0)
+      | (connected(x - 1, y) ? 8 : 0);
+  }));
   // Stable per-cell variants prevent a tiled atlas from looking like a flat
   // checkerboard. The value is deterministic, so saved interaction coordinates
   // and screenshots remain reproducible without storing another map layer.
@@ -951,6 +964,21 @@
     const add = (message) => { if (!errors.includes(message)) errors.push(message); };
     if (tiles.length !== rows || tiles.some((row) => !Array.isArray(row) || row.length !== cols)) add('tile grid dimensions do not match map dimensions');
     if (tileVariants.length !== rows || tileVariants.some((row) => !Array.isArray(row) || row.length !== cols)) add('tile variant grid dimensions do not match map dimensions');
+    if (autotileMasks.length !== rows || autotileMasks.some((row) => !Array.isArray(row) || row.length !== cols)) add('autotile mask grid dimensions do not match map dimensions');
+    for (let y = 0; y < rows; y += 1) for (let x = 0; x < cols; x += 1) {
+      const mask = autotileMasks[y]?.[x];
+      if (!Number.isInteger(mask) || mask < 0 || mask > 15) add(`invalid autotile mask at ${x},${y}`);
+      const group = autotileGroups[tiles[y]?.[x]];
+      if (group) {
+        const neighbors = [[0, -1, 1], [1, 0, 2], [0, 1, 4], [-1, 0, 8]];
+        for (const [dx, dy, bit] of neighbors) {
+          const nx = x + dx;
+          const ny = y + dy;
+          const expected = ny >= 0 && ny < rows && nx >= 0 && nx < cols && autotileGroups[tiles[ny]?.[nx]] === group;
+          if (((mask & bit) !== 0) !== expected) add(`autotile mask mismatch at ${x},${y}`);
+        }
+      } else if (mask !== 0) add(`non-autotile tile has a mask at ${x},${y}`);
+    }
     for (let y = 0; y < rows; y += 1) for (let x = 0; x < cols; x += 1) {
       if (!knownTiles.has(tiles[y]?.[x])) add(`unknown tile ${tiles[y]?.[x]} at ${x},${y}`);
       const tile = tiles[y]?.[x];
@@ -1093,5 +1121,5 @@
     indexes: ['locationDirectory', 'pathTileIndex', 'pathStepIndex', 'interactableById', 'landmarkById', 'waterAt', 'shorelineAt'],
   };
 
-  window.PixelMap = { tile: 16, cols, rows, tiles, tileVariants, renderHints, mapMeta, mapContract, mapQueries, validate, tileLegend, locationOrder, buildings, buildingById, buildingTileIndex, buildingDoorIndex, buildingAccessIndex, anchors, locationAnchorIndex, paths, pathById, pathNodeIndex, pathTileIndex, pathTilesById, pathStepsById, pathStepIndex, pathDistanceById, pathSegmentsById, pathGraph, locationPathIndex, locationRouteIndex, crossings, interactables, landmarks, landmarkById, landmarksByTile, interactionRules, interactionResourceByType, resourceRules, interactableIndex, interactableAccessIndex, interactableById, interactablesByLocation, interactablesByAction, interactablesByType, interactablesByLocationAndAction, terrainRules, tileMetadata, decorations, decorationIndex, decorationsByType, spawnZones, districts, districtById, districtsByTile, districtsByLandmark, farmPlots, waterway, locationDirectory, locationProfiles, regions, sandbox };
+  window.PixelMap = { tile: 16, cols, rows, tiles, tileVariants, autotileGroups, autotileMasks, renderHints, mapMeta, mapContract, mapQueries, validate, tileLegend, locationOrder, buildings, buildingById, buildingTileIndex, buildingDoorIndex, buildingAccessIndex, anchors, locationAnchorIndex, paths, pathById, pathNodeIndex, pathTileIndex, pathTilesById, pathStepsById, pathStepIndex, pathDistanceById, pathSegmentsById, pathGraph, locationPathIndex, locationRouteIndex, crossings, interactables, landmarks, landmarkById, landmarksByTile, interactionRules, interactionResourceByType, resourceRules, interactableIndex, interactableAccessIndex, interactableById, interactablesByLocation, interactablesByAction, interactablesByType, interactablesByLocationAndAction, terrainRules, tileMetadata, decorations, decorationIndex, decorationsByType, spawnZones, districts, districtById, districtsByTile, districtsByLandmark, farmPlots, waterway, locationDirectory, locationProfiles, regions, sandbox };
 })();
