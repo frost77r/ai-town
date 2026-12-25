@@ -1567,6 +1567,7 @@
         suppressClickUntil = performance.now() + 100;
         const speed = Math.hypot(drag.vx, drag.vy);
         if (!reduceMotion && speed > .12) panInertia = { vx: drag.vx, vy: drag.vy };
+        setMapActionStatus('地图已平移');
       }
       drag = null; scheduleFrame();
     };
