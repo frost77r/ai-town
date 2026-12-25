@@ -2776,11 +2776,12 @@
       const right = Math.min(cols, bounds.x + bounds.w);
       const bottom = Math.min(rows, bounds.y + bounds.h);
       if (left >= right || top >= bottom) return [];
-      return locationOrder
-        .map((id) => buildingById[id])
-        .filter((building) => building.x < right && building.x + building.w > left
-          && building.y < bottom && building.y + building.h > top)
-        .map((building) => ({
+      const visible = [];
+      for (const id of locationOrder) {
+        const building = buildingById[id];
+        if (building.x >= right || building.x + building.w <= left
+          || building.y >= bottom || building.y + building.h <= top) continue;
+        visible.push({
           id: building.id,
           name: building.name,
           bounds: { x: building.x, y: building.y, w: building.w, h: building.h },
@@ -2791,7 +2792,9 @@
             facing: building.entry.facing,
           },
           label: { ...building.label },
-        }));
+        });
+      }
+      return visible;
     },
     locationsWithinTravelDistance(locationId, maxTiles = Infinity) {
       if (typeof locationId !== 'string' || !buildingById[locationId]
@@ -3101,6 +3104,20 @@
       const right = Math.min(cols, Math.ceil(bounds.x + bounds.w));
       const bottom = Math.min(rows, Math.ceil(bounds.y + bounds.h));
       if (left >= right || top >= bottom) return [];
+      if (resolvedMode === 'target' || resolvedMode === 'access') {
+        const rowsByRole = resolvedMode === 'target' ? interactablesByTargetRow : interactablesByAccessRow;
+        const role = resolvedMode;
+        const visible = [];
+        for (let y = top; y < bottom; y += 1) {
+          const row = rowsByRole[y];
+          let index = lowerBoundInteractableX(row, left);
+          while (index < row.length && row[index].x < right) {
+            visible.push({ item: row[index].item, roles: [role] });
+            index += 1;
+          }
+        }
+        return visible;
+      }
       const found = new Map();
       const addRole = (item, role) => {
         let result = found.get(item.id);
@@ -3229,16 +3246,38 @@
       const types = asFilter('types', 'type');
       const actions = asFilter('actions', 'action');
       if ([locations, types, actions].some((filter) => filter && filter.size === 0)) return [];
-      return mapQueries.interactablesInBounds(bounds, mode)
-        .filter(({ item }) => (!locations || locations.has(item.location))
-          && (!types || types.has(item.type))
-          && (!actions || item.actions.some((action) => actions.has(action))))
-        .map(({ item, roles }) => ({
+      const visible = mapQueries.interactablesInBounds(bounds, mode);
+      const optionsInView = [];
+      for (const { item, roles } of visible) {
+        if ((locations && !locations.has(item.location))
+          || (types && !types.has(item.type))) continue;
+        const itemActions = item.actions || [];
+        const itemCapabilities = item.capabilities || [];
+        let matchingActions = null;
+        let matchingCapabilities = null;
+        if (actions) {
+          for (const action of itemActions) {
+            if (actions.has(action)) {
+              if (!matchingActions) matchingActions = [];
+              matchingActions.push(action);
+            }
+          }
+          if (!matchingActions) continue;
+          if (itemCapabilities.length) {
+            matchingCapabilities = [];
+            for (const capability of itemCapabilities) {
+              if (actions.has(capability.action)) matchingCapabilities.push(capability);
+            }
+          }
+        }
+        optionsInView.push({
           item,
           roles: roles.slice(),
-          actions: item.actions.filter((action) => !actions || actions.has(action)),
-          capabilities: (item.capabilities || []).filter((capability) => !actions || actions.has(capability.action)).slice(),
-        }));
+          actions: matchingActions || itemActions.slice(),
+          capabilities: matchingCapabilities || itemCapabilities.slice(),
+        });
+      }
+      return optionsInView;
     },
     // Resolve a place's available affordances without making callers know the
     // internal index key format. An unknown place/action is intentionally empty

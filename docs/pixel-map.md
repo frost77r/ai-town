@@ -1,3 +1,34 @@
+## 第 31 轮 loop（2026-12-25）：交互菜单动作筛选单次遍历
+
+- 阅读第 30 轮交互菜单视口组装记录，复核 `server.js` 的 `square`、`cafe`、`library`、`park`、`market`、`bakery`、`clinic`、`school`、`workshop`、`river`、`homes`、`townhall` 12 个地点 ID；沿用既有 96×72 地图、12 栋建筑/anchors、54 条路径和 49 个交互点，不重复扩充地图内容。
+- `interactionOptionsInBounds()` 已单遍组装可见交互项，但对每个有 action 筛选的项目，仍先以 `some()` 检查匹配、再 `filter()` 构造动作列表，并另行过滤能力。本轮在一趟动作遍历中同时收集匹配动作，命中后再单遍筛选能力；未指定动作时仍复制完整数组，结果字段、次序、角色副本和空筛选语义不变。
+- 仅修改 `public/pixel-map.js` 和本文档；验证有/无筛选及 target/access/both 结果与参考实现一致、JS 语法、`git diff --check` 和全量 `npm test`。不启动常驻服务、不 push、不改 `data/`。
+
+---
+
+## 第 30 轮 loop（2026-12-25）：交互菜单视口单次组装
+
+- 阅读第 29 轮地点视口目录优化，复核 `server.js` 仍有 `square`、`cafe`、`library`、`park`、`market`、`bakery`、`clinic`、`school`、`workshop`、`river`、`homes`、`townhall` 这 12 个地点；沿用当前 96×72 地图、12 栋建筑/anchors、54 条路径和 49 个交互点，不重复扩建地图内容。
+- `interactionOptionsInBounds()` 之前对可见交互点连续执行 `filter().map()`，并对每项分别过滤动作和能力。本轮改成一次遍历完成地点/类型/动作筛选与结果组装；无动作过滤时直接复制完整动作数组，保持 target/access/both 的次序、角色副本、动作/能力内容及空筛选语义。
+- 仅修改 `public/pixel-map.js` 和本文档；验证地图契约、交互菜单结果与参考组合一致、JS 语法、`git diff --check` 及全量 `npm test`（156 项通过）。不启动常驻服务、不 push、不改 `data/`。
+
+---
+
+
+- 阅读第 28 轮交互视口优化与近期地图基线，核对 `server.js` 中的 12 个地点 ID；沿用 96×72 地图、12 栋建筑/anchors、54 条路径和 49 个交互点，不重复扩建地图内容。
+- `locationsInBounds()` 对固定的 12 个建筑先连续执行 `map`、`filter`、`map`，每次视口请求会产生两份中间数组。改为一次遍历地点声明顺序，在相交时直接组装已有地点视口项；返回字段、顺序、坐标副本和半开边界语义不变。
+- 仅修改 `public/pixel-map.js` 和本文档；验证地点视口结果与原目录过滤参考一致、边界/副本隔离、JS 语法、`git diff --check` 和全量 `npm test`。不启动常驻服务、不 push、不改 `data/`。
+
+---
+
+## 第 28 轮 loop（2026-12-25）：单角色交互视口查询直出
+
+- 阅读第 27 轮交互视口合并优化及近期提交，核对 `server.js` 中的 12 个地点 ID；保持 96×72 地图、12 栋建筑/anchors、54 条路径、49 个交互点和既有探索内容不变。
+- `interactablesInBounds()` 在 `target` 或 `access` 单角色模式下原先仍同时遍历目标行与接驳行，并为每个命中点建立 `Map` 聚合记录。本轮让单角色模式只查询对应的按行索引，按行优先/x 次序直接组装 `{item, roles}` 结果；`both` 模式继续使用原有归并，以保留同格目标优先及每点角色去重语义。
+- 仅修改 `public/pixel-map.js` 和本文档；验证 JS 语法、交互视口三种模式与逐格参考结果、地图契约、`git diff --check` 及全量 `npm test`。不启动常驻服务、不 push、不改 `data/`。
+
+---
+
 ## 第 27 轮 loop（2026-12-25）：交互视口融合时即时聚合角色
 
 - 查看上一轮提交与地图基线，确认 `server.js` 中的 12 个地点 ID 仍与地图 anchors 一一对应；沿用 96×72 地图、12 个建筑/anchors、54 条路径和 49 个交互点，不重复扩建地图内容。
