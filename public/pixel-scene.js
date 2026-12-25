@@ -1312,6 +1312,21 @@
       ctx.fillStyle = '#fff4c8'; ctx.strokeStyle = '#3f513d'; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.moveTo(10, 0); ctx.lineTo(-6, -7); ctx.lineTo(-3, 0); ctx.lineTo(-6, 7); ctx.closePath(); ctx.fill(); ctx.stroke();
       ctx.restore();
+      // A direction-only chevron is hard to distinguish when several residents
+      // are moving off-screen. Keep a compact name tag inside the viewport so
+      // the existing follow affordance remains attributable on expanded maps.
+      const name = String(resident.name || resident.id || '居民');
+      ctx.save();
+      ctx.font = '11px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      let label = name;
+      while (label.length > 1 && ctx.measureText(label).width > 68) label = `${label.slice(0, -2)}…`;
+      const labelWidth = Math.min(76, Math.max(34, ctx.measureText(label).width + 12));
+      const labelX = clamp(x - Math.cos(angle) * 34, margin + labelWidth / 2, width - margin - labelWidth / 2);
+      const labelY = clamp(y - Math.sin(angle) * 34, margin + 10, height - margin - 10);
+      ctx.fillStyle = '#fff4c8'; ctx.strokeStyle = '#3f513d'; ctx.lineWidth = 1.5;
+      ctx.fillRect(labelX - labelWidth / 2, labelY - 10, labelWidth, 20); ctx.strokeRect(labelX - labelWidth / 2, labelY - 10, labelWidth, 20);
+      ctx.fillStyle = '#354737'; ctx.fillText(label, labelX, labelY, labelWidth - 8);
+      ctx.restore();
     }
     function assignResidentSprites() {
       if (!spriteGroups.length || !state?.residents) return;
