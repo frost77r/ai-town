@@ -104,6 +104,14 @@ function gatheringYieldFor(own, node, requested, available) {
     ? 0 : Math.floor(Math.max(0, Math.min(100, Number(own?.skills?.gathering) || 0)) / 50);
   return Math.min(available, requested + bonus);
 }
+function recipeOutputFor(own, recipe) {
+  if (!recipe?.output || typeof recipe.output !== 'object') return {};
+  const output = { ...recipe.output };
+  // Skilled cooks can stretch a meal batch. Tool recipes stay single-item so
+  // proficiency never creates duplicate tools or changes durability semantics.
+  if (output.meal) output.meal += Math.floor(Math.max(0, Math.min(100, Number(own?.skills?.crafting) || 0)) / 50);
+  return output;
+}
 
 const ITEMS = {
   wood: { name: '木料', category: 'material', giftTag: 'practical', sell: 4, stack: 99 }, stone: { name: '石块', category: 'material', giftTag: 'practical', sell: 3, stack: 99 },
@@ -828,16 +836,17 @@ function craftItem(residentId, recipeId) {
   const recipe = RECIPES[recipeId];
   if (!own || !recipe || own.location !== recipe.location
     || Object.entries(recipe.inputs).some(([id, count]) => (own.inventory[id] || 0) < count)) return false;
+  const output = recipeOutputFor(own, recipe);
   // A broken tool is an existing slot that can be restored by its recipe. Treat
   // that output as a repair rather than requiring a second tool slot; usable
   // tools still require normal output capacity, and every other output keeps
   // the usual atomic capacity check.
-  const plan = craftOutputPlan(own, recipe.output, recipe.inputs);
+  const plan = craftOutputPlan(own, output, recipe.inputs);
   if (!plan.canFit) return false;
   for (const [id, count] of Object.entries(recipe.inputs)) own.inventory[id] -= count;
   if (Object.keys(plan.additions).length) addItems(own.inventory, plan.additions, own.inventoryCapacity);
-  for (const itemId of Object.keys(recipe.output)) if (TOOL_DURABILITY[itemId]) grantTool(own, itemId);
-  addEvent('craft', `${getResident(residentId).name}制作了${Object.entries(recipe.output).map(([id, count]) => `${ITEMS[id].name} ×${count}`).join('、')}。`, [residentId], own.location, { recipeId, inputs: { ...recipe.inputs }, output: { ...recipe.output }, repaired: [...plan.repairedTools] });
+  for (const itemId of Object.keys(output)) if (TOOL_DURABILITY[itemId]) grantTool(own, itemId);
+  addEvent('craft', `${getResident(residentId).name}制作了${Object.entries(output).map(([id, count]) => `${ITEMS[id].name} ×${count}`).join('、')}。`, [residentId], own.location, { recipeId, inputs: { ...recipe.inputs }, output: { ...output }, repaired: [...plan.repairedTools] });
   return true;
 }
 function sellItem(residentId, itemId, amount) { const own = state.residents[residentId]; const price = marketSellPrice(itemId); if (!own || own.location !== 'market' || !ITEMS[itemId] || ITEMS[itemId].category === 'tool' || !Number.isInteger(amount) || amount < 1 || !price || (own.inventory[itemId] || 0) < amount) return false; const coins = amount * price; own.inventory[itemId] -= amount; own.coins += coins; addEvent('trade', `${getResident(residentId).name}出售${ITEMS[itemId].name} ×${amount}，获得${coins}枚金币。`, [residentId], own.location, { side: 'sell', item: itemId, amount, unitPrice: price, coins }); return true; }
@@ -1132,7 +1141,7 @@ function executeSystemActivity(residentId, activity) {
   }
   if (kind === 'gather') { const node = RESOURCE_DEFINITIONS.find((entry) => entry.id === first); const amount = second ? Number(second) : 1; ok = !!node && Number.isInteger(amount) && amount > 0 && collectResource(residentId, first, amount); item = node?.item; }
   else if (kind === 'explore') { const result = exploreLocation(residentId, first); ok = !!result; item = Object.keys(result?.reward?.items || {})[0] || null; }
-  else if (kind === 'craft') { ok = craftItem(residentId, first); item = RECIPES[first] && Object.keys(RECIPES[first].output)[0]; }
+  else if (kind === 'craft') { const recipe = RECIPES[first]; const output = recipeOutputFor(own, recipe); ok = craftItem(residentId, first); item = Object.keys(output)[0] || null; }
   else if (kind === 'harvest') { const plotIds = first.split(','); const plot = state.farmland.find((entry) => entry.id === plotIds[0]); item = plot?.cropId; ok = harvestPlots(residentId, plotIds); }
   else if (kind === 'water') { const plotIds = first.split(','); ok = waterPlots(residentId, plotIds); }
   else if (kind === 'till') ok = tillPlots(residentId, first.split(','));
@@ -1289,9 +1298,9 @@ function fallbackDecision(def, own, context = {}) {
         .filter((amount) => amount > 0 && canCollectAmount(node, amount));
       for (const amount of amounts) addSystem('work', 'workshop', `gather:${node.id}:${amount}`, 0.8 * (amount === remaining ? 0.85 : 1));
     }
-    for (const [recipeId, recipe] of Object.entries(RECIPES)) if (recipe.location === 'workshop' && Object.entries(recipe.inputs).every(([id, n]) => (inventory[id] || 0) >= n) && craftOutputPlan(own, recipe.output, recipe.inputs).canFit) addSystem('work', 'workshop', `craft:${recipeId}`, 0.65);
+    for (const [recipeId, recipe] of Object.entries(RECIPES)) if (recipe.location === 'workshop' && Object.entries(recipe.inputs).every(([id, n]) => (inventory[id] || 0) >= n) && craftOutputPlan(own, recipeOutputFor(own, recipe), recipe.inputs).canFit) addSystem('work', 'workshop', `craft:${recipeId}`, 0.65);
   }
-  if (own.location === 'bakery' && inventory.fish && inventory.berry && craftOutputPlan(own, { meal: 1 }, RECIPES.meal.inputs).canFit) addSystem('work', 'bakery', 'craft:meal', 0.7);
+  if (own.location === 'bakery' && inventory.fish && inventory.berry && craftOutputPlan(own, recipeOutputFor(own, RECIPES.meal), RECIPES.meal.inputs).canFit) addSystem('work', 'bakery', 'craft:meal', 0.7 * (1 + (Number(own.skills?.crafting) || 0) / 200));
   if (own.location === 'park') {
     const readyPlots = (world.farmland || []).filter((plot) => plot.location === 'park' && plot.ready && plot.cropId && CROPS[plot.cropId]);
     for (const plot of readyPlots) if (canAddItems(inventory, { [plot.cropId]: cropYieldFor(own, plot.cropId) }, own.inventoryCapacity)) addSystem('work', 'park', `harvest:${plot.id}`, 2.2 * (1 + (Number(own.skills?.farming) || 0) / 200));
@@ -1432,12 +1441,12 @@ function fallbackDecision(def, own, context = {}) {
   const craftDestinations = [...new Set(Object.values(RECIPES)
     .filter((recipe) => recipe.location !== own.location
       && Object.entries(recipe.inputs).every(([id, amount]) => (inventory[id] || 0) >= amount)
-      && craftOutputPlan(own, recipe.output, recipe.inputs).canFit)
+      && craftOutputPlan(own, recipeOutputFor(own, recipe), recipe.inputs).canFit)
     .map((recipe) => recipe.location))];
   for (const location of craftDestinations) {
     const recipesAtLocation = Object.values(RECIPES).filter((recipe) => recipe.location === location
       && Object.entries(recipe.inputs).every(([id, amount]) => (inventory[id] || 0) >= amount)
-      && craftOutputPlan(own, recipe.output, recipe.inputs).canFit).length;
+      && craftOutputPlan(own, recipeOutputFor(own, recipe), recipe.inputs).canFit).length;
     add('move', location, `前往${LOCATIONS.find((place) => place.id === location)?.name || location}制作物品`, (profile.interests.includes(location) ? 0.9 : 0.3) * Math.min(1.5, 1 + (recipesAtLocation - 1) * 0.15));
   }
   const canReachMarket = own.location === 'market' || LOCATION_IDS.has('market');
@@ -1867,4 +1876,4 @@ if (require.main === module) {
   process.on('SIGINT', shutdown);
   process.on('SIGTERM', shutdown);
 }
-module.exports = { RESIDENTS, LOCATIONS, ITEMS, CROPS, RECIPES, RESOURCE_DEFINITIONS, resourceCapacityForSeason, resourceCapacityForWeather, resourceAvailableAmount, resourceAvailable, cropYieldFor, fishingRodUsesFor, gatheringYieldFor, EXPLORATION_DEFINITIONS, explorationReward, seasonForDay, weatherForDay, giftRelationshipDelta, relationshipStage, activityCategory, schedulePhaseFor, collectResource, exploreLocation, tillPlot, tillPlots, plantPlot, plantPlots, waterPlot, waterPlots, harvestPlot, harvestPlots, craftItem, sellItem, buyItem, giveGift, participateInEvent, advanceWorldDay, settleWorkWage, executeSystemActivity, fallbackDecision, createServer, requestDecision, runTick, snapshot, generateDailyReport, _getState() { return state; } };
+module.exports = { RESIDENTS, LOCATIONS, ITEMS, CROPS, RECIPES, RESOURCE_DEFINITIONS, resourceCapacityForSeason, resourceCapacityForWeather, resourceAvailableAmount, resourceAvailable, cropYieldFor, fishingRodUsesFor, gatheringYieldFor, recipeOutputFor, EXPLORATION_DEFINITIONS, explorationReward, seasonForDay, weatherForDay, giftRelationshipDelta, relationshipStage, activityCategory, schedulePhaseFor, collectResource, exploreLocation, tillPlot, tillPlots, plantPlot, plantPlots, waterPlot, waterPlots, harvestPlot, harvestPlots, craftItem, sellItem, buyItem, giveGift, participateInEvent, advanceWorldDay, settleWorkWage, executeSystemActivity, fallbackDecision, createServer, requestDecision, runTick, snapshot, generateDailyReport, _getState() { return state; } };

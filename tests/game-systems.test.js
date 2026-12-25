@@ -1690,6 +1690,53 @@ test('tool gifts preserve durability and cannot create a duplicate tool copy', (
   assert.deepEqual(recipient.toolDurability, before.recipientDurability);
   assert.equal(state.events.length, before.events);
 });
+test('crafting skill improves meal yield and candidate capacity checks stay atomic', () => {
+  const state = town._getState();
+  const own = state.residents.mei;
+  own.location = 'bakery';
+  own.energy = 100;
+  own.inventory = { fish: 1, berry: 1 };
+  own.inventoryCapacity = 24;
+  own.skills.crafting = 0;
+  assert.deepEqual(town.recipeOutputFor(own, town.RECIPES.meal), { meal: 1 });
+  assert.equal(town.executeSystemActivity('mei', 'craft:meal').item, 'meal');
+  assert.equal(own.inventory.meal, 1);
+
+  own.inventory = { fish: 1, berry: 1 };
+  own.skills.crafting = 50;
+  assert.deepEqual(town.recipeOutputFor(own, town.RECIPES.meal), { meal: 2 });
+  const definition = town.RESIDENTS.find((resident) => resident.id === 'mei');
+  const decision = town.fallbackDecision(definition, own, {
+    gameMinutes: 12 * 60, day: state.day, weather: '晴', seed: 'crafting-yield',
+    world: state, residents: town.RESIDENTS, snapshot: state.residents,
+  });
+  assert.ok(decision.candidates.some((candidate) => candidate.activity === 'craft:meal'), 'candidate sees the skill-based output');
+  assert.deepEqual(own.inventory, { fish: 1, berry: 1 }, 'candidate generation is read-only');
+  assert.ok(town.executeSystemActivity('mei', 'craft:meal'));
+  assert.deepEqual({ fish: own.inventory.fish, berry: own.inventory.berry, meal: own.inventory.meal }, { fish: 0, berry: 0, meal: 2 });
+  assert.deepEqual(state.events[0].output, { meal: 2 }, 'event records actual output');
+
+  own.inventory = { fish: 1, berry: 1, meal: 99 };
+  own.inventoryCapacity = 1;
+  own.skills.crafting = 100;
+  const before = { inventory: { ...own.inventory }, events: state.events.length };
+  assert.equal(town.craftItem('mei', 'meal'), false, 'bonus output cannot partially consume recipe inputs');
+  assert.deepEqual(own.inventory, before.inventory);
+  assert.equal(state.events.length, before.events);
+});
+
+test('tool crafting output remains single and proficiency does not alter repair behavior', () => {
+  const state = town._getState();
+  const own = state.residents.jun;
+  own.location = 'workshop';
+  own.skills.crafting = 100;
+  own.inventory = { wood: 3, fiber: 2 };
+  own.inventoryCapacity = 24;
+  assert.deepEqual(town.recipeOutputFor(own, town.RECIPES.wooden_rod), { wooden_rod: 1 });
+  assert.ok(town.executeSystemActivity('jun', 'craft:wooden_rod'));
+  assert.equal(own.inventory.wooden_rod, 1);
+  assert.equal(own.toolDurability.wooden_rod, 24);
+});
 test('crafting repairs a broken tool without requiring a second inventory slot', () => {
   const state = town._getState();
   const own = state.residents.jun;
