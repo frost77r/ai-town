@@ -113,4 +113,10 @@
 - 天气显隐的既有淡入淡出、粒子漂移、暂停与减少动态效果行为保持不变；暂停或减少动态效果时直接同步目标样式，不改变天气状态、粒子数量或模拟/API。
 - 仅修改 `public/three-scene.js` 与本动画记录，未改服务端或 Canvas 兼容地图，未启动常驻服务。
 
-**验证：**`node --check public/three-scene.js`、`node --check public/app.js`、`npm test`（78 项通过）、`git diff --check`；未做真实浏览器/设备截图验证。
+## 第 68 轮 Three.js 雨雪运动样式连续过渡（2026-12-25）
+
+- 雨与雪切换时，天气粒子的下落速度、横向漂移和纵向摆动不再在样式阈值处突然切换；复用天气样式的帧率无关混合权重，让雨滴逐渐变为雪花运动，或在转晴收尾时自然恢复雨滴轨迹。
+- 既有粒子透明度、颜色、粒径淡入淡出，暂停与减少动态效果的直接同步行为保持不变；不改变天气状态、粒子数量、渲染循环或模拟/API。
+- 仅修改 `public/three-scene.js` 与本动画记录，未启动常驻服务。
+
+**验证：**待运行 `node --check public/three-scene.js`、`node --check public/app.js`、`npm test`、`git diff --check`；未做真实浏览器/设备截图验证。

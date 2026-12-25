@@ -96,6 +96,8 @@ const weatherBasePositions = new Float32Array(weatherParticleCount * 3);
 let weatherElapsed = 0;
 let weatherOpacity = 0;
 let currentWeather = null;
+let weatherSnowBlend = 0;
+let weatherSnowTarget = 0;
 const weatherTargetColor = new THREE.Color(0xe8f2ff);
 let weatherTargetSize = 0.11;
 const raycaster = new THREE.Raycaster();
@@ -531,6 +533,7 @@ function updateWeather(delta = 1 / 60) {
     const particles = weatherParticlesObject;
     if (particles) {
       const snow = weather === '雪';
+      weatherSnowTarget = snow ? 1 : 0;
       weatherTargetColor.set(snow ? 0xffffff : 0xb8d8ec);
       weatherTargetSize = snow ? 0.16 : 0.07;
     }
@@ -539,6 +542,7 @@ function updateWeather(delta = 1 / 60) {
   if (!particles) return;
   if (reduceMotion || state.paused) {
     weatherOpacity = isPrecipitating ? 1 : 0;
+    weatherSnowBlend = weatherSnowTarget;
     particles.material.color.copy(weatherTargetColor);
     particles.material.size = weatherTargetSize;
   } else {
@@ -546,22 +550,25 @@ function updateWeather(delta = 1 / 60) {
     weatherOpacity += (targetOpacity - weatherOpacity) * (1 - Math.exp(-Math.min(delta, 0.05) * 2.8));
     if (Math.abs(targetOpacity - weatherOpacity) < 0.002) weatherOpacity = targetOpacity;
     const styleBlend = 1 - Math.exp(-Math.min(delta, 0.05) * 8);
+    weatherSnowBlend += (weatherSnowTarget - weatherSnowBlend) * styleBlend;
+    if (Math.abs(weatherSnowTarget - weatherSnowBlend) < 0.002) weatherSnowBlend = weatherSnowTarget;
     particles.material.color.lerp(weatherTargetColor, styleBlend);
     particles.material.size += (weatherTargetSize - particles.material.size) * styleBlend;
   }
   particles.visible = weatherOpacity > 0.002;
   particles.material.opacity = 0.8 * weatherOpacity;
-  const snow = weather === '雪';
   if (!particles.visible || state.paused || reduceMotion) return;
   const positions = particles.geometry.attributes.position;
   const elapsed = visualTime;
+  const snowBlend = weatherSnowBlend;
+  const fallSpeed = THREE.MathUtils.lerp(5.2, 1.2, snowBlend);
   for (let i = 0; i < positions.count; i++) {
     const offset = i * 3;
-    const drift = snow ? Math.sin(elapsed * 0.7 + i) * 0.3 : 0;
+    const drift = Math.sin(elapsed * 0.7 + i) * 0.3 * snowBlend;
     positions.array[offset] = weatherBasePositions[offset] + drift;
-    const fall = (weatherBasePositions[offset + 1] - elapsed * (snow ? 1.2 : 5.2)) % 12;
+    const fall = (weatherBasePositions[offset + 1] - elapsed * fallSpeed) % 12;
     positions.array[offset + 1] = (fall + 12) % 12;
-    positions.array[offset + 2] = weatherBasePositions[offset + 2] + (snow ? Math.cos(elapsed * 0.6 + i) * 0.22 : 0);
+    positions.array[offset + 2] = weatherBasePositions[offset + 2] + Math.cos(elapsed * 0.6 + i) * 0.22 * snowBlend;
   }
   positions.needsUpdate = true;
 }
