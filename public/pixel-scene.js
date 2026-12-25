@@ -1301,7 +1301,7 @@
       const scale = Math.min(width / (cols * tile), height / (rows * tile)) * zoom;
       const screenX = width / 2 + camX + (point.x - cols * tile / 2) * scale;
       const screenY = height / 2 + camY + (point.y - rows * tile / 2) * scale;
-      const margin = 18;
+      const margin = Math.min(18, width * .25, height * .25);
       if (screenX >= margin && screenX <= width - margin && screenY >= margin && screenY <= height - margin) return;
       const dx = screenX - width / 2, dy = screenY - height / 2;
       const factor = Math.min((width / 2 - margin) / Math.max(Math.abs(dx), 1), (height / 2 - margin) / Math.max(Math.abs(dy), 1));
@@ -1318,8 +1318,12 @@
       const name = String(resident.name || resident.id || '居民');
       ctx.save();
       ctx.font = '11px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      const nameParts = Array.from(name);
       let label = name;
-      while (label.length > 1 && ctx.measureText(label).width > 68) label = `${label.slice(0, -2)}…`;
+      while (nameParts.length > 1 && ctx.measureText(label).width > 68) {
+        nameParts.pop();
+        label = `${nameParts.join('')}…`;
+      }
       const labelWidth = Math.min(76, Math.max(34, ctx.measureText(label).width + 12));
       const labelX = clamp(x - Math.cos(angle) * 34, margin + labelWidth / 2, width - margin - labelWidth / 2);
       const labelY = clamp(y - Math.sin(angle) * 34, margin + 10, height - margin - 10);
