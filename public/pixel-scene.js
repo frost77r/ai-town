@@ -1469,16 +1469,20 @@
       if (performance.now() < suppressClickUntil || event.target.closest?.('button')) return;
       const scale = Math.min(width / (cols * tile), height / (rows * tile)) * zoom;
       const worldX = (event.offsetX - width / 2 - camX) / scale + cols * tile / 2, worldY = (event.offsetY - height / 2 - camY) / scale + rows * tile / 2;
-      let nearestResident = null, nearestDistance = Infinity;
+      let nearestResident = null, nearestDistance = Infinity, nearestDepth = -Infinity;
       for (const resident of state?.residents || []) {
         let point = pos(resident.location);
         const walk = walks.get(resident.id);
         if (walk) point = pointAt(walk, clamp((elapsed - walk.start) / walk.duration, 0, 1));
         const dx = (worldX - point.x) / (tile * .75), dy = (worldY - point.y) / tile;
         const distance = dx * dx + dy * dy;
-        if (distance <= 1 && distance < nearestDistance) {
+        const depth = point.y;
+        const sameDepthFrontmost = depth === nearestDepth
+          && String(resident.id).localeCompare(String(nearestResident?.id)) > 0;
+        if (distance <= 1 && (distance < nearestDistance || (distance === nearestDistance && (depth > nearestDepth || sameDepthFrontmost)))) {
           nearestResident = resident;
           nearestDistance = distance;
+          nearestDepth = depth;
         }
       }
       if (nearestResident) {
