@@ -414,6 +414,21 @@
   }
   // Sort each row once so viewport queries can skip empty columns by binary search.
   for (const row of pathTilesByRow) row.sort((a, b) => a.x - b.x || a.order - b.order);
+  // Keep only occupied rows in a compact y-ordered directory. Most map rows
+  // have no path tiles, so viewport queries can jump over them entirely.
+  const occupiedPathRows = pathTilesByRow
+    .map((entries, y) => entries.length ? { y, entries } : null)
+    .filter(Boolean);
+  const lowerBoundPathRowY = (rows, y) => {
+    let low = 0;
+    let high = rows.length;
+    while (low < high) {
+      const middle = (low + high) >>> 1;
+      if (rows[middle].y < y) low = middle + 1;
+      else high = middle;
+    }
+    return low;
+  };
   const lowerBoundPathTileX = (row, x) => {
     let low = 0;
     let high = row.length;
@@ -2372,8 +2387,8 @@
       const bottom = Math.min(rows, Math.ceil(bounds.y + bounds.h));
       if (left >= right || top >= bottom) return [];
       const visibleIds = new Set();
-      for (let y = top; y < bottom; y += 1) {
-        const row = pathTilesByRow[y];
+      for (let rowIndex = lowerBoundPathRowY(occupiedPathRows, top); rowIndex < occupiedPathRows.length && occupiedPathRows[rowIndex].y < bottom; rowIndex += 1) {
+        const row = occupiedPathRows[rowIndex].entries;
         for (let index = lowerBoundPathTileX(row, left); index < row.length && row[index].x < right; index += 1) {
           visibleIds.add(row[index].pathId);
         }
@@ -2400,8 +2415,8 @@
       const bottom = Math.min(rows, Math.ceil(bounds.y + bounds.h));
       if (left >= right || top >= bottom) return [];
       const visible = [];
-      for (let y = top; y < bottom; y += 1) {
-        const row = pathTilesByRow[y];
+      for (let rowIndex = lowerBoundPathRowY(occupiedPathRows, top); rowIndex < occupiedPathRows.length && occupiedPathRows[rowIndex].y < bottom; rowIndex += 1) {
+        const row = occupiedPathRows[rowIndex].entries;
         for (let index = lowerBoundPathTileX(row, left); index < row.length && row[index].x < right; index += 1) {
           visible.push(row[index]);
         }
