@@ -269,7 +269,7 @@
 
 `tileRouteMotion(from, to, options)` 使用四方向 A* 在 `g/G/f/r/b/l/p` 可行走面上寻找路线，给土路、桥、石铺地和路灯较低代价，草地/花草作为可走但较高代价的 fallback；`w/h/F/T/m` 永远不可通行。`allowInteraction:true` 只允许耕地/作物成为路线端点，不会把交互格当作中途道路。返回对象与命名路线一致，含 `steps`、`segments`、`distance` 和 `cost`；`tileRouteSampleAtTime()` 复用 `tileTravelMs`、平滑朝向、步态帧与到达站立语义。
 
-`tileRouteMotion()` 会按起点、终点和 `allowInteraction` 选项缓存确定性 A* 结果；场景层在每帧重复请求同一兜底路线时只重用不可变路线描述，不重新排序/扫描整张地图。无效或不可达端点也会缓存为 `null`，避免拖拽、悬停等输入在阻挡点上反复计算；地图是静态数据，若未来支持动态施工，应在地图快照切换时重建 `PixelMap`，不要原地修改缓存对象。
+`tileRouteMotion()` 会按起点、终点和 `allowInteraction` 选项缓存确定性 A* 结果；场景层在每帧重复请求同一兜底路线时只重用不可变路线描述，不重新排序/扫描整张地图。无效、不可达或没有桥的跨河端点也会缓存为 `null`，避免拖拽、悬停等输入在阻挡点上反复计算；地图是静态数据，若未来支持动态施工，应在地图快照切换时重建 `PixelMap`，不要原地修改缓存对象。
 
 ## 第 29 轮 loop 记录（2026-12-25）
 

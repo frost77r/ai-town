@@ -1151,7 +1151,13 @@
         frontier.push({ x, y, key, cost: nextCost, score: nextCost + heuristic(x, y) });
       }
     }
-    if (!bestCost.has(goalKey)) return null;
+    if (!bestCost.has(goalKey)) {
+      // Keep failed searches in the same negative cache as invalid endpoints;
+      // hover/drag callers can otherwise repeat the full A* scan forever for a
+      // blocked island or a bridge-less cross-river target.
+      tileRouteMotionCache[cacheKey] = null;
+      return null;
+    }
     const keys = [];
     for (let key = goalKey; key; key = previous.get(key)) keys.push(key);
     keys.reverse();
