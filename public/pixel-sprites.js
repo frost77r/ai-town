@@ -43,7 +43,7 @@
     // cyclic or malformed objects to recurse indefinitely.
     const level = Number(depth) || 0;
     if (level >= 4) return '';
-    const fields = ['key', 'id', 'type', 'activity', 'action', 'name', 'label', 'text'];
+    const fields = ['key', 'id', 'type', 'activity', 'action', 'name', 'label', 'text', 'value'];
     for (const field of fields) {
       const candidate = value[field];
       if (candidate == null || candidate === '') continue;
@@ -461,7 +461,7 @@
     if (typeof value !== 'object') return String(value);
     // Item adapters may wrap a payload (for example { item: { id: 'fish' } }).
     // Keep this renderer tolerant of those shapes without traversing inventories.
-    for (const field of ['id', 'name', 'type', 'label', 'item', 'heldItem', 'currentItem']) {
+    for (const field of ['id', 'name', 'type', 'label', 'key', 'value', 'item', 'heldItem', 'currentItem']) {
       const candidate = value[field];
       if (candidate == null || candidate === '') continue;
       const text = typeof candidate === 'object'
