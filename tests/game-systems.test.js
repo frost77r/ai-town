@@ -2168,6 +2168,18 @@ test('weather-aware fishing settlement rejects catch above forecast capacity ato
   assert.equal(state.resources['river-fish'].remaining, 1);
 });
 
+test('system-action batch experience is capped and scales conservatively with completed work', () => {
+  assert.equal(town.skillExperienceFor('gather:park-wood:1'), 1);
+  assert.equal(town.skillExperienceFor('gather:park-wood:4'), 2);
+  assert.equal(town.skillExperienceFor('water:plot-1,plot-2,plot-3,plot-4'), 2);
+  assert.equal(town.skillExperienceFor('sell:meal:10'), 3);
+  assert.equal(town.skillExperienceFor('explore:park-trail'), 1);
+  const own = town._getState().residents.mei;
+  own.skills.gathering = 99;
+  town.awardSkill(own, 'gathering', town.skillExperienceFor('gather:park-wood:10'));
+  assert.equal(own.skills.gathering, 100, 'skill gains remain capped at the proficiency ceiling');
+});
+
 test('farming proficiency increases mature crop yield without changing seed cost', () => {
   const state = town._getState();
   const own = state.residents.ning;

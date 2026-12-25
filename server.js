@@ -80,6 +80,18 @@ function awardSkill(own, skill, amount = 1) {
   own.skills = normalizeSkills(own.skills, {});
   own.skills[skill] = Math.min(100, own.skills[skill] + Math.max(1, Math.floor(amount)));
 }
+function skillExperienceFor(activity) {
+  const match = /^(gather|harvest|water|till|plant|sell|buy):([^:]+)(?::([^:]+))?$/.exec(String(activity || ''));
+  if (!match) return 1;
+  const [, kind, first, second] = match;
+  const amount = ['harvest', 'water', 'till', 'plant'].includes(kind)
+    ? first.split(',').length
+    : ['gather', 'sell', 'buy'].includes(kind) ? Math.max(1, Number(second) || 1) : 1;
+  // A completed batch gives modest extra practice, but large stacks cannot
+  // shortcut progression: one to three points per action, with a point per
+  // three units after the first.
+  return Math.min(3, 1 + Math.floor(Math.max(0, amount - 1) / 3));
+}
 function cropYieldFor(own, cropId) {
   const crop = CROPS[cropId];
   if (!crop) return 0;
@@ -1967,7 +1979,7 @@ async function runTick(fetchImpl = global.fetch) {
       const chosenDescriptor = activityDescriptor(own, d.action, d.activity || d.action);
       if (systemResult) {
         const skill = skillForActivity(d.action, d.activity);
-        if (skill) awardSkill(own, skill, 1);
+        if (skill) awardSkill(own, skill, skillExperienceFor(d.activity));
       }
       if (d.action === 'work' && !systemResult) settleWorkWage(def.id, def.workplace);
       if (systemResult) {
@@ -2165,4 +2177,4 @@ if (require.main === module) {
   process.on('SIGINT', shutdown);
   process.on('SIGTERM', shutdown);
 }
-module.exports = { RESIDENTS, LOCATIONS, ITEMS, CROPS, RECIPES, RESOURCE_DEFINITIONS, resourceCapacityForSeason, resourceCapacityForWeather, resourceAvailableAmount, resourceAvailable, cropYieldFor, fishingRodUsesFor, farmToolUsesFor, gatheringYieldFor, recipeOutputFor, residentSellPrice, residentBuyPrice, EXPLORATION_DEFINITIONS, explorationReward, seasonForDay, weatherForDay, giftRelationshipDelta, relationshipStage, activityCategory, activityLabel, activityNarrative, cleanNarrativeText, cleanNarrativeForContext, narrativeContextFits, addEvent, goalMatchesActivity, goalProgressFor, dialogueFor, schedulePhaseFor, activityDurationMinutes, skillAdjustedDuration, activityDescriptor, collectResource, exploreLocation, tillPlot, tillPlots, plantPlot, plantPlots, waterPlot, waterPlots, harvestPlot, harvestPlots, craftItem, sellItem, buyItem, giveGift, participateInEvent, advanceWorldDay, settleWorkWage, executeSystemActivity, fallbackDecision, createServer, requestDecision, runTick, snapshot, generateDailyReport, _getState() { return state; } };
+module.exports = { RESIDENTS, LOCATIONS, ITEMS, CROPS, RECIPES, RESOURCE_DEFINITIONS, resourceCapacityForSeason, resourceCapacityForWeather, resourceAvailableAmount, resourceAvailable, cropYieldFor, fishingRodUsesFor, farmToolUsesFor, gatheringYieldFor, recipeOutputFor, skillExperienceFor, awardSkill, residentSellPrice, residentBuyPrice, EXPLORATION_DEFINITIONS, explorationReward, seasonForDay, weatherForDay, giftRelationshipDelta, relationshipStage, activityCategory, activityLabel, activityNarrative, cleanNarrativeText, cleanNarrativeForContext, narrativeContextFits, addEvent, goalMatchesActivity, goalProgressFor, dialogueFor, schedulePhaseFor, activityDurationMinutes, skillAdjustedDuration, activityDescriptor, collectResource, exploreLocation, tillPlot, tillPlots, plantPlot, plantPlots, waterPlot, waterPlots, harvestPlot, harvestPlots, craftItem, sellItem, buyItem, giveGift, participateInEvent, advanceWorldDay, settleWorkWage, executeSystemActivity, fallbackDecision, createServer, requestDecision, runTick, snapshot, generateDailyReport, _getState() { return state; } };
