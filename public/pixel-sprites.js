@@ -519,6 +519,19 @@
     } else if (activity === 'reading') {
       mark(4, 11, 4, 4, '#e7d7a4'); mark(8, 12, 4, 3, '#e7d7a4');
       mark(7, 12, 1, 3, '#735647'); mark(10, 13, 1, 1, '#735647');
+      // A page corner travels across the open book on the same continuous
+      // resident-specific loop. The paired highlight/shade swap sides smoothly
+      // at the turn, so the book reads as being handled rather than static.
+      const pageTurn = (1 - Math.cos(rhythmPhase)) / 2;
+      const pageX = 5 + pageTurn * 5;
+      ctx.save();
+      ctx.globalAlpha *= 0.32 + Math.sin(rhythmPhase) * 0.18;
+      mark(pageX, 11.5, 1, 2, '#fff4cf');
+      ctx.restore();
+      ctx.save();
+      ctx.globalAlpha *= 0.24 + (1 - pageTurn) * 0.24;
+      mark(10 - pageTurn * 3, 14, 1, 1, '#b69d70');
+      ctx.restore();
     } else if (activity === 'mining') {
       const gripY = 11 - toolLift * 0.7;
       const toolImpactPulse = Math.pow((1 + Math.cos(rhythmPhase)) / 2, 2);
