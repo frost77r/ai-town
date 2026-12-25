@@ -1355,10 +1355,18 @@
   const workingActivities = new Set(['fishing', 'planting', 'digging', 'watering', 'chopping', 'mining', 'cooking', 'building', 'crafting', 'harvesting', 'gathering', 'collecting', 'repairing', 'cleaning', 'sewing', 'animalCare']);
 
   const gaitProfiles = {
-    soft: [0.78, 0.72, 0.55], measured: [0.92, 0.88, 0.82], floating: [0.68, 0.62, 0.36],
-    grounded: [1.12, 1.08, 1.12], bright: [1.04, 1.16, 0.94], steady: [0.86, 0.96, 0.76],
-    lively: [1.16, 1.22, 1.08], wide: [1.22, 1.08, 1.02], light: [0.74, 0.82, 0.48],
-    brisk: [1.1, 1.02, 0.92], careful: [0.8, 0.68, 0.62], formal: [0.9, 0.72, 0.7]
+    soft: [0.78, 0.72, 0.55, -0.10, 0.18], measured: [0.92, 0.88, 0.82, 0.02, -0.08], floating: [0.68, 0.62, 0.36, 0.12, 0.12],
+    grounded: [1.12, 1.08, 1.12, -0.16, -0.16], bright: [1.04, 1.16, 0.94, 0.14, 0.16], steady: [0.86, 0.96, 0.76, -0.04, -0.04],
+    lively: [1.16, 1.22, 1.08, 0.18, 0.20], wide: [1.22, 1.08, 1.02, -0.12, -0.12], light: [0.74, 0.82, 0.48, 0.10, 0.10],
+    brisk: [1.1, 1.02, 0.92, -0.08, -0.14], careful: [0.8, 0.68, 0.62, 0.04, 0.06], formal: [0.9, 0.72, 0.7, -0.02, -0.02]
+  };
+  // A second, quieter personality layer applies only while standing: residents
+  // settle onto different sides and hold their arms with slightly different ease.
+  // The values are intentionally independent of the walking gait magnitudes.
+  const idleProfiles = {
+    soft: [-0.22, 0.18], measured: [0.10, -0.08], floating: [0.18, 0.12], grounded: [-0.28, -0.16],
+    bright: [0.14, 0.24], steady: [-0.08, 0.06], lively: [0.25, -0.22], wide: [-0.18, 0.16],
+    light: [0.20, 0.10], brisk: [-0.12, -0.18], careful: [0.08, 0.04], formal: [-0.04, -0.12]
   };
 
   function drawResident(ctx, r, px, py, dir, frame, scale) {
@@ -1415,10 +1423,12 @@
     // phase, position, and stop blending; the 12 people therefore feel distinct
     // in motion without turning this renderer into a behavior system.
     const gaitProfile = gaitProfiles[p.walkStyle] || [1, 1, 1];
-    const strideScale = gaitProfile[0], armScale = gaitProfile[1], bobScale = gaitProfile[2];
+    const idleProfile = idleProfiles[p.walkStyle] || [0, 0];
+    const strideScale = gaitProfile[0], armScale = gaitProfile[1], bobScale = gaitProfile[2], leanScale = gaitProfile[3], footRollScale = gaitProfile[4];
     const gaitStep = gait * strideScale;
     const gaitBob = bob * bobScale;
     const gaitArm = gait * armScale;
+    const gaitLean = gait * leanScale;
     const pose = stopped ? 0 : Math.trunc(phase);
     // Idle blink is centered on the caller's 4→0 phase seam. Measure circular
     // distance so wrapping the phase does not create an extra open-eye frame.
@@ -1460,6 +1470,7 @@
     const movingLegFactor = 1 - postureBlend;
     // Walking feet ease into a planted work/seated pose instead of switching
     // off at the final frame of an activity transition.
+    const footRoll = gait * footRollScale * movingLegFactor;
     const stepLift = -gaitStep * movingLegFactor;
     // Switch to the compact seated/crouched geometry only after the transition
     // has visually converged. Before then, the shared walking geometry is eased
@@ -1492,6 +1503,13 @@
     // sway. Keep it activity-phase-driven so the silhouette settles exactly at
     // the same place at every loop boundary, with no renderer-owned clock.
     const workLean = working ? Math.sin(actionCycle * Math.PI * 2) * 0.22 * activityBlend : 0;
+    // A restrained lateral weight shift makes each gait read beyond amplitude
+    // alone; the periodic wave returns position and velocity smoothly at the loop seam.
+    const walkLean = gaitLean * movingLegFactor;
+    // Stationary residents keep a faint personal weight bias, eased away during
+    // movement and seated/grounded poses so it never fights their planted feet.
+    const idleLean = idleProfile[0] * (1 - movementBlend) * (1 - postureBlend);
+    const idleArmSettle = idleProfile[1] * (1 - movementBlend) * (1 - postureBlend);
     // The middle beat is a passing pose rather than a duplicate standing pose.
     // Use a raised cosine instead of a half-cycle sine: it narrows the stance at
     // phase 2 while both position and velocity return to the same value at the
@@ -1574,6 +1592,38 @@
         ctx.globalAlpha = dustAlpha * amount * 0.26;
         ctx.fillStyle = '#f0dfb1';
         ctx.fillRect(x + (x < -1 ? -1 : 1) - 8, -2, 1, 1);
+
+        // The landing point also leaves a tiny personal ground mark. These are
+        // intentionally different from the shoe's toe/heel highlights above:
+        // each motif sits behind the planted foot and is visible only at contact.
+        ctx.globalAlpha = dustAlpha * amount * 0.34;
+        ctx.fillStyle = p.trim;
+        const markX = x;
+        if (p.walkStyle === 'soft') {
+          ctx.fillRect(markX, -3, 1, 1); ctx.fillStyle = p.accent; ctx.fillRect(markX + 1, -2, 1, 1);
+        } else if (p.walkStyle === 'measured') {
+          ctx.fillRect(markX - 1, -2, 1, 1); ctx.fillRect(markX + 1, -2, 1, 1);
+        } else if (p.walkStyle === 'floating') {
+          ctx.fillRect(markX, -4, 1, 1); ctx.fillStyle = p.accent; ctx.fillRect(markX - 1, -2, 1, 1); ctx.fillRect(markX + 1, -2, 1, 1);
+        } else if (p.walkStyle === 'grounded') {
+          ctx.fillRect(markX - 1, -1, 3, 1); ctx.fillStyle = p.accent; ctx.fillRect(markX, -2, 1, 1);
+        } else if (p.walkStyle === 'bright') {
+          ctx.fillRect(markX, -3, 1, 1); ctx.fillRect(markX - 1, -2, 1, 1); ctx.fillRect(markX + 1, -2, 1, 1); ctx.fillStyle = p.accent; ctx.fillRect(markX, -1, 1, 1);
+        } else if (p.walkStyle === 'steady') {
+          ctx.fillRect(markX, -3, 1, 2); ctx.fillStyle = p.accent; ctx.fillRect(markX - 1, -2, 1, 1);
+        } else if (p.walkStyle === 'lively') {
+          ctx.fillRect(markX - 1, -3, 1, 1); ctx.fillRect(markX + 1, -3, 1, 1); ctx.fillStyle = p.accent; ctx.fillRect(markX, -2, 1, 1);
+        } else if (p.walkStyle === 'wide') {
+          ctx.fillRect(markX - 2, -2, 1, 1); ctx.fillRect(markX + 2, -2, 1, 1); ctx.fillStyle = p.accent; ctx.fillRect(markX, -1, 1, 1);
+        } else if (p.walkStyle === 'light') {
+          ctx.fillRect(markX, -3, 1, 1); ctx.fillStyle = p.accent; ctx.fillRect(markX - 1, -2, 1, 1); ctx.fillRect(markX + 1, -2, 1, 1);
+        } else if (p.walkStyle === 'brisk') {
+          ctx.fillRect(markX - 1, -3, 1, 1); ctx.fillRect(markX, -2, 1, 1); ctx.fillRect(markX + 1, -1, 1, 1);
+        } else if (p.walkStyle === 'careful') {
+          ctx.fillRect(markX, -3, 1, 1); ctx.fillStyle = p.accent; ctx.fillRect(markX - 1, -2, 1, 1); ctx.fillRect(markX + 1, -2, 1, 1);
+        } else {
+          ctx.fillRect(markX - 1, -2, 3, 1); ctx.fillStyle = p.accent; ctx.fillRect(markX, -3, 1, 1);
+        }
       };
       dust(-7, leftContact);
       dust(7, rightContact);
@@ -1838,13 +1888,13 @@
     // Keep the foot contact layer on the original anchor. Grounded work lowers
     // only the upper body below, rather than translating shoes away from the
     // contact shadow during the crouch.
-    ctx.translate(workLean, gaitBob + activityBob + toolImpact - idleBreath);
+    ctx.translate(workLean + walkLean + idleLean, gaitBob + activityBob + toolImpact - idleBreath);
     const rect = (x, y, w, h, color) => { ctx.fillStyle = color; ctx.fillRect(x - 8, y - 20, w, h); };
     const outlineColor = outlineFor(p);
     const outlineRect = (x, y, w, h) => rect(x, y, w, h, outlineColor);
     const leg = (gaitStep + activitySway) * movingLegFactor;
     const footLeg = leg + passStep;
-    const arm = seated ? 0 : (-gaitArm + workReach - activitySway * 0.5) * movingLegFactor;
+    const arm = (-gaitArm + workReach - activitySway * 0.5) * movingLegFactor + idleArmSettle;
     // Ground-work crouches lower the torso, head, arms and props as one unit,
     // while the shoes stay on the contact plane above. This keeps the oval
     // shadow attached to the feet and makes tending actions read as a bend.
@@ -1858,8 +1908,15 @@
       rect(3, 16, 5, 2, p.pants); rect(8, 16, 5, 2, p.pants);
       rect(2, 18, 5, 1, p.shoes); rect(9, 18, 5, 1, p.shoes);
     } else {
+      // Individual foot roll adds a tiny toe-first / heel-first landing cue.
+      // It only changes the shoe's top pixel row; the two-row shoe and foot
+      // anchor remain planted, and the sinusoid returns smoothly at phase wrap.
+      const leftToe = Math.max(0, footRoll), rightToe = Math.max(0, -footRoll);
+      const leftHeel = Math.max(0, -footRoll), rightHeel = Math.max(0, footRoll);
       rect(4 + footLeg, 16 + stepLift, 3, 3, p.pants); rect(9 - footLeg, 16 - stepLift, 3, 3, p.pants);
       rect(3 + footLeg, 18 + stepLift, 4, 2, p.shoes); rect(9 - footLeg, 18 - stepLift, 4, 2, p.shoes);
+      rect(4 + footLeg, 18 + stepLift, 2, 1, leftToe >= leftHeel ? p.trim : p.accent);
+      rect(10 - footLeg, 18 - stepLift, 2, 1, rightToe >= rightHeel ? p.trim : p.accent);
     }
     ctx.save();
     ctx.translate(0, groundCrouch);
