@@ -1864,6 +1864,7 @@
   const interactablesByAction = Object.create(null);
   const interactablesByType = Object.create(null);
   const interactablesByLocationAndAction = Object.create(null);
+  const actionsByLocation = Object.create(null);
   const interactablesByTargetRow = Array.from({ length: rows }, () => []);
   const interactablesByAccessRow = Array.from({ length: rows }, () => []);
   const addToIndex = (index, key, item) => {
@@ -1879,7 +1880,10 @@
     addToIndex(interactableAccessIndex, `${item.access.x},${item.access.y}`, item);
     addToIndex(interactablesByLocation, item.location, item);
     addToIndex(interactablesByType, item.type, item);
+    let locationActionSet = actionsByLocation[item.location];
+    if (!locationActionSet) actionsByLocation[item.location] = locationActionSet = new Set();
     for (const action of item.actions) {
+      locationActionSet.add(action);
       addToIndex(interactablesByAction, action, item);
       addToIndex(interactablesByLocationAndAction, `${item.location}:${action}`, item);
     }
@@ -3293,11 +3297,8 @@
       return [...actions];
     },
     locationActions(locationId) {
-      const actions = new Set();
-      for (const item of interactablesByLocation[locationId] || []) {
-        for (const action of item.actions) actions.add(action);
-      }
-      return [...actions];
+      const actions = actionsByLocation[locationId];
+      return actions ? [...actions] : [];
     },
     isInteractable(x, y, action = null, mode = 'access') {
       const items = mapQueries.interactablesAt(x, y, mode);
