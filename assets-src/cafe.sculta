@@ -15,3 +15,9 @@ table = cyl(0.7, 0.15, at=(3, -4.5, 0.8)) | mat("table-wood", color=(0.42, 0.25,
 leg = cyl(0.12, 0.8, at=(3, -4.5, 0.4)) | mat("table-wood", color=(0.42, 0.25, 0.15))
 chair = box(0.75, 0.65, 0.12, at=(1.8, -4.5, 0.72)) | mat("chair-wood", color=(0.42, 0.25, 0.15))
 chair_back = box(0.75, 0.1, 0.7, at=(1.8, -4.8, 1.05)) | mat("chair-wood", color=(0.42, 0.25, 0.15))
+# A restrained striped valance and a clear threshold sharpen the cafe's street entrance.
+awning_stripe_left = box(0.72, 0.08, 0.38, at=(-1.68, -3.78, 3.3)) | mat("awning-cream", color=(0.91, 0.78, 0.58))
+awning_stripe_right = box(0.72, 0.08, 0.38, at=(1.68, -3.78, 3.3)) | mat("awning-cream", color=(0.91, 0.78, 0.58))
+entry_step = box(1.55, 0.42, 0.16, at=(0, -3.42, 0.08)) | mat("entry-stone", color=(0.63, 0.59, 0.51))
+door_handle = sphere(0.08, at=(0.38, -3.29, 1.05)) | mat("door-brass", color=(0.89, 0.66, 0.25), metallic=0.35)
+table_cup = cyl(0.12, 0.18, at=(3, -4.5, 0.96)) | mat("cup-ceramic", color=(0.91, 0.84, 0.68))
