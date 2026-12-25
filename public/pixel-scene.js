@@ -164,7 +164,7 @@
       return [start, ...points.map(mapPoint), finish]
         .filter((point, index, all) => !index || point.x !== all[index - 1].x || point.y !== all[index - 1].y);
     };
-    const waterMarks = [], shoreMarks = [], farmTiles = [], cropTiles = [], treeTiles = [], lampTiles = [];
+    const waterMarks = [], shoreMarks = [], farmTiles = [], tilledTiles = [], cropTiles = [], treeTiles = [], lampTiles = [];
     for (let y = 0; y < rows; y += 1) for (let x = 0; x < cols; x += 1) {
       const code = canonicalTile(map.tiles?.[y]?.[x]);
       if (code === 'W' && !isHomeLand(x, y) && (x * 7 + y * 11) % 5 <= 1) {
@@ -177,8 +177,12 @@
           if (adjacent !== 'W' && adjacent !== 'B') shoreMarks.push({ x, y, side, phase: (x * 13 + y * 7 + dx * 3 + dy) % 17 });
         }
       }
-      if (code === 'Q') farmTiles.push({ x, y });
+      // Uppercase F means a fence in the modern legend, but was the legacy
+      // farm code. Keep the old fallback animated while giving modern tilled
+      // soil and interaction-only crops their own visual layers.
+      if (code === 'Q') tilledTiles.push({ x, y });
       if (code === 'C') cropTiles.push({ x, y });
+      if (code === 'F' && !modernLegend) farmTiles.push({ x, y });
       if (code === 'T') treeTiles.push({ x, y });
       if (['L', 'l'].includes(code)) lampTiles.push({ x, y });
     }
@@ -546,6 +550,16 @@
           ctx.fillStyle = '#e4c86f';
           ctx.fillRect(x * tile + 5, y * tile + 4 - lift, 1, 2);
         }
+      }
+      for (const { x, y } of tilledTiles) {
+        const phase = seconds * .8 + x * .47 + y * .91;
+        const glint = Math.round((Math.sin(phase) + 1) * .5);
+        ctx.fillStyle = '#6f4936';
+        ctx.fillRect(x * tile + 2, y * tile + 5, tile - 4, 2);
+        ctx.fillRect(x * tile + 2, y * tile + 10, tile - 4, 2);
+        ctx.fillStyle = '#b47a51';
+        ctx.fillRect(x * tile + 4 + glint, y * tile + 6, 2, 1);
+        ctx.fillRect(x * tile + 10 - glint, y * tile + 11, 2, 1);
       }
       // Crop tiles are distinct from the tilled soil they grow in. Draw a small
       // two-stage sprout over their static atlas cell so a mature row remains
