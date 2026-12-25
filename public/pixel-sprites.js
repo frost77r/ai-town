@@ -1414,6 +1414,11 @@
     // velocity at the activity-loop seam (phase 4 -> 0), avoiding a tiny wrist
     // reversal when callers provide fractional frames at display rate.
     const working = workingActivities.has(activity);
+    // Conversation gets a restrained alternating hand gesture. Reuse the activity
+    // cycle and blend so the raised hand settles cleanly when dialogue ends.
+    const conversationMotion = activity === 'socializing' ? Math.sin(actionCycle * Math.PI * 2) * activityBlend : 0;
+    const gestureLeft = Math.max(0, conversationMotion) * 1.15;
+    const gestureRight = Math.max(0, -conversationMotion) * 1.15;
     const workReach = working ? Math.sin(actionCycle * Math.PI * 2) * 0.7 * activityBlend : 0;
     // Stationary tasks shift weight between the feet in a small, full-cycle
     // sway. Keep it activity-phase-driven so the silhouette settles exactly at
@@ -1589,11 +1594,11 @@
       rect(2, 13, 3, 3, p.shirt); rect(11, 13, 3, 3, p.shirt);
       rect(3, 15, 2, 2, p.skin); rect(11, 15, 2, 2, p.skin);
     } else if (d === 'down' || d === 'up') {
-      rect(3 + arm, 12 + leg, 2, 4, p.shirt); rect(12 - arm, 12 - leg, 2, 4, p.shirt);
-      rect(2 + arm, 15 + leg, 2, 2, p.skin); rect(13 - arm, 15 - leg, 2, 2, p.skin);
+      rect(3 + arm - gestureLeft * 0.35, 12 + leg - gestureLeft, 2, 4, p.shirt); rect(12 - arm + gestureRight * 0.35, 12 - leg - gestureRight, 2, 4, p.shirt);
+      rect(2 + arm - gestureLeft * 0.45, 15 + leg - gestureLeft, 2, 2, p.skin); rect(13 - arm + gestureRight * 0.45, 15 - leg - gestureRight, 2, 2, p.skin);
     } else {
-      rect(3 + arm, 12 + leg, 2, 4, p.shirt); rect(11 - arm, 11 - leg, 2, 4, p.shirt);
-      rect(2 + arm, 15 + leg, 2, 2, p.skin); rect(13 - arm, 14 - leg, 2, 2, p.skin);
+      rect(3 + arm - gestureLeft * 0.35, 12 + leg - gestureLeft, 2, 4, p.shirt); rect(11 - arm + gestureRight * 0.35, 11 - leg - gestureRight, 2, 4, p.shirt);
+      rect(2 + arm - gestureLeft * 0.45, 15 + leg - gestureLeft, 2, 2, p.skin); rect(13 - arm + gestureRight * 0.45, 14 - leg - gestureRight, 2, 2, p.skin);
     }
     rect(4, 11, 8, 1, p.trim);
     const skinTone = (hex, amount) => {
