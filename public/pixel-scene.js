@@ -169,7 +169,7 @@
     for (let y = 0; y < rows; y += 1) for (let x = 0; x < cols; x += 1) {
       const code = canonicalTile(map.tiles?.[y]?.[x]);
       if (code === 'W' && !isHomeLand(x, y) && (x * 7 + y * 11) % 5 <= 1) {
-        waterMarks.push({ x, y, offset: (x * 2 + y) % 4, row: (x + y) % 8, color: (x + y) % 3 ? '#a7d9ca' : '#c1e4d0' });
+        waterMarks.push({ x, y, offset: (x * 2 + y) % 4, row: (x + y) % 8, color: (x + y) % 3 ? '#a7d9ca' : '#c1e4d0', glint: (x * 5 + y * 3) % 4 === 0 });
       }
       if (code === 'W' && !isHomeLand(x, y)) {
         const edges = [[-1, 0, 'left'], [1, 0, 'right'], [0, -1, 'top'], [0, 1, 'bottom']];
@@ -515,8 +515,14 @@
         ctx.fillStyle = mark.color;
         ctx.globalAlpha = 1 - blend;
         ctx.fillRect(x + drift, y, 4, 1);
+        if (mark.glint) {
+          ctx.globalAlpha = (1 - blend) * .42;
+          ctx.fillStyle = '#e7f3d5';
+          ctx.fillRect(x + drift + 1, y - 1, 2, 1);
+        }
         if (blend > 0.001) {
           ctx.globalAlpha = blend;
+          ctx.fillStyle = mark.color;
           ctx.fillRect(x + ((drift + 1) % 4), y, 4, 1);
         }
       }
