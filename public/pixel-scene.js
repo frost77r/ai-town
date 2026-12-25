@@ -1628,6 +1628,10 @@
         const spritePoint = settling < 1 ? { ...point, y: point.y - (1 - settling) * 2 } : point;
         const frame = walking ? Math.floor(((walk.distanceOffset || 0) + (point.distance || 0)) / 5) % 4 : 0;
         const priorDirection = facing.get(resident.id) || direction;
+        // A turn blend only belongs to an active route. Arrivals and idle
+        // residents must not retain a completed corner transition until a later
+        // trip happens to overwrite it.
+        if (!walking) turns.delete(resident.id);
         let turn = turns.get(resident.id);
         if (direction !== priorDirection && walking) {
           const speed = [1, 2, 4].includes(Number(state?.speed)) ? Number(state.speed) : 1;
