@@ -365,7 +365,7 @@
   // size a canvas or validate a saved tile coordinate without duplicating the
   // coordinate convention in PixelScene or a future interaction layer.
   const mapMeta = {
-    version: 5,
+    version: 6,
     name: '柳影小镇',
     coordinateSystem: 'top-left tile grid; x east, y south',
     tileSize: 16,
@@ -427,6 +427,45 @@
       lampGlowPeriodMs: 2200,
       dayNightTransitionMs: 1200,
     },
+    // PixelScene can use these constants for frame-rate independent movement:
+    // one tile always takes the same time, while arrival and turning ease out.
+    motion: {
+      tileTravelMs: 180,
+      walkCycleMs: 360,
+      walkFrames: 4,
+      arrivalEaseMs: 120,
+      turnEaseMs: 100,
+      cameraEaseMs: 180,
+      fixedFrameMs: 1000 / 60,
+      speedInvariant: true,
+    },
+    dayNight: {
+      clockMinutes: 1440,
+      phases: [
+        { id: 'night', from: 0, to: 5 * 60, overlay: 'rgba(24, 34, 68, 0.42)' },
+        { id: 'dawn', from: 5 * 60, to: 8 * 60, overlay: 'rgba(241, 174, 126, 0.12)' },
+        { id: 'day', from: 8 * 60, to: 17 * 60, overlay: 'rgba(255, 246, 198, 0)' },
+        { id: 'dusk', from: 17 * 60, to: 20 * 60, overlay: 'rgba(194, 118, 104, 0.16)' },
+        { id: 'nightfall', from: 20 * 60, to: 24 * 60, overlay: 'rgba(24, 34, 68, 0.42)' },
+      ],
+      interpolate: true,
+    },
+    seasons: {
+      cycleDays: 28,
+      themes: {
+        spring: { ground: '#78a960', meadow: '#94bd70', foliage: '#75a95c', flower: '#e9a6bd', water: '#55a5b0', weatherOverlay: 'rgba(255, 226, 218, 0.05)' },
+        summer: { ground: '#6f9d55', meadow: '#83ad5d', foliage: '#4f873e', flower: '#f3d36b', water: '#4b98aa', weatherOverlay: 'rgba(255, 239, 176, 0.04)' },
+        autumn: { ground: '#8a9a59', meadow: '#adab63', foliage: '#b56b3f', flower: '#d98958', water: '#4c8799', weatherOverlay: 'rgba(239, 167, 92, 0.06)' },
+        winter: { ground: '#a6b8a4', meadow: '#bdc9b6', foliage: '#718c84', flower: '#d6e4dc', water: '#6297a4', weatherOverlay: 'rgba(220, 236, 240, 0.16)' },
+      },
+    },
+    weather: {
+      clear: { id: 'clear', particles: 0, overlay: 'rgba(255, 255, 255, 0)' },
+      rain: { id: 'rain', particles: 90, overlay: 'rgba(62, 104, 132, 0.12)', sound: 'soft-rain' },
+      snow: { id: 'snow', particles: 70, overlay: 'rgba(221, 235, 240, 0.15)', sound: 'quiet-snow' },
+      fog: { id: 'fog', particles: 18, overlay: 'rgba(211, 220, 206, 0.18)', sound: 'low-wind' },
+    },
+    camera: { minZoom: 0.75, maxZoom: 3, zoomStep: 0.125, followLerp: 0.14, dragDamping: 0.82 },
     building: { drawOrder: 'footprint-then-roof-then-sign', roofOverhangPx: 2, signBaseline: 'upper-edge' },
   };
   // Keep prop semantics beside the tile grid so renderers can draw a layered
