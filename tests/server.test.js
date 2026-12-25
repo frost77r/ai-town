@@ -678,7 +678,30 @@ test('daily goal progress advances by real settled work duration', async () => {
   await town.runTick();
   assert.equal(own.goalProgress, 10, 'one settled 30-minute workplace action advances ten points');
 });
-
+test('daily goal completion rewards once, clamps progress, and ignores failed duration', () => {
+  const state = town._getState();
+  const def = town.RESIDENTS.find((resident) => resident.id === 'jun');
+  const own = state.residents.jun;
+  own.goal = '完成一项工作进度';
+  own.goalActivity = '从事木匠工作';
+  own.goalProgress = 90;
+  own.goalCompletedDay = null;
+  own.coins = 20;
+  own.mood = 60;
+  assert.equal(town.advanceDailyGoal(own, def, own.goalActivity,
+    { action: 'work', activity: '完成工作', target_location: def.workplace }, def.workplace, 30), true);
+  assert.equal(own.goalProgress, 100);
+  assert.equal(own.coins, 25);
+  assert.equal(own.mood, 64);
+  assert.equal(own.goalCompletedDay, state.day);
+  assert.equal(town.advanceDailyGoal(own, def, own.goalActivity,
+    { action: 'work', activity: '完成工作', target_location: def.workplace }, def.workplace, 30), false);
+  assert.equal(own.coins, 25, 'goal completion reward is issued only once per day');
+  own.goalProgress = 99;
+  assert.equal(town.advanceDailyGoal(own, def, own.goalActivity,
+    { action: 'work', activity: '完成工作', target_location: def.workplace }, def.workplace, 0), false);
+  assert.equal(own.goalProgress, 99, 'invalid duration cannot grant progress or rewards');
+});
 
 test('活动事件在居民已到场时仍产生具体子活动', () => {
   const resident = town.RESIDENTS.find((item) => item.id === 'mei');
