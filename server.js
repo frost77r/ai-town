@@ -147,7 +147,7 @@ function marketBuyPrice(itemId, market = state?.market) {
   const sell = marketSellPrice(itemId, market);
   return sell > 0 ? sell * 2 : 0;
 }
-const DEFAULT_STATE = () => ({ version: 1, tick: 0, gameMinutes: 8 * 60, day: 1, paused: false, speed: 1, updatedAt: new Date().toISOString(), weather: '晴', season: 'spring', resources: defaultResources(), farmland: emptyFarmland(), market: { inventory: { ...MARKET_DAILY_STOCK }, prices: marketPricesForDay(1), priceDay: 1, resetDay: 1 }, exploration: [], residents: Object.fromEntries(RESIDENTS.map((r) => [r.id, { location: r.home, action: 'sleep', activity: '休息', thought: '', memory: [], summary: '', relationships: { ...r.relations }, relationshipProgress: {}, relationshipScores: {}, mood: 60, energy: 75, hunger: 25, social: 35, status: '平稳', goal: '', goalActivity: '', goalProgress: 0, activeEvent: null, recentActivities: [], recentSpeech: [], speechHistory: [], lastMoveEventTick: null, relationshipHistory: [], activityEvidence: {}, activityLog: [], schedule: null, inventory: { meal: 1 }, coins: 20, inventoryCapacity: 24, giftsToday: {}, workUnitsToday: 0, workCoinsToday: 0, workDay: 1, skills: defaultSkills(r) }])), events: [], recentDialogue: [], daily: { date: new Date().toISOString().slice(0, 10), tokens: 0, calls: 0, pausedByBudget: false }, reports: [] });
+const DEFAULT_STATE = () => ({ version: 1, tick: 0, gameMinutes: 8 * 60, day: 1, paused: false, speed: 1, updatedAt: new Date().toISOString(), weather: '晴', season: 'spring', resources: defaultResources(), farmland: emptyFarmland(), market: { inventory: { ...MARKET_DAILY_STOCK }, prices: marketPricesForDay(1), priceDay: 1, resetDay: 1 }, exploration: [], residents: Object.fromEntries(RESIDENTS.map((r) => [r.id, { location: r.home, action: 'sleep', activity: '休息', thought: '', memory: [], summary: '', relationships: { ...r.relations }, relationshipProgress: {}, relationshipScores: {}, mood: 60, energy: 75, hunger: 25, social: 35, status: '平稳', goal: '', goalActivity: '', goalProgress: 0, activeEvent: null, recentActivities: [], recentSpeech: [], speechHistory: [], lastMoveEventTick: null, relationshipHistory: [], activityEvidence: {}, activityLog: [], lastAction: null, schedule: null, inventory: { meal: 1 }, coins: 20, inventoryCapacity: 24, giftsToday: {}, workUnitsToday: 0, workCoinsToday: 0, workDay: 1, skills: defaultSkills(r) }])), events: [], recentDialogue: [], daily: { date: new Date().toISOString().slice(0, 10), tokens: 0, calls: 0, pausedByBudget: false }, reports: [] });
 let state;
 let ticking = false;
 let timer;
@@ -176,6 +176,7 @@ function loadState() {
       own.activityEvidence = own.activityEvidence && typeof own.activityEvidence === 'object' && !Array.isArray(own.activityEvidence) ? own.activityEvidence : {};
       own.activityLog = Array.isArray(own.activityLog) ? own.activityLog : [];
       own.activityLog = own.activityLog.slice(-24);
+      own.lastAction = own.lastAction && typeof own.lastAction === 'object' && !Array.isArray(own.lastAction) ? own.lastAction : null;
       own.schedule = own.schedule && typeof own.schedule === 'object' && !Array.isArray(own.schedule) ? own.schedule : null;
       own.skills = normalizeSkills(own.skills, base.skills);
       for (const [id, relation] of Object.entries(own.relationships)) {
@@ -555,6 +556,17 @@ function recordActivityEvidence(own, def, decision, context = {}) {
   own.activityLog ||= [];
   own.activityLog.push({ day: context.day ?? state.day, tick: context.tick ?? state.tick, phase, category, activity: decision.activity || decision.action, location: own.location });
   own.activityLog = own.activityLog.slice(-24);
+  const descriptor = activityDescriptor(own, decision.action, decision.activity || decision.action);
+  own.lastAction = {
+    day: context.day ?? state.day,
+    tick: context.tick ?? state.tick,
+    action: decision.action,
+    activity: decision.activity || decision.action,
+    location: own.location,
+    durationMinutes: descriptor.durationMinutes,
+    energyCost: descriptor.energyCost,
+    category,
+  };
   own.schedule = { day: context.day ?? state.day, phase, workplace: def.workplace, reason: decisionReason(own, decision, def, context) };
 }
 function relationshipStage(score) { return relationLabel(score); }
@@ -624,6 +636,30 @@ function settleWorkWage(residentId, workplace) {
   addEvent('wage', `${getResident(residentId).name}完成了一段工作，获得${payment}枚金币。`, [residentId], own.location, { coins: payment });
   return payment;
 }
+function activityDurationMinutes(action, activity = '') {
+  const match = /^(gather|explore|craft|harvest|water|till|plant|sell|buy|gift|eat):(.+?)(?::(.+))?$/.exec(activity);
+  if (!match) return action === 'sleep' ? 30 : 30;
+  const [, kind, first, second] = match;
+  if (kind === 'eat') return 20;
+  if (kind === 'explore') return 45;
+  if (kind === 'craft') return Math.max(15, Number(RECIPES[first]?.minutes) || 30);
+  const quantity = ['harvest', 'water', 'till'].includes(kind) ? first.split(',').length
+    : kind === 'plant' ? first.split(',').length
+      : ['gather', 'sell', 'buy'].includes(kind) ? Math.max(1, Number(second) || 1) : 1;
+  const base = { gather: 20, harvest: 15, water: 10, till: 15, plant: 15, sell: 10, buy: 10, gift: 15 }[kind] || 30;
+  const perItem = { gather: 10, harvest: 10, water: 5, till: 5, plant: 5, sell: 5, buy: 5, gift: 0 }[kind] || 0;
+  return base + Math.max(0, quantity) * perItem;
+}
+function activityDescriptor(own, action, activity) {
+  const category = activityCategory(action, activity);
+  const match = /^(gather|explore|craft|harvest|water|till|plant|sell|buy|gift|eat):(.+?)(?::(.+))?$/.exec(activity || '');
+  const energyCost = match ? systemActionEnergyCost(own, match[1], match[2], match[3]) : null;
+  return {
+    durationMinutes: activityDurationMinutes(action, activity),
+    energyCost: Number.isFinite(energyCost) ? energyCost : null,
+    category,
+  };
+}
 function systemActionEnergyCost(own, kind, first, second) {
   if (kind === 'eat' && first === 'best') return 0;
   const quantity = ['harvest', 'water', 'till', 'plant'].includes(kind) ? first.split(',').length
@@ -669,7 +705,7 @@ function executeSystemActivity(residentId, activity) {
   else if (kind === 'gift') { item = second; ok = giveGift(residentId, first, second); }
   if (!ok) return null;
   const message = `${getResident(residentId).name}完成${activity}。`;
-  return { energyCost, item, message };
+  return { energyCost, durationMinutes: activityDurationMinutes('work', activity), category: activityCategory('work', activity), item, message };
 }
 function fallbackDecision(def, own, context = {}) {
   const mins = (context.gameMinutes ?? state.gameMinutes) % 1440;
@@ -726,7 +762,8 @@ function fallbackDecision(def, own, context = {}) {
     const activityCooldown = Math.pow(0.55, recent);
     const locationCooldown = Math.pow(0.65, samePlace);
     const repeatPenalty = activityCooldown * locationCooldown * Math.pow(0.12, exactRepeatCount);
-    candidates.push({ action, target_location: location, activity, weight: Math.max(0.05, weight * weatherPenalty * preference * activityPreference * goalBonus * daypartFactor * weekdayFactor * energyFactor * moodFactor * repeatPenalty * skillMultiplier(own, action, activity)) });
+    const descriptor = activityDescriptor(own, action, activity);
+    candidates.push({ action, target_location: location, activity, durationMinutes: descriptor.durationMinutes, energyCost: descriptor.energyCost, weight: Math.max(0.05, weight * weatherPenalty * preference * activityPreference * goalBonus * daypartFactor * weekdayFactor * energyFactor * moodFactor * repeatPenalty * skillMultiplier(own, action, activity)) });
   };
   if (workingNow) {
     if (own.location === def.workplace) {
@@ -1007,7 +1044,7 @@ function fallbackDecision(def, own, context = {}) {
   const topics = ['广场的公告好像更新了', '河边风有点大', '咖啡馆今天闻起来很香', '市场上来了新鲜食材', '图书馆有本书挺有意思', '公园里的花开得不错', '街坊们都在忙自己的事', '今天的安排比想象中顺利', '天气转凉记得多穿一点', '下次可以一起去看看', '最近大家精神都不错', '这会儿正适合慢慢聊', '早上路过时看见了新摊位', '附近的孩子玩得很开心', '镇上的小路该修整一下了', '我发现了一个安静的角落', '新做的点心大家都喜欢', '今天工作时碰到个难题', '最近几天雨水不算多', '晚上可以早点回家休息', '这附近的树长高了不少', '有人把长椅擦得很干净', '今天学到的东西挺实用', '我想起小时候的一件事', '大家互相帮忙真不错', '最近的事情终于有了进展', '河面上今天有几只水鸟', '我准备换个方法试试', '街角的灯已经修好了', '下次集市一定会更热闹', '这本书让我想到很多事', '今天做的活比预想中顺手'];
   const say = selected.action === 'talk' && other ? dialogueFor(def, other, own, selected, { ...context, day, weather }) : '';
   const thought = selected.activity === '吃点东西' ? '肚子有点饿，先找点吃的。' : selected.activity === '找人聊天' ? '想和熟人聊聊近况。' : `${selected.activity}，${weather}天也有自己的节奏。`;
-  return { action: selected.action, target_location: selected.target_location, say, thought, target_resident: other?.id || null, activity: selected.activity, goal: goal.text, goalActivity: goal.activity, candidates: available.map((candidate) => ({ id: actionCandidateId(candidate), action: candidate.action, target_location: candidate.target_location, activity: candidate.activity })) };
+  return { action: selected.action, target_location: selected.target_location, say, thought, target_resident: other?.id || null, activity: selected.activity, durationMinutes: selected.durationMinutes, energyCost: selected.energyCost, category: activityCategory(selected.action, selected.activity), goal: goal.text, goalActivity: goal.activity, candidates: available.map((candidate) => ({ id: actionCandidateId(candidate), action: candidate.action, target_location: candidate.target_location, activity: candidate.activity, durationMinutes: candidate.durationMinutes, energyCost: candidate.energyCost, category: activityCategory(candidate.action, candidate.activity) })) };
 }
 
 function decisionCandidates(def, own, context = {}) {
@@ -1204,6 +1241,7 @@ async function runTick(fetchImpl = global.fetch) {
       else if (d.action === 'wake') own.location = def.home;
       const systemResult = executeSystemActivity(def.id, d.activity || '');
       const eventResult = participateInEvent(def.id, d.activity || '');
+      const chosenDescriptor = activityDescriptor(own, d.action, d.activity || d.action);
       if (systemResult) {
         const skill = skillForActivity(d.action, d.activity);
         if (skill) awardSkill(own, skill, 1);
@@ -1214,6 +1252,16 @@ async function runTick(fetchImpl = global.fetch) {
         if (systemResult.item) addMemory(def.id, { type: 'game', text: systemResult.message, source: systemResult.item });
       }
       if (eventResult) addMemory(def.id, { type: 'event', text: `参加了${eventResult.eventId}，获得活动回馈。`, source: eventResult.eventId });
+      own.lastAction = {
+        day: state.day,
+        tick: state.tick,
+        action: d.action,
+        activity: d.activity || d.action,
+        location: own.location,
+        durationMinutes: systemResult?.durationMinutes ?? chosenDescriptor.durationMinutes,
+        energyCost: systemResult?.energyCost ?? chosenDescriptor.energyCost,
+        category: activityCategory(d.action, d.activity || d.action),
+      };
       own.action = d.action; own.activity = d.activity || d.action; own.thought = d.thought;
       own.goal = d.goal || own.goal; own.goalActivity = d.goalActivity || own.goalActivity;
       if (own.goalActivity && own.activity === own.goalActivity) own.goalProgress = clamp((own.goalProgress ?? 0) + 1);

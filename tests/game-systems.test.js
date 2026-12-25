@@ -1162,6 +1162,61 @@ test('system actions award bounded skill progress and skill shapes local choices
   assert.ok(decision.candidates.some((candidate) => candidate.activity.startsWith('gather:')));
   assert.equal(own.skills.gathering, 0, 'candidate generation has no side effects');
 });
+test('local candidates and public residents expose action duration, cost and category', async () => {
+  const state = town._getState();
+  const own = state.residents.mei;
+  const def = town.RESIDENTS.find((resident) => resident.id === 'mei');
+  own.location = 'park';
+  own.inventory = {};
+  own.energy = 80;
+  state.resources['park-wood'].remaining = 4;
+  const decision = town.fallbackDecision(def, own, {
+    gameMinutes: 12 * 60, day: state.day, weather: '晴', seed: 'action-metadata',
+    world: state, residents: town.RESIDENTS, snapshot: state.residents,
+  });
+  const gather = decision.candidates.find((candidate) => candidate.activity === 'gather:park-wood:1');
+  assert.ok(gather);
+  assert.equal(gather.durationMinutes, 30);
+  assert.equal(gather.energyCost, 3);
+  assert.equal(gather.category, 'gather');
+  const response = await fetch(`${baseUrl}/api/state`);
+  const view = await response.json();
+  assert.equal(view.residents.find((resident) => resident.id === 'mei').lastAction, null);
+});
+
+test('settled system action records public lastAction metadata without duplicate mutation', async () => {
+  const state = town._getState();
+  const own = state.residents.mei;
+  own.location = 'park';
+  own.inventory = {};
+  own.energy = 80;
+  state.resources['park-wood'].remaining = 4;
+  const def = town.RESIDENTS.find((resident) => resident.id === 'mei');
+  const decision = town.fallbackDecision(def, own, {
+    gameMinutes: 12 * 60, day: state.day, weather: '晴', seed: 'settled-action-metadata',
+    world: state, residents: town.RESIDENTS, snapshot: state.residents,
+  });
+  const gather = decision.candidates.find((candidate) => candidate.activity === 'gather:park-wood:1');
+  assert.ok(gather);
+  state.tick = 0;
+  state.gameMinutes = 12 * 60;
+  for (let seed = 1; seed < 10000; seed += 1) {
+    const candidate = town.fallbackDecision(def, own, {
+      gameMinutes: 12 * 60, day: state.day, weather: '晴', seed,
+      world: state, residents: town.RESIDENTS, snapshot: state.residents,
+    });
+    if (candidate.activity === gather.activity) {
+      state.tick = seed - 1;
+      await town.runTick();
+      break;
+    }
+  }
+  assert.equal(own.lastAction.activity, 'gather:park-wood:1');
+  assert.equal(own.lastAction.durationMinutes, 30);
+  assert.equal(own.lastAction.energyCost, 3);
+  assert.equal(own.lastAction.category, 'gather');
+  assert.equal(own.inventory.wood, 1);
+});
 test('invalid market quotes fall back to bounded item prices for sale and purchase', () => {
   const state = town._getState();
   const resident = state.residents.mei;
