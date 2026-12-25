@@ -491,7 +491,8 @@
       mark(far, 12, 2, 1, '#78c7db'); mark(far + side, 11 + waterArc, 1, 1, '#bfe8ee');
     } else if (activity === 'chopping') {
       const gripY = 10 - toolLift * 0.7;
-      const toolLean = swing * 0.72;
+      const toolImpactPulse = Math.pow((1 + Math.cos(cycle * Math.PI / 2)) / 2, 2);
+      const toolLean = swing * 0.72 + side * toolImpactPulse * 0.12;
       const toolMark = (x, y, w, h, color) => mark(x + (y - gripY) * toolLean, y, w, h, color);
       toolMark(hand, 6 - toolLift, 1, 9, wood); toolMark(hand - side, 5 - toolLift, 4, 2, metal);
       toolMark(hand + side * 3, 7 - toolLift, 1, 2, metal);
@@ -514,7 +515,8 @@
       mark(7, 12, 1, 3, '#735647'); mark(10, 13, 1, 1, '#735647');
     } else if (activity === 'mining') {
       const gripY = 11 - toolLift * 0.7;
-      const toolLean = swing * 0.68;
+      const toolImpactPulse = Math.pow((1 + Math.cos(cycle * Math.PI / 2)) / 2, 2);
+      const toolLean = swing * 0.68 + side * toolImpactPulse * 0.1;
       const toolMark = (x, y, w, h, color) => mark(x + (y - gripY) * toolLean, y, w, h, color);
       toolMark(hand, 8 - toolLift, 1, 8, wood); toolMark(hand - side, 7 - toolLift, 5, 2, metal);
       toolMark(hand + side * 3, 9 - toolLift, 2, 1, metal);
