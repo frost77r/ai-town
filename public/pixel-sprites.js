@@ -2179,12 +2179,22 @@
     else if (p.earMark === 'chain') { rect(12, 6, 1, 1, p.trim); rect(12, 8, 1, 1, p.accent); rect(13, 9, 1, 1, p.trim); }
     ctx.restore();
 
-    // A resident-specific shoulder stitch gives every outfit a readable accent
-    // even when the torso pin is hidden by a tool or the resident faces away.
-    // The surrounding trim keeps the small color mark legible at normal zoom.
-    rect(4, 12, 2, 2, p.accent);
-    rect(5, 12, 1, 1, p.trim);
-    rect(10, 12, 2, 2, p.trim);
+    // A resident-specific shoulder insignia gives each outfit a high-contrast
+    // silhouette cue even when the torso pin is hidden by a carried prop.
+    // Keep the mark inside the existing sleeve/shoulder footprint in every view.
+    if (p.beltMark === 'flower') { rect(4, 12, 1, 1, p.trim); rect(5, 11, 1, 1, p.accent); rect(6, 12, 1, 1, p.trim); }
+    else if (p.beltMark === 'knot') { rect(4, 12, 1, 2, p.accent); rect(5, 11, 1, 1, p.trim); rect(6, 12, 1, 2, p.accent); }
+    else if (p.beltMark === 'leaf') { rect(4, 12, 2, 1, p.trim); rect(5, 11, 1, 1, p.accent); rect(6, 13, 1, 1, p.trim); }
+    else if (p.beltMark === 'double') { rect(4, 11, 3, 1, p.accent); rect(4, 13, 3, 1, p.trim); }
+    else if (p.beltMark === 'gem') { rect(4, 11, 2, 1, p.trim); rect(5, 12, 1, 1, '#fff0c2'); rect(6, 13, 1, 1, p.accent); }
+    else if (p.beltMark === 'wave') { rect(4, 11, 1, 1, p.trim); rect(5, 12, 1, 1, p.accent); rect(6, 13, 1, 1, p.trim); }
+    else if (p.beltMark === 'bow') { rect(4, 11, 1, 1, p.accent); rect(6, 11, 1, 1, p.accent); rect(5, 12, 1, 2, p.trim); }
+    else if (p.beltMark === 'bar') { rect(4, 11, 3, 1, p.trim); rect(5, 12, 1, 2, p.accent); }
+    else if (p.beltMark === 'moon') { rect(4, 11, 2, 1, p.trim); rect(4, 12, 1, 1, p.accent); rect(5, 13, 2, 1, p.trim); }
+    else if (p.beltMark === 'gear') { rect(4, 11, 1, 1, p.trim); rect(5, 12, 1, 2, p.accent); rect(6, 11, 1, 1, p.trim); }
+    else if (p.beltMark === 'sprout') { rect(5, 12, 1, 2, p.accent); rect(4, 11, 1, 1, p.trim); rect(6, 11, 1, 1, p.trim); }
+    else if (p.beltMark === 'stitch') { rect(4, 11, 1, 1, p.accent); rect(5, 12, 1, 1, p.trim); rect(6, 13, 1, 1, p.accent); }
+    rect(10, 12, 1, 1, p.trim);
     rect(10, 13, 1, 1, p.accent);
 
     // A second, resident-specific garment motif sits at the neckline/back yoke.
