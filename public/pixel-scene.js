@@ -1592,13 +1592,13 @@
         const followScale = Math.min(width / (cols * tile), height / (rows * tile)) * aimZoom;
         aimCamX = (cols * tile / 2 - point.x) * followScale;
         aimCamY = (rows * tile / 2 - point.y) * followScale;
-        clampCamera(); canvas.dispatchEvent(new CustomEvent('pixel-resident', { detail: resident.id, bubbles: true })); scheduleFrame(); return;
+        clampCamera(); canvas.dispatchEvent(new CustomEvent('pixel-resident', { detail: resident.id, bubbles: true })); setMapActionStatus(`已选中居民：${resident.name || '居民'}`); scheduleFrame(); return;
       }
       selectedResident = null;
       const building = hitBuilding(worldX, worldY);
-      if (building) { canvas.dispatchEvent(new CustomEvent('pixel-location', { detail: building.id, bubbles: true })); return; }
+      if (building) { canvas.dispatchEvent(new CustomEvent('pixel-location', { detail: building.id, bubbles: true })); setMapActionStatus(`已选中地点：${building.name || '建筑'}`); return; }
       const place = hitPlace(worldX, worldY);
-      if (place) canvas.dispatchEvent(new CustomEvent('pixel-location', { detail: place[0], bubbles: true }));
+      if (place) { canvas.dispatchEvent(new CustomEvent('pixel-location', { detail: place[0], bubbles: true })); setMapActionStatus(`已选中地点：${placeNames[place[0]] || place[0]}`); }
     };
     const wheel = event => {
       event.preventDefault();
