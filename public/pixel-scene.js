@@ -426,6 +426,27 @@
       if (origin && origin !== destination) beginMove(resident, origin, destination);
     }
 
+    function syncResidentWalks() {
+      // Resolve API location changes before camera targeting and depth sorting.
+      // A completed visual trip may still be waiting for the next heartbeat;
+      // its destination key means the resident is already at that endpoint, so
+      // do not replay the whole route when the server finally catches up.
+      for (const resident of state?.residents || []) {
+        const old = previous.get(resident.id);
+        const activeWalk = walks.get(resident.id);
+        const destination = resident.location;
+        if (old && old !== destination
+          && activeWalk?.destination !== destination
+          && travelKeys.get(resident.id) !== destination) {
+          if (activeWalk) {
+            const progress = clamp((elapsed - activeWalk.start) / activeWalk.duration, 0, 1);
+            beginMove(resident, old, destination, pointAt(activeWalk, progress), activeWalk, progress);
+          } else beginMove(resident, old, destination);
+        }
+        previous.set(resident.id, destination);
+      }
+    }
+
     function easedProgress(progress) {
       // Keep a constant cruise speed for most of the route, then brake smoothly
       // into the destination. The landing curve has a unit slope at cruise entry
@@ -1315,6 +1336,7 @@
 
     function draw(now = performance.now()) {
       state = getState?.() || state; if (!state) return; syncResidentState(); updateBubbles(); assignResidentSprites();
+      syncResidentWalks();
       for (const resident of state.residents || []) ensureTravelWalk(resident);
       followTarget();
       const base = Math.min(width / (cols * tile), height / (rows * tile)), scale = base * zoom;
