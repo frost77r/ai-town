@@ -1,4 +1,11 @@
-## 第 31 轮 loop（2026-12-25）：交互菜单动作筛选单次遍历
+## 第 32 轮 loop（2026-12-25）：动作目录去掉中间扁平数组
+
+- 先核对近期提交与地图现状，并从 `server.js` 确认 12 个地点 ID；地图继续沿用 96×72 格、12 栋建筑/anchors、54 条路径和 49 个交互点，不重复扩充已完成的探索内容。
+- `actionsAt()` 和 `locationActions()` 原本用 `flatMap()` 拼出所有动作后再交给 `Set` 去重；现在逐个交互点和动作直接插入 `Set`，结果仍按首次出现顺序去重，减少动作数量等长的中间扁平数组分配。
+- 仅修改 `public/pixel-map.js` 和本文档；验证 JS 语法、动作结果与旧实现一致、`PixelMap.validate()`、`git diff --check` 和全量 `npm test`。不启动常驻服务、不 push、不改 `data/`。
+
+---
+
 
 - 阅读第 30 轮交互菜单视口组装记录，复核 `server.js` 的 `square`、`cafe`、`library`、`park`、`market`、`bakery`、`clinic`、`school`、`workshop`、`river`、`homes`、`townhall` 12 个地点 ID；沿用既有 96×72 地图、12 栋建筑/anchors、54 条路径和 49 个交互点，不重复扩充地图内容。
 - `interactionOptionsInBounds()` 已单遍组装可见交互项，但对每个有 action 筛选的项目，仍先以 `some()` 检查匹配、再 `filter()` 构造动作列表，并另行过滤能力。本轮在一趟动作遍历中同时收集匹配动作，命中后再单遍筛选能力；未指定动作时仍复制完整数组，结果字段、次序、角色副本和空筛选语义不变。

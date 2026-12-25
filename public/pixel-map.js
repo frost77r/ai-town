@@ -3288,10 +3288,16 @@
     },
     actionsAt(x, y, mode = 'access') {
       const items = mapQueries.interactablesAt(x, y, mode);
-      return [...new Set(items.flatMap((item) => item.actions))];
+      const actions = new Set();
+      for (const item of items) for (const action of item.actions) actions.add(action);
+      return [...actions];
     },
     locationActions(locationId) {
-      return [...new Set((interactablesByLocation[locationId] || []).flatMap((item) => item.actions))];
+      const actions = new Set();
+      for (const item of interactablesByLocation[locationId] || []) {
+        for (const action of item.actions) actions.add(action);
+      }
+      return [...actions];
     },
     isInteractable(x, y, action = null, mode = 'access') {
       const items = mapQueries.interactablesAt(x, y, mode);
