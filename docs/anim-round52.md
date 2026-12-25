@@ -263,3 +263,9 @@
 - 粒子绘制复用固定数量与视觉时钟，不改变服务端天气、居民路线、状态或 API；仅修改 `public/app.js` 与本动画记录，未启动常驻服务。
 
 **验证：**已运行 `node --check public/app.js`、`node --check public/three-scene.js`、`npm test`（78 项通过）、`git diff --check`；未做真实浏览器/设备截图验证。
+## 第 88 轮 Canvas 居民步态相位错峰（2026-12-25）
+
+- Canvas 居民开始路线时为每位居民复用稳定的身份相位偏移，并在路线中继续叠加行走距离；多位居民同时出发时不再脚步完全同相，降低群体动作机械同步感。
+- 不改变路线插值、巡航速度、到达刹车曲线、朝向、活动动作、暂停/减少动态效果或状态 API；仅修改 `public/app.js` 与本记录，未启动常驻服务。
+
+**验证：**已运行 `node --check public/app.js`、`node --check public/three-scene.js`、`npm test`（78 项通过）、`git diff --check`；未做真实浏览器/设备截图验证。
