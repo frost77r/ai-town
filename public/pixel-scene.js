@@ -185,6 +185,7 @@
     const canopySeeds = [];
     const weatherPuddles = [];
     const cloudShadowTiles = [];
+    const grassTufts = [];
     const woodlandFireflies = isModernMap ? [
       { x: 0.7, y: 2.4, phase: 0.2 }, { x: 2.4, y: 6.2, phase: 1.7 },
       { x: 4.6, y: 2.8, phase: 3.1 }, { x: 3.7, y: 5.1, phase: 4.4 },
@@ -240,6 +241,12 @@
         // Sparse grass-only shade marks move slowly like high cloud cover,
         // adding soft daylight depth without washing out paths or landmarks.
         cloudShadowTiles.push({ x, y, phase: (x * 1.13 + y * 1.71) % (Math.PI * 2), span: 2 + (x + y) % 3 });
+      }
+      if (code === 'G' && !nearBuilding(x + .5, y + .5) && !isRoad(x + .5, y + .5)
+        && !nearAnchor(x + .5, y + .5) && (x * 17 + y * 31) % 41 === 0) {
+        // Sparse, low tufts add meadow texture without crowding routes, landmarks,
+        // or existing flower clusters. Each tuft has a stable world-space phase.
+        grassTufts.push({ x, y, phase: (x * 1.9 + y * 2.7) % (Math.PI * 2) });
       }
     }
     const waterSkimmers = isModernMap
@@ -948,6 +955,28 @@
         ctx.fillStyle = color[seed.color];
         ctx.fillRect(Math.round(x), Math.round(y), flutter ? 2 : 1, 1);
         if (flutter) ctx.fillRect(Math.round(x + (Math.cos(phase) > 0 ? 1 : 0)), Math.round(y - 1), 1, 1);
+      }
+      ctx.restore();
+    }
+    function drawGrassTufts(now) {
+      if (!grassTufts.length) return;
+      const season = String(state?.season || 'spring').toLowerCase();
+      const winter = season === 'winter';
+      const weather = String(state?.weather || '晴');
+      const subdued = weather === '雨' || weather === '雪' || weather === '雾';
+      const seconds = reduceMotion ? 0 : now / 1000;
+      const colors = winter ? ['#a8b39a', '#c1c3a3']
+        : season === 'autumn' ? ['#9caa63', '#c0a65e'] : ['#78a760', '#a6bd71'];
+      ctx.save();
+      for (const tuft of grassTufts) {
+        const sway = reduceMotion ? 0 : Math.sin(seconds * .72 + tuft.phase) * 1.35;
+        const x = tuft.x * tile, y = tuft.y * tile;
+        ctx.globalAlpha = subdued ? .42 : .72;
+        ctx.fillStyle = colors[(tuft.x + tuft.y) % colors.length];
+        ctx.fillRect(Math.round(x + 5 + sway), y + 8, 2, 2);
+        ctx.fillRect(Math.round(x + 8 + sway * .6), y + 6, 2, 3);
+        ctx.fillStyle = winter ? '#d2d5bd' : colors[(tuft.x + tuft.y + 1) % colors.length];
+        ctx.fillRect(Math.round(x + 10 + sway * .35), y + 9, 2, 1);
       }
       ctx.restore();
     }
@@ -2675,6 +2704,7 @@
       drawFarmlandState();
       drawFlowerMotion(elapsed);
       drawMorningDew(now);
+      drawGrassTufts(elapsed);
       drawTreeMotion(elapsed);
       drawWindowGlow(state.gameTime, now);
       drawAmbient(elapsed);
