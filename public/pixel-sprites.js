@@ -1695,6 +1695,11 @@
       ctx.lineTo(x, y + radius); ctx.quadraticCurveTo(x, y, x + radius, y);
     }
     ctx.fill(); ctx.stroke();
+    // A thin inset highlight keeps the white balloon legible against bright
+    // grass and snow without introducing blur or non-pixel canvas effects.
+    ctx.beginPath();
+    ctx.moveTo(x + 6, y + 2); ctx.lineTo(x + width - 6, y + 2);
+    ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 1; ctx.stroke();
     ctx.beginPath(); ctx.moveTo(bubbleX - 3, y + height - 1); ctx.lineTo(bubbleX, y + height + 4); ctx.lineTo(bubbleX + 3, y + height - 1);
     ctx.fillStyle = '#fffdf4'; ctx.fill();
     // Stroke only the two tail edges, then mask the bubble's bottom border at
