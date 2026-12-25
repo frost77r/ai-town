@@ -350,15 +350,18 @@ function addProps() {
   const lampPositions = [[-10.5, -8.7], [-4.2, -3.2], [7.1, 1.5], [5.8, 8.6], [13.4, 6.5]];
   const lampPoles = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.09, 0.13, 3.3, 6), lampMetal, lampPositions.length);
   const lampHeads = new THREE.InstancedMesh(new THREE.BoxGeometry(0.52, 0.38, 0.52), streetlampMaterial, lampPositions.length);
-  lampPoles.name = 'streetlamp-poles'; lampHeads.name = 'streetlamp-heads';
+  const lampCaps = new THREE.InstancedMesh(new THREE.BoxGeometry(0.64, 0.08, 0.64), lampMetal, lampPositions.length);
+  const lampBases = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.2, 0.23, 0.08, 8), lampMetal, lampPositions.length);
+  lampPoles.name = 'streetlamp-poles'; lampHeads.name = 'streetlamp-heads'; lampCaps.name = 'streetlamp-caps'; lampBases.name = 'streetlamp-bases';
   lampPositions.forEach(([x, z], index) => {
-    for (const [mesh, y] of [[lampPoles, 1.65], [lampHeads, 3.38]]) {
+    for (const [mesh, y] of [[lampPoles, 1.65], [lampHeads, 3.38], [lampCaps, 3.59], [lampBases, 0.04]]) {
       instanceTransform.position.set(x, y, z); instanceTransform.rotation.set(0, 0, 0); instanceTransform.scale.set(1, 1, 1); instanceTransform.updateMatrix(); mesh.setMatrixAt(index, instanceTransform.matrix);
     }
   });
-  lampPoles.instanceMatrix.needsUpdate = true; lampHeads.instanceMatrix.needsUpdate = true;
-  lampPoles.castShadow = true; lampHeads.castShadow = true;
-  world.add(lampPoles, lampHeads);
+  lampPoles.instanceMatrix.needsUpdate = true; lampHeads.instanceMatrix.needsUpdate = true; lampCaps.instanceMatrix.needsUpdate = true; lampBases.instanceMatrix.needsUpdate = true;
+  lampPoles.castShadow = lampHeads.castShadow = lampCaps.castShadow = lampBases.castShadow = true;
+  lampBases.receiveShadow = true;
+  world.add(lampPoles, lampHeads, lampCaps, lampBases);
   const bridgeCenter = new THREE.Vector3(18.15, 0, 2.3);
   const deck = new THREE.Mesh(new THREE.BoxGeometry(5.8, 0.2, 1.7), makeMaterial(0x9a6c43));
   deck.position.set(bridgeCenter.x, 0.12, bridgeCenter.z); deck.name = 'bridge-deck'; deck.castShadow = true; deck.receiveShadow = true; world.add(deck);
