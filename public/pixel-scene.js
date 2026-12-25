@@ -184,6 +184,7 @@
     const waterMarks = [], currentMarks = [], shoreMarks = [], riverFish = [], farmTiles = [], cropTiles = [], flowerTiles = [], treeTiles = [], lampTiles = [];
     const canopySeeds = [];
     const weatherPuddles = [];
+    const cloudShadowTiles = [];
     const woodlandFireflies = isModernMap ? [
       { x: 0.7, y: 2.4, phase: 0.2 }, { x: 2.4, y: 6.2, phase: 1.7 },
       { x: 4.6, y: 2.8, phase: 3.1 }, { x: 3.7, y: 5.1, phase: 4.4 },
@@ -233,6 +234,12 @@
         // Wet/snowy ground accents are sparse, stable world props rather than
         // per-frame random marks. Their weather response is drawn below.
         weatherPuddles.push({ x, y, phase: (x * 1.7 + y * 2.3) % (Math.PI * 2), wide: (x + y) % 3 });
+      }
+      if (code === 'G' && !nearBuilding(x + .5, y + .5) && !isRoad(x + .5, y + .5)
+        && !nearAnchor(x + .5, y + .5) && (x * 23 + y * 37) % 29 === 0) {
+        // Sparse grass-only shade marks move slowly like high cloud cover,
+        // adding soft daylight depth without washing out paths or landmarks.
+        cloudShadowTiles.push({ x, y, phase: (x * 1.13 + y * 1.71) % (Math.PI * 2), span: 2 + (x + y) % 3 });
       }
     }
     const waterSkimmers = isModernMap
@@ -1136,6 +1143,32 @@
           const glint = (seconds * .38 + puddle.phase) % 1;
           ctx.globalAlpha *= 1 - glint;
           ctx.fillRect(left + offset + Math.round(glint * Math.max(1, width - 3)), top + 6, 2, 1);
+        }
+      }
+      ctx.restore();
+    }
+    function drawCloudShadows(now) {
+      if (!cloudShadowTiles.length) return;
+      const weather = String(state?.weather || '晴');
+      // Overcast/rain have already dimmed the scene; only clear and breezy
+      // conditions get these slow, low-contrast patches of canopy-like shade.
+      if (!['晴', '多云', '风'].includes(weather)) return;
+      const daylight = 1 - tone(state?.gameTime, now).starAlpha;
+      if (daylight < .08) return;
+      const seconds = reduceMotion ? 0 : now / 1000;
+      ctx.save();
+      for (const patch of cloudShadowTiles) {
+        const drift = reduceMotion ? 0 : Math.sin(seconds * .11 + patch.phase) * 1.5;
+        const pulse = reduceMotion ? .5 : (Math.sin(seconds * .18 + patch.phase) + 1) * .5;
+        ctx.globalAlpha = daylight * (.035 + pulse * .035);
+        ctx.fillStyle = '#263b43';
+        const x = patch.x * tile + Math.round(drift);
+        const y = patch.y * tile;
+        // Softness is simulated with staggered pixel rows, staying within the
+        // source cell so roads, buildings, props and characters remain clear.
+        for (let row = 0; row < 4; row += 1) {
+          const inset = row === 0 || row === 3 ? 2 : 0;
+          ctx.fillRect(x + inset, y + 4 + row * 2, Math.max(1, patch.span * 2 - inset * 2), 2);
         }
       }
       ctx.restore();
@@ -2637,6 +2670,7 @@
       drawSeasonalAtmosphere(now, elapsed);
       drawWeatherAtmosphere(now, elapsed);
       drawWeatherGround(now);
+      drawCloudShadows(now);
       drawFarmAnimation(elapsed);
       drawFarmlandState();
       drawFlowerMotion(elapsed);
