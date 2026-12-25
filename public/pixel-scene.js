@@ -611,6 +611,27 @@
         else ctx.fillRect(left + 4 + wave, top + tile - 3, 8, 2);
       }
       const moonlight = tone(state?.gameTime, now).starAlpha;
+      // A few open-water tiles carry soft, expanding pixel ripples through the
+      // day as well as at night. Their centers and phase are map-stable, and
+      // the ring stays inside its tile so it cannot spill over bridges or banks.
+      for (let index = 4; index < waterMarks.length; index += 13) {
+        const mark = waterMarks[index];
+        const phase = ((seconds * 0.22 + mark.offset * 0.19 + mark.row * 0.07) % 1 + 1) % 1;
+        const radius = 1 + Math.floor(phase * 4);
+        const alpha = (1 - phase) * (0.09 + moonlight * 0.08);
+        const centerX = mark.x * tile + 8;
+        const centerY = mark.y * tile + 8;
+        ctx.fillStyle = '#c4e4d9';
+        ctx.globalAlpha = alpha;
+        // Four separated strokes read as a ring at native pixel scale without
+        // making the current look like a bright resource marker.
+        ctx.fillRect(centerX - radius, centerY - radius, radius, 1);
+        ctx.fillRect(centerX + 1, centerY - radius, radius, 1);
+        ctx.fillRect(centerX - radius, centerY + radius, radius, 1);
+        ctx.fillRect(centerX + 1, centerY + radius, radius, 1);
+        ctx.fillRect(centerX - radius, centerY - radius + 1, 1, radius * 2 - 1);
+        ctx.fillRect(centerX + radius, centerY - radius + 1, 1, radius * 2 - 1);
+      }
       // Tiny fish silhouettes turn occasional deep-water tiles into quiet signs
       // of life; their looping movement stays within each water cell and fades
       // in under moonlight so it never reads as a daytime resource marker.
