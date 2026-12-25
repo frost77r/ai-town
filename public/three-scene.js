@@ -1264,9 +1264,11 @@ function updateResidents(delta = 1 / 60) {
       model.userData.moveSpeed = 0;
     }
     const walking = travel > 1e-5;
-    if (walking) {
+    if (distance > 1e-5) {
+      // Keep the body turning with the smoothed travel heading even when a
+      // sharp reversal temporarily leaves no forward projection to travel.
       model.userData.facingYaw = Math.atan2(moveDirectionX, moveDirectionZ);
-      model.userData.walkDistance = (model.userData.walkDistance || 0) + travel;
+      if (walking) model.userData.walkDistance = (model.userData.walkDistance || 0) + travel;
     } else if (!directPosition && !paused && distance <= settleDistance) {
       const anchor = activityAnchors[def.location];
       if (anchor) model.userData.facingYaw = Math.atan2(anchor[0], anchor[1]);
