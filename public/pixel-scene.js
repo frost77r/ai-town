@@ -1087,15 +1087,42 @@
       }
       ctx.restore();
     }
+    function activityMotionFor(activity, action) {
+      const keys = [activity, action].filter(Boolean).map(value => String(value).toLowerCase().trim());
+      for (const key of keys) {
+        const exact = map.activityMotion?.[key];
+        if (exact) return exact;
+        const prefix = key.split(':', 1)[0];
+        if (map.activityMotion?.[prefix]) return map.activityMotion[prefix];
+      }
+      const aliases = [
+        [/fish|钓|捕鱼|观察水流|修补渔网/, 'fish'],
+        [/min(e|ing)|ore|采矿|挖矿/, 'mine'],
+        [/gather|forage|采集|采摘/, 'gather'],
+        [/harvest|收获|收割/, 'harvest'],
+        [/craft|制作|合成|建造|修理|打磨|整理工具/, 'craft'],
+        [/cook|烘焙|做饭|烹饪|准备明日食材|招待客人|清洁烤炉|喝咖啡|尝试新品|吃点东西/, 'cook'],
+        [/read|study|阅读|学习|读报|整理书架|给人推荐书|备课学习|画画做题|阅读来信/, 'read'],
+        [/water|浇水|照料花草/, 'water'],
+        [/plant|farm|种/, 'plant'],
+        [/wood|tree|砍|木/, 'chop'],
+        [/talk|chat|聊|conversation|接待居民|和邻居闲聊|找人聊天/, 'talk'],
+        [/rest|休|sit|坐/, 'rest'],
+      ];
+      const match = aliases.find(([pattern]) => keys.some(key => pattern.test(key)));
+      return map.activityMotion?.[match?.[1]] || map.activityMotion?.default;
+    }
     function drawActivityVisual(resident, point, walking, forcedActivity = null, forcedAction = null, direction = 'down') {
       if (walking) return;
       const action = forcedAction || activityKey(resident.action);
       const activity = forcedActivity || activityKey(resident.activity || action);
-      // Keep prop/body accents on the same authored cadence as the activity
-      // motion contract instead of giving every action an arbitrary 360 ms loop.
-      // Unknown or free-form activity labels retain the shared idle rhythm.
-      const motion = map.activityMotion?.[activity] || map.activityMotion?.[action] || map.activityMotion?.default;
-      const loopMs = Number.isFinite(motion?.loopMs) && motion.loopMs > 0 ? motion.loopMs : 900;
+      // Activity strings may carry an item suffix (for example
+      // `gather:park-wood:1`) or be human-readable Chinese labels. Resolve both
+      // forms to the map's authored cadence so action props and body accents do
+      // not silently fall back to the generic idle loop.
+      const motion = activityMotionFor(activity, action);
+      const loopMsValue = Number(motion?.loopMs);
+      const loopMs = Number.isFinite(loopMsValue) && loopMsValue > 0 ? loopMsValue : 900;
       const phase = reduceMotion ? 0 : elapsed / loopMs * Math.PI * 2 + residentPhase(resident.id) * Math.PI * 2;
       const pulse = Math.sin(phase) * 0.5 + 0.5;
       const lift = Math.round(pulse * 2);
