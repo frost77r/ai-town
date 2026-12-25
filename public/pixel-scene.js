@@ -62,6 +62,7 @@
     let reduceMotion = !!reduceMotionQuery?.matches;
     let autoFollow = true, followedResident = null, selectedResident = null;
     const previous = new Map(), walks = new Map(), arrivals = new Map(), facing = new Map(), turns = new Map(), bubbles = new Map();
+    const travelKeys = new Map();
     let lastEvents = new Set(), lastBubbleEvents = null, lastBubbleTick = null, eventLookupSource = null, eventLookup = new Map(), tileset = null, atlasReady = false, characters = null, charactersReady = false;
     const atlasCells = [], spriteGroups = [];
     let characterColumns = 0, characterRows = 0;
@@ -332,6 +333,41 @@
       return segments;
     }
 
+    const isTraveling = resident => {
+      const value = activityKey(resident?.action);
+      const status = String(resident?.status || '').toLowerCase();
+      return value === 'move' || value === 'travel' || /正在路上|路上|travel/.test(`${value} ${status}`);
+    };
+    function rememberedTravelOrigin(resident) {
+      const destination = resident?.location;
+      const history = Array.isArray(resident?.recentActivities) ? resident.recentActivities : [];
+      const locationByName = new Map(Object.entries(placeNames).map(([id, name]) => [name, id]));
+      for (const event of state?.events || []) {
+        if (event?.type !== 'move' || event.location !== destination || !(event.people || []).includes(resident?.id)) continue;
+        const match = String(event.text || '').match(/从(.+?)前往(.+?)(?:。|$)/);
+        const origin = match && locationByName.get(match[1]);
+        if (origin && origin !== destination) return origin;
+      }
+      for (let index = history.length - 1; index >= 0; index -= 1) {
+        const location = history[index]?.location;
+        if (location && location !== destination) return location;
+      }
+      if (resident?.home && resident.home !== destination) return resident.home;
+      const candidates = placeIds.filter(id => id !== destination);
+      return candidates.length ? candidates[residentSeed(resident?.id) % candidates.length] : null;
+    }
+    function ensureTravelWalk(resident) {
+      if (!isTraveling(resident) || walks.has(resident.id)) return;
+      const destination = resident?.location;
+      if (!destination || travelKeys.get(resident.id) === destination) return;
+      // A scene can mount after a poll has already changed the API location. Use
+      // the resident's last distinct activity location as the visual origin so a
+      // "正在路上" resident never appears to have vanished at the destination.
+      travelKeys.set(resident.id, destination);
+      const origin = rememberedTravelOrigin(resident);
+      if (origin && origin !== destination) beginMove(resident, origin, destination);
+    }
+
     function easedProgress(progress) {
       // Keep a constant cruise speed for most of the route, then brake smoothly
       // into the destination. The landing curve has a unit slope at cruise entry
@@ -402,7 +438,7 @@
       // A state refresh can remove a resident while an atlas load or route is in
       // flight. Drop those transient entries so a later resident cannot inherit
       // a stale walk, bubble, facing, or atlas slot.
-      for (const collection of [previous, walks, arrivals, facing, turns, bubbles, spriteSeeds]) {
+      for (const collection of [previous, walks, arrivals, facing, turns, bubbles, spriteSeeds, travelKeys]) {
         for (const id of collection.keys()) if (!active.has(id)) collection.delete(id);
       }
     }
@@ -1205,6 +1241,7 @@
 
     function draw(now = performance.now()) {
       state = getState?.() || state; if (!state) return; syncResidentState(); updateBubbles(); assignResidentSprites();
+      for (const resident of state.residents || []) ensureTravelWalk(resident);
       followTarget();
       const base = Math.min(width / (cols * tile), height / (rows * tile)), scale = base * zoom;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.imageSmoothingEnabled = false;
