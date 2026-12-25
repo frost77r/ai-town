@@ -81,6 +81,7 @@ const streetlampMaterial = new THREE.MeshStandardMaterial({ color: 0xe9c978, emi
 const loadingLocations = new Set();
 const loadingResidents = new Set();
 const failedLocations = new Set();
+const streetlampLights = [];
 const loader = new GLTFLoader();
 const weatherParticles = new THREE.Group();
 let weatherParticlesObject = null;
@@ -221,6 +222,24 @@ function addWaterRipples() {
   ripples.instanceColor.needsUpdate = true;
   waterRipples.add(ripples);
   world.add(waterRipples);
+  const waterHighlightMaterial = new THREE.MeshBasicMaterial({ color: 0xd5f5df, transparent: true, opacity: 0.26, depthWrite: false, toneMapped: false });
+  const waterHighlights = new THREE.InstancedMesh(new THREE.BoxGeometry(0.72, 0.014, 0.045), waterHighlightMaterial, 11);
+  waterHighlights.name = 'river-water-glints';
+  waterHighlights.frustumCulled = false;
+  const highlightPositions = [
+    [18.2, -12.0], [19.7, -9.6], [17.7, -7.2], [20.0, -4.5],
+    [18.4, -1.1], [19.8, 1.0], [17.9, 4.9], [20.2, 7.4],
+    [18.3, 10.4], [19.7, 13.1], [18.8, 14.7],
+  ];
+  highlightPositions.forEach(([x, z], index) => {
+    instanceTransform.position.set(x, 0.018, z);
+    instanceTransform.rotation.set(0, (index % 3 - 1) * 0.06, 0);
+    instanceTransform.scale.set(0.7 + (index % 4) * 0.16, 1, 0.8 + (index % 2) * 0.25);
+    instanceTransform.updateMatrix();
+    waterHighlights.setMatrixAt(index, instanceTransform.matrix);
+  });
+  waterHighlights.instanceMatrix.needsUpdate = true;
+  world.add(waterHighlights);
 }
 function updateWaterRipples() {
   if (!waterRipples.visible || !clock || state?.paused || reduceMotion) return;
@@ -281,16 +300,37 @@ function addProps() {
   const flowerHeads = new THREE.InstancedMesh(new THREE.ConeGeometry(0.11, 0.14, 5), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.78, vertexColors: true }), 12);
   const flowerLeaves = new THREE.InstancedMesh(new THREE.ConeGeometry(0.055, 0.18, 4), makeMaterial(0x6f9258), 24);
   const flowerBeds = new THREE.InstancedMesh(new THREE.BoxGeometry(2.95, 0.045, 0.42), makeMaterial(0x806449), 2);
+  const flowerBedEdgeMaterial = makeMaterial(0x6f5137);
+  const flowerBedEdges = new THREE.InstancedMesh(new THREE.BoxGeometry(2.82, 0.07, 0.055), flowerBedEdgeMaterial, 4);
+  const flowerBedPosts = new THREE.InstancedMesh(new THREE.BoxGeometry(0.08, 0.16, 0.08), flowerBedEdgeMaterial, 8);
   flowerStems.name = 'park-flower-stems';
   flowerHeads.name = 'park-flower-heads';
   flowerLeaves.name = 'park-flower-leaves';
   flowerBeds.name = 'park-flower-beds';
+  flowerBedEdges.name = 'park-flower-bed-edges';
+  flowerBedPosts.name = 'park-flower-bed-posts';
   [[-12.65, -1.43, 1.08], [-12.35, 1.82, 1.28]].forEach(([x, z, width], index) => {
     instanceTransform.position.set(x, -0.045, z);
     instanceTransform.rotation.set(0, index ? 0.015 : -0.015, 0);
     instanceTransform.scale.set(width, 1, 1);
     instanceTransform.updateMatrix();
     flowerBeds.setMatrixAt(index, instanceTransform.matrix);
+    for (const [edgeIndex, edgeZ] of [-0.23, 0.23].entries()) {
+      const edgeSlot = index * 2 + edgeIndex;
+      instanceTransform.position.set(x, 0.055, z + edgeZ);
+      instanceTransform.rotation.set(0, index ? 0.015 : -0.015, 0);
+      instanceTransform.scale.set(width, 1, 1);
+      instanceTransform.updateMatrix();
+      flowerBedEdges.setMatrixAt(edgeSlot, instanceTransform.matrix);
+      for (const [postIndex, postX] of [-1.41, 1.41].entries()) {
+        const postSlot = edgeSlot * 2 + postIndex;
+        instanceTransform.position.set(x + postX * width, 0.095, z + edgeZ);
+        instanceTransform.rotation.set(0, 0, 0);
+        instanceTransform.scale.set(1, 1, 1);
+        instanceTransform.updateMatrix();
+        flowerBedPosts.setMatrixAt(postSlot, instanceTransform.matrix);
+      }
+    }
   });
   const flowerPositions = [
     [-14.15, -1.35], [-13.55, -1.52], [-12.95, -1.35], [-12.35, -1.52],
@@ -323,9 +363,13 @@ function addProps() {
   flowerHeads.instanceColor.needsUpdate = true;
   flowerLeaves.instanceMatrix.needsUpdate = true;
   flowerBeds.instanceMatrix.needsUpdate = true;
+  flowerBedEdges.instanceMatrix.needsUpdate = true;
+  flowerBedPosts.instanceMatrix.needsUpdate = true;
   flowerStems.castShadow = flowerHeads.castShadow = flowerLeaves.castShadow = true;
   flowerBeds.receiveShadow = true;
-  world.add(flowerBeds, flowerStems, flowerHeads, flowerLeaves);
+  flowerBedEdges.castShadow = flowerBedPosts.castShadow = true;
+  flowerBedEdges.receiveShadow = flowerBedPosts.receiveShadow = true;
+  world.add(flowerBeds, flowerStems, flowerHeads, flowerLeaves, flowerBedEdges, flowerBedPosts);
   const parkPath = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.27, 0.3, 0.045, 6), makeMaterial(0xb2a486), 5);
   parkPath.name = 'park-entrance-pavers';
   [[-13.15, 0.62, -0.08], [-12.5, 0.56, 0.06], [-11.85, 0.48, -0.04], [-11.2, 0.38, 0.08], [-10.55, 0.3, -0.06]].forEach(([x, z, rotation], index) => {
@@ -389,6 +433,13 @@ function addProps() {
   lampPoles.castShadow = lampHeads.castShadow = lampCaps.castShadow = lampBases.castShadow = true;
   lampBases.receiveShadow = true;
   world.add(lampPoles, lampHeads, lampCaps, lampBases);
+  lampPositions.forEach(([x, z], index) => {
+    const lampLight = new THREE.PointLight(0xffc36b, 0, 5.4, 2);
+    lampLight.position.set(x, 2.75, z);
+    lampLight.name = `streetlamp-light-${index + 1}`;
+    streetlampLights.push(lampLight);
+    world.add(lampLight);
+  });
   const bridgeCenter = new THREE.Vector3(18.15, 0, 2.3);
   const deck = new THREE.Mesh(new THREE.BoxGeometry(5.8, 0.2, 1.7), makeMaterial(0x9a6c43));
   deck.position.set(bridgeCenter.x, 0.12, bridgeCenter.z); deck.name = 'bridge-deck'; deck.castShadow = true; deck.receiveShadow = true; world.add(deck);
@@ -919,6 +970,9 @@ function updateLighting(delta = 1 / 60) {
     : dusk ? THREE.MathUtils.lerp(0.04, 1.25, duskBlend) : night ? 1.25 : 0.04;
   streetlampMaterial.emissiveIntensity = morning ? THREE.MathUtils.lerp(0.85, 0.04, dawnBlend)
     : dusk ? THREE.MathUtils.lerp(0.04, 0.85, duskBlend) : night ? 0.85 : 0.04;
+  const streetlampGlow = morning ? THREE.MathUtils.lerp(0.72, 0, dawnBlend)
+    : dusk ? THREE.MathUtils.lerp(0, 0.72, duskBlend) : night ? 0.72 : 0;
+  streetlampLights.forEach((light) => { light.intensity = streetlampGlow; });
   const skyColor = lightingColorScratch.sky;
   scene.fog.color.copy(morning ? skyColor.copy(lightingColors.nightSky).lerp(lightingColors.morningSky, dawnBlend).lerp(lightingColors.daySky, dawnDayBlend)
     : dusk ? skyColor.copy(lightingColors.daySky).lerp(lightingColors.duskSky, duskWarmth).lerp(lightingColors.nightSky, duskNight)
