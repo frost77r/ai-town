@@ -80,7 +80,18 @@
 
 `interactablesInBounds({x,y,w,h}, mode)` 使用格坐标视口，允许小数并向外取整，自动裁剪到地图范围；每项返回 `{item,roles}`，`roles` 为 `target`、`access` 或两者。`mode` 可指定 `target` / `access`，其他值按 `both` 处理；无效、非正尺寸或完全越界的视口返回空数组。`interactionOptionsInBounds(bounds, options)` 在此空间索引查询上增加地点、类型、动作和命中模式筛选，返回 `{item,roles,actions,capabilities}`；能力列表随动作过滤，动作标签数组浅复制，避免界面临时状态写回静态地图。查询只读静态索引，不改变交互点或居民状态。
 
-## 第 32 轮 loop 记录（2026-12-25）
+## 第 23 轮 loop 记录（2026-12-25）
+
+- 核对最近提交、既有地图文档与 `server.js` 的 12 个地点 ID；沿用已完成的地图、路网、交互点及像素视口查询，不重复扩充静态布局。
+- 增加 `mapQueries.pathTilesInBounds(bounds)` / `pathTilesInPixelBounds(...)`，Canvas 可直接取得视口内逐格路径记录，保留规范引用及 `segment` / `step` 元数据，并按路径声明与遍历顺序确定性返回。
+- 仅修改 `public/pixel-map.js` 和 `docs/pixel-map.md`；不改服务端、居民行为 API、存档或其他模块。
+- 验证：语法检查、路径格视口边界/顺序 smoke check、地图契约与 `npm test`。
+
+`pathTilesInBounds({x,y,w,h})` 使用格坐标半开矩形，向外取整并裁剪到地图范围；无效、非正尺寸或完全越界视口返回空数组。结果只包含落在视口内的逐格路径索引记录，同一记录只返回一次，次序遵循 `paths` 声明顺序及各路径的遍历顺序。像素版以 `mapMeta.tileSize * scale` 换算格坐标，并复用同一查询；输入无效或缩放非正时返回空数组。两种查询仅返回静态索引记录，不复制或改写地图数据。
+
+---
+
+
 
 - 复核上一轮地图契约与 `server.js` 的 12 个地点 ID；沿用已完成的 64×48 俯视地图、12 栋建筑、33 条路线、3 座木桥、25 个交互点及开放式沙盒规则，不重复扩充静态布局。
 - 收紧交互输入查询：`interactionOptionsAt()` 对未知命中模式回退为 `both`，新增 `interactionOptionsAtPixel()`，让 Canvas 点击可一次完成像素坐标换算、模式筛选和动作能力读取。
