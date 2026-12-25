@@ -70,6 +70,15 @@
   road(7, 25, 5, 23, 2); put(5, 23, 'r'); road(5, 23, 4, 21, 2); road(5, 23, 4, 25, 2); road(18, 30, 18, 39, 2);
   road(40, 12, 40, 17, 2);
 
+  // A northern ridge loop opens the previously quiet upper-east margin. It
+  // links back to the east-bank trail at both ends and frames a small overlook.
+  road(68, 12, 68, 7, 2); road(68, 7, 80, 7, 2); road(80, 7, 80, 12, 2);
+  patch(70, 2, 9, 4, 'G');
+  for (let y = 3; y <= 5; y += 1) for (let x = 71; x <= 77; x += 2) {
+    if ((x + y) % 3 === 0) put(x, y, 'f');
+  }
+  for (const [x, y] of [[66, 5], [70, 9], [74, 9], [78, 10], [82, 5], [83, 9]]) put(x, y, 'T');
+
   // The expanded eastern wilderness is a traversable district, reached from
   // the north river bridge and branching into a forest loop around a pond.
   road(35, 12, 68, 12, 2); road(68, 12, 68, 19, 2);
@@ -275,6 +284,7 @@
     { id: 'townhall-doorstep', nodes: [[20, 39], [20, 40]] },
     { id: 'east-wilds-trail', nodes: [[35, 12], [43, 12], [48, 12], [68, 12], [68, 19], [89, 19], [89, 53], [81, 53], [81, 35], [68, 35], [68, 12]] },
     { id: 'east-pond-crossing', nodes: [[68, 35], [68, 29], [73, 29], [80, 29], [80, 35], [81, 35]] },
+    { id: 'east-north-ridge-loop', nodes: [[68, 12], [68, 7], [80, 7], [80, 12]] },
     { id: 'eastern-quarry-loop', nodes: [[68, 19], [68, 24], [69, 24], [69, 25]] },
     { id: 'southern-quarry-loop', nodes: [[81, 35], [84, 35], [84, 45]] },
     { id: 'wild-meadow-herbs-link', nodes: [[81, 42], [77, 42]] },
@@ -1108,7 +1118,7 @@
     { id: 'east-orchard', name: '河东果园', bounds: { x: 48, y: 8, w: 15, h: 34 }, tone: 'orchard', landmarks: ['homes', 'orchard-tree-a', 'orchard-tree-b', 'orchard-tree-c'] },
     { id: 'residential-quarter', name: '河东住宅区', bounds: { x: 48, y: 29, w: 13, h: 14 }, tone: 'residential', landmarks: ['homes', 'home-porch'] },
     { id: 'east-kitchen-garden', name: '河东共享菜园', bounds: { x: 62, y: 38, w: 7, h: 9 }, tone: 'cultivated', landmarks: ['east-garden-bed-north', 'east-garden-bed-middle', 'east-garden-bed-south'] },
-    { id: 'eastern-wilds', name: '东境林野', bounds: { x: 63, y: 10, w: 33, h: 45 }, tone: 'wilderness', landmarks: ['wild-pond-fishing', 'wild-quarry-east', 'wild-quarry-south', 'wild-meadow-herbs'] },
+    { id: 'eastern-wilds', name: '东境林野', bounds: { x: 63, y: 10, w: 33, h: 45 }, tone: 'wilderness', landmarks: ['wild-pond-fishing', 'wild-quarry-east', 'wild-quarry-south', 'wild-meadow-herbs', 'north-ridge-overlook'] },
     { id: 'west-foothills', name: '西麓林塘', bounds: { x: 0, y: 41, w: 29, h: 30 }, tone: 'wilderness', landmarks: ['west-pond-fishing', 'west-quarry', 'west-grove-wood', 'west-meadow-herbs'] },
     { id: 'southern-grove', name: '南境林间湖', bounds: { x: 49, y: 53, w: 47, h: 19 }, tone: 'wilderness', landmarks: ['reed-lake-fishing', 'south-grove-wood', 'south-grove-herbs'] },
   ];
@@ -1233,6 +1243,7 @@
     { id: 'west-forest-berries', type: 'gathering', name: '西林浆果丛', x: 11, y: 52, access: { x: 10, y: 52 }, location: 'park', actions: ['gather', 'inspect'] },
     { id: 'east-wild-flowers', type: 'gathering', name: '东境野花地', x: 88, y: 18, access: { x: 88, y: 19 }, location: 'park', actions: ['gather', 'observe'] },
     { id: 'south-lake-reeds', type: 'gathering', name: '芦苇湖岸采集点', x: 54, y: 59, access: { x: 54, y: 60 }, location: 'river', actions: ['gather', 'inspect'] },
+    { id: 'north-ridge-overlook', type: 'scenic', name: '北岭眺望台', x: 74, y: 6, access: { x: 74, y: 7 }, location: 'park', actions: ['observe', 'rest', 'talk'] },
     { id: 'east-garden-bed-north', type: 'crop-plot', name: '东园北畦', x: 64, y: 40, access: { x: 65, y: 40 }, location: 'park', actions: ['plant', 'water', 'harvest'] },
     { id: 'east-garden-bed-middle', type: 'crop-plot', name: '东园中畦', x: 64, y: 42, access: { x: 65, y: 42 }, location: 'park', actions: ['plant', 'water', 'harvest'] },
     { id: 'east-garden-bed-south', type: 'crop-plot', name: '东园南畦', x: 64, y: 44, access: { x: 65, y: 44 }, location: 'park', actions: ['plant', 'water', 'harvest'] },
@@ -1277,6 +1288,7 @@
     'west-forest-berries': 'west-forest-loop',
     'east-wild-flowers': 'east-wilds-trail',
     'south-lake-reeds': 'south-wilds-trail',
+    'north-ridge-overlook': 'east-north-ridge-loop',
     'east-garden-bed-north': 'east-garden-loop',
     'east-garden-bed-middle': 'east-garden-loop',
     'east-garden-bed-south': 'east-garden-loop',
