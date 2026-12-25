@@ -3548,7 +3548,11 @@
     decorationsAt(type) { return decorationsByType[type] || []; },
     interactionOptions(action, locationId = null) {
       const options = interactionCatalog[action] || [];
-      return locationId == null ? options : options.filter(({ item }) => item.location === locationId);
+      const matching = locationId == null ? options : options.filter(({ item }) => item.location === locationId);
+      // Catalog entries are wrapper objects too; return fresh wrappers so a UI
+      // can annotate or replace item/capability fields without corrupting the
+      // shared action catalog. The referenced map definitions remain canonical.
+      return matching.map(({ item, capability }) => ({ item, capability }));
     },
     activityWindowsAt(hour) {
       if (!Number.isFinite(hour)) return [];

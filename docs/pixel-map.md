@@ -1,3 +1,11 @@
+## 第 23 轮 loop（2026-12-25）：动作交互目录结果隔离
+
+- 查看第 22 轮记录、最近提交与地图实现；从 `server.js` 复核 `square`、`cafe`、`library`、`park`、`market`、`bakery`、`clinic`、`school`、`workshop`、`river`、`homes`、`townhall` 12 个地点 ID。沿用已完成的 96×72 地图、12 栋建筑/anchors、54 条路径、3 座桥、6 块菜畦、49 个交互点和 9 个活动区，不重复扩图或改服务端契约。
+- 检查 map query 的另一个目录出口：`interactionOptions(action)` 未传地点时直接返回 `interactionCatalog` 内部数组，且目录项包装对象本身也共享；调用方可 `push/splice` 或替换包装项的 `item/capability`，污染后续菜单查询。现在始终返回新数组与新包装对象，内部规范 item/capability 引用及声明顺序保持一致；带地点过滤、未知动作空结果语义不变。
+- 仅修改 `public/pixel-map.js` 和本文档。验证 JS 语法、动作目录数组及包装对象隔离、地点过滤/动作顺序、`PixelMap.validate()`、`git diff --check` 和全量 `npm test`；不启动常驻服务、不 push、不改 `data/`。
+
+---
+
 ## 第 22 轮 loop（2026-12-25）：地点交互目录返回数组隔离
 
 - 先阅读第 21 轮记录、最新提交与地图契约，核对 `server.js` 的 12 个地点 ID 仍为 `square`、`cafe`、`library`、`park`、`market`、`bakery`、`clinic`、`school`、`workshop`、`river`、`homes`、`townhall`；沿用已完成的 96×72 地图、12 栋建筑/anchors、54 条路径、3 座木桥、6 块菜畦、49 个交互点和 9 个活动区，不重复扩图或改服务端契约。
