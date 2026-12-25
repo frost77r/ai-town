@@ -1228,10 +1228,17 @@ function updateResidents(delta = 1 / 60) {
     const desiredX = distance > 1e-5 ? dx / distance : 0;
     const desiredZ = distance > 1e-5 ? dz / distance : 0;
     if (distance > 1e-5 && !directPosition && !paused) {
-      // Keep the travel vector exact so the resident retains cruise speed while
-      // the model's facing continues to turn with a capped angular velocity.
-      model.userData.moveDirectionX = desiredX;
-      model.userData.moveDirectionZ = desiredZ;
+      // Turn the travel vector at a bounded angular rate as well as turning the
+      // model. This keeps route changes from producing an instant sideways step.
+      const currentX = model.userData.moveDirectionX ?? desiredX;
+      const currentZ = model.userData.moveDirectionZ ?? desiredZ;
+      const currentYaw = Math.atan2(currentX, currentZ);
+      const desiredYaw = Math.atan2(desiredX, desiredZ);
+      const yawDelta = Math.atan2(Math.sin(desiredYaw - currentYaw), Math.cos(desiredYaw - currentYaw));
+      const maxTravelTurn = 8 * Math.min(delta, 0.05);
+      const travelYaw = currentYaw + THREE.MathUtils.clamp(yawDelta, -maxTravelTurn, maxTravelTurn);
+      model.userData.moveDirectionX = Math.sin(travelYaw);
+      model.userData.moveDirectionZ = Math.cos(travelYaw);
     } else if (distance > 1e-5) {
       model.userData.moveDirectionX = desiredX;
       model.userData.moveDirectionZ = desiredZ;
