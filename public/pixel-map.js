@@ -2390,7 +2390,8 @@
       let visibleIds = null;
       for (let rowIndex = lowerBoundPathRowY(occupiedPathRows, top); rowIndex < occupiedPathRows.length && occupiedPathRows[rowIndex].y < bottom; rowIndex += 1) {
         const row = occupiedPathRows[rowIndex].entries;
-        for (let index = lowerBoundPathTileX(row, left); index < row.length && row[index].x < right; index += 1) {
+        const firstVisibleIndex = left <= row[0].x ? 0 : lowerBoundPathTileX(row, left);
+        for (let index = firstVisibleIndex; index < row.length && row[index].x < right; index += 1) {
           const pathId = row[index].pathId;
           if (firstPathId === null) firstPathId = pathId;
           else if (visibleIds) visibleIds.add(pathId);
@@ -2420,7 +2421,8 @@
       const visible = [];
       for (let rowIndex = lowerBoundPathRowY(occupiedPathRows, top); rowIndex < occupiedPathRows.length && occupiedPathRows[rowIndex].y < bottom; rowIndex += 1) {
         const row = occupiedPathRows[rowIndex].entries;
-        for (let index = lowerBoundPathTileX(row, left); index < row.length && row[index].x < right; index += 1) {
+        const firstVisibleIndex = left <= row[0].x ? 0 : lowerBoundPathTileX(row, left);
+        for (let index = firstVisibleIndex; index < row.length && row[index].x < right; index += 1) {
           visible.push(row[index]);
         }
       }
