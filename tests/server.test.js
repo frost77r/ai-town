@@ -901,6 +901,34 @@ test('状态文案与实际行动地点保持一致', async () => {
   assert.notEqual(resident.currentLocation, '市场');
 });
 
+test('resident narrative rejects a named location that conflicts with the settled location', () => {
+  assert.equal(town.narrativeFitsSettledLocation('我在市场看看今天的豆种。', 'market'), true);
+  assert.equal(town.narrativeFitsSettledLocation('我在市场看看今天的豆种。', 'square'), false);
+  assert.equal(town.narrativeFitsSettledLocation('今天想把手头的事做好。', 'square'), true, 'location-neutral prose remains usable');
+  assert.equal(town.narrativeFitsSettledLocation('', 'square'), false);
+});
+
+test('model narrative naming a different place falls back to the settled activity', async () => {
+  await closeServer();
+  server = town.createServer({ dataDir: tempDir, budget: 100000, useModelDecisions: true, fetch: async () => responseFor({
+    action: 'work', target_location: 'market', activity: '整理摊位', thought: '我在学校准备今天的课程。',
+  }) });
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  baseUrl = `http://127.0.0.1:${server.address().port}`;
+  const state = town._getState();
+  const resident = state.residents.qing;
+  resident.location = 'market';
+  resident.energy = 80;
+  resident.hunger = 20;
+  state.gameMinutes = 12 * 60;
+  await town.runTick(async () => responseFor({ action: 'work', target_location: 'market', activity: '整理摊位', thought: '我在学校准备今天的课程。' }));
+  assert.equal(resident.location, 'market');
+  assert.equal(resident.activity, '整理摊位');
+  assert.doesNotMatch(resident.thought, /学校/);
+  assert.match(resident.thought, /整理摊位/);
+});
+
 test('事件流按 tick、类型、地点和对象去重，避免同一句日志双写', () => {
   const state = town._getState();
   const eventA = { type: 'speech', text: '同一句话只记录一次', people: ['mei', 'jun'], location: 'square' };
