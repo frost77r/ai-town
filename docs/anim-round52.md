@@ -277,3 +277,19 @@
 - 仅修改 `public/app.js` 与本记录，未改服务端或模拟/API，未启动常驻服务。
 
 **验证：**已运行 `node --check public/app.js`、`node --check public/three-scene.js`、`npm test`（78 项通过）、`git diff --check`；未做真实浏览器/设备截图验证。
+
+
+## 第 91 轮 Canvas 居民活动姿态交接归一化（2026-12-25）
+
+- Canvas 居民在工作、聊天、休息与睡眠状态切换的混合期间，将并行过渡的活动权重归一化，避免旧动作淡出与新动作淡入短暂叠加成过强的身体下沉、呼吸或手势。
+- 稳定状态下动作权重保持原值，步态门控、活动相位、暂停/减少动态效果行为和 Three.js 场景不变；仅修改 `public/app.js` 与本记录，未改服务端或模拟/API，未启动常驻服务。
+
+**验证：**已运行 `node --check public/app.js`、`node --check public/three-scene.js`、`npm test`（78 项通过）、`git diff --check`；未做真实浏览器/设备截图验证。
+
+
+## 第 91 轮 Canvas 居民活动姿态交接归一化（2026-12-25）
+
+- Canvas 居民在工作、聊天、休息与睡眠状态切换的混合期间，将并行过渡的活动权重归一化，避免旧动作淡出与新动作淡入短暂叠加成过强的身体下沉、呼吸或手势。
+- 稳定状态下动作权重保持原值，步态门控、活动相位、暂停/减少动态效果行为和 Three.js 场景不变；仅修改 `public/app.js` 与本记录，未改服务端或模拟/API，未启动常驻服务。
+
+**验证：**已运行 `node --check public/app.js`、`node --check public/three-scene.js`、`npm test`（78 项通过）、`git diff --check`；未做真实浏览器/设备截图验证。
