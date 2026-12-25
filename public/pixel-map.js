@@ -2919,11 +2919,11 @@
       return typeof id === 'string' ? districtById[id] || null : null;
     },
     districtsForLandmark(landmarkId) {
-      return typeof landmarkId === 'string' ? districtsByLandmark[landmarkId] || [] : [];
+      return typeof landmarkId === 'string' ? (districtsByLandmark[landmarkId] || []).slice() : [];
     },
     districtsForLocation(locationId) {
       return typeof locationId === 'string' && buildingById[locationId]
-        ? districtsByLandmark[locationId] || []
+        ? (districtsByLandmark[locationId] || []).slice()
         : [];
     },
     crossingsInBounds(bounds) {
@@ -3545,10 +3545,14 @@
       const items = mapQueries.interactablesAt(x, y, mode);
       return action == null ? items.length > 0 : items.some((item) => item.actions.includes(action));
     },
-    decorationsAt(type) { return decorationsByType[type] || []; },
+    decorationsAt(type) { return (decorationsByType[type] || []).slice(); },
     interactionOptions(action, locationId = null) {
       const options = interactionCatalog[action] || [];
-      return locationId == null ? options : options.filter(({ item }) => item.location === locationId);
+      const matching = locationId == null ? options : options.filter(({ item }) => item.location === locationId);
+      // Catalog entries are wrapper objects too; return fresh wrappers so a UI
+      // can annotate or replace item/capability fields without corrupting the
+      // shared action catalog. The referenced map definitions remain canonical.
+      return matching.map(({ item, capability }) => ({ item, capability }));
     },
     activityWindowsAt(hour) {
       if (!Number.isFinite(hour)) return [];
