@@ -128,10 +128,10 @@
       // Resident snapshots can be live adapters rather than plain objects. A stale
       // identity getter should fall through to the next identity/default palette,
       // not abort the render loop before the sprite can be drawn.
-      const ids = ['id', 'residentId', 'name']
-        .map((field) => residentKey(safeOption(r, field)))
-        .filter(Boolean);
-      for (const id of ids) {
+      const identityFields = ['id', 'residentId', 'name'];
+      for (const field of identityFields) {
+        const id = residentKey(safeOption(r, field));
+        if (!id) continue;
         if (Object.prototype.hasOwnProperty.call(residentPalette, id)) return residentPalette[id];
         if (Object.prototype.hasOwnProperty.call(byName, id) && residentPalette[byName[id]]) return residentPalette[byName[id]];
       }
@@ -1069,7 +1069,7 @@
     // Behavior adapters sometimes wrap the mood in a status record (for example
     // { status: { mood: 'happy' } }) or expose it only on a state snapshot. Read
     // the small, mood-specific vocabulary without walking arbitrary state.
-    for (const field of ['mood', 'emotion', 'feeling', 'sentiment', 'condition', 'status', 'value', 'label', 'text']) {
+    for (const field of nestedMoodFields) {
       const candidate = safeOption(value, field);
       if (candidate == null || candidate === '') continue;
       const text = typeof candidate === 'object'
@@ -1082,8 +1082,8 @@
 
   function moodFor(r) {
     if (!r || typeof r !== 'object') return '';
-    const values = ['mood', 'emotion', 'feeling', 'status'].map((field) => safeOption(r, field));
-    for (const value of values) {
+    for (const field of moodFields) {
+      const value = safeOption(r, field);
       const text = moodText(value, 0).toLowerCase().trim();
       if (!text) continue;
       if (/开心|高兴|快乐|喜悦|兴奋|happy|joy|excited|cheerful/.test(text)) return 'happy';
@@ -1098,7 +1098,7 @@
     }
     // Keep the renderer tolerant when the state adapter nests condition fields
     // below its generic state/behavior snapshot instead of flattening them.
-    for (const field of ['state', 'behavior', 'currentState', 'statusState']) {
+    for (const field of moodStateFields) {
       const state = safeOption(r, field);
       const text = moodText(state, 0).toLowerCase().trim();
       if (/开心|高兴|快乐|喜悦|兴奋|happy|joy|excited|cheerful/.test(text)) return 'happy';
@@ -1265,6 +1265,15 @@
     return { from: normalizeDirection(from), to: normalizeDirection(to), blend: Math.max(0, Math.min(1, blend)) };
   }
 
+  const identityFields = ['id', 'residentId', 'name'];
+  const moodFields = ['mood', 'emotion', 'feeling', 'status'];
+  const nestedMoodFields = ['mood', 'emotion', 'feeling', 'sentiment', 'condition', 'status', 'value', 'label', 'text'];
+  const moodStateFields = ['state', 'behavior', 'currentState', 'statusState'];
+  const seatedActivities = new Set(['reading', 'writing', 'resting', 'sleeping', 'meditating']);
+  const groundWorkActivities = new Set(['planting', 'digging', 'watering', 'harvesting', 'gathering', 'collecting', 'animalCare']);
+  const expressiveActivities = new Set(['dancing', 'exercising', 'swimming', 'playing']);
+  const workingActivities = new Set(['fishing', 'planting', 'digging', 'watering', 'chopping', 'mining', 'cooking', 'building', 'crafting', 'harvesting', 'gathering', 'collecting', 'repairing', 'cleaning', 'sewing', 'animalCare']);
+
   function drawResident(ctx, r, px, py, dir, frame, scale) {
     if (!ctx) return;
     const transition = directionTransition(dir);
@@ -1334,8 +1343,8 @@
     const activitySway = (activity === 'dancing' ? Math.sin(actionCycle * Math.PI * 2) * 0.65
       : activity === 'exercising' ? Math.sin(actionCycle * Math.PI * 2) * 0.3
         : activity === 'swimming' ? Math.sin(actionCycle * Math.PI * 2) * 0.22 : 0) * activityBlend;
-    const seatedActivity = ['reading', 'writing', 'resting', 'sleeping', 'meditating'].includes(activity);
-    const groundWorkActivity = ['planting', 'digging', 'watering', 'harvesting', 'gathering', 'collecting', 'animalCare'].includes(activity);
+    const seatedActivity = seatedActivities.has(activity);
+    const groundWorkActivity = groundWorkActivities.has(activity);
     // Keep posture categories separate from their transition amount. A task blend
     // can start at a tiny non-zero value; using that as a boolean would snap the
     // feet and arms into a seated/crouched pose on the first frame.
@@ -1352,7 +1361,7 @@
     const seated = seatedActivity && seatedBlend >= 0.999;
     const groundWork = groundWorkActivity && groundWorkBlend >= 0.999;
     const groundCrouch = groundWorkActivity ? (1 - Math.cos(actionCycle * Math.PI * 2)) * 0.55 * groundWorkBlend : 0;
-    const activityBob = (['dancing', 'exercising', 'swimming', 'playing'].includes(activity)
+    const activityBob = (expressiveActivities.has(activity)
       ? (1 - Math.cos(actionCycle * Math.PI * 4)) * -0.22
       : groundWorkActivity ? (1 - Math.cos(actionCycle * Math.PI * 2)) * 0.38
         : seatedActivity ? Math.sin(actionCycle * Math.PI * 2) * 0.18 : 0) * activityBlend;
@@ -1365,7 +1374,7 @@
     // the same periodic envelope as the torso sway gives matching pose and
     // velocity at the activity-loop seam (phase 4 -> 0), avoiding a tiny wrist
     // reversal when callers provide fractional frames at display rate.
-    const working = ['fishing', 'planting', 'digging', 'watering', 'chopping', 'mining', 'cooking', 'building', 'crafting', 'harvesting', 'gathering', 'collecting', 'repairing', 'cleaning', 'sewing', 'animalCare'].includes(activity);
+    const working = workingActivities.has(activity);
     const workReach = working ? Math.sin(actionCycle * Math.PI * 2) * 0.7 * activityBlend : 0;
     // Stationary tasks shift weight between the feet in a small, full-cycle
     // sway. Keep it activity-phase-driven so the silhouette settles exactly at
