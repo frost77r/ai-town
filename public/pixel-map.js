@@ -378,6 +378,7 @@
   const pathNodeIndex = Object.create(null);
   const pathTileIndex = Object.create(null);
   const pathTilesById = Object.create(null);
+  const pathTilesByRow = Array.from({ length: rows }, () => []);
   let nextPathTileOrder = 0;
   const addPathTile = (path, x, y, segment, step) => {
     const key = `${x},${y}`;
@@ -389,6 +390,7 @@
     pathTileIndex[key].push(entry);
     if (!pathTilesById[path.id]) pathTilesById[path.id] = [];
     pathTilesById[path.id].push(entry);
+    pathTilesByRow[y].push(entry);
     nextPathTileOrder += 1;
   };
   for (const path of paths) {
@@ -410,6 +412,8 @@
       }
     }
   }
+  // Sort each row once so viewport queries can skip empty columns by binary search.
+  for (const row of pathTilesByRow) row.sort((a, b) => a.x - b.x || a.order - b.order);
   // `pathTilesById` is a coordinate lookup bucket and is intentionally built
   // while indexing nodes. Keep a second, traversal-ordered view for smooth
   // resident movement: consecutive entries are always neighboring tiles, and
@@ -2368,9 +2372,20 @@
       const bottom = Math.min(rows, Math.ceil(bounds.y + bounds.h));
       if (left >= right || top >= bottom) return [];
       const visible = [];
+      const lowerBoundX = (row, x) => {
+        let low = 0;
+        let high = row.length;
+        while (low < high) {
+          const middle = (low + high) >>> 1;
+          if (row[middle].x < x) low = middle + 1;
+          else high = middle;
+        }
+        return low;
+      };
       for (let y = top; y < bottom; y += 1) {
-        for (let x = left; x < right; x += 1) {
-          for (const entry of pathTileIndex[`${x},${y}`] || []) visible.push(entry);
+        const row = pathTilesByRow[y];
+        for (let index = lowerBoundX(row, left); index < row.length && row[index].x < right; index += 1) {
+          visible.push(row[index]);
         }
       }
       if (visible.length < 2) return visible;
