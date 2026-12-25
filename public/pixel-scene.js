@@ -1612,6 +1612,7 @@
       ctx.restore();
       return { text: visible, width: Math.max(34, Math.min(116, Math.ceil(textWidth) + 12)), height: 23 };
     }
+    const bubblePlacementCandidates = [[0, 0], [-26, -3], [26, -3], [0, -25], [-34, -22], [34, -22], [0, 18]];
     function drawSafeBubble(layout, px, py) {
       ctx.save();
       ctx.font = '10px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -1797,7 +1798,7 @@
         // Nudge nearby bubbles into free lanes rather than painting them on top
         // of one another; the resident and the actual dialogue stay unchanged.
         const layout = bubble.layout || measureSafeBubble(bubble.text);
-        const candidates = [[0, 0], [-26, -3], [26, -3], [0, -25], [-34, -22], [34, -22], [0, 18]];
+        const candidates = bubblePlacementCandidates;
         let offset = candidates.find(([dx, dy]) => {
           const left = point.x + dx - layout.width / 2;
           const top = point.y + dy - 38;
