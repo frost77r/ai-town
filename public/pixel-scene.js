@@ -1172,10 +1172,19 @@
     }
     function drawDistrictPlaques() {
       if (!modernLegend) return;
-      drawDistrictPlaque('林地采集区', 4.1, 9.8, '#83b85d');
-      drawDistrictPlaque('社区农田', 3.6, 28.6, '#d7b467');
-      drawDistrictPlaque('商业街', 24.2, 11.1, '#d27d5c');
-      drawDistrictPlaque('河湾钓鱼区', 52.8, 17.1, '#78c7db');
+      // Keep labels tied to the map's district contract, while using deliberate
+      // clearings for placement so they do not cover roofs, crossings, or paths.
+      const placements = {
+        'north-meadow': { x: 6.4, y: 2.2, accent: '#83b85d' },
+        'village-green': { x: 21.2, y: 24.1, accent: '#d6bd77' },
+        'community-garden': { x: 3.6, y: 28.6, accent: '#d7b467' },
+        'river-valley': { x: 37.3, y: 45.2, accent: '#78c7db' },
+        'east-orchard': { x: 55.8, y: 44.2, accent: '#91b75d' },
+      };
+      for (const district of map.districts || []) {
+        const placement = placements[district.id];
+        if (placement && district.name) drawDistrictPlaque(district.name, placement.x, placement.y, placement.accent);
+      }
     }
     function drawSceneHud() {
       const events = Array.isArray(state?.events) ? state.events : [];
