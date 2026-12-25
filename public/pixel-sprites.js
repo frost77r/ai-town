@@ -108,7 +108,7 @@
     if (level >= 4) return '';
     const fields = ['activity', 'action', 'subActivity', 'currentActivity', 'activityKey', 'actionKey', 'activityType', 'actionType', 'key', 'type', 'name', 'label', 'text', 'value', 'id'];
     for (const field of fields) {
-      const candidate = value[field];
+      const candidate = safeOption(value, field);
       if (candidate == null || candidate === '') continue;
       const text = candidate && typeof candidate === 'object'
         ? activityText(candidate, level + 1)
@@ -266,8 +266,8 @@
       if (text) return text;
       // Some state adapters put the activity record below a generic state node.
       for (const field of ['state', 'behavior', 'currentState', 'statusState']) {
-        const nested = value[field];
-        const result = unwrap(nested, depth + 1);
+        const state = safeOption(value, field);
+        const result = unwrap(state, depth + 1);
         if (result) return result;
       }
       return '';
@@ -306,7 +306,7 @@
     // record rather than flattening it onto the resident. Read that optional
     // metadata without making the renderer depend on a particular state shape.
     const nestedFrame = nestedActivityFrame(
-      r.activity || r.subActivity || r.currentActivity || r.action || r.activityState || r.currentAction || r.task,
+      safeOption(r, 'activity') || safeOption(r, 'subActivity') || safeOption(r, 'currentActivity') || safeOption(r, 'action') || safeOption(r, 'activityState') || safeOption(r, 'currentAction') || safeOption(r, 'task'),
       0
     );
     if (nestedFrame != null) return loopPhase(nestedFrame);
@@ -323,17 +323,18 @@
     if (!value || typeof value !== 'object' || depth >= 3) return null;
     const fields = ['activityFrame', 'actionFrame', 'animationFrame', 'frame', 'phase', 'frameIndex'];
     for (const field of fields) {
-      if (value[field] == null || value[field] === '') continue;
-      const frame = finiteNumber(value[field], NaN);
+      const valueAtField = safeOption(value, field);
+      if (valueAtField == null || valueAtField === '') continue;
+      const frame = finiteNumber(valueAtField, NaN);
       if (Number.isFinite(frame)) return frame;
     }
-    const nested = value.activity || value.subActivity || value.currentActivity || value.action;
+    const nested = safeOption(value, 'activity') || safeOption(value, 'subActivity') || safeOption(value, 'currentActivity') || safeOption(value, 'action');
     const direct = nestedActivityFrame(nested, depth + 1);
     if (direct != null) return direct;
     // Mirror activityFor's tolerant state-node lookup so a wrapped activity's
     // phase stays synchronized with its pose as well as its activity key.
     for (const field of ['state', 'behavior', 'currentState', 'statusState']) {
-      const stateFrame = nestedActivityFrame(value[field], depth + 1);
+      const stateFrame = nestedActivityFrame(safeOption(value, field), depth + 1);
       if (stateFrame != null) return stateFrame;
     }
     return null;
@@ -342,15 +343,16 @@
   function nestedActivityBlend(value, depth) {
     if (!value || typeof value !== 'object' || depth >= 3) return null;
     for (const field of ['activityBlend', 'actionBlend', 'workBlend']) {
-      if (value[field] == null || value[field] === '') continue;
-      const blend = finiteNumber(value[field], NaN);
+      const rawBlend = safeOption(value, field);
+      if (rawBlend == null || rawBlend === '') continue;
+      const blend = finiteNumber(rawBlend, NaN);
       if (Number.isFinite(blend)) return blend;
     }
-    const nested = value.activity || value.subActivity || value.currentActivity || value.action;
+    const nested = safeOption(value, 'activity') || safeOption(value, 'subActivity') || safeOption(value, 'currentActivity') || safeOption(value, 'action');
     const direct = nestedActivityBlend(nested, depth + 1);
     if (direct != null) return direct;
     for (const field of ['state', 'behavior', 'currentState', 'statusState']) {
-      const stateBlend = nestedActivityBlend(value[field], depth + 1);
+      const stateBlend = nestedActivityBlend(safeOption(value, field), depth + 1);
       if (stateBlend != null) return stateBlend;
     }
     return null;
@@ -600,11 +602,11 @@
     // identifier still tells the prop classifier exactly what is being carried.
     const identifierFields = ['itemId', 'itemType', 'kind', 'slug', 'code', 'resource', 'product', 'material', 'type', 'key'];
     for (const field of identifierFields) {
-      const candidate = value[field];
+      const candidate = safeOption(value, field);
       if (candidate == null || candidate === '') continue;
       const text = typeof candidate === 'object'
         ? carriedItemText(candidate, depth + 1)
-        : String(candidate);
+        : safeString(candidate, '');
       // State bridges often put a generic discriminator such as
       // { type: 'resource', name: 'fish' } beside the useful item identity. Do
       // not let that wrapper token hide the later item name/id fallback.
@@ -614,11 +616,11 @@
     // item identifier. Keep generic database `id` last so a numeric row id never
     // hides a usable display name, while a string id still works as a fallback.
     for (const field of ['name', 'itemName', 'displayName', 'label', 'value', 'item', 'heldItem', 'holdingItem', 'carryingItem', 'heldObject', 'inventoryItem', 'currentItem', 'id']) {
-      const candidate = value[field];
+      const candidate = safeOption(value, field);
       if (candidate == null || candidate === '') continue;
       const text = typeof candidate === 'object'
         ? carriedItemText(candidate, depth + 1)
-        : String(candidate);
+        : safeString(candidate, '');
       if (text && !isGenericItemLabel(text)) return text;
     }
     return '';
@@ -647,8 +649,9 @@
       const label = carriedItemText(value, depth);
       if (label) return value;
       for (const field of fields) {
-        if (value[field] == null || value[field] === '') continue;
-        const nested = unwrap(value[field], depth + 1);
+        const nestedValue = safeOption(value, field);
+        if (nestedValue == null || nestedValue === '') continue;
+        const nested = unwrap(nestedValue, depth + 1);
         if (nested) return nested;
       }
       return null;
@@ -1060,18 +1063,18 @@
 
   function moodText(value, depth) {
     if (value == null || value === '') return '';
-    if (typeof value !== 'object') return String(value);
+    if (typeof value !== 'object') return safeString(value, '');
     const level = Number(depth) || 0;
     if (level >= 3) return '';
     // Behavior adapters sometimes wrap the mood in a status record (for example
     // { status: { mood: 'happy' } }) or expose it only on a state snapshot. Read
     // the small, mood-specific vocabulary without walking arbitrary state.
     for (const field of ['mood', 'emotion', 'feeling', 'sentiment', 'condition', 'status', 'value', 'label', 'text']) {
-      const candidate = value[field];
+      const candidate = safeOption(value, field);
       if (candidate == null || candidate === '') continue;
       const text = typeof candidate === 'object'
         ? moodText(candidate, level + 1)
-        : String(candidate);
+        : safeString(candidate, '');
       if (text) return text;
     }
     return '';
@@ -1079,7 +1082,7 @@
 
   function moodFor(r) {
     if (!r || typeof r !== 'object') return '';
-    const values = [r.mood, r.emotion, r.feeling, r.status];
+    const values = ['mood', 'emotion', 'feeling', 'status'].map((field) => safeOption(r, field));
     for (const value of values) {
       const text = moodText(value, 0).toLowerCase().trim();
       if (!text) continue;
@@ -1096,7 +1099,8 @@
     // Keep the renderer tolerant when the state adapter nests condition fields
     // below its generic state/behavior snapshot instead of flattening them.
     for (const field of ['state', 'behavior', 'currentState', 'statusState']) {
-      const text = moodText(r[field], 0).toLowerCase().trim();
+      const state = safeOption(r, field);
+      const text = moodText(state, 0).toLowerCase().trim();
       if (/开心|高兴|快乐|喜悦|兴奋|happy|joy|excited|cheerful/.test(text)) return 'happy';
       if (/难过|伤心|低落|悲伤|sad|down|blue/.test(text)) return 'sad';
       if (/疲惫|困倦|累|疲劳|tired|exhausted|sleepy/.test(text)) return 'tired';
@@ -1137,7 +1141,7 @@
   function firstBlendValue(source, fields) {
     if (!source || typeof source !== 'object') return null;
     for (const field of fields) {
-      const value = source[field];
+      const value = safeOption(source, field);
       // A blank adapter field is missing metadata. Continue to the next alias so
       // a stale movementBlend/activityBlend does not hide a valid fallback field.
       if (value != null && value !== '') return value;
@@ -1155,7 +1159,7 @@
     // a stale snapshot cannot turn this into an arbitrary object walk.
     if (value == null) {
       for (const field of ['state', 'behavior', 'currentState', 'statusState']) {
-        const state = r[field];
+        const state = safeOption(r, field);
         if (!state || typeof state !== 'object') continue;
         value = firstBlendValue(state, ['movementBlend', 'gaitBlend', 'walkBlend']);
         if (value != null) break;
@@ -1178,7 +1182,7 @@
     let value = firstBlendValue(r, ['activityBlend', 'actionBlend', 'workBlend']);
     if (value == null) {
       for (const field of ['state', 'behavior', 'currentState', 'statusState']) {
-        const state = r[field];
+        const state = safeOption(r, field);
         if (!state || typeof state !== 'object') continue;
         value = firstBlendValue(state, ['activityBlend', 'actionBlend', 'workBlend']);
         if (value != null) break;
@@ -1186,7 +1190,7 @@
     }
     if (value == null) {
       value = nestedActivityBlend(
-        r.activity || r.subActivity || r.currentActivity || r.action || r.activityState || r.currentAction || r.task,
+        safeOption(r, 'activity') || safeOption(r, 'subActivity') || safeOption(r, 'currentActivity') || safeOption(r, 'action') || safeOption(r, 'activityState') || safeOption(r, 'currentAction') || safeOption(r, 'task'),
         0
       );
     }
@@ -1204,7 +1208,7 @@
     let value = firstBlendValue(r, ['carriedItemBlend', 'itemBlend']);
     if (value == null) {
       for (const field of ['state', 'behavior', 'currentState', 'statusState']) {
-        const state = r[field];
+        const state = safeOption(r, field);
         if (!state || typeof state !== 'object') continue;
         value = firstBlendValue(state, ['carriedItemBlend', 'itemBlend']);
         if (value != null) break;
@@ -1227,7 +1231,8 @@
     // cannot turn this renderer into a general object walker.
     if (value && typeof value === 'object' && level < 3) {
       for (const field of ['dir', 'direction', 'facing', 'orientation']) {
-        if (value[field] != null && value[field] !== '') return normalizeDirection(value[field], level + 1);
+        const candidate = safeOption(value, field);
+        if (candidate != null && candidate !== '') return normalizeDirection(candidate, level + 1);
       }
     }
     const key = String(value == null ? '' : value).trim().toLowerCase();
@@ -1243,9 +1248,15 @@
 
   function directionTransition(value) {
     if (!value || typeof value !== 'object') return null;
-    const from = value.from != null ? value.from : value.previous;
-    const to = value.to != null ? value.to : value.next;
-    const rawBlend = value.blend != null ? value.blend : value.turnBlend;
+    const fromValue = safeOption(value, 'from');
+    const toValue = safeOption(value, 'to');
+    const previous = safeOption(value, 'previous');
+    const next = safeOption(value, 'next');
+    const blendValue = safeOption(value, 'blend');
+    const turnBlend = safeOption(value, 'turnBlend');
+    const from = fromValue != null ? fromValue : previous;
+    const to = toValue != null ? toValue : next;
+    const rawBlend = blendValue != null ? blendValue : turnBlend;
     // An empty adapter field is missing metadata, not a request to snap to the
     // first facing. Keep numeric strings compatible while rejecting blank text.
     if (from == null || to == null || rawBlend === '' || rawBlend == null) return null;
