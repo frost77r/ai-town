@@ -1,5 +1,12 @@
-## 第 19 轮 loop 记录（2026-12-25）
-- 先核对 `git log`、本说明与 `server.js` 的 12 个地点 ID；沿用上一轮完成的 64×48 俯视地图、12 个地点/建筑、33 条路线、3 座桥、25 个交互点和开放式沙盒能力，不重复修改静态布局或服务端行为。
+## 第 20 轮 loop 记录（2026-12-25）
+- 核对最近提交、地图说明和 `server.js` 的 12 个地点 ID；沿用现有 64×48 地图、12 栋建筑、33 条路线、3 座桥和 25 个交互点，不重复扩充静态布局。
+- 新增 `mapQueries.viewportInBounds(bounds)` 与 `viewportInPixelBounds(...)`，一次返回裁剪后的可见地形、地标、装饰与交互点集合，供 Canvas 每帧统一准备视口内容；地图外/无效视口返回 `null`。
+- 本轮仅修改 `public/pixel-map.js` 与 `docs/pixel-map.md`，不改 `server.js`、居民行为 API、存档或其他文件。
+- 验证：语法检查、视口聚合 smoke check、地图契约与 `npm test`。
+
+`viewportInBounds({x,y,w,h})` 使用格坐标半开矩形，先裁剪到地图范围，再将裁剪结果交给已有的地形、地标、装饰和交互点视口查询；返回 `{bounds,tiles,landmarks,decorations,interactables}`，顺序沿用各自规范查询。`viewportInPixelBounds(px,py,width,height,scale)` 以 `mapMeta.tileSize * scale` 换算 Canvas 像素视口后复用同一入口。无效、非正或完全越界的视口返回 `null`；查询只返回静态地图引用，不改变地图或服务端状态。
+
+## 第 19 轮 loop 记录（2026-12-25）、12 个地点/建筑、33 条路线、3 座桥、25 个交互点和开放式沙盒能力，不重复修改静态布局或服务端行为。
 - 新增 `mapQueries.tilesInBounds(bounds)` 与 `tilesInPixelBounds(px, py, width, height, scale)`：按半开视口返回确定性行优先的 `tileInfo` 列表，让 Canvas 可一次取得可见地形、图块变体、自动拼接掩码、装饰、建筑和地标，而不扫描整张地图。
 - 更新 `mapContract.indexes`；仅修改 `public/pixel-map.js` 与 `docs/pixel-map.md`，不改 `server.js`、居民状态 API、存档或其他模块。
 - 验证：`node --check public/pixel-map.js`、地图契约/视口查询 smoke check 与 `npm test`。
