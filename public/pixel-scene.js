@@ -1661,16 +1661,35 @@
       const edgeX = clamp(screenX, left + 4, left + plaqueWidth - 4);
       const edgeY = clamp(screenY, top + 4, top + plaqueHeight - 4);
       if (Math.abs(edgeX - screenX) + Math.abs(edgeY - screenY) > 12) {
-        ctx.beginPath();
-        ctx.moveTo(screenX, screenY);
-        ctx.lineTo(edgeX, edgeY);
-        ctx.strokeStyle = `${accent}b8`;
-        ctx.lineWidth = 1;
-        ctx.setLineDash([2, 3]);
-        ctx.stroke();
-        ctx.setLineDash([]);
-        ctx.fillStyle = accent;
-        ctx.fillRect(Math.round(screenX) - 1, Math.round(screenY) - 1, 3, 3);
+        const leaderEnd = { x: edgeX, y: edgeY };
+        const blocked = (a, b, rect) => {
+          const left = Math.min(a.x, b.x), right = Math.max(a.x, b.x);
+          const top = Math.min(a.y, b.y), bottom = Math.max(a.y, b.y);
+          return left < rect.right && right > rect.left && top < rect.bottom && bottom > rect.top;
+        };
+        const obstacles = occupied.slice(0, -1);
+        const routes = [
+          [{ x: screenX, y: screenY }, leaderEnd],
+          [{ x: screenX, y: screenY }, { x: screenX, y: edgeY }, leaderEnd],
+          [{ x: screenX, y: screenY }, { x: edgeX, y: screenY }, leaderEnd],
+        ].map(points => ({
+          points,
+          length: points.slice(1).reduce((sum, point, index) => sum + Math.hypot(point.x - points[index].x, point.y - points[index].y), 0),
+        })).filter(route => route.points.slice(1).every((point, index) => !obstacles.some(rect => blocked(route.points[index], point, rect))))
+          .sort((a, b) => a.length - b.length);
+        const leader = routes[0];
+        if (leader) {
+          ctx.beginPath();
+          ctx.moveTo(leader.points[0].x, leader.points[0].y);
+          for (const point of leader.points.slice(1)) ctx.lineTo(point.x, point.y);
+          ctx.strokeStyle = `${accent}b8`;
+          ctx.lineWidth = 1;
+          ctx.setLineDash([2, 3]);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.fillStyle = accent;
+          ctx.fillRect(Math.round(screenX) - 1, Math.round(screenY) - 1, 3, 3);
+        }
       }
       ctx.fillStyle = '#26392de8'; ctx.fillRect(left, top, plaqueWidth, plaqueHeight);
       ctx.fillStyle = accent; ctx.fillRect(left, top, 3, plaqueHeight);
