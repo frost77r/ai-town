@@ -1837,6 +1837,16 @@ async function runTick(fetchImpl = global.fetch) {
       else if (d.action === 'wake') own.location = def.home;
       const systemResult = executeSystemActivity(def.id, d.activity || '');
       const eventResult = participateInEvent(def.id, d.activity || '');
+      // A selected candidate is only an opportunity. If its preconditions changed
+      // before settlement, publish the outcome as a safe no-op instead of retaining
+      // an activity label that claims the resident gathered/crafted/traded.
+      const systemActionFailed = /^(gather|explore|craft|harvest|water|till|plant|sell|buy|gift|eat):/.test(d.activity || '') && !systemResult;
+      if (systemActionFailed) {
+        d.action = 'rest';
+        d.activity = '休息';
+        d.say = '';
+        d.thought = '';
+      }
       const chosenDescriptor = activityDescriptor(own, d.action, d.activity || d.action);
       if (systemResult) {
         const skill = skillForActivity(d.action, d.activity);
