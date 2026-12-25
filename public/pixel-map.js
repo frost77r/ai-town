@@ -414,6 +414,16 @@
   }
   // Sort each row once so viewport queries can skip empty columns by binary search.
   for (const row of pathTilesByRow) row.sort((a, b) => a.x - b.x || a.order - b.order);
+  const lowerBoundPathTileX = (row, x) => {
+    let low = 0;
+    let high = row.length;
+    while (low < high) {
+      const middle = (low + high) >>> 1;
+      if (row[middle].x < x) low = middle + 1;
+      else high = middle;
+    }
+    return low;
+  };
   // `pathTilesById` is a coordinate lookup bucket and is intentionally built
   // while indexing nodes. Keep a second, traversal-ordered view for smooth
   // resident movement: consecutive entries are always neighboring tiles, and
@@ -2364,14 +2374,9 @@
       const visibleIds = new Set();
       for (let y = top; y < bottom; y += 1) {
         const row = pathTilesByRow[y];
-        let low = 0;
-        let high = row.length;
-        while (low < high) {
-          const middle = (low + high) >>> 1;
-          if (row[middle].x < left) low = middle + 1;
-          else high = middle;
+        for (let index = lowerBoundPathTileX(row, left); index < row.length && row[index].x < right; index += 1) {
+          visibleIds.add(row[index].pathId);
         }
-        for (let index = low; index < row.length && row[index].x < right; index += 1) visibleIds.add(row[index].pathId);
       }
       if (visibleIds.size === 0) return [];
       // A narrow viewport commonly touches just one route (for example while
@@ -2395,19 +2400,9 @@
       const bottom = Math.min(rows, Math.ceil(bounds.y + bounds.h));
       if (left >= right || top >= bottom) return [];
       const visible = [];
-      const lowerBoundX = (row, x) => {
-        let low = 0;
-        let high = row.length;
-        while (low < high) {
-          const middle = (low + high) >>> 1;
-          if (row[middle].x < x) low = middle + 1;
-          else high = middle;
-        }
-        return low;
-      };
       for (let y = top; y < bottom; y += 1) {
         const row = pathTilesByRow[y];
-        for (let index = lowerBoundX(row, left); index < row.length && row[index].x < right; index += 1) {
+        for (let index = lowerBoundPathTileX(row, left); index < row.length && row[index].x < right; index += 1) {
           visible.push(row[index]);
         }
       }
