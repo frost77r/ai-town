@@ -663,6 +663,10 @@
       }
     }
 
+    function smoothStep(progress) {
+      const value = clamp(progress, 0, 1);
+      return value * value * (3 - 2 * value);
+    }
     function easedProgress(progress) {
       // Keep a constant cruise speed for most of the route, then brake smoothly
       // into the destination. The landing curve has a unit slope at cruise entry
@@ -1777,7 +1781,7 @@
           if (sampledArrival) settling = sampledSettling;
           else {
             settling = clamp((elapsed - arrival.start) / (arrival.duration || 220), 0, 1);
-            const arrivalBlend = settling * settling * (3 - 2 * settling);
+            const arrivalBlend = smoothStep(settling);
             point = {
               x: arrival.from.x + (arrival.to.x - arrival.from.x) * arrivalBlend,
               y: arrival.from.y + (arrival.to.y - arrival.from.y) * arrivalBlend,
@@ -1786,7 +1790,7 @@
           direction = arrival.direction || direction;
           if (settling >= 1) arrivals.delete(resident.id);
         }
-        const landingBlend = settling * settling * (3 - 2 * settling);
+        const landingBlend = smoothStep(settling);
         const spritePoint = settling < 1 ? { ...point, y: point.y - (1 - landingBlend) * 2 } : point;
         // Keep the last distance-sampled gait pose through the short landing
         // brake. Resetting straight to frame 0 as soon as the route ends makes
