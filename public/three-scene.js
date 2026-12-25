@@ -276,6 +276,34 @@ function addProps() {
   });
   shrubs.instanceMatrix.needsUpdate = true;
   world.add(shrubs);
+  const flowerStemMaterial = makeMaterial(0x58734d);
+  const flowerStems = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.025, 0.035, 0.22, 4), flowerStemMaterial, 12);
+  const flowerHeads = new THREE.InstancedMesh(new THREE.ConeGeometry(0.11, 0.14, 5), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.78, vertexColors: true }), 12);
+  flowerStems.name = 'park-flower-stems';
+  flowerHeads.name = 'park-flower-heads';
+  const flowerPositions = [
+    [-14.15, -1.35], [-13.55, -1.52], [-12.95, -1.35], [-12.35, -1.52],
+    [-11.75, -1.35], [-11.15, -1.52], [-14.15, 1.72], [-13.55, 1.9],
+    [-12.95, 1.72], [-11.75, 1.9], [-11.15, 1.72], [-10.55, 1.9],
+  ];
+  const flowerColors = [0xf2c1a5, 0xe9a8aa, 0xf0d37c, 0xc8a8d8, 0xf2c1a5, 0xe9a8aa, 0xf0d37c, 0xc8a8d8, 0xe9a8aa, 0xf0d37c, 0xc8a8d8, 0xf2c1a5];
+  flowerPositions.forEach(([x, z], index) => {
+    instanceTransform.position.set(x, 0.08, z);
+    instanceTransform.rotation.set(0, 0, 0);
+    instanceTransform.scale.set(1, 0.82 + (index % 3) * 0.12, 1);
+    instanceTransform.updateMatrix();
+    flowerStems.setMatrixAt(index, instanceTransform.matrix);
+    instanceTransform.position.y = 0.24;
+    instanceTransform.scale.set(0.82 + (index % 2) * 0.12, 0.82 + (index % 3) * 0.08, 0.82 + (index % 2) * 0.12);
+    instanceTransform.updateMatrix();
+    flowerHeads.setMatrixAt(index, instanceTransform.matrix);
+    flowerHeads.setColorAt(index, new THREE.Color(flowerColors[index]));
+  });
+  flowerStems.instanceMatrix.needsUpdate = true;
+  flowerHeads.instanceMatrix.needsUpdate = true;
+  flowerHeads.instanceColor.needsUpdate = true;
+  flowerStems.castShadow = flowerHeads.castShadow = true;
+  world.add(flowerStems, flowerHeads);
   const wood = makeMaterial(0x805a39); const iron = makeMaterial(0x4a514d);
   const benchPositions = [[-12.2, 0.2], [-10.4, 1.0], [-1.4, 2.2]];
   const benchSeat = new THREE.InstancedMesh(new THREE.BoxGeometry(1.8, 0.16, 0.56), wood, benchPositions.length);
