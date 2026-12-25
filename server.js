@@ -161,10 +161,29 @@ function resourceCapacityForSeason(node, season) {
   const capacity = node.seasonCapacity?.[season];
   return Number.isSafeInteger(capacity) && capacity >= 0 ? Math.min(node.capacity, capacity) : node.capacity;
 }
-function resourceAvailable(node, day, remaining) {
-  return resourceCapacityForSeason(node, seasonForDay(day)) > 0 && Number.isSafeInteger(remaining) && remaining > 0;
+function resourceWeatherFactor(node, weather) {
+  // Weather changes the catchable part of a node without creating new items out
+  // of thin air. Fog and snow make river fishing less productive; the seasonal
+  // capacity remains the hard upper bound. Other materials keep their stable
+  // supply so a bad forecast changes choices rather than disabling the town.
+  if (node?.item !== 'fish') return 1;
+  if (weather === '雾') return 0.75;
+  if (weather === '雪') return 0.5;
+  return 1;
 }
-function defaultResources(day = 1) { return Object.fromEntries(RESOURCE_DEFINITIONS.map((node) => [node.id, { remaining: resourceCapacityForSeason(node, seasonForDay(day)), nextDay: day }])); }
+function resourceCapacityForWeather(node, day, weather = weatherForDay(day)) {
+  const seasonalCapacity = resourceCapacityForSeason(node, seasonForDay(day));
+  if (!seasonalCapacity) return 0;
+  return Math.max(0, Math.min(seasonalCapacity, Math.floor(seasonalCapacity * resourceWeatherFactor(node, weather))));
+}
+function resourceAvailableAmount(node, day, remaining, weather = weatherForDay(day)) {
+  const capacity = resourceCapacityForWeather(node, day, weather);
+  return Number.isSafeInteger(remaining) && remaining > 0 ? Math.min(capacity, remaining) : 0;
+}
+function resourceAvailable(node, day, remaining, weather = weatherForDay(day)) {
+  return resourceAvailableAmount(node, day, remaining, weather) > 0;
+}
+function defaultResources(day = 1, weather = weatherForDay(day)) { return Object.fromEntries(RESOURCE_DEFINITIONS.map((node) => [node.id, { remaining: resourceCapacityForWeather(node, day, weather), nextDay: day }])); }
 function emptyFarmland() { return Array.from({ length: 6 }, (_, index) => ({ id: `plot-${index + 1}`, location: 'park', soil: 'untilled', cropId: null, growth: 0, wateredDay: null, plantedDay: null, growthDay: null, ready: false })); }
 function inventorySlots(inventory) { return Object.entries(inventory || {}).reduce((sum, [id, count]) => sum + Math.ceil(count / (ITEMS[id]?.stack || 99)), 0); }
 function canAddItems(inventory, additions, capacity = 24) {
@@ -600,7 +619,7 @@ function normalizeWorldState(saved, defaults) {
   // depleted node unavailable forever (or leak arbitrary keys through /state).
   saved.resources = Object.fromEntries(RESOURCE_DEFINITIONS.map((node) => {
     const entry = resourceSource[node.id];
-    const capacity = resourceCapacityForSeason(node, seasonForDay(saved.day));
+    const capacity = resourceCapacityForWeather(node, saved.day, saved.weather);
     const remaining = Number.isSafeInteger(entry?.remaining)
       ? Math.max(0, Math.min(capacity, entry.remaining))
       : capacity;
@@ -671,7 +690,7 @@ function normalizeWorldState(saved, defaults) {
 function collectResource(residentId, nodeId, amount = 1) {
   const own = state?.residents?.[residentId];
   const node = RESOURCE_DEFINITIONS.find((entry) => entry.id === nodeId); const stored = state?.resources?.[nodeId];
-  if (!own || !node || !stored || !resourceAvailable(node, state.day, stored.remaining) || !Number.isInteger(amount) || amount < 1 || own.location !== node.location || stored.remaining < amount) return false;
+  if (!own || !node || !stored || resourceAvailableAmount(node, state.day, stored.remaining, state.weather) < amount || !Number.isInteger(amount) || amount < 1 || own.location !== node.location || stored.remaining < amount) return false;
   if (node.item === 'fish' && !toolUsesAvailable(own, 'wooden_rod', amount)) return false;
   if (!canAddItems(own.inventory, { [node.item]: amount }, own.inventoryCapacity)) return false;
   stored.remaining -= amount; if (stored.remaining < node.capacity && (!Number.isInteger(stored.nextDay) || stored.nextDay <= state.day)) stored.nextDay = state.day + node.respawn; addItems(own.inventory, { [node.item]: amount }, own.inventoryCapacity);
@@ -822,7 +841,7 @@ function advanceWorldDay(day) {
   }
   for (const node of RESOURCE_DEFINITIONS) {
     const stored = state.resources[node.id];
-    const capacity = resourceCapacityForSeason(node, seasonForDay(day));
+    const capacity = resourceCapacityForWeather(node, day, state.weather);
     if (capacity === 0) {
       stored.remaining = 0;
       stored.nextDay = day;
@@ -1204,14 +1223,14 @@ function fallbackDecision(def, own, context = {}) {
   // A resident should not choose a collection action that is already impossible
   // because the snapshot backpack is full. The executor still rechecks this at
   // settlement, but filtering here keeps model and local candidate sets honest.
-  const canCollectNode = (node) => resourceAvailable(node, day, world.resources?.[node.id]?.remaining ?? node.capacity)
+  const canCollectNode = (node) => resourceAvailableAmount(node, day, world.resources?.[node.id]?.remaining ?? node.capacity, context.weather ?? state.weather) > 0
     && canAddItems(inventory, { [node.item]: 1 }, own.inventoryCapacity)
     && (node.item !== 'fish' || toolUsesAvailable(own, 'wooden_rod', 1));
-  const canCollectAmount = (node, amount) => resourceAvailable(node, day, world.resources?.[node.id]?.remaining ?? node.capacity)
+  const canCollectAmount = (node, amount) => resourceAvailableAmount(node, day, world.resources?.[node.id]?.remaining ?? node.capacity, context.weather ?? state.weather) >= amount
     && canAddItems(inventory, { [node.item]: amount }, own.inventoryCapacity)
     && (node.item !== 'fish' || toolUsesAvailable(own, 'wooden_rod', amount));
   const availableNodesAt = (location) => RESOURCE_DEFINITIONS.filter((entry) => entry.location === location
-    && resourceAvailable(entry, day, world.resources?.[entry.id]?.remaining ?? entry.capacity)
+    && resourceAvailableAmount(entry, day, world.resources?.[entry.id]?.remaining ?? entry.capacity, context.weather ?? state.weather) > 0
     && (entry.item !== 'fish' || hasSnapshotUsableTool(own, 'wooden_rod'))
     && canCollectNode(entry));
   if (own.location === 'park') {
@@ -1815,4 +1834,4 @@ if (require.main === module) {
   process.on('SIGINT', shutdown);
   process.on('SIGTERM', shutdown);
 }
-module.exports = { RESIDENTS, LOCATIONS, ITEMS, CROPS, RECIPES, RESOURCE_DEFINITIONS, resourceCapacityForSeason, resourceAvailable, EXPLORATION_DEFINITIONS, explorationReward, seasonForDay, weatherForDay, giftRelationshipDelta, relationshipStage, activityCategory, schedulePhaseFor, collectResource, exploreLocation, tillPlot, tillPlots, plantPlot, plantPlots, waterPlot, waterPlots, harvestPlot, harvestPlots, craftItem, sellItem, buyItem, giveGift, participateInEvent, advanceWorldDay, settleWorkWage, executeSystemActivity, fallbackDecision, createServer, requestDecision, runTick, snapshot, generateDailyReport, _getState() { return state; } };
+module.exports = { RESIDENTS, LOCATIONS, ITEMS, CROPS, RECIPES, RESOURCE_DEFINITIONS, resourceCapacityForSeason, resourceCapacityForWeather, resourceAvailableAmount, resourceAvailable, EXPLORATION_DEFINITIONS, explorationReward, seasonForDay, weatherForDay, giftRelationshipDelta, relationshipStage, activityCategory, schedulePhaseFor, collectResource, exploreLocation, tillPlot, tillPlots, plantPlot, plantPlots, waterPlot, waterPlots, harvestPlot, harvestPlots, craftItem, sellItem, buyItem, giveGift, participateInEvent, advanceWorldDay, settleWorkWage, executeSystemActivity, fallbackDecision, createServer, requestDecision, runTick, snapshot, generateDailyReport, _getState() { return state; } };

@@ -1898,13 +1898,36 @@ test('season transitions clamp resource stock, regenerate only available nodes, 
   assert.ok(fish);
 });
 
-test('winter fishing remains available but cannot exceed seasonal capacity', () => {
+test('weather changes fish availability and local choices without mutating stock', () => {
   const state = town._getState();
-  state.day = 85; state.season = 'winter';
+  const fish = town.RESOURCE_DEFINITIONS.find((node) => node.id === 'river-fish');
+  assert.equal(town.resourceCapacityForWeather(fish, 1, '晴'), 4);
+  assert.equal(town.resourceCapacityForWeather(fish, 1, '雾'), 3);
+  assert.equal(town.resourceCapacityForWeather(fish, 1, '雪'), 2);
+  assert.equal(town.resourceCapacityForWeather(fish, 1, '雨'), 4);
+
   const own = state.residents.tao;
-  own.location = 'river'; own.inventory = { wooden_rod: 1 }; own.toolDurability = { wooden_rod: 24 }; own.inventoryCapacity = 24;
-  state.resources['river-fish'] = { remaining: 2, nextDay: 85 };
-  assert.equal(town.collectResource('tao', 'river-fish', 2), true);
-  assert.equal(state.resources['river-fish'].remaining, 0);
-  assert.equal(town.collectResource('tao', 'river-fish', 1), false);
+  const def = town.RESIDENTS.find((resident) => resident.id === 'tao');
+  own.location = 'river'; own.inventory = { wooden_rod: 1 }; own.toolDurability = { wooden_rod: 24 };
+  state.resources['river-fish'] = { remaining: 4, nextDay: state.day };
+  const fog = town.fallbackDecision(def, own, {
+    gameMinutes: 12 * 60, day: 1, weather: '雾', seed: 'fog-fishing', world: state,
+    residents: town.RESIDENTS, snapshot: state.residents,
+  });
+  assert.ok(fog.candidates.some((candidate) => candidate.activity === 'gather:river-fish:1'));
+  assert.ok(!fog.candidates.some((candidate) => candidate.activity === 'gather:river-fish:4'));
+  assert.equal(state.resources['river-fish'].remaining, 4);
+});
+
+test('weather-aware fishing settlement rejects catch above forecast capacity atomically', () => {
+  const state = town._getState();
+  const own = state.residents.tao;
+  own.location = 'river'; own.inventory = { wooden_rod: 1 }; own.toolDurability = { wooden_rod: 24 };
+  state.day = 2; state.weather = '雾';
+  state.resources['river-fish'] = { remaining: 4, nextDay: state.day };
+  assert.equal(town.collectResource('tao', 'river-fish', 4), false);
+  assert.equal(state.resources['river-fish'].remaining, 4);
+  assert.equal(own.inventory.fish, undefined);
+  assert.equal(town.collectResource('tao', 'river-fish', 3), true);
+  assert.equal(state.resources['river-fish'].remaining, 1);
 });
