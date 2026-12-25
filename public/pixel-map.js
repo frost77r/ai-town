@@ -4,12 +4,28 @@
 // c crop, r packed dirt road, w river, b bridge, F fence, T tree, m mineral rock,
 // l lamp, p plaza stone, h building footprint. Coordinates are tile units.
 (() => {
-  const cols = 64;
-  const rows = 48;
+  const cols = 96;
+  const rows = 72;
+  const legacyCols = 64;
+  const legacyRows = 48;
   const tiles = Array.from({ length: rows }, (_, y) => Array.from({ length: cols }, (_, x) => {
     const n = (x * 17 + y * 31 + x * y * 7) % 29;
     return n === 0 || n === 7 ? 'G' : n === 3 ? 'f' : 'g';
   }));
+  // A 1.5× expansion in each axis (2.25× total area) keeps the hand-authored
+  // village coordinates stable while adding woodland and a broad eastern shore.
+  const expandedTiles = Array.from({ length: rows }, (_, y) => Array.from({ length: cols }, (_, x) => {
+    const sx = Math.floor(x * legacyCols / cols);
+    const sy = Math.floor(y * legacyRows / rows);
+    return tiles[sy][sx];
+  }));
+  for (let y = 0; y < rows; y += 1) tiles[y] = expandedTiles[y];
+  // Expand static source features into the new margin: west forest and east
+  // meadow remain open-ended and do not interfere with authored routes.
+  for (let y = 0; y < rows; y += 1) for (let x = 0; x < cols; x += 1) {
+    if (x < 12 && ((x * 13 + y * 7) % 11 === 0)) tiles[y][x] = (x + y) % 3 === 0 ? 'T' : 'G';
+    if (x >= 84 && ((x * 5 + y * 17) % 19 === 0)) tiles[y][x] = 'f';
+  }
   const put = (x, y, tile) => { if (x >= 0 && y >= 0 && x < cols && y < rows) tiles[y][x] = tile; };
   const patch = (x, y, w, h, tile) => {
     for (let yy = y; yy < y + h; yy += 1) for (let xx = x; xx < x + w; xx += 1) put(xx, yy, tile);

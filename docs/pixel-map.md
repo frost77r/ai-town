@@ -248,7 +248,19 @@ A* 的 frontier 仍使用原来的 `score = cost + Manhattan heuristic`，同分
 
 `interactionOptionsInBounds()` 返回的 `item` 沿用地图规范对象引用，`roles` 与 `actions` 为副本；`capabilities` 可按 `options.action` 过滤。无效视口返回空数组，未知地点/类型/动作不会产生匹配项。
 
-`public/pixel-map.js` 暴露 `window.PixelMap`，为 Canvas 2D 俯视场景提供静态地图与沙盒能力声明。地图为 **64×48 格**，每格 16 像素，坐标原点左上、x 向右、y 向下。
+## 第 1 轮 loop 记录（2026-12-25）
+
+- 先核对最近提交、地图说明和 `server.js` 地点表，确认 12 个地点 ID 与建筑/锚点既有布局一致，不移动地点、不重复标签可读性整改。
+- 将草地背景扩至 **96×72 格**（原面积的 2.25 倍），保留已手绘村镇区域的坐标与接驳路线；新增地图外围草地、零散西侧林木和东侧花草探索空间，供更大地图相机取景。
+- 本轮仅修改 `public/pixel-map.js` 与本说明；不改 `server.js`、场景渲染器、居民行为/API、存档、地点建筑或交互语义。
+- 验证：`node --check public/pixel-map.js`、加载后检查 96×72 网格/地图契约/12 个锚点和 `npm test`（156 项通过）。
+
+扩容采用 1.5 倍宽、1.5 倍高，地图总面积为旧版 64×48 的 2.25 倍。旧村镇坐标系原样保留，新增的 x=64..95、y=48..71 空间是草地/草甸/花草背景并带少量西缘树木，未新增未接路的建筑或居民目的地；现有 12 个地点锚点、33 条路线、三座桥、25 个交互点和地形可达性契约保持不变。视口索引、像素尺寸与边界查询从 `cols` / `rows` 派生，地图宽高现在分别是 1536×1152 像素。
+
+---
+
+
+
 
 ## 第 13 轮 loop 记录（2026-12-25）
 
@@ -280,7 +292,7 @@ A* 的 frontier 仍使用原来的 `score = cost + Manhattan heuristic`，同分
 
 `interactionOptionsAtPixel(px,py,mode)` 返回 `{x,y,tile,options}`，越界像素返回 `null`；`mode` 支持 `target`、`access`，其他值按 `both` 处理。每个 option 保留 `item`、命中角色、目标/接驳格和朝向，并浅复制 `actions` / `capabilities`，输入层可安全筛选而不污染静态地图。`dayNightAt(minutes)` 会先将时间归一化到 0–1439 分钟，再计算阶段、平滑过渡和 daylight/nightIntensity。
 
-`mapMeta` 是前端地图契约的单一入口：声明地图版本、尺寸（像素与格数）、坐标系、移动方式、碰撞约定和 CC0 素材策略。`locationOrder` 按地图建筑声明顺序列出 12 个地点 ID；它与 `server.js` 的地点表（`square`、`cafe`、`library`、`park`、`market`、`bakery`、`clinic`、`school`、`workshop`、`river`、`homes`、`townhall`）保持同序，`tileLegend` 是字符到中文地形名的直接索引；这两个派生字段让渲染器、命中测试和存档校验无需复制常量。地图版本 7 继续保持 64×48 格、16 像素单元和四方向移动契约。
+`mapMeta` 是前端地图契约的单一入口：声明地图版本、尺寸（像素与格数）、坐标系、移动方式、碰撞约定和 CC0 素材策略。`locationOrder` 按地图建筑声明顺序列出 12 个地点 ID；它与 `server.js` 的地点表（`square`、`cafe`、`library`、`park`、`market`、`bakery`、`clinic`、`school`、`workshop`、`river`、`homes`、`townhall`）保持同序，`tileLegend` 是字符到中文地形名的直接索引；这两个派生字段让渲染器、命中测试和存档校验无需复制常量。地图版本 7 继续保持 96×72 格、16 像素单元和四方向移动契约。
 
 ## 地形与建筑
 
