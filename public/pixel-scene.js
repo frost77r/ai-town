@@ -685,13 +685,30 @@
       for (const { x, y, variant } of flowerTiles) {
         const sway = reduceMotion ? 0 : Math.round(Math.sin(seconds * .8 + x * .7 + y * .9) * .5);
         const left = x * tile, top = y * tile;
-        const colors = ['#f0b8a8', '#f3d67b', '#d8a8dc', '#f4e4b1'];
-        ctx.fillStyle = '#6b9a50';
+        const season = String(state?.season || 'spring').toLowerCase();
+        const seasonalColors = {
+          spring: ['#f0b8a8', '#f3d67b', '#d8a8dc', '#f4e4b1'],
+          summer: ['#f28b72', '#f5d35c', '#d98bc8', '#fff0ae'],
+          autumn: ['#c8794b', '#d9a34f', '#b87891', '#e5c77c'],
+          winter: ['#a7b9b2', '#d7d9c6', '#9aabbc', '#e5e1ce'],
+        };
+        const colors = seasonalColors[season] || seasonalColors.spring;
+        ctx.fillStyle = season === 'winter' ? '#789276' : '#6b9a50';
         ctx.fillRect(left + 7, top + 8, 1, 5);
         ctx.fillRect(left + 4 + sway, top + 10, 3, 1);
         ctx.fillStyle = colors[variant];
-        ctx.fillRect(left + 3 + sway, top + 7, 2, 2);
-        ctx.fillRect(left + 9 + sway, top + 6, 2, 2);
+        if (season === 'winter') {
+          // Winter meadows keep their stems, but blooms become small frosted
+          // seed heads instead of displaying spring-bright petals.
+          ctx.fillRect(left + 3 + sway, top + 7, 2, 1);
+          ctx.fillRect(left + 9 + sway, top + 6, 2, 1);
+          ctx.fillStyle = '#e5eee5';
+          ctx.fillRect(left + 3 + sway, top + 6, 1, 1);
+          ctx.fillRect(left + 10 + sway, top + 5, 1, 1);
+        } else {
+          ctx.fillRect(left + 3 + sway, top + 7, 2, 2);
+          ctx.fillRect(left + 9 + sway, top + 6, 2, 2);
+        }
       }
       ctx.restore();
     }
