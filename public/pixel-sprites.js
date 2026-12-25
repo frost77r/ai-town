@@ -3,18 +3,18 @@
   'use strict';
 
   const residentPalette = {
-    mei:  { hair: '#49302b', hairLight: '#755044', skin: '#efbf91', shirt: '#e78b68', trim: '#f5d36f', accent: '#d46a52', pin: 'flower', pants: '#76514a', shoes: '#49352f', style: 'bob', detail: 'apron', face: 'freckles', eye: '#5a3d32', earMark: 'pearl', legMark: 'stitch', hairMark: 'clip', collarMark: 'scallop', shoeMark: 'buckle', cuffMark: 'petal', sleeveMark: 'petal', clothMark: 'sprig', beltMark: 'flower' },
-    jun:  { hair: '#302b2b', hairLight: '#55433a', skin: '#dba77f', shirt: '#7898ad', trim: '#a9653e', accent: '#d4a35f', pin: 'ribbon', pants: '#4d5960', shoes: '#34383a', style: 'short', detail: 'vest', face: 'brow', eye: '#374a5a', earMark: 'bar', legMark: 'stripe', hairMark: 'part', collarMark: 'double', shoeMark: 'sole', cuffMark: 'double', sleeveMark: 'bar', clothMark: 'pocket', beltMark: 'knot' },
-    an:   { hair: '#352b43', hairLight: '#685477', skin: '#e8bd9f', shirt: '#aa91b8', trim: '#426754', accent: '#8ec2a0', pin: 'diamond', pants: '#55506e', shoes: '#43394a', style: 'long', detail: 'satchel', face: 'glasses', eye: '#5a3c6f', earMark: 'gem', legMark: 'patch', hairMark: 'star', collarMark: 'cross', shoeMark: 'lace', cuffMark: 'cross', sleeveMark: 'cross', clothMark: 'book', beltMark: 'leaf' },
-    bo:   { hair: '#34302a', hairLight: '#625341', skin: '#c98f6d', shirt: '#5a9a87', trim: '#eee7d5', accent: '#d7b56e', pin: 'cross', pants: '#475456', shoes: '#383933', style: 'crop', detail: 'scarf', face: 'stubble', eye: '#315e59', earMark: 'notch', legMark: 'wrap', hairMark: 'crest', collarMark: 'stripe', shoeMark: 'patch', cuffMark: 'block', sleeveMark: 'double', clothMark: 'wave', beltMark: 'double' },
-    qing: { hair: '#59402e', hairLight: '#8a6845', skin: '#efc49c', shirt: '#e8c878', trim: '#758da3', accent: '#d18a5c', pin: 'dot', pants: '#65758a', shoes: '#584639', style: 'part', detail: 'collar', face: 'wink', eye: '#6e4b2d', earMark: 'stud', legMark: 'hem', hairMark: 'dot', collarMark: 'diamond', shoeMark: 'ribbon', cuffMark: 'dots', sleeveMark: 'dots', clothMark: 'sun', beltMark: 'gem' },
-    lin:  { hair: '#47392e', hairLight: '#74563c', skin: '#e7b892', shirt: '#92a982', trim: '#466d4d', accent: '#d8c86a', pin: 'leaf', pants: '#59634d', shoes: '#453b32', style: 'tie', detail: 'brooch', face: 'beautyMark', eye: '#3f6343', earMark: 'leaf', legMark: 'knee', hairMark: 'leaf', collarMark: 'notch', shoeMark: 'leaf', cuffMark: 'leaf', sleeveMark: 'leaf', clothMark: 'vine', beltMark: 'wave' },
-    wei:  { hair: '#38272c', hairLight: '#68414b', skin: '#f0c29c', shirt: '#e87570', trim: '#788b4c', accent: '#d5b35a', pin: 'star', pants: '#5c4b56', shoes: '#45333a', style: 'pony', detail: 'apron', face: 'lashes', eye: '#6a3748', earMark: 'bow', legMark: 'tape', hairMark: 'bow', collarMark: 'bowtie', shoeMark: 'star', cuffMark: 'bow', sleeveMark: 'bow', clothMark: 'heart', beltMark: 'bow' },
-    tao:  { hair: '#382f2a', hairLight: '#655046', skin: '#d29a75', shirt: '#6396a2', trim: '#315b62', accent: '#e2bd68', pin: 'wave', pants: '#46565b', shoes: '#343b3c', style: 'cap', detail: 'scarf', face: 'sunglasses', eye: '#2d5666', earMark: 'ring', legMark: 'boot', hairMark: 'band', collarMark: 'wave', shoeMark: 'stripe', cuffMark: 'wave', sleeveMark: 'wave', clothMark: 'anchor', beltMark: 'bar' },
-    yue:  { hair: '#4b3438', hairLight: '#81515d', skin: '#f0c5a5', shirt: '#b48bc3', trim: '#e27c78', accent: '#78c7db', pin: 'moon', pants: '#655d86', shoes: '#4a3e55', style: 'fluff', detail: 'satchel', face: 'blush', eye: '#53668f', earMark: 'star', legMark: 'dots', hairMark: 'spark', collarMark: 'moon', shoeMark: 'moon', cuffMark: 'moon', sleeveMark: 'moon', clothMark: 'sparkle', beltMark: 'moon' },
-    ke:   { hair: '#49362a', hairLight: '#806044', skin: '#dfae85', shirt: '#82b69b', trim: '#a86c3d', accent: '#d7b475', pin: 'square', pants: '#526b62', shoes: '#3c443d', style: 'spike', detail: 'toolbelt', face: 'bandage', eye: '#59472d', earMark: 'tag', legMark: 'ladder', hairMark: 'clip', collarMark: 'tabs', shoeMark: 'stud', cuffMark: 'stitch', sleeveMark: 'stitch', clothMark: 'gear', beltMark: 'gear' },
-    ning: { hair: '#66503a', hairLight: '#96734e', skin: '#e8bd99', shirt: '#9dba79', trim: '#416b45', accent: '#e8c66a', pin: 'sprout', pants: '#64734f', shoes: '#4a4935', style: 'curl', detail: 'hat', face: 'dimples', eye: '#4b713e', earMark: 'sprout', legMark: 'leaf', hairMark: 'sprout', collarMark: 'leaf', shoeMark: 'petal', cuffMark: 'sprout', sleeveMark: 'sprout', clothMark: 'seed', beltMark: 'sprout' },
-    mo:   { hair: '#3d2926', hairLight: '#6a4036', skin: '#deb18e', shirt: '#c99b73', trim: '#68463b', accent: '#e5b868', pin: 'bar', pants: '#594849', shoes: '#3d302d', style: 'wave', detail: 'apron', face: 'monocle', eye: '#5a322b', earMark: 'chain', legMark: 'double', hairMark: 'streak', collarMark: 'apron', shoeMark: 'heel', cuffMark: 'bar', sleeveMark: 'stripe', clothMark: 'thread', beltMark: 'stitch' }
+    mei:  { hair: '#49302b', hairLight: '#755044', skin: '#efbf91', shirt: '#e78b68', trim: '#f5d36f', accent: '#d46a52', pin: 'flower', pants: '#76514a', shoes: '#49352f', style: 'bob', detail: 'apron', face: 'freckles', eye: '#5a3d32', earMark: 'pearl', legMark: 'stitch', hairMark: 'clip', collarMark: 'scallop', shoeMark: 'buckle', cuffMark: 'petal', sleeveMark: 'petal', clothMark: 'sprig', beltMark: 'flower', walkStyle: 'soft' },
+    jun:  { hair: '#302b2b', hairLight: '#55433a', skin: '#dba77f', shirt: '#7898ad', trim: '#a9653e', accent: '#d4a35f', pin: 'ribbon', pants: '#4d5960', shoes: '#34383a', style: 'short', detail: 'vest', face: 'brow', eye: '#374a5a', earMark: 'bar', legMark: 'stripe', hairMark: 'part', collarMark: 'double', shoeMark: 'sole', cuffMark: 'double', sleeveMark: 'bar', clothMark: 'pocket', beltMark: 'knot', walkStyle: 'measured' },
+    an:   { hair: '#352b43', hairLight: '#685477', skin: '#e8bd9f', shirt: '#aa91b8', trim: '#426754', accent: '#8ec2a0', pin: 'diamond', pants: '#55506e', shoes: '#43394a', style: 'long', detail: 'satchel', face: 'glasses', eye: '#5a3c6f', earMark: 'gem', legMark: 'patch', hairMark: 'star', collarMark: 'cross', shoeMark: 'lace', cuffMark: 'cross', sleeveMark: 'cross', clothMark: 'book', beltMark: 'leaf', walkStyle: 'floating' },
+    bo:   { hair: '#34302a', hairLight: '#625341', skin: '#c98f6d', shirt: '#5a9a87', trim: '#eee7d5', accent: '#d7b56e', pin: 'cross', pants: '#475456', shoes: '#383933', style: 'crop', detail: 'scarf', face: 'stubble', eye: '#315e59', earMark: 'notch', legMark: 'wrap', hairMark: 'crest', collarMark: 'stripe', shoeMark: 'patch', cuffMark: 'block', sleeveMark: 'double', clothMark: 'wave', beltMark: 'double', walkStyle: 'grounded' },
+    qing: { hair: '#59402e', hairLight: '#8a6845', skin: '#efc49c', shirt: '#e8c878', trim: '#758da3', accent: '#d18a5c', pin: 'dot', pants: '#65758a', shoes: '#584639', style: 'part', detail: 'collar', face: 'wink', eye: '#6e4b2d', earMark: 'stud', legMark: 'hem', hairMark: 'dot', collarMark: 'diamond', shoeMark: 'ribbon', cuffMark: 'dots', sleeveMark: 'dots', clothMark: 'sun', beltMark: 'gem', walkStyle: 'bright' },
+    lin:  { hair: '#47392e', hairLight: '#74563c', skin: '#e7b892', shirt: '#92a982', trim: '#466d4d', accent: '#d8c86a', pin: 'leaf', pants: '#59634d', shoes: '#453b32', style: 'tie', detail: 'brooch', face: 'beautyMark', eye: '#3f6343', earMark: 'leaf', legMark: 'knee', hairMark: 'leaf', collarMark: 'notch', shoeMark: 'leaf', cuffMark: 'leaf', sleeveMark: 'leaf', clothMark: 'vine', beltMark: 'wave', walkStyle: 'steady' },
+    wei:  { hair: '#38272c', hairLight: '#68414b', skin: '#f0c29c', shirt: '#e87570', trim: '#788b4c', accent: '#d5b35a', pin: 'star', pants: '#5c4b56', shoes: '#45333a', style: 'pony', detail: 'apron', face: 'lashes', eye: '#6a3748', earMark: 'bow', legMark: 'tape', hairMark: 'bow', collarMark: 'bowtie', shoeMark: 'star', cuffMark: 'bow', sleeveMark: 'bow', clothMark: 'heart', beltMark: 'bow', walkStyle: 'lively' },
+    tao:  { hair: '#382f2a', hairLight: '#655046', skin: '#d29a75', shirt: '#6396a2', trim: '#315b62', accent: '#e2bd68', pin: 'wave', pants: '#46565b', shoes: '#343b3c', style: 'cap', detail: 'scarf', face: 'sunglasses', eye: '#2d5666', earMark: 'ring', legMark: 'boot', hairMark: 'band', collarMark: 'wave', shoeMark: 'stripe', cuffMark: 'wave', sleeveMark: 'wave', clothMark: 'anchor', beltMark: 'bar', walkStyle: 'wide' },
+    yue:  { hair: '#4b3438', hairLight: '#81515d', skin: '#f0c5a5', shirt: '#b48bc3', trim: '#e27c78', accent: '#78c7db', pin: 'moon', pants: '#655d86', shoes: '#4a3e55', style: 'fluff', detail: 'satchel', face: 'blush', eye: '#53668f', earMark: 'star', legMark: 'dots', hairMark: 'spark', collarMark: 'moon', shoeMark: 'moon', cuffMark: 'moon', sleeveMark: 'moon', clothMark: 'sparkle', beltMark: 'moon', walkStyle: 'light' },
+    ke:   { hair: '#49362a', hairLight: '#806044', skin: '#dfae85', shirt: '#82b69b', trim: '#a86c3d', accent: '#d7b475', pin: 'square', pants: '#526b62', shoes: '#3c443d', style: 'spike', detail: 'toolbelt', face: 'bandage', eye: '#59472d', earMark: 'tag', legMark: 'ladder', hairMark: 'clip', collarMark: 'tabs', shoeMark: 'stud', cuffMark: 'stitch', sleeveMark: 'stitch', clothMark: 'gear', beltMark: 'gear', walkStyle: 'brisk' },
+    ning: { hair: '#66503a', hairLight: '#96734e', skin: '#e8bd99', shirt: '#9dba79', trim: '#416b45', accent: '#e8c66a', pin: 'sprout', pants: '#64734f', shoes: '#4a4935', style: 'curl', detail: 'hat', face: 'dimples', eye: '#4b713e', earMark: 'sprout', legMark: 'leaf', hairMark: 'sprout', collarMark: 'leaf', shoeMark: 'petal', cuffMark: 'sprout', sleeveMark: 'sprout', clothMark: 'seed', beltMark: 'sprout', walkStyle: 'careful' },
+    mo:   { hair: '#3d2926', hairLight: '#6a4036', skin: '#deb18e', shirt: '#c99b73', trim: '#68463b', accent: '#e5b868', pin: 'bar', pants: '#594849', shoes: '#3d302d', style: 'wave', detail: 'apron', face: 'monocle', eye: '#5a322b', earMark: 'chain', legMark: 'double', hairMark: 'streak', collarMark: 'apron', shoeMark: 'heel', cuffMark: 'bar', sleeveMark: 'stripe', clothMark: 'thread', beltMark: 'stitch', walkStyle: 'formal' }
   };
 
   const byName = {
@@ -1354,6 +1354,13 @@
   const expressiveActivities = new Set(['dancing', 'exercising', 'swimming', 'playing']);
   const workingActivities = new Set(['fishing', 'planting', 'digging', 'watering', 'chopping', 'mining', 'cooking', 'building', 'crafting', 'harvesting', 'gathering', 'collecting', 'repairing', 'cleaning', 'sewing', 'animalCare']);
 
+  const gaitProfiles = {
+    soft: [0.78, 0.72, 0.55], measured: [0.92, 0.88, 0.82], floating: [0.68, 0.62, 0.36],
+    grounded: [1.12, 1.08, 1.12], bright: [1.04, 1.16, 0.94], steady: [0.86, 0.96, 0.76],
+    lively: [1.16, 1.22, 1.08], wide: [1.22, 1.08, 1.02], light: [0.74, 0.82, 0.48],
+    brisk: [1.1, 1.02, 0.92], careful: [0.8, 0.68, 0.62], formal: [0.9, 0.72, 0.7]
+  };
+
   function drawResident(ctx, r, px, py, dir, frame, scale) {
     if (!ctx) return;
     const transition = directionTransition(dir);
@@ -1403,6 +1410,15 @@
     // The body bob remains tied to the distance phase; grounded and seated
     // transitions only ease the leg-specific lift below.
     const bob = -(1 - Math.cos(phase * Math.PI / 2)) / 2 * movementBlend;
+    // Each resident has a restrained gait signature. It changes only the
+    // silhouette's stride/bob/arm emphasis while the caller still owns speed,
+    // phase, position, and stop blending; the 12 people therefore feel distinct
+    // in motion without turning this renderer into a behavior system.
+    const gaitProfile = gaitProfiles[p.walkStyle] || [1, 1, 1];
+    const strideScale = gaitProfile[0], armScale = gaitProfile[1], bobScale = gaitProfile[2];
+    const gaitStep = gait * strideScale;
+    const gaitBob = bob * bobScale;
+    const gaitArm = gait * armScale;
     const pose = stopped ? 0 : Math.trunc(phase);
     // Idle blink is centered on the caller's 4→0 phase seam. Measure circular
     // distance so wrapping the phase does not create an extra open-eye frame.
@@ -1444,7 +1460,7 @@
     const movingLegFactor = 1 - postureBlend;
     // Walking feet ease into a planted work/seated pose instead of switching
     // off at the final frame of an activity transition.
-    const stepLift = -gait * movingLegFactor;
+    const stepLift = -gaitStep * movingLegFactor;
     // Switch to the compact seated/crouched geometry only after the transition
     // has visually converged. Before then, the shared walking geometry is eased
     // toward it so the first non-zero activity blend cannot freeze a leg or arm.
@@ -1481,11 +1497,11 @@
     // phase 2 while both position and velocity return to the same value at the
     // 0/4 loop seam. This avoids a tiny foot-speed reversal when a distance
     // phase wraps from 3.99 back to 0.
-    const passStep = (1 - Math.cos(phase * Math.PI / 2)) * movementBlend * 0.325 * movingLegFactor;
+    const passStep = (1 - Math.cos(phase * Math.PI / 2)) * movementBlend * 0.325 * strideScale * movingLegFactor;
     // Let the contact shadow breathe with the stride instead of leaving a
     // perfectly static oval under a moving body. The small range keeps feet
     // grounded while making the gait read continuously between logical frames.
-    const stride = seated ? 0 : Math.min(1, Math.abs(gait));
+    const stride = seated ? 0 : Math.min(1, Math.abs(gaitStep));
     // Ground work lowers the torso while the shoes stay planted. Let the contact
     // oval broaden and flatten slightly as a resident bends, and let heavy tool
     // impacts add a tiny compression pulse; both remain centered on the foot
@@ -1822,13 +1838,13 @@
     // Keep the foot contact layer on the original anchor. Grounded work lowers
     // only the upper body below, rather than translating shoes away from the
     // contact shadow during the crouch.
-    ctx.translate(workLean, bob + activityBob + toolImpact - idleBreath);
+    ctx.translate(workLean, gaitBob + activityBob + toolImpact - idleBreath);
     const rect = (x, y, w, h, color) => { ctx.fillStyle = color; ctx.fillRect(x - 8, y - 20, w, h); };
     const outlineColor = outlineFor(p);
     const outlineRect = (x, y, w, h) => rect(x, y, w, h, outlineColor);
-    const leg = (gait + activitySway) * movingLegFactor;
+    const leg = (gaitStep + activitySway) * movingLegFactor;
     const footLeg = leg + passStep;
-    const arm = seated ? 0 : (-gait + workReach - activitySway * 0.5) * movingLegFactor;
+    const arm = seated ? 0 : (-gaitArm + workReach - activitySway * 0.5) * movingLegFactor;
     // Ground-work crouches lower the torso, head, arms and props as one unit,
     // while the shoes stay on the contact plane above. This keeps the oval
     // shadow attached to the feet and makes tending actions read as a bend.
