@@ -65,7 +65,7 @@
     const previous = new Map(), walks = new Map(), arrivals = new Map(), facing = new Map(), turns = new Map(), bubbles = new Map();
     const travelKeys = new Map();
     const routeCache = new Map();
-    const stationCandidatesCache = new Map(), stationAssignments = new Map(), lastVisualPoints = new Map();
+    const stationCandidatesCache = new Map(), stationAssignments = new Map(), lastVisualPoints = new Map(), stalledTravelPoints = new Map();
     let lastEvents = new Set(), lastBubbleEvents = null, lastBubbleTick = null, eventLookupSource = null, eventLookup = new Map(), tileset = null, atlasReady = false, characters = null, charactersReady = false;
     const atlasCells = [], spriteGroups = [];
     let characterColumns = 0, characterRows = 0;
@@ -326,6 +326,10 @@
         const blend = progress * progress * (3 - 2 * progress);
         return { x: arrival.from.x + (arrival.to.x - arrival.from.x) * blend, y: arrival.from.y + (arrival.to.y - arrival.from.y) * blend, dir: arrival.direction || 'down' };
       }
+      if (isTraveling(resident)) {
+        const stalled = stalledTravelPoints.get(resident?.id);
+        if (stalled?.location === resident?.location) return stalled;
+      } else stalledTravelPoints.delete(resident?.id);
       return stationFor(resident);
     }
     const fallbackRoute = (from, to) => {
@@ -486,6 +490,10 @@
         const prior = lastVisualPoints.get(resident.id);
         if (prior?.location === from) startPoint = prior;
       }
+      if (!startPoint) {
+        const stalled = stalledTravelPoints.get(resident.id);
+        if (stalled?.location === from) startPoint = stalled;
+      }
       if (reduceMotion) { walks.delete(resident.id); return; }
       // A changed destination invalidates the old remaining route. Continue from
       // the interpolated position through the safe tile graph instead of making
@@ -498,10 +506,16 @@
       if (length <= 0) {
         // No safe route is available from this point. Keep the resident at the
         // last visible position instead of turning the zero-length route into
-        // a straight-line arrival through a wall or river.
+        // a straight-line arrival through a wall or river. Persist that point
+        // for travel-status residents so later frames do not snap to destination.
         walks.delete(resident.id);
+        if (isTraveling(resident)) {
+          const visiblePoint = startPoint || points[0];
+          if (visiblePoint) stalledTravelPoints.set(resident.id, { x: visiblePoint.x, y: visiblePoint.y, location: resident.location });
+        }
         return;
       }
+      stalledTravelPoints.delete(resident.id);
       const speed = [1, 2, 4].includes(Number(state?.speed)) ? Number(state.speed) : 1;
       walks.set(resident.id, { points, segments, start: elapsed, duration: Math.max(1, length / (0.09 * speed)), length, speed, destination: to, distanceOffset: activeWalk ? (activeWalk.distanceOffset || 0) + activeWalk.length * easedProgress(progress) : 0 });
     }
@@ -702,7 +716,7 @@
       // A state refresh can remove a resident while an atlas load or route is in
       // flight. Drop those transient entries so a later resident cannot inherit
       // a stale walk, bubble, facing, or atlas slot.
-      for (const collection of [previous, walks, arrivals, facing, turns, bubbles, spriteSeeds, travelKeys, stationAssignments, lastVisualPoints]) {
+      for (const collection of [previous, walks, arrivals, facing, turns, bubbles, spriteSeeds, travelKeys, stationAssignments, lastVisualPoints, stalledTravelPoints]) {
         for (const id of collection.keys()) if (!active.has(id)) collection.delete(id);
       }
     }
@@ -1620,7 +1634,10 @@
           }
         }
         previous.set(resident.id, resident.location);
-        let point = stationFor(resident), direction = facing.get(resident.id) || 'down', walking = false, settling = 1;
+        let point = isTraveling(resident)
+          ? (stalledTravelPoints.get(resident.id) || stationFor(resident))
+          : stationFor(resident);
+        let direction = facing.get(resident.id) || 'down', walking = false, settling = 1;
         const walk = walks.get(resident.id);
         if (walk) {
           const progress = clamp((elapsed - walk.start) / walk.duration, 0, 1);
