@@ -1910,6 +1910,12 @@
       rect(2 + arm - gestureLeft * 0.45, 15 + leg - gestureLeft, 2, 2, p.skin); rect(13 - arm + gestureRight * 0.45, 14 - leg - gestureRight, 2, 2, p.skin);
     }
     rect(4, 11, 8, 1, p.trim);
+    // Make the waistline read as actual clothing construction: the yoke and
+    // narrow belt use the character's own trim, while a tiny buckle anchors it.
+    // Keep the stripe inside the torso so all four walking silhouettes stay put.
+    rect(5, 16, 6, 1, p.trim);
+    rect(7, 16, 2, 1, p.accent);
+    rect(7, 16, 1, 1, '#fff0c2');
     const skinTone = (hex, amount) => {
       const value = Number.parseInt(String(hex).slice(1), 16);
       if (!Number.isFinite(value)) return hex;
@@ -1981,7 +1987,14 @@
       } else {
         rect(4 + footLeg, 16 + stepLift, 3, 3, p.pants); rect(9 - footLeg, 16 - stepLift, 3, 3, p.pants);
         rect(3 + footLeg, 18 + stepLift, 4, 2, p.shoes); rect(9 - footLeg, 18 - stepLift, 4, 2, p.shoes);
-        rect(4, 10, 9, 7, p.shirt); rect(3 + arm - gestureLeft * 0.35, 12 + leg - gestureLeft, 2, 4, p.shirt); rect(11 - arm + gestureRight * 0.35, 11 - leg - gestureRight, 2, 4, p.shirt);
+        rect(4, 10, 9, 7, p.shirt);
+        // Profile redraws the torso after the shared front/back waist pass, so
+        // restore a compact side-facing waistband here rather than letting it
+        // disappear beneath the shirt. The buckle stays toward the visible front.
+        rect(5, 16, 7, 1, p.trim);
+        rect(9, 16, 2, 1, p.accent);
+        rect(9, 16, 1, 1, '#fff0c2');
+        rect(3 + arm - gestureLeft * 0.35, 12 + leg - gestureLeft, 2, 4, p.shirt); rect(11 - arm + gestureRight * 0.35, 11 - leg - gestureRight, 2, 4, p.shirt);
       }
       rect(4, 11, 8, 1, p.trim);
       rect(4, 2, 9, 8, p.hair); rect(5, 3, 7, 7, p.skin); rect(4, 2, 8, 2, p.hair); rect(4, 4, 2, 4, p.hair);
