@@ -115,6 +115,10 @@ sprites.drawResident(ctx, resident, x, y, direction, gaitPhase, scale);
 
 胸前/腰间的个人色标从统一小色块升级为花朵、横杠、菱形、十字、圆点、叶片、星形、波纹与方章等不同像素字形；每个居民仍使用自己的强调色/辅色，造型在四向与行走帧保持一致。只调整 Canvas 装饰图形和调色板元数据，不增加素材或状态依赖。
 
+### 第 30 轮：手持物品状态适配扩展
+
+手持物品读取现在兼容更多只读状态桥接字段：`holding`、`carrying`、`held`、`holdingItem`、`carryingItem`、`heldObject`、`inventoryItem`，以及物品记录中的 `itemId`、`itemName`、`displayName`。这些字段与原有 `carriedItem` / `heldItem` / `currentItem` 一样只在居民本身和已知状态节点中有限深度解包，不扫描背包、不改变库存；同一帧仍只取一次快照，让姿态、手持物和活动特效保持同步。识别到的物品继续复用现有鱼、工具、农产品、矿石、食物等像素外观，未知文本安全忽略。
+
 ## 验收要点
 
 - 12 个居民有专属调色板、发型轮廓和衣着标记；不发起网络请求、不依赖外部图片或新增 npm 包。
