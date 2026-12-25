@@ -213,3 +213,11 @@
 - 保持末段时长、巡航速度、总路线距离与步态速度同步，未改变路线、状态或 API；仅修改 `public/app.js` 与本记录，未启动常驻服务。
 
 **验证：**已运行 `node --check public/app.js`、`node --check public/three-scene.js`、`npm test`（78 项通过）、`git diff --check`；未做真实浏览器/设备截图验证。
+
+## 第 81 轮 Canvas 居民抵达朝向保持（2026-12-25）
+
+- 兼容 Canvas 地图的居民完成路线后保留最后行进方向，轮询重绘或到达后的静止帧不会因默认方向回退而出现头像左右闪回。
+- 仅在实际行走帧更新朝向，继续复用既有路线插值、刹车步态、活动动作混合与暂停/减少动态效果分支；居民位置、状态、路线和 API 不变。
+- 清理已离开状态的朝向缓存，避免居民集合变化后留下无主引用；仅修改 `public/app.js` 与本动画记录，未改服务端或 Three.js 场景，未启动服务。
+
+**验证：**已运行 `node --check public/app.js`、`node --check public/three-scene.js`、`npm test`（78 项通过）、`git diff --check`；未做真实浏览器/设备截图验证。
