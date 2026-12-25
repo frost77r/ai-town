@@ -823,6 +823,14 @@
       const snowing = /雪|snow|blizzard/i.test(label);
       if (!raining && !snowing) return;
       const seconds = now / 1000;
+      const edgeFade = (x, y) => {
+        // Particles wrap to the opposite side of the map. Fade them through a
+        // narrow edge band so the modulo reset does not read as a teleport.
+        const margin = Math.min(tile * 1.5, cols * tile / 2, rows * tile / 2);
+        const distance = Math.min(x, cols * tile - x, y, rows * tile - y);
+        const progress = clamp(distance / margin, 0, 1);
+        return progress * progress * (3 - 2 * progress);
+      };
       ctx.save();
       if (raining) {
         ctx.strokeStyle = 'rgba(205, 226, 225, .58)';
@@ -832,6 +840,7 @@
           // time buckets made rain jump at a visible ~30/78 Hz cadence.
           const x = (i * 47 + seconds * 93) % (cols * tile);
           const y = (i * 71 + seconds * 234) % (rows * tile);
+          ctx.globalAlpha = edgeFade(x, y);
           ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 2, y + 5); ctx.stroke();
         }
       } else {
@@ -840,6 +849,7 @@
           const drift = Math.sin(seconds * .7 + i * 1.9) * 3;
           const x = (i * 83 + drift + cols * tile) % (cols * tile);
           const y = (i * 53 + seconds * (8 + i % 5)) % (rows * tile);
+          ctx.globalAlpha = edgeFade(x, y);
           ctx.fillRect(Math.round(x), Math.round(y), i % 4 === 0 ? 2 : 1, i % 4 === 0 ? 2 : 1);
         }
       }
