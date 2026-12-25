@@ -57,6 +57,26 @@ test('save migration clamps resident inventory to capacity and valid stack limit
   assert.equal(Object.prototype.hasOwnProperty.call(migrated.toolDurability, 'unknown'), false);
 });
 
+test('resident economy save migration bounds coins and rejects future or unsafe ledgers', async () => {
+  const state = town._getState();
+  const own = state.residents.mei;
+  state.day = 12;
+  own.coins = Number.MAX_SAFE_INTEGER;
+  own.workUnitsToday = Number.MAX_SAFE_INTEGER;
+  own.workCoinsToday = 2.5;
+  own.workDay = 13;
+  own.giftsToday = { jun: 11, bo: 13, an: Number.MAX_SAFE_INTEGER, ghost: 12, mei: 12 };
+  fs.writeFileSync(path.join(tempDir, 'state.json'), JSON.stringify(state));
+  const closed = once(server, 'close'); server.close(); await closed;
+  server = town.createServer({ dataDir: tempDir, budget: 0 });
+  server.listen(0, '127.0.0.1'); await once(server, 'listening');
+  const migrated = town._getState().residents.mei;
+  assert.equal(migrated.coins, 1_000_000_000);
+  assert.equal(migrated.workUnitsToday, 0);
+  assert.equal(migrated.workCoinsToday, 0);
+  assert.equal(migrated.workDay, 12);
+  assert.deepEqual(migrated.giftsToday, { jun: 11 });
+});
 test('save migration clamps crop growth and repairs inconsistent plot state', async () => {
   const state = town._getState();
   state.farmland = [

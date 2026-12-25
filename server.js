@@ -508,11 +508,11 @@ function normalizeWorldState(saved, defaults) {
     resident.inventoryCapacity = Number.isInteger(resident.inventoryCapacity) ? Math.max(1, Math.min(200, resident.inventoryCapacity)) : 24;
     resident.inventory = normalizeInventory(resident.inventory, resident.inventoryCapacity);
     resident.toolDurability = normalizeToolDurability(resident.toolDurability, resident.inventory);
-    resident.coins = Number.isInteger(resident.coins) ? Math.max(0, resident.coins) : 20;
-    resident.giftsToday = resident.giftsToday && typeof resident.giftsToday === 'object' ? Object.fromEntries(Object.entries(resident.giftsToday).filter(([id, giftDay]) => RESIDENT_IDS.has(id) && id !== residentId && Number.isInteger(giftDay) && giftDay >= 1)) : {};
-    resident.workUnitsToday = Number.isInteger(resident.workUnitsToday) ? Math.max(0, Math.min(WORK_UNITS_FOR_WAGE, resident.workUnitsToday)) : 0;
-    resident.workCoinsToday = Number.isInteger(resident.workCoinsToday) ? Math.max(0, Math.min(DAILY_WORK_WAGE, resident.workCoinsToday)) : 0;
-    resident.workDay = Number.isInteger(resident.workDay) ? resident.workDay : saved.day;
+    resident.coins = Number.isSafeInteger(resident.coins) ? Math.max(0, Math.min(1_000_000_000, resident.coins)) : 20;
+    resident.giftsToday = resident.giftsToday && typeof resident.giftsToday === 'object' && !Array.isArray(resident.giftsToday) ? Object.fromEntries(Object.entries(resident.giftsToday).filter(([id, giftDay]) => RESIDENT_IDS.has(id) && id !== residentId && Number.isSafeInteger(giftDay) && giftDay >= 1 && giftDay <= saved.day)) : {};
+    resident.workUnitsToday = Number.isSafeInteger(resident.workUnitsToday) && resident.workUnitsToday >= 0 && resident.workUnitsToday <= WORK_UNITS_FOR_WAGE ? resident.workUnitsToday : 0;
+    resident.workCoinsToday = Number.isSafeInteger(resident.workCoinsToday) && resident.workCoinsToday >= 0 && resident.workCoinsToday <= DAILY_WORK_WAGE ? resident.workCoinsToday : 0;
+    resident.workDay = Number.isSafeInteger(resident.workDay) && resident.workDay >= 1 && resident.workDay <= saved.day ? resident.workDay : saved.day;
     resident.skills = normalizeSkills(resident.skills, defaultSkills(getResident(resident.id) || {}));
   }
 }
