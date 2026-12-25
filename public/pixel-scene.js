@@ -1159,17 +1159,20 @@
       }
     }
     function drawDistrictPlaque(label, x, y, accent) {
+      // Keep district text in screen space: the map can fit all 64×48 tiles at
+      // a small scale, but labels should remain readable at the overview zoom.
+      const mapScale = Math.min(width / (cols * tile), height / (rows * tile)) * zoom;
+      const screenX = width / 2 + camX + (x * tile - cols * tile / 2) * mapScale;
+      const screenY = height / 2 + camY + (y * tile - rows * tile / 2) * mapScale;
       ctx.save();
-      ctx.font = '22px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      const width = Math.ceil(ctx.measureText(label).width) + 18;
-      const left = x * tile - width / 2, top = y * tile - 14;
-      // District markers are intentionally quiet: they establish the expanded
-      // map's regions without becoming another layer of clickable name tags.
-      // A larger logical label stays readable after fitting the full 64×48 map,
-      // especially on narrow mobile canvases where each tile is under 7px.
-      ctx.fillStyle = '#26392dcc'; ctx.fillRect(left, top, width, 28);
-      ctx.fillStyle = accent; ctx.fillRect(left, top, 4, 28);
-      ctx.fillStyle = '#f8e8b2'; ctx.fillText(label, x * tile + 1, y * tile);
+      ctx.font = '12px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      const textWidth = Math.ceil(ctx.measureText(label).width);
+      const plaqueWidth = textWidth + 18, plaqueHeight = 22;
+      const left = clamp(screenX - plaqueWidth / 2, 5, Math.max(5, width - plaqueWidth - 5));
+      const top = clamp(screenY - plaqueHeight / 2, 5, Math.max(5, height - plaqueHeight - 5));
+      ctx.fillStyle = '#26392de8'; ctx.fillRect(left, top, plaqueWidth, plaqueHeight);
+      ctx.fillStyle = accent; ctx.fillRect(left, top, 3, plaqueHeight);
+      ctx.fillStyle = '#f8e8b2'; ctx.fillText(label, left + plaqueWidth / 2 + 1, top + plaqueHeight / 2);
       ctx.restore();
     }
     function drawDistrictPlaques() {
@@ -1275,7 +1278,8 @@
       for (let x = 17; x < 27 && x < cols; x += 1) { ctx.fillStyle = '#91b75d'; ctx.fillRect(x * tile, Math.min(rows - 1, 25) * tile, tile, 2); ctx.fillStyle = '#d6c488'; ctx.fillRect(x * tile + 4, Math.min(rows - 1, 25) * tile + 3, 2, 8); ctx.fillRect(x * tile + 10, Math.min(rows - 1, 25) * tile + 3, 2, 8); }
       for (const buildingData of map.buildings || []) building(buildingData);
       drawPlaceFeatures();
-      drawDistrictPlaques();
+      // District plaques are a screen-space overlay, rendered after the camera
+      // transform so their text stays legible at every map zoom.
       // Non-building places still need a readable in-canvas label. Keeping this
       // in the static layer avoids recreating DOM labels every state poll and
       // makes the park/river targets discoverable when the semantic controls are
@@ -1645,6 +1649,7 @@
         ctx.restore();
       }
       ctx.restore();
+      drawDistrictPlaques();
       drawSceneHud();
       canvas.dataset.phase = phase(state.gameTime);
     }
