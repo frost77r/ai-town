@@ -433,6 +433,17 @@
 
     // Tiny phase-driven feedback makes repeated work read as an action loop,
     // without changing the resident's state or introducing timed simulation.
+    // Crop tending gets a continuous seed/leaf cue between the crisp beat accents:
+    // it rises and settles over a full cycle instead of appearing only on a frame.
+    if (activity === 'planting' || activity === 'harvesting' || activity === 'gathering' || activity === 'collecting') {
+      const leafLift = Math.sin(cycle * Math.PI / 2) * 1.2;
+      const leafDrift = Math.sin(cycle * Math.PI) * 0.7;
+      const leafX = hand + side * (activity === 'planting' ? 3 : 4) + leafDrift;
+      const leafY = 9 - leafLift;
+      ctx.globalAlpha *= 0.45 + pulse * 0.45;
+      mark(leafX, leafY, 2, 1, activity === 'planting' ? '#b8d979' : '#e8bf62');
+      mark(leafX + side, leafY - 1, 1, 1, '#78a85e');
+    }
     if (phase === 1 || phase === 3) {
       if (activity === 'fishing') {
         mark(hand + side * 3, 12 + phase % 2, 1, 1, '#d8f3f4');
