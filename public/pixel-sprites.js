@@ -459,9 +459,10 @@
   function carriedItemText(value, depth) {
     if (value == null || depth >= 4) return '';
     if (typeof value !== 'object') return String(value);
-    // Item adapters may wrap a payload (for example { item: { id: 'fish' } }).
-    // Keep this renderer tolerant of those shapes without traversing inventories.
-    for (const field of ['id', 'name', 'type', 'label', 'key', 'value', 'item', 'heldItem', 'currentItem']) {
+    // Item adapters may wrap a payload (for example { item: { id: 'fish' } })
+    // or expose a display-only id/name beside the object. Keep this renderer
+    // tolerant of those shapes without traversing inventories.
+    for (const field of ['id', 'itemId', 'name', 'itemName', 'displayName', 'type', 'label', 'key', 'value', 'item', 'heldItem', 'holdingItem', 'carryingItem', 'heldObject', 'inventoryItem', 'currentItem']) {
       const candidate = value[field];
       if (candidate == null || candidate === '') continue;
       const text = typeof candidate === 'object'
@@ -472,15 +473,17 @@
     return '';
   }
 
+  const carriedItemFields = ['carriedItem', 'heldItem', 'currentItem', 'holding', 'carrying', 'held', 'holdingItem', 'carryingItem', 'heldObject', 'inventoryItem', 'item'];
+
   function carriedItemFor(resident) {
     if (!resident || typeof resident !== 'object') return null;
-    const fields = ['carriedItem', 'heldItem', 'currentItem', 'item'];
+    const fields = carriedItemFields;
     const unwrap = (value, depth) => {
       if (value == null || value === '' || depth > 3) return null;
       if (typeof value !== 'object') return value;
       const label = carriedItemText(value, depth);
       if (label) return value;
-      for (const field of ['item', 'heldItem', 'currentItem', 'carriedItem']) {
+      for (const field of fields) {
         if (value[field] == null || value[field] === '') continue;
         const nested = unwrap(value[field], depth + 1);
         if (nested) return nested;
