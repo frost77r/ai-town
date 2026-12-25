@@ -2439,6 +2439,10 @@
       const right = Math.min(cols, Math.ceil(bounds.x + bounds.w));
       const bottom = Math.min(rows, Math.ceil(bounds.y + bounds.h));
       if (left >= right || top >= bottom) return [];
+      // A single-tile viewport already has its path records in canonical
+      // declaration/traversal order; avoid row lookup and result sorting for
+      // pixel picking and other point-sized viewport queries.
+      if (right - left === 1 && bottom - top === 1) return (pathTileIndex[`${left},${top}`] || []).slice();
       // Every canonical path tile is visible in a whole-map viewport. Keep the
       // result array isolated while reusing the pre-flattened traversal order.
       if (left === 0 && top === 0 && right === cols && bottom === rows) return allPathTileRecords.slice();
