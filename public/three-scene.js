@@ -273,9 +273,18 @@ function addProps() {
   const flowerStems = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.025, 0.035, 0.22, 4), flowerStemMaterial, 12);
   const flowerHeads = new THREE.InstancedMesh(new THREE.ConeGeometry(0.11, 0.14, 5), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.78, vertexColors: true }), 12);
   const flowerLeaves = new THREE.InstancedMesh(new THREE.ConeGeometry(0.055, 0.18, 4), makeMaterial(0x6f9258), 24);
+  const flowerBeds = new THREE.InstancedMesh(new THREE.BoxGeometry(2.95, 0.045, 0.42), makeMaterial(0x806449), 2);
   flowerStems.name = 'park-flower-stems';
   flowerHeads.name = 'park-flower-heads';
   flowerLeaves.name = 'park-flower-leaves';
+  flowerBeds.name = 'park-flower-beds';
+  [[-12.65, -1.43, 1.08], [-12.35, 1.82, 1.28]].forEach(([x, z, width], index) => {
+    instanceTransform.position.set(x, -0.045, z);
+    instanceTransform.rotation.set(0, index ? 0.015 : -0.015, 0);
+    instanceTransform.scale.set(width, 1, 1);
+    instanceTransform.updateMatrix();
+    flowerBeds.setMatrixAt(index, instanceTransform.matrix);
+  });
   const flowerPositions = [
     [-14.15, -1.35], [-13.55, -1.52], [-12.95, -1.35], [-12.35, -1.52],
     [-11.75, -1.35], [-11.15, -1.52], [-14.15, 1.72], [-13.55, 1.9],
@@ -306,8 +315,10 @@ function addProps() {
   flowerHeads.instanceMatrix.needsUpdate = true;
   flowerHeads.instanceColor.needsUpdate = true;
   flowerLeaves.instanceMatrix.needsUpdate = true;
+  flowerBeds.instanceMatrix.needsUpdate = true;
   flowerStems.castShadow = flowerHeads.castShadow = flowerLeaves.castShadow = true;
-  world.add(flowerStems, flowerHeads, flowerLeaves);
+  flowerBeds.receiveShadow = true;
+  world.add(flowerBeds, flowerStems, flowerHeads, flowerLeaves);
   const wood = makeMaterial(0x805a39); const iron = makeMaterial(0x4a514d);
   const benchPositions = [[-12.2, 0.2], [-10.4, 1.0], [-1.4, 2.2]];
   const benchSeat = new THREE.InstancedMesh(new THREE.BoxGeometry(1.8, 0.16, 0.56), wood, benchPositions.length);
