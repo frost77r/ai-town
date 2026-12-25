@@ -1772,20 +1772,29 @@
       const interactables = Array.isArray(map.interactables) ? map.interactables : [];
       const targetTypes = {
         wood: ['tree'], fiber: ['gathering', 'tree'], berry: ['gathering', 'tree'],
-        fish: ['fishing'], stone: ['mine', 'scenic', 'fishing'], ore: ['mine'],
+        fish: ['fishing'], stone: ['mine', 'scenic'], ore: ['mine'],
       };
       const iconFor = id => id.includes('wood') ? '木' : id.includes('fiber') ? '纤'
         : id.includes('berry') ? '果' : id.includes('fish') ? '鱼'
           : id.includes('stone') ? '石' : id.includes('ore') ? '矿' : '物';
-      const grouped = new Map();
+      const grouped = new Map(), assigned = new Map();
       for (const [id, resource] of Object.entries(resources)) {
         const [location, ...itemParts] = String(id).split('-');
         const item = itemParts.join('-');
         const remaining = Number(resource?.remaining);
         if (!Number.isFinite(remaining)) continue;
         const allowed = targetTypes[item] || [];
-        const candidates = interactables.filter(point => point?.location === location && allowed.includes(point.type));
-        const target = candidates.length ? candidates[0] : anchors[location];
+        const candidates = interactables
+          .filter(point => point?.location === location && allowed.includes(point.type))
+          .sort((a, b) => allowed.indexOf(a.type) - allowed.indexOf(b.type)
+            || String(a.id).localeCompare(String(b.id)));
+        // Spread multiple resources across matching physical props before
+        // falling back to the district anchor; stone should never be shown at
+        // a fishing rod when a mine or scenic rock is available.
+        const used = assigned.get(`${location}:${item}`) || new Set();
+        const target = candidates.find(point => !used.has(point.id)) || candidates[used.size % Math.max(1, candidates.length)] || anchors[location];
+        if (target && candidates.includes(target)) used.add(target.id);
+        assigned.set(`${location}:${item}`, used);
         if (!target) continue;
         const point = Number.isFinite(target.x) && Number.isFinite(target.y) ? target : anchors[location];
         if (!point) continue;
