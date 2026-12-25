@@ -2120,6 +2120,24 @@
       drawBuildingMotion(elapsed);
       drawTownEvents(elapsed);
       const actors = [];
+      // Start any newly observed route before the depth/shadow pass. Previously
+      // the shadow pass sampled the new location once, then the actor pass began
+      // the walk from the old location, making the contact shadow teleport ahead
+      // for one frame after each state poll.
+      for (const resident of state.residents || []) {
+        const old = previous.get(resident.id);
+        if (old && old !== resident.location) {
+          const activeWalk = walks.get(resident.id);
+          if (activeWalk) {
+            const progress = clamp((elapsed - activeWalk.start) / activeWalk.duration, 0, 1);
+            const currentPoint = pointAt(activeWalk, progress);
+            beginMove(resident, old, resident.location, currentPoint, activeWalk, progress);
+          } else {
+            beginMove(resident, old, resident.location);
+          }
+        }
+        previous.set(resident.id, resident.location);
+      }
       // Sort by the residents' interpolated ground position so the lower sprite
       // is drawn in front, just like an overhead 2D game. Stable ID ordering
       // keeps residents at the same depth from flickering across state polls.
@@ -2141,18 +2159,6 @@
         drawResidentGrounding(resident, point, !!walk && progress < 1, gaitPhase);
       }
       for (const { resident } of residents) {
-        const old = previous.get(resident.id);
-        if (old && old !== resident.location) {
-          const activeWalk = walks.get(resident.id);
-          if (activeWalk) {
-            const progress = clamp((elapsed - activeWalk.start) / activeWalk.duration, 0, 1);
-            const currentPoint = pointAt(activeWalk, progress);
-            beginMove(resident, old, resident.location, currentPoint, activeWalk, progress);
-          } else {
-            beginMove(resident, old, resident.location);
-          }
-        }
-        previous.set(resident.id, resident.location);
         let point = pos(resident.location), direction = facing.get(resident.id) || 'down', walking = false, settling = 1;
         const walk = walks.get(resident.id);
         if (walk) {
