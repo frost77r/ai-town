@@ -1126,6 +1126,30 @@
           ctx.strokeStyle = '#cfb987'; ctx.lineWidth = tile * .67; ctx.beginPath(); ctx.moveTo(segment.a.x * tile, segment.a.y * tile); ctx.lineTo(segment.b.x * tile, segment.b.y * tile); ctx.stroke();
         }
       }
+      // A few deterministic paving joints break up broad road strokes. Keep
+      // them inset from the road edge and low-contrast so intersections remain
+      // legible and no terrain, collision, or interaction semantics change.
+      const roadDetails = modernLegend
+        ? pathSegments.map(segment => [segment.a, segment.b])
+        : roadPaths.map(([from, to]) => route(from, to).map(point => ({ x: point.x / tile, y: point.y / tile })));
+      ctx.fillStyle = '#a88e66';
+      ctx.globalAlpha = .42;
+      for (const points of roadDetails) {
+        for (let i = 1; i < points.length; i += 1) {
+          const a = points[i - 1], b = points[i];
+          const length = Math.hypot(b.x - a.x, b.y - a.y);
+          const count = Math.floor(length / 3);
+          for (let mark = 1; mark < count; mark += 3) {
+            const t = mark / count;
+            const px = Math.round((a.x + (b.x - a.x) * t) * tile);
+            const py = Math.round((a.y + (b.y - a.y) * t) * tile);
+            const seed = (Math.round(a.x * 17 + b.y * 31 + mark * 7) % 3 + 3) % 3;
+            if (Math.abs(b.x - a.x) >= Math.abs(b.y - a.y)) ctx.fillRect(px, py + seed - 1, 2, 1);
+            else ctx.fillRect(px + seed - 1, py, 1, 2);
+          }
+        }
+      }
+      ctx.globalAlpha = 1;
       for (let x = 17; x < 27 && x < cols; x += 1) { ctx.fillStyle = '#91b75d'; ctx.fillRect(x * tile, Math.min(rows - 1, 25) * tile, tile, 2); ctx.fillStyle = '#d6c488'; ctx.fillRect(x * tile + 4, Math.min(rows - 1, 25) * tile + 3, 2, 8); ctx.fillRect(x * tile + 10, Math.min(rows - 1, 25) * tile + 3, 2, 8); }
       for (const buildingData of map.buildings || []) {
         drawBuildingShadow(buildingData);
