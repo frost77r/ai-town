@@ -1274,6 +1274,12 @@
           ctx.globalAlpha = windowAlpha;
           ctx.fillStyle = '#ffd477';
           ctx.fillRect(wx, wy, tile - 6, 6);
+          // A tiny stepped spill below the sill ties the warm window to the
+          // façade without creating a broad halo over nearby labels or targets.
+          ctx.globalAlpha = windowAlpha * .16;
+          ctx.fillStyle = '#ffbd63';
+          ctx.fillRect(wx + 1, wy + 7, tile - 8, 2);
+          ctx.globalAlpha = windowAlpha;
           ctx.fillStyle = '#fff0b0'; ctx.fillRect(wx + 1, wy + 1, 2, 2);
         }
       }
