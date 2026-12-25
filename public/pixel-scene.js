@@ -567,6 +567,29 @@
           ctx.fillRect(x + ((drift + 1) % 4), y, 4, 1);
         }
       }
+      // Small, low-contrast riverbed stones sit just below the surface along
+      // selected shallow edges. Their inset placement preserves the bank seam;
+      // later glints and reflections remain visually above them.
+      const riverbedTint = moonlight > .01 ? '#789a91' : warmGlow > .01 ? '#9a9673' : '#587f79';
+      ctx.fillStyle = riverbedTint;
+      for (const mark of shoreMarks) {
+        if ((mark.x * 31 + mark.y * 17 + mark.phase) % 7 !== 0) continue;
+        const left = mark.x * tile, top = mark.y * tile;
+        ctx.globalAlpha = moonlight > .01 ? .2 : warmGlow > .01 ? .24 : .28;
+        if (mark.side === 'left') {
+          ctx.fillRect(left + 5, top + 5 + mark.phase % 5, 3, 1);
+          ctx.fillRect(left + 7, top + 6 + mark.phase % 5, 2, 1);
+        } else if (mark.side === 'right') {
+          ctx.fillRect(left + tile - 8, top + 5 + mark.phase % 5, 3, 1);
+          ctx.fillRect(left + tile - 9, top + 6 + mark.phase % 5, 2, 1);
+        } else if (mark.side === 'top') {
+          ctx.fillRect(left + 5 + mark.phase % 5, top + 5, 3, 1);
+          ctx.fillRect(left + 6 + mark.phase % 5, top + 6, 2, 1);
+        } else {
+          ctx.fillRect(left + 5 + mark.phase % 5, top + tile - 8, 3, 1);
+          ctx.fillRect(left + 6 + mark.phase % 5, top + tile - 7, 2, 1);
+        }
+      }
       if (warmGlow > .01) {
         ctx.fillStyle = '#e8a968';
         for (const mark of waterMarks) {
