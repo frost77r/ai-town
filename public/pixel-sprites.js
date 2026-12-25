@@ -926,6 +926,9 @@
       if (/生病|不适|受伤|疼痛|病|sick|ill|hurt|injured/.test(text)) return 'unwell';
       if (/生气|愤怒|恼火|angry|mad|annoyed/.test(text)) return 'angry';
       if (/惊讶|吃惊|震惊|surpris|amazed|astonished/.test(text)) return 'surprised';
+      if (/好奇|疑惑|困惑|curious|confused|wondering|questioning/.test(text)) return 'curious';
+      if (/喜欢|喜爱|亲切|心动|loving|affectionate|fond|heartfelt/.test(text)) return 'affectionate';
+      if (/专注|认真|投入|focused|concentrated|attentive/.test(text)) return 'focused';
     }
     // Keep the renderer tolerant when the state adapter nests condition fields
     // below its generic state/behavior snapshot instead of flattening them.
@@ -937,6 +940,9 @@
       if (/生病|不适|受伤|疼痛|病|sick|ill|hurt|injured/.test(text)) return 'unwell';
       if (/生气|愤怒|恼火|angry|mad|annoyed/.test(text)) return 'angry';
       if (/惊讶|吃惊|震惊|surpris|amazed|astonished/.test(text)) return 'surprised';
+      if (/好奇|疑惑|困惑|curious|confused|wondering|questioning/.test(text)) return 'curious';
+      if (/喜欢|喜爱|亲切|心动|loving|affectionate|fond|heartfelt/.test(text)) return 'affectionate';
+      if (/专注|认真|投入|focused|concentrated|attentive/.test(text)) return 'focused';
     }
     return '';
   }
@@ -956,6 +962,12 @@
       rect(5, 0, 1, 2, '#e87570'); rect(10, -2, 1, 2, '#e87570'); rect(6, -1, 1, 1, '#e87570');
     } else if (mood === 'surprised') {
       rect(7, -3, 2, 2, '#fff0c2'); rect(7, -2, 2, 1, '#f3d66b');
+    } else if (mood === 'curious') {
+      rect(12, -3, 3, 1, '#f3d66b'); rect(13, -2, 1, 2, '#f3d66b'); rect(13, 1, 1, 1, '#fff0c2');
+    } else if (mood === 'affectionate') {
+      rect(6, -3, 1, 1, '#e87570'); rect(8, -3, 1, 1, '#e87570'); rect(6, -2, 3, 1, '#e87570'); rect(7, -1, 1, 1, '#e87570');
+    } else if (mood === 'focused') {
+      rect(12, 1, 1, 1, '#f3d66b'); rect(14, 1, 1, 1, '#fff0c2'); rect(13, 0, 1, 1, '#f3d66b');
     }
   }
 
