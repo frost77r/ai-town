@@ -1239,12 +1239,13 @@
         const priorDirection = facing.get(resident.id) || direction;
         let turn = turns.get(resident.id);
         if (direction !== priorDirection && walking) {
-          turn = { from: priorDirection, to: direction, start: elapsed };
+          const speed = [1, 2, 4].includes(Number(state?.speed)) ? Number(state.speed) : 1;
+          turn = { from: priorDirection, to: direction, start: elapsed, duration: 110 / speed };
           turns.set(resident.id, turn);
         }
         let turnProgress = 1;
         if (turn) {
-          turnProgress = clamp((elapsed - turn.start) / 110, 0, 1);
+          turnProgress = clamp((elapsed - turn.start) / (turn.duration || 110), 0, 1);
           if (turnProgress >= 1) turns.delete(resident.id);
         }
         if (arrival && settling < 1) {
