@@ -755,15 +755,19 @@
       const shimmer = reduceMotion ? 0 : now / 1000 * 3;
       ctx.save();
       for (const mark of waterMarks) {
-        const phase = (shimmer + mark.offset) % 4;
-        const drift = Math.floor(phase), blend = phase - drift;
+        // A four-pixel forward-only loop snaps back to its origin every 1.33s.
+        // Reflect the shimmer instead: the highlight eases through the same
+        // integer positions in both directions and meets itself without a seam.
+        const cycle = (shimmer + mark.offset * 2) % 8;
+        const travel = cycle <= 4 ? cycle : 8 - cycle;
+        const drift = Math.floor(travel), blend = travel - drift;
         const x = mark.x * tile + 3, y = mark.y * tile + 4 + mark.row;
         ctx.fillStyle = mark.color;
         ctx.globalAlpha = 1 - blend;
         ctx.fillRect(x + drift, y, 4, 1);
         if (blend > 0.001) {
           ctx.globalAlpha = blend;
-          ctx.fillRect(x + ((drift + 1) % 4), y, 4, 1);
+          ctx.fillRect(x + drift + 1, y, 4, 1);
         }
       }
       // A narrow animated foam line makes the river bank legible even when a
