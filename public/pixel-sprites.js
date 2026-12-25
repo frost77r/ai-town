@@ -1680,6 +1680,18 @@
       const profileBlink = blink;
       if (profileBlink) rect(10, 6, 2, 1, dark);
       else rect(10, 6, 1, 1, p.eye || dark);
+      // Side-facing residents now share the conversation's caller-owned phase:
+      // a tiny lower-face mouth opens and closes in sync with the alternating
+      // gesture, then fades away with activityBlend instead of popping on/off.
+      if (activity === 'socializing' && activityBlend > 0) {
+        const talkMouth = Math.max(0, Math.sin(actionCycle * Math.PI * 2)) * activityBlend;
+        const mouthAlpha = Number.isFinite(ctx.globalAlpha) ? ctx.globalAlpha : 1;
+        ctx.globalAlpha = mouthAlpha * talkMouth;
+        rect(10, 8, 2, 1, '#713f3b');
+        ctx.globalAlpha = mouthAlpha * talkMouth * 0.72;
+        rect(10, 9, 1, 1, '#d8877b');
+        ctx.globalAlpha = mouthAlpha;
+      }
       // Keep a few signature facial cues legible in profile, not only when the
       // resident happens to face the camera. These stay within the head pixels.
       if (p.face === 'glasses') { rect(9, 5, 3, 2, '#7a6250'); rect(10, 6, 1, 1, '#e8bd9f'); }
