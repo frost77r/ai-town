@@ -1208,7 +1208,7 @@ async function runTick(fetchImpl = global.fetch) {
         const skill = skillForActivity(d.action, d.activity);
         if (skill) awardSkill(own, skill, 1);
       }
-      if (d.action === 'work') settleWorkWage(def.id, def.workplace);
+      if (d.action === 'work' && !systemResult) settleWorkWage(def.id, def.workplace);
       if (systemResult) {
         own.energy = needClamp((own.energy ?? 75) - systemResult.energyCost, needCeiling(def.id));
         if (systemResult.item) addMemory(def.id, { type: 'game', text: systemResult.message, source: systemResult.item });
