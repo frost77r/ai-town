@@ -23,6 +23,7 @@
   };
   const fallback = residentPalette.mei;
   const dark = '#332c2b';
+  const contour = '#4a3b38';
 
   function spriteScale(value) {
     const scale = Number(value);
@@ -992,8 +993,20 @@
     // Walking uses distinct stride and passing poses in every direction.
     ctx.translate(0, bob + activityBob);
     const rect = (x, y, w, h, color) => { ctx.fillStyle = color; ctx.fillRect(x - 8, y - 20, w, h); };
+    const outlineRect = (x, y, w, h) => rect(x, y, w, h, contour);
     const leg = seated ? 0 : gait + activitySway;
     const arm = seated ? 0 : -gait + workReach - activitySway * 0.5;
+    // A one-logical-pixel warm outline separates hair, sleeves, and shoes from
+    // busy map tiles while keeping the silhouette soft enough for the top-down
+    // Stardew-like scale. It is drawn once behind the directional fill below.
+    outlineRect(2, 1, 12, 10);
+    outlineRect(3, 9, d === 'down' || d === 'up' ? 10 : 11, 9);
+    if (seated) {
+      outlineRect(2, 15, 5, 4); outlineRect(9, 15, 5, 4);
+    } else {
+      outlineRect(3 + leg, 15 + stepLift, 5, 5);
+      outlineRect(8 - leg, 15 - stepLift, 5, 5);
+    }
     // Seated/quiet activities keep a planted lower body and bring the arms
     // inward; their action loop is layered afterward without foot shuffling.
     if (seated) {
