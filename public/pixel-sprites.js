@@ -1786,7 +1786,7 @@
     const maxWidth = 88;
     // Names are rendered every frame too; cap grapheme collection before fitting
     // instead of materializing an arbitrarily long resident label first.
-    const nameText = String(name).replace(/[\u0000-\u001f\u007f-\u009f]+/g, ' ').trim();
+    const nameText = cleanText(name, 129);
     const label = fitText(ctx, nameText, maxWidth, 128);
     if (!label) { ctx.restore(); return; }
     const w = Math.min(maxWidth + 8, measureTextSafe(ctx, label) + 8);
