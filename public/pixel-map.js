@@ -1864,6 +1864,9 @@
   const interactablesByAction = Object.create(null);
   const interactablesByType = Object.create(null);
   const interactablesByLocationAndAction = Object.create(null);
+  const actionsByLocation = Object.create(null);
+  const actionsByTargetTile = Object.create(null);
+  const actionsByAccessTile = Object.create(null);
   const interactablesByTargetRow = Array.from({ length: rows }, () => []);
   const interactablesByAccessRow = Array.from({ length: rows }, () => []);
   const addToIndex = (index, key, item) => {
@@ -1877,9 +1880,20 @@
     interactableById[item.id] = item;
     addToIndex(interactableIndex, `${item.x},${item.y}`, item);
     addToIndex(interactableAccessIndex, `${item.access.x},${item.access.y}`, item);
+    const targetKey = `${item.x},${item.y}`;
+    const accessKey = `${item.access.x},${item.access.y}`;
+    let targetActions = actionsByTargetTile[targetKey];
+    if (!targetActions) actionsByTargetTile[targetKey] = targetActions = new Set();
+    let accessActions = actionsByAccessTile[accessKey];
+    if (!accessActions) actionsByAccessTile[accessKey] = accessActions = new Set();
     addToIndex(interactablesByLocation, item.location, item);
     addToIndex(interactablesByType, item.type, item);
+    let locationActionSet = actionsByLocation[item.location];
+    if (!locationActionSet) actionsByLocation[item.location] = locationActionSet = new Set();
     for (const action of item.actions) {
+      targetActions.add(action);
+      accessActions.add(action);
+      locationActionSet.add(action);
       addToIndex(interactablesByAction, action, item);
       addToIndex(interactablesByLocationAndAction, `${item.location}:${action}`, item);
     }
@@ -3077,14 +3091,23 @@
       return { ...hit, approaches: mapQueries.interactionApproachesAt(hit.x, hit.y) };
     },
     interactionOptionsAt(x, y, mode = 'both') {
+      if (!mapQueries.inBounds(x, y)) return [];
       const resolvedMode = mode === 'target' || mode === 'access' ? mode : 'both';
-      const approaches = mapQueries.interactionApproachesAt(x, y)
-        .filter((approach) => resolvedMode === 'both' || approach.role === resolvedMode);
-      return approaches.map((approach) => ({
-        ...approach,
-        actions: approach.item.actions.slice(),
-        capabilities: (approach.item.capabilities || []).slice(),
-      }));
+      const targets = resolvedMode === 'access' ? [] : interactableIndex[`${x},${y}`] || [];
+      const accesses = resolvedMode === 'target' ? [] : interactableAccessIndex[`${x},${y}`] || [];
+      const options = [];
+      const append = (item, role) => options.push({
+        item,
+        role,
+        target: { x: item.x, y: item.y },
+        access: item.access,
+        facing: item.facing || (item.x < item.access.x ? 'left' : item.x > item.access.x ? 'right' : item.y < item.access.y ? 'up' : 'down'),
+        actions: item.actions.slice(),
+        capabilities: (item.capabilities || []).slice(),
+      });
+      for (const item of targets) append(item, 'target');
+      for (const item of accesses) append(item, 'access');
+      return options;
     },
     interactionOptionsAtPixel(px, py, mode = 'both') {
       const hit = mapQueries.tileAtPixel(px, py);
@@ -3287,11 +3310,13 @@
       return interactablesByLocationAndAction[`${locationId}:${action}`] || [];
     },
     actionsAt(x, y, mode = 'access') {
-      const items = mapQueries.interactablesAt(x, y, mode);
-      return [...new Set(items.flatMap((item) => item.actions))];
+      const index = mode === 'access' ? actionsByAccessTile : actionsByTargetTile;
+      const actions = index[`${x},${y}`];
+      return actions ? [...actions] : [];
     },
     locationActions(locationId) {
-      return [...new Set((interactablesByLocation[locationId] || []).flatMap((item) => item.actions))];
+      const actions = actionsByLocation[locationId];
+      return actions ? [...actions] : [];
     },
     isInteractable(x, y, action = null, mode = 'access') {
       const items = mapQueries.interactablesAt(x, y, mode);

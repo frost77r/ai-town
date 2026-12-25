@@ -1,4 +1,35 @@
-## 第 31 轮 loop（2026-12-25）：交互菜单动作筛选单次遍历
+## 第 36 轮 loop（2026-12-25）：单格交互菜单直接读取空间桶
+
+- 查看第 35 轮单格交互动作缓存记录与近期提交，并从 `server.js` 复核 12 个地点 ID：`square`、`cafe`、`library`、`park`、`market`、`bakery`、`clinic`、`school`、`workshop`、`river`、`homes`、`townhall`；沿用既有 96×72 地图、12 个建筑/anchors、54 条路径及 49 个交互点。
+- `interactionOptionsAt(x, y, mode)` 原本先合并目标/接驳项成为 approaches，再过滤角色，最后 map 复制菜单数据；点击单格时这些数组都属于临时中间结果。现在直接读取目标格和接驳格空间桶，按既有目标优先顺序组装含几何、角色、动作及能力副本的选项；`target`、`access`、`both` 语义、结果字段顺序和调用方副本隔离保持不变，非法格仍返回空数组。
+- 仅修改 `public/pixel-map.js` 和本文档。验证单格菜单与旧组合参考在全图各格/三种模式一致、返回副本隔离、地图契约、JS 语法、`git diff --check` 和全量 `npm test`。不启动常驻服务、不 push、不改 `data/`。
+
+---
+
+
+
+
+- 阅读第 34 轮河道视口优化记录与最近提交，确认地图仍为 96×72、12 个地点/建筑/anchors；从 `server.js` 复核地点 ID 对应关系，不重复扩展既有地图与探索点。
+- `actionsAt(x, y, mode)` 先前通过交互点空间索引取得整组项目，再临时创建 `Set` 汇总动作。现于建交互索引时同步缓存目标格与接驳格的去重动作集合，查询时按 `access` 选择接驳格，其余模式仍按既有语义查询目标格并只复制结果数组；首次出现顺序、重复动作去重、未知坐标空数组及结果数组隔离保持不变。
+- 仅修改 `public/pixel-map.js` 和本文档；验证两种查询模式与逐项参考一致、结果数组隔离、地图契约、JS 语法、`git diff --check` 与全量 `npm test`。不启动常驻服务、不 push、不改 `data/`。
+
+---
+
+
+
+- 查看上一轮提交与地图基线，复核 `server.js` 的 12 个地点 ID；保持 96×72 地图、12 栋建筑/anchors、54 条路径及 49 个交互点与探索布局不变。
+- `locationActions(locationId)` 每次调用都遍历该地点所有交互点及其动作，再分配 `Set` 去重。现在构建交互索引时同步记录每个地点的首现动作集合，查询时只需返回集合副本；首次出现顺序、未知地点返回空数组，以及调用方无法污染缓存的语义保持不变。
+- 仅修改 `public/pixel-map.js` 和本文档；验证缓存结果与逐项扫描参考一致、返回数组隔离、地图契约、JS 语法、`git diff --check` 和全量 `npm test`。不启动常驻服务、不 push、不改 `data/`。
+
+---
+
+
+- 先核对近期提交与地图现状，并从 `server.js` 确认 12 个地点 ID；地图继续沿用 96×72 格、12 栋建筑/anchors、54 条路径和 49 个交互点，不重复扩充已完成的探索内容。
+- `actionsAt()` 和 `locationActions()` 原本用 `flatMap()` 拼出所有动作后再交给 `Set` 去重；现在逐个交互点和动作直接插入 `Set`，结果仍按首次出现顺序去重，减少动作数量等长的中间扁平数组分配。
+- 仅修改 `public/pixel-map.js` 和本文档；验证 JS 语法、动作结果与旧实现一致、`PixelMap.validate()`、`git diff --check` 和全量 `npm test`。不启动常驻服务、不 push、不改 `data/`。
+
+---
+
 
 - 阅读第 30 轮交互菜单视口组装记录，复核 `server.js` 的 `square`、`cafe`、`library`、`park`、`market`、`bakery`、`clinic`、`school`、`workshop`、`river`、`homes`、`townhall` 12 个地点 ID；沿用既有 96×72 地图、12 栋建筑/anchors、54 条路径和 49 个交互点，不重复扩充地图内容。
 - `interactionOptionsInBounds()` 已单遍组装可见交互项，但对每个有 action 筛选的项目，仍先以 `some()` 检查匹配、再 `filter()` 构造动作列表，并另行过滤能力。本轮在一趟动作遍历中同时收集匹配动作，命中后再单遍筛选能力；未指定动作时仍复制完整数组，结果字段、次序、角色副本和空筛选语义不变。
