@@ -1091,21 +1091,28 @@
       // cell in that case (it may be transparent or a prop); use the procedural
       // sprite fallback instead so an asset hiccup never makes residents vanish.
       if (charactersReady && characters && characterColumns > 0 && characterRows > 0 && group) {
-        const gait = ((frame % 4) + 4) % 4;
+        const gaitPhase = ((Number(frame) || 0) % 4 + 4) % 4;
+        const gait = Math.floor(gaitPhase), nextGait = (gait + 1) % 4;
+        const blend = gaitPhase - gait;
         const rowOffset = { down: 0, left: 1, right: 2, up: 3 }[direction] ?? 0;
         const row = group.y + rowOffset;
-        const column = group.x + gait;
-        const sourceX = column * 17, sourceY = row * 17;
-        // Four distance-synchronised poses keep the feet moving with the route
-        // instead of applying an unrelated frame-rate-driven bob.
-        const bob = gait === 1 || gait === 3 ? 1 : 0;
+        const sourceY = row * 17;
+        // Blend adjacent atlas poses instead of rounding a distance-synchronised
+        // phase. This keeps Kenney's preferred art while preventing a visible
+        // foot/arm snap at each gait boundary; the procedural fallback already
+        // supports the same fractional phase directly.
+        const drawGait = (column, alpha) => {
+          ctx.globalAlpha = alpha;
+          ctx.drawImage(characters, (group.x + column) * 17, sourceY, 16, 16, -8, -8, 16, 16);
+        };
+        const bob = Math.round(Math.sin(gaitPhase * Math.PI / 2) * .5 + .5);
         ctx.save();
-        // Keep the destination origin fractional. Rounding it here quantizes
-        // every interpolated route sample to whole canvas pixels and makes
-        // slow movement visibly stutter even though pointAt() is time-based.
+        // Keep the destination origin fractional. Rounding it here quantizes it
+        // to whole canvas pixels and makes slow interpolation visibly stutter.
         ctx.translate(point.x, point.y - 4 + bob);
         ctx.scale(1, 1);
-        ctx.drawImage(characters, sourceX, sourceY, 16, 16, -8, -8, 16, 16);
+        drawGait(gait, 1 - blend);
+        if (blend > 0.001) drawGait(nextGait, blend);
         ctx.restore();
         return;
       }
@@ -1238,7 +1245,7 @@
           if (settling >= 1) arrivals.delete(resident.id);
         }
         const spritePoint = settling < 1 ? { ...point, y: point.y - (1 - settling) * 2 } : point;
-        const frame = walking ? Math.floor(((walk.distanceOffset || 0) + (point.distance || 0)) / 5) % 4 : 0;
+        const frame = walking ? (((walk.distanceOffset || 0) + (point.distance || 0)) / gaitFrameDistance) % walkFrames : 0;
         const priorDirection = facing.get(resident.id) || direction;
         let turn = turns.get(resident.id);
         if (direction !== priorDirection && walking) {
