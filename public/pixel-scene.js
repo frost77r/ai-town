@@ -1,10 +1,40 @@
 'use strict';
 (() => {
-  const fallback = { tile: 16, cols: 40, rows: 28, tiles: [], buildings: [], anchors: {}, paths: [] };
+  const fallback = (() => {
+    const tile = 16, cols = 40, rows = 28;
+    const places = [
+      ['square', '广场', 6, 6, 4, 3, '#a6956a'], ['cafe', '咖啡馆', 14, 4, 4, 4, '#a65d4d'],
+      ['library', '图书馆', 22, 5, 4, 4, '#657e5b'], ['park', '公园', 7, 14, 5, 4, '#668b4f'],
+      ['market', '市场', 16, 12, 5, 4, '#bd914c'], ['bakery', '面包房', 25, 11, 4, 4, '#a76645'],
+      ['clinic', '诊所', 5, 22, 4, 4, '#b7655b'], ['school', '学校', 14, 21, 5, 4, '#c4a45b'],
+      ['workshop', '工坊', 24, 20, 5, 4, '#8b6848'], ['river', '河岸', 33, 20, 4, 3, '#568d88'],
+      ['homes', '住宅区', 34, 5, 4, 5, '#79865b'], ['townhall', '镇公所', 31, 12, 5, 4, '#89916c'],
+    ];
+    const buildings = places.filter(([id]) => !['park', 'river'].includes(id)).map(([id, name, x, y, w, h, roof]) => ({ id, name, x, y, w, h, roof, wall: '#d4bd83', door: '#644b35' }));
+    const anchors = Object.fromEntries(places.map(([id, , x, y, w, h]) => [id, { x: x + w / 2, y: y + h + 1 }]));
+    const tiles = Array.from({ length: rows }, (_, y) => Array.from({ length: cols }, (_, x) => {
+      if (x >= 35 || (x >= 32 && y > 18 && !(x <= 35 && y >= 20 && y <= 22))) return 'W';
+      if (x >= 32 && x <= 35 && y >= 20 && y <= 22) return 'B';
+      if (y >= 25 && y <= 26 && x >= 17 && x <= 27) return 'F';
+      if (y === 24 && x >= 16 && x <= 28) return 'f';
+      return (x * 13 + y * 7) % 31 === 0 ? 'S' : 'G';
+    }));
+    return {
+      tile, cols, rows, tiles, buildings, anchors,
+      paths: [['square', 'cafe'], ['cafe', 'library'], ['library', 'homes'], ['square', 'market'],
+        ['market', 'bakery'], ['bakery', 'townhall'], ['market', 'school'], ['school', 'clinic'],
+        ['school', 'workshop'], ['workshop', 'river'], ['park', 'market'], ['market', 'townhall']],
+    };
+  })();
   const colors = { G: '#78a95e', D: '#b89a68', W: '#57989a', B: '#8d6845', F: '#7da34e', T: '#397247', f: '#d6c38b', S: '#91a477' };
   const palette = { mei: '#e9a878', jun: '#6d9db1', an: '#a38ab4', bo: '#6da894', qing: '#e2bf69', lin: '#91a77d', wei: '#d87e70', tao: '#64a8b3', yue: '#aa86c0', ke: '#83ae8f', ning: '#a5c277', mo: '#c89867' };
   const placeNames = { square: '广场', cafe: '咖啡馆', library: '图书馆', park: '公园', market: '市场', bakery: '面包房', clinic: '诊所', school: '学校', workshop: '工坊', river: '河岸', homes: '住宅区', townhall: '镇公所' };
   const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
+  // Keep ambient/action phases stable per resident instead of deriving them
+  // from the length of an ID. The latter made equally named IDs animate in
+  // lockstep; a deterministic hash gives each resident a distinct rhythm.
+  const residentSeed = id => [...String(id || '')].reduce((sum, char) => (sum * 31 + char.charCodeAt(0)) >>> 0, 7);
+  const residentPhase = id => (residentSeed(id) % 997) / 997;
   const phase = time => {
     const match = String(time || '').match(/(\d{2}):(\d{2})/);
     const h = Number(match?.[1] || 12), m = Number(match?.[2] || 0), value = h + m / 60;
@@ -543,7 +573,7 @@
       ctx.textBaseline = 'middle';
       for (const [location, event] of events) {
         const point = anchors[location] ? { x: anchors[location].x * tile, y: anchors[location].y * tile } : pos(location);
-        const pulse = Math.sin(seconds * 3 + String(location).length) * 1.5;
+        const pulse = Math.sin(seconds * 3 + residentPhase(location) * Math.PI * 2) * 1.5;
         const label = String(event.text || event.name || event.id || '镇上事件').replace(/^.*?[：:「“]/, '').replace(/[」”]$/, '').slice(0, 18);
         const width = Math.max(48, Math.min(136, label.length * 7 + 16));
         const left = point.x - width / 2, top = point.y - 27 + pulse;
@@ -569,7 +599,7 @@
       const event = resident.activeEvent && resident.activeEvent.day === state?.day ? resident.activeEvent : null;
       const goal = goalText(resident);
       if (!selected && !event && !goal) return;
-      const bob = reduceMotion ? 0 : Math.sin(elapsed / 260 + String(resident.id).length) * .8;
+      const bob = reduceMotion ? 0 : Math.sin(elapsed / 260 + residentPhase(resident.id) * Math.PI * 2) * .8;
       ctx.save();
       if (selected) {
         ctx.globalAlpha = .72;
@@ -611,7 +641,7 @@
         ctx.fillText(text, point.x, boxY + 6, boxWidth - 6);
       }
       if (event) {
-        const pulse = reduceMotion ? 0 : Math.sin(elapsed / 320 + String(resident.id).length) * 1.5;
+        const pulse = reduceMotion ? 0 : Math.sin(elapsed / 320 + residentPhase(resident.id) * Math.PI * 2) * 1.5;
         ctx.globalAlpha = 1;
         ctx.fillStyle = '#f5cf6c';
         ctx.fillRect(point.x + 7, point.y - 14 + pulse, 3, 3);
@@ -624,7 +654,7 @@
       if (walking) return;
       const action = activityKey(resident.action);
       const activity = activityKey(resident.activity || action);
-      const phase = reduceMotion ? 0 : elapsed / 360 + String(resident.id).length;
+      const phase = reduceMotion ? 0 : elapsed / 360 + residentPhase(resident.id) * Math.PI * 2;
       const pulse = Math.sin(phase) * 0.5 + 0.5;
       const lift = Math.round(pulse * 2);
       const swing = Math.sin(phase * 1.7);
