@@ -757,6 +757,36 @@ test('过期系统行动不会把居民瞬移到候选旧地点', async () => {
   assert.equal(town._getState().market.inventory.bean_seed, 2);
 });
 
+test('stale talk decisions cannot teleport speakers or award relationship progress', async () => {
+  await closeServer();
+  const previousKey = process.env.TOWN_API_KEY;
+  process.env.TOWN_API_KEY = 'test-only-placeholder';
+  server = town.createServer({ dataDir: tempDir, budget: 100000, useModelDecisions: true });
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  baseUrl = `http://127.0.0.1:${server.address().port}`;
+
+  const state = town._getState();
+  const speaker = state.residents.mei;
+  const listener = state.residents.jun;
+  speaker.location = 'square';
+  listener.location = 'square';
+  speaker.relationshipProgress.jun = 0;
+  listener.relationshipProgress.mei = 0;
+  await town.runTick(async () => {
+    listener.location = 'cafe';
+    return responseFor({ action: 'talk', target_location: 'square', target_resident: 'jun', activity: '找人聊天', say: '聊聊近况吧。', thought: '和陈峻聊几句。' });
+  });
+  if (previousKey === undefined) delete process.env.TOWN_API_KEY;
+  else process.env.TOWN_API_KEY = previousKey;
+
+  assert.equal(speaker.location, 'square');
+  assert.equal(speaker.action, 'rest');
+  assert.equal(speaker.relationshipProgress.jun, 0);
+  assert.equal(listener.relationshipProgress.mei, 0);
+  assert.equal(state.recentDialogue.some((entry) => entry.speaker === 'mei' && entry.target === 'jun'), false);
+});
+
 test('model output cannot replace a daily goal or claim progress for an invented goal', async () => {
   await closeServer();
   server = town.createServer({ dataDir: tempDir, budget: 100000, useModelDecisions: true, fetch: async () => responseFor({
