@@ -27,6 +27,7 @@ test.afterEach(async () => {
 test('legacy save receives season, resource, farm, market and resident economy defaults', async () => {
   const state = town._getState();
   const pathToSave = path.join(tempDir, 'state.json');
+  state.residents.mei.giftsToday = { jun: 1, ghost: 99, mei: 2, bo: 'bad', an: 0, qing: -1 };
   fs.writeFileSync(pathToSave, JSON.stringify({ version: 1, day: 29, tick: 0, gameMinutes: 480, paused: false, speed: 1, residents: state.residents, daily: state.daily }));
   const closed = once(server, 'close'); server.close(); await closed;
   server = town.createServer({ dataDir: tempDir, budget: 0 });
@@ -37,6 +38,7 @@ test('legacy save receives season, resource, farm, market and resident economy d
   assert.ok(view.resources['park-wood']);
   assert.equal(view.market.inventory.turnip_seed > 0, true);
   assert.equal(view.residents[0].coins, 20);
+  assert.deepEqual(town._getState().residents.mei.giftsToday, { jun: 1 }, 'migration drops unknown and malformed gift records');
 });
 
 test('save migration clamps resident inventory to capacity and valid stack limits', async () => {
@@ -606,7 +608,7 @@ test('crafting travel candidates include each feasible recipe location', () => {
   assert.ok(decision.candidates.some((candidate) => candidate.target_location === 'workshop' && candidate.activity === '前往工坊制作物品'));
 
   own.inventoryCapacity = 1;
-  own.inventory = { fish: 1, berry: 1 };
+  own.inventory = { fish: 1, berry: 1, wood: 1 };
   const noRoom = town.fallbackDecision(def, own, {
     gameMinutes: 12 * 60, day: state.day, weather: '晴', seed: 'craft-full-output-bag',
     world: state, residents: town.RESIDENTS, snapshot: state.residents,
@@ -1437,6 +1439,34 @@ test('local fishing candidates respect batch rod durability', () => {
   assert.ok(!decision.candidates.some((candidate) => candidate.activity === 'gather:river-fish:3'));
   assert.deepEqual(resident.inventory, { wooden_rod: 1 }, 'candidate generation remains read-only');
   assert.equal(resident.toolDurability.wooden_rod, 2, 'candidate generation does not spend durability');
+});
+
+test('crafting checks capacity after consuming recipe inputs', () => {
+  const state = town._getState();
+  const resident = state.residents.jun;
+  resident.location = 'workshop';
+  resident.inventoryCapacity = 3;
+  resident.inventory = { wood: 2, stone: 2, hoe: 0 };
+  resident.toolDurability = {};
+  assert.equal(town.craftItem('jun', 'hoe'), true, 'materials leaving two stacks should make room for the tool');
+  assert.deepEqual(resident.inventory, { wood: 0, stone: 0, hoe: 1 });
+  assert.equal(resident.toolDurability.hoe, 40);
+});
+
+test('crafting travel keeps recipes reachable when their inputs free the output slot', () => {
+  const state = town._getState();
+  const resident = state.residents.mei;
+  const definition = town.RESIDENTS.find((entry) => entry.id === 'mei');
+  resident.location = 'homes';
+  resident.inventoryCapacity = 3;
+  resident.inventory = { wood: 2, stone: 2 };
+  resident.toolDurability = {};
+  const decision = town.fallbackDecision(definition, resident, {
+    gameMinutes: 12 * 60, day: state.day, weather: '晴', seed: 'post-input-craft-space',
+    world: state, residents: town.RESIDENTS, snapshot: state.residents,
+  });
+  assert.ok(decision.candidates.some((candidate) => candidate.target_location === 'workshop' && candidate.activity === '前往工坊制作物品'));
+  assert.deepEqual(resident.inventory, { wood: 2, stone: 2 }, 'travel candidate generation remains read-only');
 });
 
 test('invalid market quotes fall back to bounded item prices for sale and purchase', () => {
