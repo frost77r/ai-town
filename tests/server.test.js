@@ -501,6 +501,29 @@ test('跨午夜生成前一日小镇日报并写入日志', async () => {
   assert.match(log, /小镇日报/);
 });
 
+test('status labels translate internal actions and goals advance by real action category', () => {
+  const resident = town.RESIDENTS.find((item) => item.id === 'mei');
+  assert.equal(town.activityLabel('buy:bean_seed:1'), '购买豆种（1份）');
+  assert.equal(town.activityLabel('gift:jun:meal'), '准备送给陈峻的礼物');
+  assert.equal(town.goalMatchesActivity('找人聊天', { action: 'talk', activity: '闲聊近况' }), true);
+  assert.equal(town.goalMatchesActivity('吃点东西', { action: 'work', activity: '备课' }), false);
+  assert.equal(town.goalMatchesActivity(`从事${resident.job}工作`, { action: 'work', activity: '完成工作' }), true);
+});
+
+test('generated dialogue uses relevant time and weather and translates internal actions', () => {
+  const mei = town.RESIDENTS.find((resident) => resident.id === 'mei');
+  const jun = town.RESIDENTS.find((resident) => resident.id === 'jun');
+  const own = { location: 'square', mood: 60, social: 100, relationshipScores: { jun: 40 }, speechHistory: [] };
+  const context = { gameMinutes: 12 * 60, day: 2, weather: '晴', seed: 'consistency-dialogue', recentDialogue: [] };
+  const speech = town.dialogueFor(mei, jun, own, { action: 'talk', activity: 'buy:bean_seed:1', target_location: 'square' }, context);
+  assert.match(speech, /豆种|明亮的天色|安排|小发现|镇上的变化|手头的进展|新念头|路上的见闻|计划|珍惜的时刻|读到的内容|烦恼|技巧|晴朗的光线|户外/);
+  assert.doesNotMatch(speech, /buy:|夕阳|雨声|清晨|午餐之前/);
+  const rainySpeeches = Array.from({ length: 30 }, (_, seed) => town.dialogueFor(mei, jun, { ...own, speechHistory: [speech] }, { action: 'talk', activity: '聊天', target_location: 'square' }, { ...context, weather: '雨', gameMinutes: 21 * 60, seed: `rainy-night-${seed}` }));
+  assert.ok(rainySpeeches.some((line) => /雨声|屋檐下|潮湿的空气/.test(line)));
+  for (const rainy of rainySpeeches) assert.doesNotMatch(rainy, /明亮的天色|晴朗的光线|清晨|上午|午餐之前/);
+});
+
+
 test('同一句台词不会在小镇近期对话中重复', async () => {
   await closeServer();
   server = town.createServer({ dataDir: tempDir, budget: 100, useModelDecisions: false });
