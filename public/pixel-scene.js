@@ -891,6 +891,20 @@
       ctx.fillStyle = variant ? '#52874a' : '#61944e'; ctx.fillRect(x + 4, y - 2, 8, 7);
       ctx.fillStyle = '#82a958'; ctx.fillRect(x + 6, y, 3, 2);
     }
+    function drawBuildingShadow(buildingData) {
+      const x = buildingData.x * tile, y = buildingData.y * tile;
+      const w = buildingData.w * tile, h = buildingData.h * tile;
+      // A stepped, low-opacity footprint shadow anchors buildings to the ground
+      // while keeping the crisp pixel-art edges and all existing hit targets.
+      ctx.save();
+      ctx.fillStyle = '#263b31';
+      ctx.globalAlpha = .2;
+      ctx.fillRect(x + 3, y + 5, w, h);
+      ctx.globalAlpha = .12;
+      ctx.fillRect(x + 7, y + h + 2, Math.max(0, w - 2), 3);
+      ctx.fillRect(x + w + 2, y + 9, 3, Math.max(0, h - 4));
+      ctx.restore();
+    }
     function building(buildingData) {
       const x = buildingData.x * tile, y = buildingData.y * tile, w = buildingData.w * tile, h = buildingData.h * tile;
       const id = String(buildingData.id || '');
@@ -1048,7 +1062,10 @@
         }
       }
       for (let x = 17; x < 27 && x < cols; x += 1) { ctx.fillStyle = '#91b75d'; ctx.fillRect(x * tile, Math.min(rows - 1, 25) * tile, tile, 2); ctx.fillStyle = '#d6c488'; ctx.fillRect(x * tile + 4, Math.min(rows - 1, 25) * tile + 3, 2, 8); ctx.fillRect(x * tile + 10, Math.min(rows - 1, 25) * tile + 3, 2, 8); }
-      for (const buildingData of map.buildings || []) building(buildingData);
+      for (const buildingData of map.buildings || []) {
+        drawBuildingShadow(buildingData);
+        building(buildingData);
+      }
       drawPlaceFeatures();
       // Non-building places still need a readable in-canvas label. Keeping this
       // in the static layer avoids recreating DOM labels every state poll and
