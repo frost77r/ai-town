@@ -1637,14 +1637,17 @@
   }
 
   function fitText(ctx, value, maxWidth, maxChars) {
-    const chars = [];
-    let wasLimited = false;
-    for (const char of textUnits(value)) {
-      if (chars.length >= maxChars) { wasLimited = true; break; }
-      chars.push(char);
-    }
-    let label = chars.join('');
-    if (wasLimited || measureTextSafe(ctx, label) > maxWidth) {
+    const units = textUnits(value);
+    const limit = Math.max(1, Math.floor(Number(maxChars) || 0));
+    const wasLimited = units.length > limit;
+    // Count the ellipsis inside the public character limit. The previous
+    // take-then-append approach could turn a 20-grapheme bubble into 21, which
+    // was especially easy to miss with CJK text whose measured width still fit.
+    const visible = wasLimited ? units.slice(0, Math.max(0, limit - 1)) : units.slice(0, limit);
+    let label = visible.join('');
+    if (wasLimited) label += '…';
+    if (measureTextSafe(ctx, label) > maxWidth) {
+      const chars = visible.slice();
       while (chars.length && measureTextSafe(ctx, chars.join('') + '…') > maxWidth) chars.pop();
       label = chars.join('') + '…';
     }
