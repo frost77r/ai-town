@@ -388,13 +388,21 @@
       return candidates.length ? candidates[residentSeed(resident?.id) % candidates.length] : null;
     }
     function ensureTravelWalk(resident) {
-      if (!isTraveling(resident) || walks.has(resident.id)) return;
+      if (!isTraveling(resident)) return;
       const destination = resident?.location;
-      if (!destination || travelKeys.get(resident.id) === destination) return;
+      if (!destination) return;
+      const activeWalk = walks.get(resident.id);
+      if (activeWalk) {
+        // A route refresh may recreate the walk map while keeping the same
+        // destination. Preserve that in-flight route; only destination changes
+        // are allowed to replace it in the draw loop.
+        travelKeys.set(resident.id, destination);
+        return;
+      }
+      if (travelKeys.get(resident.id) === destination) return;
       // A scene can mount after a poll has already changed the API location. Use
       // the resident's last distinct activity location as the visual origin so a
       // "正在路上" resident never appears to have vanished at the destination.
-      travelKeys.set(resident.id, destination);
       const origin = rememberedTravelOrigin(resident);
       if (origin && origin !== destination) beginMove(resident, origin, destination);
     }
