@@ -65,6 +65,7 @@
     const previous = new Map(), walks = new Map(), arrivals = new Map(), facing = new Map(), turns = new Map(), bubbles = new Map();
     const travelKeys = new Map();
     const routeCache = new Map();
+    const stationCandidatesCache = new Map(), stationAssignments = new Map(), lastVisualPoints = new Map();
     let lastEvents = new Set(), lastBubbleEvents = null, lastBubbleTick = null, eventLookupSource = null, eventLookup = new Map(), tileset = null, atlasReady = false, characters = null, charactersReady = false;
     const atlasCells = [], spriteGroups = [];
     let characterColumns = 0, characterRows = 0;
@@ -245,6 +246,74 @@
       const index = Math.max(0, placeIds.indexOf(id));
       return { x: (5 + (index % 4) * 8) * tile, y: (5 + Math.floor(index / 4) * 7) * tile };
     };
+    const stationOffsets = [
+      [0, 0], [-.68, 0], [.68, 0], [0, -.62], [0, .62],
+      [-.52, -.52], [.52, -.52], [-.52, .52], [.52, .52], [-1.05, 0], [1.05, 0],
+      [-1.05, -.62], [1.05, -.62], [-1.05, .62], [1.05, .62],
+    ];
+    const stationPointKey = point => `${Math.round(point.x * 10)}:${Math.round(point.y * 10)}`;
+    const stationCandidates = location => {
+      if (stationCandidatesCache.has(location)) return stationCandidatesCache.get(location);
+      const origin = pos(location), candidates = [];
+      for (const [dx, dy] of stationOffsets) {
+        const point = { x: origin.x + dx * tile, y: origin.y + dy * tile };
+        const tileX = Math.floor(point.x / tile), tileY = Math.floor(point.y / tile);
+        const code = map.tiles?.[tileY]?.[tileX];
+        const insideBuilding = (map.buildings || []).some(item => point.x >= item.x * tile + 2 && point.x <= (item.x + item.w) * tile - 2
+          && point.y >= item.y * tile + 2 && point.y <= (item.y + item.h) * tile - 2);
+        const blocked = ['w', 'W', 'F', 'T', 'm', 'h'].includes(code);
+        if (tileX < 0 || tileY < 0 || tileX >= cols || tileY >= rows || insideBuilding || blocked) continue;
+        if (!candidates.some(existing => Math.hypot(existing.x - point.x, existing.y - point.y) < tile * .45)) candidates.push(point);
+      }
+      if (!candidates.length) candidates.push(origin);
+      stationCandidatesCache.set(location, candidates);
+      return candidates;
+    };
+    function refreshStationAssignments() {
+      const active = new Set((state?.residents || []).map(resident => resident.id));
+      for (const id of stationAssignments.keys()) if (!active.has(id)) stationAssignments.delete(id);
+      const grouped = new Map();
+      for (const resident of state?.residents || []) {
+        if (!resident.location) continue;
+        if (!grouped.has(resident.location)) grouped.set(resident.location, []);
+        grouped.get(resident.location).push(resident);
+      }
+      for (const [location, residents] of grouped) {
+        const candidates = stationCandidates(location);
+        const occupied = new Set();
+        const pending = [];
+        residents.sort((a, b) => String(a.id).localeCompare(String(b.id)));
+        for (const resident of residents) {
+          const current = stationAssignments.get(resident.id);
+          const candidate = current && current.location === location
+            ? candidates.find(item => stationPointKey(item) === current.key) : null;
+          if (candidate && !occupied.has(stationPointKey(candidate))) {
+            stationAssignments.set(resident.id, { location, x: candidate.x, y: candidate.y, key: stationPointKey(candidate) });
+            occupied.add(stationPointKey(candidate));
+          } else pending.push(resident);
+        }
+        for (const resident of pending) {
+          const candidate = candidates.find(item => !occupied.has(stationPointKey(item))) || candidates[occupied.size % candidates.length];
+          stationAssignments.set(resident.id, { location, x: candidate.x, y: candidate.y, key: stationPointKey(candidate) });
+          occupied.add(stationPointKey(candidate));
+        }
+      }
+    }
+    const stationFor = resident => {
+      const station = stationAssignments.get(resident?.id);
+      return station && station.location === resident?.location ? station : pos(resident?.location);
+    };
+    function visualPointFor(resident) {
+      const walk = walks.get(resident?.id);
+      if (walk) return pointAt(walk, clamp((elapsed - walk.start) / walk.duration, 0, 1));
+      const arrival = arrivals.get(resident?.id);
+      if (arrival) {
+        const progress = clamp((elapsed - arrival.start) / (arrival.duration || 220), 0, 1);
+        const blend = progress * progress * (3 - 2 * progress);
+        return { x: arrival.from.x + (arrival.to.x - arrival.from.x) * blend, y: arrival.from.y + (arrival.to.y - arrival.from.y) * blend, dir: arrival.direction || 'down' };
+      }
+      return stationFor(resident);
+    }
     const fallbackRoute = (from, to) => {
       const a = pos(from), b = pos(to), midX = Math.round((a.x + b.x) / (2 * tile)) * tile;
       return [{ x: a.x, y: a.y }, { x: midX, y: a.y }, { x: midX, y: b.y }, { x: b.x, y: b.y }]
@@ -339,10 +408,16 @@
     function beginMove(resident, from, to, startPoint, activeWalk, progress = 0) {
       arrivals.delete(resident.id);
       travelKeys.set(resident.id, to);
+      if (!startPoint) {
+        const prior = lastVisualPoints.get(resident.id);
+        if (prior?.location === from) startPoint = prior;
+      }
       if (reduceMotion) { walks.delete(resident.id); return; }
       const points = startPoint && activeWalk
         ? continueRoute(activeWalk, progress, to)
-        : startPoint ? [{ x: startPoint.x, y: startPoint.y }, ...route(from, to)] : route(from, to);
+        : startPoint ? [{ x: startPoint.x, y: startPoint.y }, pos(from), ...route(from, to).slice(1)]
+          .filter((point, index, all) => !index || point.x !== all[index - 1].x || point.y !== all[index - 1].y)
+          : route(from, to);
       const segments = routeSegments(points);
       const length = segments.length ? segments[segments.length - 1].end : 0;
       const speed = [1, 2, 4].includes(Number(state?.speed)) ? Number(state.speed) : 1;
@@ -528,7 +603,7 @@
       // A state refresh can remove a resident while an atlas load or route is in
       // flight. Drop those transient entries so a later resident cannot inherit
       // a stale walk, bubble, facing, or atlas slot.
-      for (const collection of [previous, walks, arrivals, facing, turns, bubbles, spriteSeeds, travelKeys]) {
+      for (const collection of [previous, walks, arrivals, facing, turns, bubbles, spriteSeeds, travelKeys, stationAssignments, lastVisualPoints]) {
         for (const id of collection.keys()) if (!active.has(id)) collection.delete(id);
       }
     }
@@ -1189,7 +1264,7 @@
       autoFollow = true;
       if (aimZoom < 1.35) aimZoom = 1.35;
       const walk = walks.get(resident.id);
-      const point = walk ? pointAt(walk, clamp((elapsed - walk.start) / walk.duration, 0, 1)) : pos(resident.location);
+      const point = walk ? pointAt(walk, clamp((elapsed - walk.start) / walk.duration, 0, 1)) : visualPointFor(resident);
       const followScale = Math.min(width / (cols * tile), height / (rows * tile)) * aimZoom;
       aimCamX = (cols * tile / 2 - point.x) * followScale;
       aimCamY = (rows * tile / 2 - point.y) * followScale;
@@ -1202,7 +1277,7 @@
       const resident = (state?.residents || []).find(item => item.id === followedResident);
       if (!resident) return;
       const walk = walks.get(resident.id);
-      const point = walk ? pointAt(walk, clamp((elapsed - walk.start) / walk.duration, 0, 1)) : pos(resident.location);
+      const point = walk ? pointAt(walk, clamp((elapsed - walk.start) / walk.duration, 0, 1)) : visualPointFor(resident);
       const base = Math.min(width / (cols * tile), height / (rows * tile));
       const scale = base * aimZoom;
       aimCamX = (cols * tile / 2 - point.x) * scale;
@@ -1218,7 +1293,7 @@
       const resident = (state?.residents || []).find(item => item.id === followedResident);
       if (!resident) return;
       const walk = walks.get(resident.id);
-      const point = walk ? pointAt(walk, clamp((elapsed - walk.start) / walk.duration, 0, 1)) : pos(resident.location);
+      const point = walk ? pointAt(walk, clamp((elapsed - walk.start) / walk.duration, 0, 1)) : visualPointFor(resident);
       const scale = Math.min(width / (cols * tile), height / (rows * tile)) * zoom;
       const screenX = width / 2 + camX + (point.x - cols * tile / 2) * scale;
       const screenY = height / 2 + camY + (point.y - rows * tile / 2) * scale;
@@ -1344,7 +1419,7 @@
     }
 
     function draw(now = performance.now()) {
-      state = getState?.() || state; if (!state) return; syncResidentState(); updateBubbles(); assignResidentSprites();
+      state = getState?.() || state; if (!state) return; syncResidentState(); refreshStationAssignments(); updateBubbles(); assignResidentSprites();
       syncResidentWalks();
       for (const resident of state.residents || []) ensureTravelWalk(resident);
       followTarget();
@@ -1399,7 +1474,7 @@
           }
         }
         previous.set(resident.id, resident.location);
-        let point = pos(resident.location), direction = facing.get(resident.id) || 'down', walking = false, settling = 1;
+        let point = stationFor(resident), direction = facing.get(resident.id) || 'down', walking = false, settling = 1;
         const walk = walks.get(resident.id);
         if (walk) {
           const progress = clamp((elapsed - walk.start) / walk.duration, 0, 1);
@@ -1412,9 +1487,11 @@
               duration: 220 / speed,
               speed,
               direction,
+              from: { x: point.x, y: point.y },
+              to: stationFor(resident),
               frame: Math.floor(((walk.distanceOffset || 0) + walk.length) / 5) % 4,
             });
-            walks.delete(resident.id); point = pos(resident.location);
+            walks.delete(resident.id);
           }
         }
         const arrival = arrivals.get(resident.id);
@@ -1427,6 +1504,11 @@
             arrival.speed = speed;
           }
           settling = clamp((elapsed - arrival.start) / (arrival.duration || 220), 0, 1);
+          const arrivalBlend = settling * settling * (3 - 2 * settling);
+          point = {
+            x: arrival.from.x + (arrival.to.x - arrival.from.x) * arrivalBlend,
+            y: arrival.from.y + (arrival.to.y - arrival.from.y) * arrivalBlend,
+          };
           direction = arrival.direction || direction;
           if (settling >= 1) arrivals.delete(resident.id);
         }
@@ -1469,6 +1551,7 @@
           ctx.restore();
         } else drawResidentSprite(resident, spritePoint, direction, frame);
         facing.set(resident.id, direction);
+        lastVisualPoints.set(resident.id, { x: spritePoint.x, y: spritePoint.y, location: resident.location });
         drawActivityVisual(resident, spritePoint, walking, null, null, direction);
         drawResidentFocus(resident, spritePoint, walking);
         actors.push({ resident, point: spritePoint });
