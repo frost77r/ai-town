@@ -2576,10 +2576,15 @@
         .map((point) => ({ ...point }));
       const shorelines = waterway.shorelines.filter((point) => point.y >= top && point.y < bottom
         && ((point.west.x >= left && point.west.x < right) || (point.east.x >= left && point.east.x < right)))
-        .map((point) => ({ y: point.y, west: { ...point.west }, east: { ...point.east } }));
-      const waterTiles = Object.values(waterway.tileIndex)
-        .filter((point) => point.x >= left && point.x < right && point.y >= top && point.y < bottom)
-        .map((point) => ({ ...point }));
+        .map((point) => ({ y: point.y,
+          ...(point.west.x >= left && point.west.x < right ? { west: { ...point.west } } : {}),
+          ...(point.east.x >= left && point.east.x < right ? { east: { ...point.east } } : {}),
+        }));
+      const waterTiles = [];
+      for (let y = top; y < bottom; y += 1) for (let x = left; x < right; x += 1) {
+        const point = waterway.tileIndex[`${x},${y}`];
+        if (point) waterTiles.push({ ...point });
+      }
       return {
         id: waterway.id,
         name: waterway.name,
