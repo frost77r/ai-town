@@ -1697,13 +1697,17 @@
     if (p.style === 'bob') { rect(4, 4, 2, 2, p.hairLight); rect(10, 4, 2, 2, p.hair); }
     // Back-facing and profile silhouettes also get a highlight, so hair identity
     // remains visible from every direction rather than becoming a flat block.
-    if (d === 'up') { rect(5, 3, 2, 1, p.hairLight); rect(9, 5, 2, 1, p.hairLight); }
-    else if (d !== 'down') rect(6, 3, 2, 1, p.hairLight);
-    else rect(6, 2, 2, 1, p.hairLight);
+    // Let that highlight lag by a fraction of the same hair motion as the loose
+    // locks: even cropped cuts get a quiet, readable response to gait and breath.
+    if (d === 'up') { rect(5 + hairDrift * 0.35, 3, 2, 1, p.hairLight); rect(9 - hairDrift * 0.35, 5, 2, 1, p.hairLight); }
+    else if (d !== 'down') rect(6 + hairDrift * 0.4, 3, 2, 1, p.hairLight);
+    else rect(6 + hairDrift * 0.4, 2, 2, 1, p.hairLight);
 
-    // A tiny personal hair ornament sits inside the head silhouette, so the
-    // resident's identity remains visible from the front, back, and profile.
-    // It follows the existing left-facing mirror and uses no extra animation clock.
+    // Hair ornaments lag just behind loose locks, rather than reading as pins
+    // painted onto a still head. The same caller-driven drift keeps this motion
+    // continuous through gait, work, and idle breathing without a new clock.
+    ctx.save();
+    ctx.translate(hairDrift * 0.24, hairDrift * 0.12);
     if (p.hairMark === 'clip') { rect(11, 4, 2, 1, p.trim); rect(11, 5, 1, 1, p.accent); }
     else if (p.hairMark === 'part') { rect(5, 2, 3, 1, p.hairLight); rect(7, 3, 2, 1, p.trim); }
     else if (p.hairMark === 'star') { rect(4, 3, 1, 1, p.trim); rect(5, 2, 1, 1, p.accent); rect(6, 3, 1, 1, p.trim); rect(5, 4, 1, 1, p.trim); }
@@ -1715,10 +1719,13 @@
     else if (p.hairMark === 'spark') { rect(4, 2, 1, 1, p.trim); rect(5, 3, 1, 1, p.accent); rect(6, 2, 1, 1, p.trim); }
     else if (p.hairMark === 'sprout') { rect(7, 1, 1, 2, p.accent); rect(6, 1, 1, 1, p.trim); rect(8, 0, 1, 1, p.trim); }
     else if (p.hairMark === 'streak') { rect(4, 3, 4, 1, p.accent); rect(5, 4, 3, 1, p.trim); }
+    ctx.restore();
 
-    // A tiny ear-side ornament gives the side silhouette one more personal cue.
-    // It is intentionally placed after the head/hair pass so the mark stays crisp
-    // at the enlarged default zoom, but remains inside the character footprint.
+    // Ear-side ornaments get a softer, shorter secondary swing than the hair
+    // ornaments: the tiny lag keeps beads, rings and leaves from looking painted
+    // onto the cheek, while staying inside the 16px silhouette in all facings.
+    ctx.save();
+    ctx.translate(hairDrift * 0.14, hairDrift * 0.32);
     if (p.earMark === 'pearl') rect(12, 7, 1, 1, p.trim);
     else if (p.earMark === 'bar') { rect(12, 6, 1, 2, p.accent); rect(13, 7, 1, 1, p.trim); }
     else if (p.earMark === 'gem') { rect(12, 7, 1, 1, p.accent); rect(13, 8, 1, 1, p.trim); }
@@ -1731,6 +1738,7 @@
     else if (p.earMark === 'tag') { rect(12, 6, 2, 1, p.trim); rect(13, 7, 1, 2, p.accent); }
     else if (p.earMark === 'sprout') { rect(12, 7, 1, 2, p.accent); rect(13, 6, 1, 1, p.trim); }
     else if (p.earMark === 'chain') { rect(12, 6, 1, 1, p.trim); rect(12, 8, 1, 1, p.accent); rect(13, 9, 1, 1, p.trim); }
+    ctx.restore();
 
     // A resident-specific shoulder stitch gives every outfit a readable accent
     // even when the torso pin is hidden by a tool or the resident faces away.
@@ -1818,8 +1826,7 @@
       else if (p.detail === 'toolbelt') { rect(5, 15, 6, 1, p.trim); rect(7, 14, 2, 1, '#d8c39a'); }
       else if (p.detail === 'hat') { rect(6, 10, 4, 1, '#d6e3ad'); rect(5, 11, 6, 1, p.trim); }
     }
-    // A small personal motif makes each resident's color pin a distinct glyph.
-    // Use the same palette accent and torso anchor in front, back, and profile.
+    // Personal pins use the same palette accent and torso anchor in every view.
     if (p.pin === 'flower') { rect(7, 14, 1, 1, p.accent); rect(6, 15, 1, 1, p.accent); rect(8, 15, 1, 1, p.accent); rect(7, 16, 1, 1, p.trim); }
     else if (p.pin === 'bar') { rect(6, 15, 4, 1, p.accent); }
     else if (p.pin === 'ribbon') { rect(7, 14, 2, 2, p.accent); rect(5, 14, 2, 1, p.trim); rect(9, 14, 2, 1, p.trim); rect(6, 15, 1, 2, p.trim); rect(9, 15, 1, 2, p.trim); }
