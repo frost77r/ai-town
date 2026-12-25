@@ -1677,13 +1677,14 @@
     function frame(now) {
       raf = 0;
       const current = getState?.(); if (current) state = current;
-      // Preserve real-time motion at ordinary 20 Hz frames, but do not let a
-      // single foreground hitch move every resident by an entire screenful.
-      // Hidden-tab gaps are excluded by resumeFrame resetting `last`; this cap
-      // is only for a genuine visible-frame stall, trading a brief time stretch
-      // for continuity instead of a perceptible teleport.
+      // Keep a stalled frame from moving a resident by more than about one
+      // and a half tiles, including at 4x. The ordinary 20 Hz case remains
+      // uncapped at 1x, while higher simulation speeds get a proportionally
+      // tighter bound so a hitch does not become a visible multi-tile jump.
+      const speed = [1, 2, 4].includes(Number(state?.speed)) ? Number(state.speed) : 1;
+      const maxFrameDelta = Math.min(100, (tile * 1.5) / (0.09 * speed));
       const rawDelta = last ? Math.max(0, now - last) : 0;
-      const delta = Math.min(rawDelta, 100); last = now;
+      const delta = Math.min(rawDelta, maxFrameDelta); last = now;
       if (!state?.paused && !document.hidden && !reduceMotion) elapsed += delta;
       if (!drag && !reduceMotion) {
         if (panInertia) {
