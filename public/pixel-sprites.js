@@ -1721,9 +1721,11 @@
     else if (p.hairMark === 'streak') { rect(4, 3, 4, 1, p.accent); rect(5, 4, 3, 1, p.trim); }
     ctx.restore();
 
-    // A tiny ear-side ornament gives the side silhouette one more personal cue.
-    // It is intentionally placed after the head/hair pass so the mark stays crisp
-    // at the enlarged default zoom, but remains inside the character footprint.
+    // Ear-side ornaments get a softer, shorter secondary swing than the hair
+    // ornaments: the tiny lag keeps beads, rings and leaves from looking painted
+    // onto the cheek, while staying inside the 16px silhouette in all facings.
+    ctx.save();
+    ctx.translate(hairDrift * 0.14, hairDrift * 0.32);
     if (p.earMark === 'pearl') rect(12, 7, 1, 1, p.trim);
     else if (p.earMark === 'bar') { rect(12, 6, 1, 2, p.accent); rect(13, 7, 1, 1, p.trim); }
     else if (p.earMark === 'gem') { rect(12, 7, 1, 1, p.accent); rect(13, 8, 1, 1, p.trim); }
@@ -1736,6 +1738,7 @@
     else if (p.earMark === 'tag') { rect(12, 6, 2, 1, p.trim); rect(13, 7, 1, 2, p.accent); }
     else if (p.earMark === 'sprout') { rect(12, 7, 1, 2, p.accent); rect(13, 6, 1, 1, p.trim); }
     else if (p.earMark === 'chain') { rect(12, 6, 1, 1, p.trim); rect(12, 8, 1, 1, p.accent); rect(13, 9, 1, 1, p.trim); }
+    ctx.restore();
 
     // A resident-specific shoulder stitch gives every outfit a readable accent
     // even when the torso pin is hidden by a tool or the resident faces away.
