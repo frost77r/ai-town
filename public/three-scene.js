@@ -1266,11 +1266,12 @@ function updateResidents(delta = 1 / 60) {
       model.rotation.y += yawDelta * turnBlend;
     }
     const parts = model.userData.parts || {};
-    const activity = def.activity || def.action;
-    const working = activityMatches(activity, ['work', 'working']);
-    const talking = activityMatches(activity, ['talk', 'talking', 'chat', 'conversation']);
-    const resting = activityMatches(activity, ['rest', 'resting']);
-    const sleeping = activityMatches(activity, ['sleep', 'sleeping']);
+    const activity = def.activity;
+    const action = def.action;
+    const working = activityMatches(activity, ['work', 'working']) || activityMatches(action, ['work', 'working']);
+    const talking = activityMatches(activity, ['talk', 'talking', 'chat', 'conversation']) || activityMatches(action, ['talk', 'talking', 'chat', 'conversation']);
+    const resting = activityMatches(activity, ['rest', 'resting']) || activityMatches(action, ['rest', 'resting']);
+    const sleeping = activityMatches(activity, ['sleep', 'sleeping']) || activityMatches(action, ['sleep', 'sleeping']);
     const activityBlendStep = directPosition || paused ? 1 : 1 - Math.exp(-Math.min(delta, 0.05) * 9);
     const workBlend = (model.userData.workBlend || 0)
       + ((working ? 1 : 0) - (model.userData.workBlend || 0)) * activityBlendStep;

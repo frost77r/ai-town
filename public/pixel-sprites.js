@@ -520,8 +520,22 @@
     if (typeof value !== 'object') return String(value);
     // Item adapters may wrap a payload (for example { item: { id: 'fish' } })
     // or expose a display-only id/name beside the object. Keep this renderer
-    // tolerant of those shapes without traversing inventories.
-    for (const field of ['itemType', 'kind', 'slug', 'code', 'resource', 'product', 'material', 'name', 'itemName', 'displayName', 'itemId', 'type', 'label', 'key', 'value', 'item', 'heldItem', 'holdingItem', 'carryingItem', 'heldObject', 'inventoryItem', 'currentItem', 'id']) {
+    // tolerant of those shapes without traversing inventories. Prefer stable item
+    // identifiers over labels: a translated/display name can be stale while the
+    // identifier still tells the prop classifier exactly what is being carried.
+    const identifierFields = ['itemId', 'itemType', 'kind', 'slug', 'code', 'resource', 'product', 'material', 'type', 'key'];
+    for (const field of identifierFields) {
+      const candidate = value[field];
+      if (candidate == null || candidate === '') continue;
+      const text = typeof candidate === 'object'
+        ? carriedItemText(candidate, depth + 1)
+        : String(candidate);
+      if (text) return text;
+    }
+    // Human-readable aliases remain useful when an older snapshot has no stable
+    // item identifier. Keep generic database `id` last so a numeric row id never
+    // hides a usable display name, while a string id still works as a fallback.
+    for (const field of ['name', 'itemName', 'displayName', 'label', 'value', 'item', 'heldItem', 'holdingItem', 'carryingItem', 'heldObject', 'inventoryItem', 'currentItem', 'id']) {
       const candidate = value[field];
       if (candidate == null || candidate === '') continue;
       const text = typeof candidate === 'object'
