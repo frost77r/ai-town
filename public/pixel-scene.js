@@ -921,6 +921,37 @@
         ctx.restore();
       }
     }
+    function drawDaytimeBirds(now) {
+      if (reduceMotion) return;
+      const daylight = 1 - tone(state?.gameTime, now).starAlpha;
+      if (daylight < 0.12) return;
+      const weather = String(state?.weather || '晴');
+      const weatherVisibility = weather === '雾' ? 0.38 : weather === '雨' || weather === '雪' ? 0.58 : 1;
+      const seconds = now / 1000;
+      const span = cols * tile + 160;
+      // A few small, deterministic flocks cross the open upper map at different
+      // heights and speeds. Their looping world-space paths stay continuous and
+      // are independent of state polling or frame rate.
+      ctx.save();
+      ctx.globalAlpha = daylight * weatherVisibility * 0.62;
+      for (let flock = 0; flock < 3; flock += 1) {
+        const speed = 7 + flock * 2.1;
+        const x = ((seconds * speed + flock * 271) % span) - 80;
+        const baseY = 43 + flock * 56 + Math.sin(seconds * 0.22 + flock * 1.8) * 6;
+        const count = flock === 1 ? 3 : 2;
+        for (let bird = 0; bird < count; bird += 1) {
+          const bx = x - bird * 9;
+          const by = baseY + Math.sin(seconds * 1.15 + bird * 1.4 + flock) * 2;
+          const wing = Math.sin(seconds * 5.4 + bird * 1.7 + flock * 2.1);
+          const lift = wing > 0 ? 2 : 0;
+          ctx.fillStyle = flock === 2 ? '#4f5b50' : '#596354';
+          ctx.fillRect(bx - 3, by + lift, 3, 1);
+          ctx.fillRect(bx, by, 2, 1);
+          ctx.fillRect(bx + 2, by + lift, 3, 1);
+        }
+      }
+      ctx.restore();
+    }
     function drawSeasonalAtmosphere(now, animationTime = elapsed) {
       const season = String(state?.season || 'spring').toLowerCase();
       const palette = {
@@ -2481,6 +2512,7 @@
       drawTreeMotion(elapsed);
       drawWindowGlow(state.gameTime, now);
       drawAmbient(elapsed);
+      drawDaytimeBirds(now);
       drawWoodlandFireflies(now);
       drawWoodlandButterflies(now);
       drawStreetLights(state.gameTime, now);
