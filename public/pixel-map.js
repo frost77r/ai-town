@@ -672,6 +672,7 @@
         { id: 'nightfall', from: 20 * 60, to: 24 * 60, overlay: 'rgba(24, 34, 68, 0.42)' },
       ],
       interpolate: true,
+      transitionFraction: 0.08,
     },
     seasons: {
       cycleDays: 28,
@@ -1537,26 +1538,43 @@
     },
     dayNightAt(minutes) {
       if (!Number.isFinite(minutes)) return null;
-      const phases = renderHints.dayNight.phases || [];
-      if (!phases.length) return null;
       const clockMinutes = renderHints.dayNight.clockMinutes || 1440;
       const normalized = ((minutes % clockMinutes) + clockMinutes) % clockMinutes;
-      const index = phases.findIndex((phase) => normalized >= phase.from && normalized < phase.to);
-      const phaseIndex = index < 0 ? phases.length - 1 : index;
-      const phase = phases[phaseIndex];
+      const phases = renderHints.dayNight.phases || [];
+      if (!phases.length) return null;
+      const phaseAt = (clock) => {
+        const index = phases.findIndex((phase) => clock >= phase.from && clock < phase.to);
+        return phases[index < 0 ? phases.length - 1 : index];
+      };
+      const phase = phaseAt(normalized);
+      const next = phases[(phases.indexOf(phase) + 1) % phases.length];
       const duration = Math.max(1, phase.to - phase.from);
+      const progress = Math.max(0, Math.min(1, (normalized - phase.from) / duration));
+      const transitionMinutes = Math.min(duration / 2, duration * (renderHints.dayNight.transitionFraction || 0));
+      const blend = transitionMinutes > 0 && progress > 1 - transitionMinutes / duration
+        ? (progress - (1 - transitionMinutes / duration)) / (transitionMinutes / duration)
+        : 0;
+      const alpha = (overlay) => {
+        const match = String(overlay || '').match(/^rgba\((\d+),\s*(\d+),\s*(\d+),\s*([\d.]+)\)$/);
+        return match ? { r: Number(match[1]), g: Number(match[2]), b: Number(match[3]), a: Number(match[4]) } : { r: 0, g: 0, b: 0, a: 0 };
+      };
+      const from = alpha(phase.overlay);
+      const to = alpha(next.overlay);
+      const eased = blend * blend * (3 - 2 * blend);
+      const overlay = `rgba(${Math.round(from.r + (to.r - from.r) * eased)}, ${Math.round(from.g + (to.g - from.g) * eased)}, ${Math.round(from.b + (to.b - from.b) * eased)}, ${Number((from.a + (to.a - from.a) * eased).toFixed(3))})`;
       const solarPhase = ((minutes - 6 * 60) / (12 * 60)) * Math.PI;
       const daylight = Math.max(0, Math.sin(solarPhase));
       return {
         id: phase.id,
-        overlay: phase.overlay,
+        overlay,
         minutes: normalized,
         from: phase.from,
         to: phase.to,
-        progress: Math.max(0, Math.min(1, (normalized - phase.from) / duration)),
+        progress,
+        transition: { next: next.id, progress: eased },
         daylight,
         nightIntensity: 1 - daylight,
-        next: phases[(phaseIndex + 1) % phases.length].id,
+        next: next.id,
       };
     },
     weatherVisual(weather) {

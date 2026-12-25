@@ -36,7 +36,7 @@
 
 `districts`、`farmPlots`、`waterway` 和 `locationDirectory` 是地图目录：`districts` 为北侧草甸、中央村绿地、社区农田、河谷和东岸果园提供显示边界、氛围色调与地标 ID；`districtById` 按稳定 ID 直接定位单个区块，`districtsByTile` 以 `"x,y"` 为键返回覆盖该格的区块数组（区块允许重叠，按声明顺序排列），`districtsByLandmark` 按地标 ID 返回相关区块；`farmPlots` 显式记录三块可种植田垄的边界、作物行、操作门和接驳路径，后续生长状态可覆盖在静态字符图上；`waterway` 提供河流中心线、宽度、两岸标签、逐行西/东岸坐标、桥 ID、河水坐标索引与钓点目录，便于连续水面动画、岸边效果和交互命中；`locationDirectory` 由 `buildings`、`anchors`、`locationPathIndex` 和 `interactables` 派生，按 server.js 地点 ID 直接取得地点名、建筑、门口、路径和交互点。`locationAnchorIndex` 以 `"x,y"` 为键返回 anchor 对应地点目录项数组，使用数组以兼容未来地点共用停留格。它们都是地图元数据，不改变服务器状态。
 
-`terrainRules` 是前端地图层的移动/碰撞词汇：`walkable` 为允许居民经过的字符，`blocked` 为阻挡字符，`bridge` 标明允许跨水的格子，`interactionOnly`（`t` 耕地、`c` 作物）用于避免把农田格当一般通道；`movement` 明确网格移动、禁止对角线和只能经木桥过水。`tileMetadata` 为每个图例字符提供统一的 `surface/walkable/solid/atlas` 语义（河水额外标记 `water`，木桥额外标记 `bridge`），渲染器可据此选择 CC0 图集切片或代码补画，而不必重复维护字符判断。`renderHints` 提供图集步长、分层顺序、像素化开关、补画调色板与水面/树叶/灯光/昼夜过渡周期；`renderHints.motion` 是移动层的连续运动基线：每格移动时间、走路循环帧数、到达/转向缓动、相机跟随缓动和 60fps 参考帧间隔。`speedInvariant: true` 要求实现使用时间差插值而不是按帧累加，居民移动速度、脚步动画和相机表现不应随帧率改变。`renderHints.dayNight` 提供连续昼夜阶段与叠加色，`seasons.themes` 为春夏秋冬提供可替换的地表、树叶、花朵和水面色调，`weather` 提供晴雨雪雾的粒子数量和叠加提示，`camera` 声明缩放范围、缩放步进、跟随插值和拖拽阻尼；这些是连续动画的渲染建议，不影响地图状态。`decorationsByType` 是本轮新增的类型分组索引，按 `tree`、`fence`、`flower`、`lamp`、`mineral` 返回对应装饰数组，便于渲染层分批绘制或交互层按类型筛选，无需扫描全部装饰。其成员与 `decorations`、`decorationIndex` 中的对象为同一引用；没有该类型时键不存在。该索引和坐标索引由同一 tiles 网格构建，坐标与字符图例保持一致。`spawnZones` 给测试、场景初始化或后续玩家生成提供带 bounds 与允许地形的候选区域；这些是静态地图元数据，不会覆盖服务端居民决策。
+`terrainRules` 是前端地图层的移动/碰撞词汇：`walkable` 为允许居民经过的字符，`blocked` 为阻挡字符，`bridge` 标明允许跨水的格子，`interactionOnly`（`t` 耕地、`c` 作物）用于避免把农田格当一般通道；`movement` 明确网格移动、禁止对角线和只能经木桥过水。`tileMetadata` 为每个图例字符提供统一的 `surface/walkable/solid/atlas` 语义（河水额外标记 `water`，木桥额外标记 `bridge`），渲染器可据此选择 CC0 图集切片或代码补画，而不必重复维护字符判断。`renderHints` 提供图集步长、分层顺序、像素化开关、补画调色板与水面/树叶/灯光/昼夜过渡周期；`renderHints.motion` 是移动层的连续运动基线：每格移动时间、走路循环帧数、到达/转向缓动、相机跟随缓动和 60fps 参考帧间隔。`speedInvariant: true` 要求实现使用时间差插值而不是按帧累加，居民移动速度、脚步动画和相机表现不应随帧率改变。`renderHints.dayNight` 提供连续昼夜阶段与叠加色；`dayNightAt(minutes)` 会在当前时段最后 8%（由 `transitionFraction` 配置）用 smoothstep 混合下一阶段的叠加色，并返回连续的 `overlay`、阶段进度及 `{next,progress}` 过渡元数据，跨午夜仍按归一化时钟计算。`seasons.themes` 为春夏秋冬提供可替换的地表、树叶、花朵和水面色调，`weather` 提供晴雨雪雾的粒子数量和叠加提示，`camera` 声明缩放范围、缩放步进、跟随插值和拖拽阻尼；这些是连续动画的渲染建议，不影响地图状态。`decorationsByType` 是本轮新增的类型分组索引，按 `tree`、`fence`、`flower`、`lamp`、`mineral` 返回对应装饰数组，便于渲染层分批绘制或交互层按类型筛选，无需扫描全部装饰。其成员与 `decorations`、`decorationIndex` 中的对象为同一引用；没有该类型时键不存在。该索引和坐标索引由同一 tiles 网格构建，坐标与字符图例保持一致。`spawnZones` 给测试、场景初始化或后续玩家生成提供带 bounds 与允许地形的候选区域；这些是静态地图元数据，不会覆盖服务端居民决策。
 
 `landmarks` 是供地图、迷你地图和探索层使用的统一地标目录：建筑、木桥、三块菜畦和交互资源分别以 `kind/refId` 引用原始数据，位置、边界、接驳格和动作标签集中到可绘制的条目；`landmarkById` 与 `landmarksByTile` 提供稳定 ID / 坐标反查。它只做静态目录，不复制服务器状态，也不会把居民锁定到固定剧本。
 
@@ -246,4 +246,10 @@
 
 本轮复核地图数据与 `server.js` 地点契约：`PixelMap.validate()` 返回 `{ok:true, errors:[], checked:{locations:12, buildings:12, paths:33, crossings:3, farmPlots:3, interactables:25}}`。天气粒子按索引与时间确定采样，晴天返回 `null`；`npm test` 通过（56 项）。
 
-历史审计文档记录了 3D 资产阶段，不代表当前方向；主视图按已定版的 2D Canvas 像素地图契约演进。旧 Three.js 资产不属于本轮修改范围。
+
+## 第 26 轮 loop 记录（2026-12-25）
+
+- 复核最近提交、地图说明与 `server.js` 的 12 个地点 ID；沿用既有地图布局、路网、桥梁、建筑、交互点和天气粒子能力。
+- 让 `dayNightAt(minutes)` 在各时段收尾处对下一阶段颜色叠加做平滑过渡，新增可配置的 `transitionFraction` 和返回的过渡进度，避免 Canvas 昼夜色调在时间阶段边界突变。
+- 本轮仅修改 `public/pixel-map.js` 与 `docs/pixel-map.md`；不改服务端、居民行为 API 或其他文件。
+- 验证：`node --check public/pixel-map.js` 通过；昼夜时段边界/跨午夜采样和 `PixelMap.validate()` 检查通过；`npm test` 56/56 通过。
