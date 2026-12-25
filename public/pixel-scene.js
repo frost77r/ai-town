@@ -655,8 +655,22 @@
         ctx.fillStyle = '#b77b4f'; ctx.fillRect(point.x + 5, point.y - 4, 2, 7);
         ctx.fillStyle = '#d8e2c0'; ctx.fillRect(axeX, axeY, 3, 2);
         ctx.fillStyle = '#9a7049'; ctx.fillRect(axeX + 1, axeY + 2, 1, 4);
-      } else if (/talk|chat|聊|conversation/.test(activity) || action === 'talk') {
+      } else if (/talk|chat|聊|conversation|接待居民|和邻居闲聊|找人聊天/.test(activity) || action === 'talk') {
         ctx.fillStyle = '#fff1b8'; ctx.fillRect(point.x + 5, point.y - 12 - lift, 2, 2);
+        ctx.fillRect(point.x + 9, point.y - 15 - lift, 2, 2);
+      } else if (/clinic|medical|诊|药品|医学笔记|健康巡访/.test(activity)) {
+        ctx.fillStyle = '#f2eee0'; ctx.fillRect(point.x + 5, point.y - 6 - lift, 8, 8);
+        ctx.fillStyle = '#c9575b'; ctx.fillRect(point.x + 8, point.y - 4 - lift, 2, 5);
+        ctx.fillRect(point.x + 6, point.y - 2 - lift, 6, 2);
+      } else if (/镇务|规划活动|阅读来信|看公告|读报/.test(activity)) {
+        ctx.fillStyle = '#dfcb91'; ctx.fillRect(point.x + 5, point.y - 5 - lift, 8, 7);
+        ctx.fillStyle = '#816747'; ctx.fillRect(point.x + 7, point.y - 3 - lift, 4, 1);
+        ctx.fillRect(point.x + 7, point.y - 1 - lift, 3, 1);
+        ctx.fillStyle = '#b77b4f'; ctx.fillRect(point.x + 11 + Math.round(swing), point.y + 1 - lift, 1, 4);
+      } else if (/散步|散心|观察鸟儿|长椅休息|收拾屋子|整理教室/.test(activity)) {
+        ctx.fillStyle = '#83b768'; ctx.fillRect(point.x + 7, point.y - 6 - lift, 3, 5);
+        ctx.fillStyle = '#d9d58d'; ctx.fillRect(point.x + 6, point.y - 7 - lift, 2, 2);
+        ctx.fillRect(point.x + 10, point.y - 5 - lift, 2, 2);
       } else if (/sleep|睡/.test(activity) || action === 'sleep') {
         ctx.fillStyle = '#e8d7a7'; ctx.fillRect(point.x + 5, point.y - 10, 5, 2);
         ctx.fillRect(point.x + 8, point.y - 8, 2, 2);
