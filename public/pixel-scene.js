@@ -1312,7 +1312,15 @@
           ctx.strokeStyle = '#cfb987'; ctx.lineWidth = tile * .67; ctx.beginPath(); ctx.moveTo(segment.a.x * tile, segment.a.y * tile); ctx.lineTo(segment.b.x * tile, segment.b.y * tile); ctx.stroke();
         }
       }
-      for (let x = 17; x < 27 && x < cols; x += 1) { ctx.fillStyle = '#91b75d'; ctx.fillRect(x * tile, Math.min(rows - 1, 25) * tile, tile, 2); ctx.fillStyle = '#d6c488'; ctx.fillRect(x * tile + 4, Math.min(rows - 1, 25) * tile + 3, 2, 8); ctx.fillRect(x * tile + 10, Math.min(rows - 1, 25) * tile + 3, 2, 8); }
+      // Legacy maps used a small market-edge brush here. The expanded map has
+      // explicit farm/building metadata, so never paint this historical strip on
+      // top of a modern road, facade, or fence.
+      if (!modernLegend) for (let x = 17; x < 27 && x < cols; x += 1) {
+        ctx.fillStyle = '#91b75d'; ctx.fillRect(x * tile, Math.min(rows - 1, 25) * tile, tile, 2);
+        ctx.fillStyle = '#d6c488';
+        ctx.fillRect(x * tile + 4, Math.min(rows - 1, 25) * tile + 3, 2, 8);
+        ctx.fillRect(x * tile + 10, Math.min(rows - 1, 25) * tile + 3, 2, 8);
+      }
       for (const buildingData of map.buildings || []) building(buildingData);
       drawPlaceFeatures();
       // District plaques are a screen-space overlay, rendered after the camera
