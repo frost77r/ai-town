@@ -201,6 +201,19 @@
       { x: 4.5, y: 4.3, phase: 2.4, color: '#efb7a6' },
       { x: 2.4, y: 6.2, phase: 4.1, color: '#d9c2ef' },
     ] : [];
+    const woodlandFungi = [];
+    if (isModernMap) {
+      // A few tiny forest-floor clusters make the northwest clearing feel
+      // explorable without pretending these visual props are collectible state.
+      for (const [x, y] of [[8, 2], [10, 5], [8, 7], [11, 2]]) {
+        const code = canonicalTile(map.tiles?.[y]?.[x]);
+        if (['G', 'f', 'g'].includes(code) && !isRoad(x + .5, y + .5)
+          && !nearAnchor(x + .5, y + .5) && !nearBuilding(x + .5, y + .5)
+          && !treeTiles.some(tree => Math.hypot(tree.x - x, tree.y - y) < 1.5)) {
+          woodlandFungi.push({ x, y, phase: (x * 1.7 + y * 2.9) % (Math.PI * 2), variant: (x + y) % 3 });
+        }
+      }
+    }
     for (let y = 0; y < rows; y += 1) for (let x = 0; x < cols; x += 1) {
       const rawCode = map.tiles?.[y]?.[x];
       const code = canonicalTile(rawCode);
@@ -1008,6 +1021,31 @@
       }
       ctx.restore();
     }
+    function drawWoodlandFungi(now) {
+      if (!woodlandFungi.length) return;
+      const season = String(state?.season || 'spring').toLowerCase();
+      const winter = season === 'winter' || season === 'snow';
+      const night = tone(state?.gameTime, now).starAlpha;
+      const seconds = reduceMotion ? 0 : now / 1000;
+      ctx.save();
+      for (const patch of woodlandFungi) {
+        const x = patch.x * tile, y = patch.y * tile;
+        const sway = Math.round(Math.sin(seconds * .7 + patch.phase) * .35);
+        ctx.globalAlpha = winter ? .56 : .82 - night * .22;
+        ctx.fillStyle = '#536247';
+        ctx.fillRect(x + 4, y + 10, 9, 2);
+        for (let i = 0; i < 2; i += 1) {
+          const mx = x + 5 + i * 5, my = y + (i ? 6 : 8) + (patch.variant === i ? sway : 0);
+          ctx.fillStyle = winter ? '#c9b8a3' : ['#c96e59', '#d8ad62', '#a77eaa'][(patch.variant + i) % 3];
+          ctx.fillRect(mx + 1, my + 2, 2, 3);
+          ctx.fillRect(mx, my + 1, 4, 2);
+          ctx.fillStyle = '#f1dfb6';
+          ctx.fillRect(mx + 1, my + 3, 1, 1);
+        }
+      }
+      ctx.restore();
+    }
+
     function drawWoodlandFireflies(now) {
       if (reduceMotion || !woodlandFireflies.length) return;
       const seconds = now / 1000;
@@ -3137,6 +3175,7 @@
       drawWindowGlow(state.gameTime, now);
       drawAmbient(elapsed);
       drawDaytimeBirds(now);
+      drawWoodlandFungi(elapsed);
       drawWoodlandFireflies(now);
       drawWoodlandButterflies(now);
       drawStreetLights(state.gameTime, now);
