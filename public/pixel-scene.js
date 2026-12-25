@@ -292,7 +292,7 @@
       }
       if (candidates.length) {
         const spot = candidates[(home.x * 7 + home.y * 11) % candidates.length];
-        gardenBeds.push({ ...spot, phase: (home.x * 1.1 + home.y * 1.9) % (Math.PI * 2) });
+        gardenBeds.push({ ...spot, homeX: home.x, homeY: home.y, homeW: home.w, homeH: home.h, phase: (home.x * 1.1 + home.y * 1.9) % (Math.PI * 2) });
       }
     }
     const tileAtlas = { G: [5, 0], D: [6, 0], W: [0, 0], B: [8, 0], F: [5, 1], f: [8, 0], S: [7, 0], T: [5, 0] };
@@ -2544,6 +2544,34 @@
       ctx.restore();
     }
 
+    function drawHomeWindChimes(now) {
+      const homes = (map.buildings || []).filter(item => String(item.id) === 'homes');
+      if (!homes.length) return;
+      const seconds = reduceMotion ? 0 : now / 1000;
+      const windy = String(state?.weather || '') === '风';
+      const gust = windy ? 1.65 : 0.72;
+      const night = tone(state?.gameTime, now).starAlpha;
+      ctx.save();
+      for (const home of homes) {
+        // Hang a small chime just outside the upper-right eave, clear of the
+        // doorway and yard props. Its silhouette is tied to the real footprint.
+        const x = (home.x + home.w - 1.15) * tile;
+        const y = (home.y + 0.35) * tile;
+        const sway = reduceMotion ? 0 : Math.sin(seconds * (windy ? 2.7 : 1.15) + home.x * .31) * gust;
+        const tipX = Math.round(x + sway);
+        ctx.globalAlpha = .78 - night * .22;
+        ctx.fillStyle = '#594a3b';
+        ctx.fillRect(Math.round(x), y, 1, 4);
+        ctx.fillStyle = '#bd9b61';
+        ctx.fillRect(tipX - 2, y + 4, 5, 1);
+        ctx.fillRect(tipX - 1, y + 5, 1, 3);
+        ctx.fillRect(tipX + 1, y + 5, 1, 2);
+        ctx.fillStyle = '#e7d29a';
+        ctx.fillRect(tipX - 1, y + 7, 2, 1);
+      }
+      ctx.restore();
+    }
+
     function drawHomeRainBarrels(now) {
       if (!gardenBeds.length) return;
       const season = String(state?.season || 'spring').toLowerCase();
@@ -3044,6 +3072,7 @@
       drawLampMoths(now);
       drawClotheslines(elapsed);
       drawHomeRainBarrels(elapsed);
+      drawHomeWindChimes(elapsed);
       drawBuildingMotion(elapsed);
       drawTownEvents(elapsed);
       drawResourceBadges();
