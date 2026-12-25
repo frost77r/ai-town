@@ -1537,6 +1537,20 @@
       rect(5 + hemSway, hemY, 2, 1, p.accent);
       rect(10 - hemSway, hemY, 2, 1, p.trim);
     }
+    // Two restrained fabric-fold pixels add a second depth cue above the hem.
+    // They follow the same caller-owned gait/activity phase, so the shirt does
+    // not shimmer on its own clock and the fold motion settles with the body.
+    const foldSway = gait * 0.28 + activitySway * 0.18 + workReach * 0.16 + idleBreath * 0.35;
+    if (d === 'down') {
+      rect(5 + foldSway, 13, 1, 2, clothLight);
+      rect(10 - foldSway, 14, 1, 2, clothShade);
+    } else if (d === 'up') {
+      rect(10 - foldSway, 13, 1, 2, clothLight);
+      rect(5 + foldSway, 14, 1, 2, clothShade);
+    } else {
+      rect(5 + foldSway, 13, 1, 2, clothLight);
+      rect(11 - foldSway, 14, 1, 2, clothShade);
+    }
     if (seated) {
       rect(2, 13, 3, 3, p.shirt); rect(11, 13, 3, 3, p.shirt);
       rect(3, 15, 2, 2, p.skin); rect(11, 15, 2, 2, p.skin);
