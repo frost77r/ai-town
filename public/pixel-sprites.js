@@ -1748,8 +1748,10 @@
     if (!ctx || !name) return;
     ctx.save(); ctx.font = '9px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     const maxWidth = 88;
-    const chars = textUnits(String(name).replace(/[\u0000-\u001f\u007f-\u009f]+/g, ' ').trim());
-    const label = fitText(ctx, chars.join(''), maxWidth, 128);
+    // Names are rendered every frame too; cap grapheme collection before fitting
+    // instead of materializing an arbitrarily long resident label first.
+    const nameText = String(name).replace(/[\u0000-\u001f\u007f-\u009f]+/g, ' ').trim();
+    const label = fitText(ctx, nameText, maxWidth, 128);
     if (!label) { ctx.restore(); return; }
     const w = Math.min(maxWidth + 8, measureTextSafe(ctx, label) + 8);
     const anchorX = Number(px), anchorY = Number(py);
