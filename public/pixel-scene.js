@@ -32,7 +32,7 @@
     let autoFollow = true, followedResident = null;
     const previous = new Map(), walks = new Map(), arrivals = new Map(), facing = new Map(), turns = new Map(), bubbles = new Map();
     let lastEvents = new Set(), tileset = null, atlasReady = false, characters = null, charactersReady = false;
-    const atlasCells = [];
+    const atlasCells = [], spriteGroups = [];
     let characterColumns = 0, characterRows = 0;
     const spriteSeeds = new Map();
     const atlasKey = (x, y) => `${x}:${y}`;
