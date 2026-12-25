@@ -712,8 +712,13 @@ function updateResidents(delta = 1 / 60) {
     model.userData.talkBlend = talkBlend;
     model.userData.restBlend = restBlend;
     model.userData.sleepBlend = sleepBlend;
-    const gaitTarget = walking ? 1 : 0;
-    const gaitBlendRate = gaitTarget ? 18 : 7;
+    // Scale gait intensity from the smoothed velocity rather than the binary
+    // "moved this frame" flag, so braking residents do not keep full strides
+    // while their feet barely advance.
+    const gaitTarget = directPosition || paused
+      ? 0
+      : THREE.MathUtils.clamp((model.userData.moveSpeed || 0) / cruiseSpeed, 0, 1);
+    const gaitBlendRate = gaitTarget > (model.userData.gaitBlend || 0) ? 18 : 7;
     const gaitBlend = directPosition || paused ? 0
       : (model.userData.gaitBlend || 0) + (gaitTarget - (model.userData.gaitBlend || 0)) * (1 - Math.exp(-Math.min(delta, 0.05) * gaitBlendRate));
     model.userData.gaitBlend = gaitBlend;
