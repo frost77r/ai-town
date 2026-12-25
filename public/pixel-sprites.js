@@ -707,9 +707,21 @@
       rect(x + 2, y + 1, 1, 1, '#3b4947'); rect(x + 3, y, 1, 1, '#5c9fb2');
     } else if (kind === 'produce') {
       if (variant === 'seed' || variant === 'turnipSeed' || variant === 'beanSeed') {
-        rect(x + 1, y + 1, 3, 2, variant === 'beanSeed' ? '#718c4d' : '#8e6541');
-        rect(x + 2, y, 1, 1, variant === 'turnipSeed' ? '#eee2d1' : '#d5b16e');
-        if (variant === 'beanSeed') { rect(x + 4, y + 2, 1, 2, '#9ac477'); rect(x + 3, y + 3, 2, 1, '#66894d'); }
+        // Stable crop IDs should remain recognizable even at the tiny hand-held
+        // scale: turnip seed is a pale packet with a purple root mark, while bean
+        // seed keeps its green sprout silhouette.
+        if (variant === 'turnipSeed') {
+          rect(x + 1, y + 1, 4, 4, '#eee2d1'); rect(x + 2, y, 2, 1, '#d4c2a8');
+          rect(x + 2, y + 2, 2, 1, '#aa7897'); rect(x + 3, y + 3, 1, 1, '#8f6685');
+          rect(x + 2, y + 4, 2, 1, '#b7d18a');
+        } else if (variant === 'beanSeed') {
+          rect(x + 1, y + 1, 3, 2, '#718c4d'); rect(x + 2, y, 1, 1, '#d5b16e');
+          rect(x + 4, y + 2, 1, 2, '#9ac477'); rect(x + 3, y + 3, 2, 1, '#66894d');
+          rect(x + 1, y + 3, 2, 1, '#b58a52');
+        } else {
+          rect(x + 1, y + 1, 3, 3, '#8e6541'); rect(x + 2, y, 2, 1, '#d5b16e');
+          rect(x + 2, y + 2, 1, 1, '#ead39a');
+        }
       } else if (variant === 'mushroom') {
         rect(x + 2, y + 2, 2, 2, '#ead9b4'); rect(x, y + 1, 6, 2, '#b66d55');
         rect(x + 1, y, 4, 1, '#cf8867'); rect(x + 2, y + 1, 1, 1, '#fff0cf');
