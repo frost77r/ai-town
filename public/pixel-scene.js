@@ -214,6 +214,18 @@
         }
       }
     }
+    const woodlandFerns = [];
+    if (isModernMap) {
+      // Ferns hug the woodland edge, away from paths and interactive anchors.
+      for (const [x, y] of [[7, 1], [9, 4], [7, 6], [12, 3], [2, 8], [5, 9]]) {
+        const code = canonicalTile(map.tiles?.[y]?.[x]);
+        if (['G', 'f', 'g'].includes(code) && !isRoad(x + .5, y + .5)
+          && !nearAnchor(x + .5, y + .5) && !nearBuilding(x + .5, y + .5)
+          && !treeTiles.some(tree => Math.hypot(tree.x - x, tree.y - y) < 1.3)) {
+          woodlandFerns.push({ x, y, phase: (x * 2.1 + y * 1.3) % (Math.PI * 2), variant: (x + y) % 3 });
+        }
+      }
+    }
     for (let y = 0; y < rows; y += 1) for (let x = 0; x < cols; x += 1) {
       const rawCode = map.tiles?.[y]?.[x];
       const code = canonicalTile(rawCode);
@@ -1042,6 +1054,30 @@
           ctx.fillStyle = '#f1dfb6';
           ctx.fillRect(mx + 1, my + 3, 1, 1);
         }
+      }
+      ctx.restore();
+    }
+    function drawWoodlandFerns(now) {
+      if (!woodlandFerns.length) return;
+      const season = String(state?.season || 'spring').toLowerCase();
+      const winter = season === 'winter' || season === 'snow';
+      const seconds = reduceMotion ? 0 : now / 1000;
+      const night = tone(state?.gameTime, now).starAlpha;
+      ctx.save();
+      for (const fern of woodlandFerns) {
+        const x = fern.x * tile, y = fern.y * tile;
+        const sway = reduceMotion ? 0 : Math.sin(seconds * .62 + fern.phase) * 1.2;
+        ctx.globalAlpha = winter ? .43 : .72 - night * .2;
+        ctx.fillStyle = winter ? '#75816a' : ['#4d7650', '#648454', '#567b61'][(fern.variant + (season === 'autumn' ? 1 : 0)) % 3];
+        ctx.fillRect(x + 7, y + 9, 2, 5);
+        for (let leaf = 0; leaf < 3; leaf += 1) {
+          const rise = leaf * 2;
+          const offset = Math.round(sway * (leaf + 1) / 3);
+          ctx.fillRect(x + 4 - offset, y + 8 - rise, 4, 2);
+          ctx.fillRect(x + 8 + offset, y + 8 - rise, 4, 2);
+        }
+        ctx.fillStyle = winter ? '#9a9b76' : '#8ba56a';
+        ctx.fillRect(x + 7, y + 4, 2, 2);
       }
       ctx.restore();
     }
@@ -3176,6 +3212,7 @@
       drawAmbient(elapsed);
       drawDaytimeBirds(now);
       drawWoodlandFungi(elapsed);
+      drawWoodlandFerns(elapsed);
       drawWoodlandFireflies(now);
       drawWoodlandButterflies(now);
       drawStreetLights(state.gameTime, now);
