@@ -1504,6 +1504,14 @@
       rect(2 + arm, 15 + leg, 2, 2, p.skin); rect(13 - arm, 14 - leg, 2, 2, p.skin);
     }
     rect(4, 11, 8, 1, p.trim);
+    const skinTone = (hex, amount) => {
+      const value = Number.parseInt(String(hex).slice(1), 16);
+      if (!Number.isFinite(value)) return hex;
+      const channel = (shift) => Math.max(0, Math.min(255, ((value >> shift) & 255) + amount));
+      return `rgb(${channel(16)},${channel(8)},${channel(0)})`;
+    };
+    const skinShade = skinTone(p.skin, -16);
+    const skinLight = skinTone(p.skin, 14);
     if (d === 'down' || d === 'up') {
       if (d === 'down') {
         rect(3, 2, 10, 8, p.hair); rect(4, 3, 8, 7, p.skin);
@@ -1515,6 +1523,11 @@
         } else if (blink) { rect(5, 6, 2, 1, dark); rect(9, 6, 2, 1, dark); }
         else { rect(5, 6, 1, 1, dark); rect(10, 6, 1, 1, dark); }
         rect(7, 8, 2, 1, '#b66f68');
+        // A small directional skin-light pass gives the face a readable plane at
+        // the enlarged town zoom. Keep it inside the existing head silhouette so
+        // resident-specific hair, eyes and face marks remain the stronger cues.
+        rect(4, 9, 8, 1, skinShade);
+        rect(4, 3, 2, 1, skinLight);
         // Tiny personal face marks provide another readable cue at close zoom.
         if (p.face === 'freckles') { rect(4, 7, 1, 1, '#bd806c'); rect(11, 7, 1, 1, '#bd806c'); }
         if (p.face === 'brow') { rect(5, 5, 2, 1, p.hair); rect(10, 5, 2, 1, p.hair); }
