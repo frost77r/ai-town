@@ -1081,6 +1081,12 @@ function updateResidents(delta = 1 / 60) {
     model.userData.talkBlend = talkBlend;
     model.userData.restBlend = restBlend;
     model.userData.sleepBlend = sleepBlend;
+    const activityTotal = workBlend + talkBlend + restBlend + sleepBlend;
+    const activityScale = activityTotal > 1 ? 1 / activityTotal : 1;
+    const workPoseActivity = workBlend * activityScale;
+    const talkPoseActivity = talkBlend * activityScale;
+    const restPoseActivity = restBlend * activityScale;
+    const sleepPoseActivity = sleepBlend * activityScale;
     // Scale gait intensity from the smoothed velocity rather than the binary
     // "moved this frame" flag, so braking residents do not keep full strides
     // while their feet barely advance.
@@ -1096,10 +1102,10 @@ function updateResidents(delta = 1 / 60) {
     const walkSwing = walkWave * 0.35 * gaitBlend;
     const idleWave = directPosition || paused ? 0 : Math.sin(now * 2.5 + idlePhase);
     const activityMotionGate = 1 - gaitBlend;
-    const workPoseBlend = workBlend * activityMotionGate;
-    const talkPoseBlend = talkBlend * activityMotionGate;
-    const restPoseBlend = restBlend * activityMotionGate;
-    const sleepPoseBlend = sleepBlend * activityMotionGate;
+    const workPoseBlend = workPoseActivity * activityMotionGate;
+    const talkPoseBlend = talkPoseActivity * activityMotionGate;
+    const restPoseBlend = restPoseActivity * activityMotionGate;
+    const sleepPoseBlend = sleepPoseActivity * activityMotionGate;
     const restBreath = directPosition || paused ? 0
       : Math.sin(now * 1.8 + idlePhase) * 0.012 * (restPoseBlend + sleepPoseBlend * 0.65);
     const swing = walkSwing + idleWave * 0.08 * (1 - gaitBlend);
