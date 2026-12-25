@@ -290,6 +290,19 @@ function addProps() {
     crowns.setColorAt(index, new THREE.Color(foliageColors[index]));
   });
   trunks.instanceMatrix.needsUpdate = true; crowns.instanceMatrix.needsUpdate = true; world.add(trunks, crowns);
+  const treeBaseMaterial = makeMaterial(0x6f8259, 0.98);
+  const treeBaseRings = new THREE.InstancedMesh(new THREE.CircleGeometry(0.92, 8), treeBaseMaterial, treePositions.length);
+  treeBaseRings.name = 'town-tree-base-rings';
+  treePositions.forEach(([x, z, crownScale, rotation], index) => {
+    instanceTransform.position.set(x, -0.061, z);
+    instanceTransform.rotation.set(-Math.PI / 2, rotation, 0);
+    instanceTransform.scale.set(crownScale * 0.95, crownScale * (index % 2 ? 0.82 : 0.9), 1);
+    instanceTransform.updateMatrix();
+    treeBaseRings.setMatrixAt(index, instanceTransform.matrix);
+  });
+  treeBaseRings.instanceMatrix.needsUpdate = true;
+  treeBaseRings.receiveShadow = true;
+  world.add(treeBaseRings);
   const shrubMaterial = makeMaterial(0x668653);
   const shrubPositions = [[-13.8, -7.3], [-12.6, -7.3], [-11.4, -7.3], [-13.8, 0.4], [-13.8, 1.7]];
   const shrubs = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.48, 0), shrubMaterial, shrubPositions.length);
