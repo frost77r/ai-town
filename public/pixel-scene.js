@@ -521,6 +521,44 @@
       }
       ctx.restore();
     }
+    function drawTownEvents(now) {
+      const currentDay = state?.day;
+      const events = new Map();
+      for (const resident of state?.residents || []) {
+        const event = resident.activeEvent;
+        if (!event || event.day !== currentDay || !event.location || events.has(event.location)) continue;
+        const detail = (state.events || []).find(item => item.id === event.id) || event;
+        events.set(event.location, detail);
+      }
+      if (!events.size) return;
+      const seconds = reduceMotion ? 0 : now / 1000;
+      ctx.save();
+      ctx.font = '9px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      for (const [location, event] of events) {
+        const point = anchors[location] ? { x: anchors[location].x * tile, y: anchors[location].y * tile } : pos(location);
+        const pulse = Math.sin(seconds * 3 + String(location).length) * 1.5;
+        const label = String(event.text || event.name || event.id || '镇上事件').replace(/^.*?[：:「“]/, '').replace(/[」”]$/, '').slice(0, 18);
+        const width = Math.max(48, Math.min(136, label.length * 7 + 16));
+        const left = point.x - width / 2, top = point.y - 27 + pulse;
+        ctx.globalAlpha = .92;
+        ctx.fillStyle = '#493b2de8';
+        ctx.fillRect(left, top, width, 14);
+        ctx.strokeStyle = '#f1d47c';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(left + .5, top + .5, width - 1, 13);
+        ctx.fillStyle = '#fff2b5';
+        ctx.fillText(label, point.x, top + 7, width - 8);
+        ctx.fillStyle = '#eecb68';
+        ctx.save();
+        ctx.translate(point.x, point.y - 10 + pulse);
+        ctx.rotate(Math.PI / 4);
+        ctx.fillRect(-3, -3, 6, 6);
+        ctx.restore();
+      }
+      ctx.restore();
+    }
     function drawResidentFocus(resident, point, walking) {
       const selected = selectedResident === resident.id;
       const event = resident.activeEvent && resident.activeEvent.day === state?.day ? resident.activeEvent : null;
@@ -909,6 +947,7 @@
       drawAmbient(elapsed);
       drawStreetLights(state.gameTime);
       drawBuildingMotion(elapsed);
+      drawTownEvents(elapsed);
       const actors = [];
       // Sort by the residents' interpolated ground position so the lower sprite
       // is drawn in front, just like an overhead 2D game. Stable ID ordering
