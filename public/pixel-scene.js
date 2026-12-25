@@ -758,8 +758,15 @@
         const phase = reduceMotion ? 0 : Math.sin(now / 1250 + x * .71 + y * .43) * .035;
         const glow = dusk * (.85 + phase);
         ctx.globalAlpha = glow;
+        // Give each lamp a small stepped foot and a side arm so its warm pool
+        // reads as light cast by a fixture, not a floating rectangle. These
+        // marks stay inside the existing decorative tile and never affect hits.
+        ctx.fillStyle = '#594733'; ctx.fillRect(x * tile - 1, y * tile + 7, 5, 2);
+        ctx.fillStyle = '#796044'; ctx.fillRect(x * tile, y * tile + 6, 3, 1);
         ctx.fillStyle = '#594733'; ctx.fillRect(x * tile, y * tile - 8, 2, 10);
-        ctx.fillStyle = '#edc96c'; ctx.fillRect(x * tile - 2, y * tile - 10, 6, 3);
+        ctx.fillRect(x * tile + 1, y * tile - 9, 4, 1);
+        ctx.fillStyle = '#edc96c'; ctx.fillRect(x * tile - 2, y * tile - 11, 7, 3);
+        ctx.fillStyle = '#fff0ad'; ctx.fillRect(x * tile, y * tile - 10, 2, 1);
         ctx.globalAlpha = dusk * (.13 + phase * .4);
         ctx.fillStyle = '#ffd66f'; ctx.fillRect(x * tile - 7, y * tile - 15, 16, 14);
         // A stepped pool at the lamp's feet connects the lantern to the path;
