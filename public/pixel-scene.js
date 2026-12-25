@@ -183,6 +183,7 @@
     };
     const waterMarks = [], currentMarks = [], shoreMarks = [], riverFish = [], farmTiles = [], cropTiles = [], flowerTiles = [], treeTiles = [], lampTiles = [];
     const canopySeeds = [];
+    const weatherPuddles = [];
     const woodlandFireflies = isModernMap ? [
       { x: 0.7, y: 2.4, phase: 0.2 }, { x: 2.4, y: 6.2, phase: 1.7 },
       { x: 4.6, y: 2.8, phase: 3.1 }, { x: 3.7, y: 5.1, phase: 4.4 },
@@ -227,6 +228,12 @@
         });
       }
       if (['L', 'l'].includes(code)) lampTiles.push({ x, y });
+      if ((code === 'G' || code === 'D' || code === 'S') && isRoad(x + .5, y + .5)
+        && !nearBuilding(x + .5, y + .5) && (x * 17 + y * 31) % 19 === 0) {
+        // Wet/snowy ground accents are sparse, stable world props rather than
+        // per-frame random marks. Their weather response is drawn below.
+        weatherPuddles.push({ x, y, phase: (x * 1.7 + y * 2.3) % (Math.PI * 2), wide: (x + y) % 3 });
+      }
     }
     const waterSkimmers = isModernMap
       ? waterMarks.filter((mark, index) => (mark.x * 13 + mark.y * 5 + index) % 11 === 0).slice(0, 12)
@@ -1090,6 +1097,45 @@
           const px = Math.round(x), py = Math.round(y);
           if (flakes) ctx.fillRect(px, py, index % 7 === 0 ? 2 : 1, index % 7 === 0 ? 2 : 1);
           else ctx.fillRect(px, py, 1, 4 + index % 3);
+        }
+      }
+      ctx.restore();
+    }
+    function drawWeatherGround(now) {
+      if (!weatherPuddles.length) return;
+      const weather = String(state?.weather || '晴');
+      if (!['雨', '雪'].includes(weather)) return;
+      const seconds = reduceMotion ? 0 : now / 1000;
+      const daylight = 1 - tone(state?.gameTime, now).starAlpha;
+      ctx.save();
+      for (const puddle of weatherPuddles) {
+        const left = puddle.x * tile, top = puddle.y * tile;
+        const width = puddle.wide === 0 ? 7 : puddle.wide === 1 ? 10 : 6;
+        const offset = puddle.wide === 1 ? 2 : 4;
+        if (weather === '雪') {
+          // A thin, broken snow lip sits on the road edge instead of repainting
+          // the dirt lane. It makes a snowy day read as ground accumulation while
+          // preserving the walkable route and the map's original tile texture.
+          ctx.globalAlpha = .28 + daylight * .12;
+          ctx.fillStyle = '#e6f0e7';
+          ctx.fillRect(left + offset, top + 2, Math.max(3, width - 2), 1);
+          ctx.fillRect(left + offset + 2, top + 3, Math.max(2, width - 5), 1);
+          continue;
+        }
+        // Rain leaves shallow, cell-contained puddles on selected packed-dirt
+        // tiles. Their reflection breathes with the same clock as the rainfall,
+        // so a weather transition never pops a hard-coded highlight on screen.
+        const ripple = reduceMotion ? 0 : Math.sin(seconds * 2.1 + puddle.phase) * .5 + .5;
+        ctx.globalAlpha = .16 + ripple * .08;
+        ctx.fillStyle = '#8cb5aa';
+        ctx.fillRect(left + offset, top + 7, width, 2);
+        ctx.globalAlpha = .16 + ripple * .12;
+        ctx.fillStyle = '#d0e7d4';
+        ctx.fillRect(left + offset + 1, top + 7, Math.max(2, width - 3), 1);
+        if (!reduceMotion) {
+          const glint = (seconds * .38 + puddle.phase) % 1;
+          ctx.globalAlpha *= 1 - glint;
+          ctx.fillRect(left + offset + Math.round(glint * Math.max(1, width - 3)), top + 6, 2, 1);
         }
       }
       ctx.restore();
@@ -2590,6 +2636,7 @@
       drawWaterSkimmers(elapsed);
       drawSeasonalAtmosphere(now, elapsed);
       drawWeatherAtmosphere(now, elapsed);
+      drawWeatherGround(now);
       drawFarmAnimation(elapsed);
       drawFarmlandState();
       drawFlowerMotion(elapsed);
