@@ -1580,6 +1580,27 @@
           ctx.fillRect(left + 9, top + 12 - seed, 1, 2);
         }
       }
+      // Rare tiny mushrooms add a woodland-scale accent beneath tree canopies.
+      // Keep them on clear grass away from paths, doors, roofs and landmarks;
+      // they are static pixels, not harvestable entities or collision targets.
+      for (let y = 1; y < rows - 1; y += 1) {
+        for (let x = 1; x < cols - 1; x += 1) {
+          const code = canonicalTile(map.tiles?.[y]?.[x]);
+          if (!['g', 'G'].includes(code) || isHomeLand(x, y) || nearBuilding(x, y)
+            || nearAnchor(x, y) || isRoad(x + .5, y + .5)) continue;
+          const underTree = [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, -1]]
+            .some(([dx, dy]) => canonicalTile(map.tiles?.[y + dy]?.[x + dx]) === 'T');
+          const seed = (x * 43 + y * 37 + x * y * 11) % 47;
+          if (!underTree || seed > 1) continue;
+          const left = x * tile, top = y * tile;
+          ctx.fillStyle = '#e0c78b';
+          ctx.fillRect(left + 5 + seed, top + 10, 3, 1);
+          ctx.fillStyle = seed === 0 ? '#b97867' : '#d6b36d';
+          ctx.fillRect(left + 6 + seed, top + 8, 2, 2);
+          ctx.fillStyle = '#f0d7a0';
+          ctx.fillRect(left + 6 + seed, top + 8, 1, 1);
+        }
+      }
       for (let i = 0; i < 12; i += 1) {
         const x = (i * 19 + 3) % cols, y = (i * 11 + 8) % rows;
         const code = canonicalTile(map.tiles?.[y]?.[x]);
