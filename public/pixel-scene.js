@@ -755,11 +755,10 @@
       const shimmer = reduceMotion ? 0 : now / 1000 * 3;
       ctx.save();
       for (const mark of waterMarks) {
-        // A four-pixel forward-only loop snaps back to its origin every 1.33s.
-        // Reflect the shimmer instead: the highlight eases through the same
-        // integer positions in both directions and meets itself without a seam.
+        // Ease to a stop at both ends of the round trip; the reflected linear
+        // phase had a sharp velocity reversal even though its position was continuous.
         const cycle = (shimmer + mark.offset * 2) % 8;
-        const travel = cycle <= 4 ? cycle : 8 - cycle;
+        const travel = (1 - Math.cos(cycle * Math.PI / 4)) * 2;
         const drift = Math.floor(travel), blend = travel - drift;
         const x = mark.x * tile + 3, y = mark.y * tile + 4 + mark.row;
         ctx.fillStyle = mark.color;
