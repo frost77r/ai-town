@@ -463,7 +463,7 @@
     // Item adapters may wrap a payload (for example { item: { id: 'fish' } })
     // or expose a display-only id/name beside the object. Keep this renderer
     // tolerant of those shapes without traversing inventories.
-    for (const field of ['id', 'itemId', 'name', 'itemName', 'displayName', 'type', 'itemType', 'kind', 'slug', 'code', 'resource', 'product', 'material', 'label', 'key', 'value', 'item', 'heldItem', 'holdingItem', 'carryingItem', 'heldObject', 'inventoryItem', 'currentItem']) {
+    for (const field of ['itemType', 'kind', 'slug', 'code', 'resource', 'product', 'material', 'name', 'itemName', 'displayName', 'type', 'label', 'key', 'value', 'id', 'itemId', 'item', 'heldItem', 'holdingItem', 'carryingItem', 'heldObject', 'inventoryItem', 'currentItem']) {
       const candidate = value[field];
       if (candidate == null || candidate === '') continue;
       const text = typeof candidate === 'object'
@@ -759,7 +759,7 @@
     } else if (activity === 'cooking') {
       mark(6 + wave * 3, 10 - wave * 2, '#f2d17b', 1, .3 + wave * .45);
       mark(9 - wave * 2, 7 - wave * 2, '#f2d17b', 1, .2 + wave * .35);
-    } else if (activity === 'planting' || activity === 'harvesting' || activity === 'gathering') {
+    } else if (activity === 'planting' || activity === 'harvesting' || activity === 'gathering' || activity === 'collecting') {
       mark(3 + wave, 11 - wave, '#a8ce73', 1, .25 + wave * .45);
       mark(13 - wave, 13 + wave, '#e8bf62', 1, .25 + wave * .4);
     } else if (activity === 'reading') {
@@ -1227,9 +1227,9 @@
     ctx.font = '10px sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    const maxWidth = 96;
+    const maxWidth = 84;
     const label = fitText(ctx, content, maxWidth, 256);
-    const width = Math.max(24, Math.min(112, ctx.measureText(label).width + 12));
+    const width = Math.max(24, Math.min(96, ctx.measureText(label).width + 12));
     const height = 20;
     const anchorX = Number(px), anchorY = Number(py);
     const bubbleX = Number.isFinite(anchorX) ? anchorX : 0;
