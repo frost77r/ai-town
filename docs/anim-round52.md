@@ -158,7 +158,7 @@
 - 工作工具动作改为使用工作、行走收尾与睡眠权重的连续视觉值，不再在行走权重阈值处突然出现或消失；移动、呼吸、暂停与减少动态效果行为保持不变。
 - 仅修改 `public/app.js` 与本动画记录，未改服务端、Three.js 场景或模拟状态，未启动常驻服务。
 
-**验证：**待运行 `node --check public/app.js`、`node --check public/three-scene.js`、`npm test`、`git diff --check`；未做真实浏览器/设备截图验证。
+**验证：**已运行 `node --check public/app.js`、`node --check public/three-scene.js`、`npm test`（78 项通过）、`git diff --check`；未做真实浏览器/设备截图验证。
 
 ## 第 78 轮 Canvas 居民到达减速与步态同步（2026-12-25）
 
@@ -166,7 +166,7 @@
 - 步态强度复用同一段到达速度曲线，居民刹车时腿摆同步收小，避免位置已减速但脚步仍满幅；不改变路线拓扑、巡航时长 API、居民状态或 Three.js 场景。
 - 仅修改 `public/app.js` 与本动画记录，未改服务端，未启动常驻服务。
 
-**验证：**待运行 `node --check public/app.js`、`node --check public/three-scene.js`、`npm test`、`git diff --check`；未做真实浏览器/设备截图验证。
+**验证：**已运行 `node --check public/app.js`、`node --check public/three-scene.js`、`npm test`（78 项通过）、`git diff --check`；未做真实浏览器/设备截图验证。
 
 ## 第 74 轮 Three.js 步态波形逐帧复用（2026-12-25）
 
@@ -239,6 +239,14 @@
 - Canvas 雨雪切换不再用单一阈值瞬间切换整组粒子外观；雨滴与雪花现在分别按各自的平滑权重交叉淡入淡出，切换中间阶段可自然共存，避免粒子群突然全体变形。
 - 保持原有天气总透明度、粒子数量、下落相位、暂停与减少动态效果行为；不改变服务端天气、状态或 API。
 - 仅修改 `public/app.js` 与本记录，未改服务端或 Three.js 场景，未启动常驻服务。
+
+**验证：**已运行 `node --check public/app.js`、`node --check public/three-scene.js`、`npm test`（78 项通过）、`git diff --check`；未做真实浏览器/设备截图验证。
+
+## 第 86 轮 Canvas 雨雪粒子相位连续（2026-12-25）
+
+- Canvas 雨雪粒子的纵向相位改为独立的帧率无关累积时钟；雨雪切换时只平滑改变速度，不再因用不同速度直接重算整组相位而产生粒子群位置跳变。
+- 保持雨雪形态交叉淡化、透明度、粒子数量、暂停与减少动态效果行为；不改变服务端天气、状态或 API。
+- 仅修改 `public/app.js` 与本记录，未改服务端、Three.js 场景或模拟状态，未启动常驻服务。
 
 **验证：**已运行 `node --check public/app.js`、`node --check public/three-scene.js`、`npm test`（78 项通过）、`git diff --check`；未做真实浏览器/设备截图验证。
 
