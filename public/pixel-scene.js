@@ -184,6 +184,7 @@
     const waterMarks = [], currentMarks = [], shoreMarks = [], riverFish = [], farmTiles = [], cropTiles = [], flowerTiles = [], treeTiles = [], lampTiles = [];
     const waterLeaves = [];
     const clotheslines = [];
+    const gardenBeds = [];
     const canopySeeds = [];
     const weatherPuddles = [];
     const cloudShadowTiles = [];
@@ -274,6 +275,25 @@
       const clear = [x, x + 1, x + 2].every(cellX => canonicalTile(map.tiles?.[y]?.[cellX]) === 'G'
         && !isRoad(cellX + .5, y + .5) && !nearBuilding(cellX + .5, y + .5));
       if (clear) clotheslines.push({ x, y, phase: (home.x * 1.7 + home.y * 2.3) % (Math.PI * 2) });
+
+      // Tuck a rain barrel beside an actual home, only on a spare grass cell.
+      // Scan a small deterministic neighborhood so varied map layouts do not
+      // place this prop through a fence, road, door approach, or another roof.
+      const candidates = [];
+      for (let dy = -1; dy <= home.h + 1; dy += 1) {
+        for (let dx = -1; dx <= home.w; dx += 1) {
+          const cellX = home.x + dx, cellY = home.y + dy;
+          const underBuilding = (map.buildings || []).some(building => cellX >= building.x
+            && cellX < building.x + building.w && cellY >= building.y && cellY < building.y + building.h);
+          if (canonicalTile(map.tiles?.[cellY]?.[cellX]) !== 'G' || underBuilding
+            || isRoad(cellX + .5, cellY + .5) || nearAnchor(cellX + .5, cellY + .5)) continue;
+          candidates.push({ x: cellX, y: cellY });
+        }
+      }
+      if (candidates.length) {
+        const spot = candidates[(home.x * 7 + home.y * 11) % candidates.length];
+        gardenBeds.push({ ...spot, phase: (home.x * 1.1 + home.y * 1.9) % (Math.PI * 2) });
+      }
     }
     const tileAtlas = { G: [5, 0], D: [6, 0], W: [0, 0], B: [8, 0], F: [5, 1], f: [8, 0], S: [7, 0], T: [5, 0] };
 
@@ -2524,6 +2544,38 @@
       ctx.restore();
     }
 
+    function drawHomeRainBarrels(now) {
+      if (!gardenBeds.length) return;
+      const season = String(state?.season || 'spring').toLowerCase();
+      const seconds = reduceMotion ? 0 : now / 1000;
+      const night = tone(state?.gameTime, now).starAlpha;
+      const damp = state?.weather === '雨' || state?.weather === 'rain';
+      ctx.save();
+      for (const spot of gardenBeds) {
+        const left = spot.x * tile, top = spot.y * tile;
+        // Small household barrels and herb pots give the residential edge a
+        // lived-in scale without turning yards into a second farm zone.
+        ctx.fillStyle = '#493b31'; ctx.fillRect(left + 2, top + 8, 12, 6);
+        ctx.fillStyle = '#77543b'; ctx.fillRect(left + 3, top + 6, 10, 7);
+        ctx.fillStyle = '#b17a4e'; ctx.fillRect(left + 4, top + 7, 8, 1);
+        ctx.fillStyle = '#4a3b30'; ctx.fillRect(left + 3, top + 9, 10, 1);
+        ctx.fillStyle = damp ? '#86b8bd' : '#ad875a';
+        ctx.fillRect(left + 5, top + 6, 6, 1);
+        const leaf = season === 'winter' ? '#708779' : season === 'autumn' ? '#a66c43' : '#5c8b4b';
+        const lift = reduceMotion ? 0 : Math.round(Math.sin(seconds * .75 + spot.phase) * .5);
+        ctx.fillStyle = leaf;
+        ctx.fillRect(left + 1, top + 5 + lift, 3, 2);
+        ctx.fillRect(left + 2, top + 3 + lift, 2, 3);
+        ctx.fillRect(left + 12, top + 4 - lift, 3, 2);
+        ctx.fillStyle = '#a6bf67';
+        ctx.fillRect(left + 2, top + 4 + lift, 2, 1);
+        ctx.globalAlpha = 0.68 - night * .28;
+        ctx.fillStyle = '#d8d09d'; ctx.fillRect(left + 5, top + 8, 1, 1);
+        ctx.globalAlpha = 1;
+      }
+      ctx.restore();
+    }
+
     function drawBuildingMotion(now) {
       const seconds = reduceMotion ? 0 : now / 1000;
       ctx.save();
@@ -2978,6 +3030,7 @@
       drawStreetLights(state.gameTime, now);
       drawLampMoths(now);
       drawClotheslines(elapsed);
+      drawHomeRainBarrels(elapsed);
       drawBuildingMotion(elapsed);
       drawTownEvents(elapsed);
       drawResourceBadges();
