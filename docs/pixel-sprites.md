@@ -272,6 +272,13 @@ sprites.drawResident(ctx, resident, x, y, direction, gaitPhase, scale);
 - 中英文活动状态可驱动相应姿态及道具；独立活动帧可循环作业反馈，手持物品按识别类别显示。
 - 泡泡支持短文本、超长截断、空文本和控制字符；名字牌可选，支持控制字符清理和超长截断。
 
+## 视觉验收自检
+
+- 角色锚点使用脚底中心；`px/py` 可为小数，避免平滑移动时因取整而抖动。
+- 步态帧应由实际移动距离映射到 0–4 相位，停止时传入 `movementBlend: 0` 或站立帧；不要按 `requestAnimationFrame` 次数直接加帧。
+- 转向、活动姿态和手持物过渡都由调用方传入连续 blend/phase；精灵层不创建自己的计时器。
+- Canvas 外层建议设置 `image-rendering: pixelated`，并保持 `imageSmoothingEnabled = false`。
+
 > 精灵层只表现调用方传入的居民状态，不实现寻路、日程、经济或服务端行为规则。
 
 ### 第 66 轮：转向姿态平滑交叉淡化

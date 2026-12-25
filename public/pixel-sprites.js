@@ -1153,7 +1153,9 @@
     // entire third of the gait cycle. Sleep and meditation remain continuously
     // closed; this tiny transition window is only a facial accent on a walk.
     const blink = !stopped && Math.abs(phase - 2) < 0.12;
-    const d = transition ? (transition.blend >= 1 ? transition.to : transition.from) : normalizeDirection(dir);
+    const d = transition
+      ? (transition.blend >= 1 ? transition.to : transition.from)
+      : normalizeDirection(dir);
     const activity = activityFor(r);
     const actionPhase = activityPhaseFor(r, phase);
     const carriedItem = carriedItemFor(r);
