@@ -187,6 +187,11 @@
       { x: 4.6, y: 2.8, phase: 3.1 }, { x: 3.7, y: 5.1, phase: 4.4 },
       { x: 0.7, y: 5.4, phase: 5.6 },
     ] : [];
+    const woodlandButterflies = isModernMap ? [
+      { x: 8.4, y: 2.2, phase: 0.3, color: '#f3d87a' },
+      { x: 10.1, y: 5.2, phase: 2.4, color: '#efb7a6' },
+      { x: 8.7, y: 6.1, phase: 4.1, color: '#d9c2ef' },
+    ] : [];
     for (let y = 0; y < rows; y += 1) for (let x = 0; x < cols; x += 1) {
       const rawCode = map.tiles?.[y]?.[x];
       const code = canonicalTile(rawCode);
@@ -641,6 +646,27 @@
         ctx.globalAlpha = night * (0.42 + pulse * 0.58);
         ctx.fillStyle = '#fff6c7';
         ctx.fillRect(px, py, 1, 1);
+      }
+      ctx.restore();
+    }
+    function drawWoodlandButterflies(now) {
+      if (reduceMotion || !woodlandButterflies.length) return;
+      const seconds = now / 1000;
+      const daylight = 1 - tone(state?.gameTime, now).starAlpha;
+      if (daylight <= 0.02) return;
+      ctx.save();
+      for (const mote of woodlandButterflies) {
+        const angle = seconds * 0.48 + mote.phase;
+        const x = mote.x * tile + Math.sin(angle) * 9 + Math.sin(angle * 0.43) * 3;
+        const y = mote.y * tile + Math.cos(angle * 0.76) * 6;
+        const flap = Math.sin(seconds * 8 + mote.phase);
+        const wing = Math.max(1, Math.round(1 + Math.abs(flap) * 1.5));
+        ctx.globalAlpha = daylight * (0.52 + (Math.sin(angle * 1.3) + 1) * 0.16);
+        ctx.fillStyle = mote.color;
+        ctx.fillRect(Math.round(x - wing - 1), Math.round(y - 1), wing, 2);
+        ctx.fillRect(Math.round(x + 2), Math.round(y - 1), wing, 2);
+        ctx.fillStyle = '#614f3e';
+        ctx.fillRect(Math.round(x), Math.round(y - 1), 2, 3);
       }
       ctx.restore();
     }
@@ -1660,6 +1686,7 @@
       drawWindowGlow(state.gameTime, now);
       drawAmbient(elapsed);
       drawWoodlandFireflies(now);
+      drawWoodlandButterflies(now);
       drawStreetLights(state.gameTime, now);
       drawBuildingMotion(elapsed);
       drawTownEvents(elapsed);
