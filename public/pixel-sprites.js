@@ -1518,7 +1518,7 @@
     // crouching resident can move their torso without lifting soil, water, or
     // forage feedback off the terrain. The full-cycle raised cosine is seam-safe
     // at activity phase 4 -> 0 and fades with the same caller-owned envelope.
-    if (groundWorkActivity && activityBlend > 0.001) {
+    if ((groundWorkActivity || activity === 'cooking' || activity === 'building' || activity === 'crafting') && activityBlend > 0.001) {
       const workPulse = (1 - Math.cos(actionCycle * Math.PI * 2)) / 2;
       const traceDrift = Math.sin(actionCycle * Math.PI * 2) * 1.1;
       const traceAlpha = typeof ctx.globalAlpha === 'number' && Number.isFinite(ctx.globalAlpha)
@@ -1560,6 +1560,23 @@
         ctx.fillStyle = '#f4e5bd';
         ctx.fillRect(markX - 1, 2, 1, 1);
         ctx.fillRect(markX + 1, 2, 1, 1);
+      } else if (activity === 'cooking') {
+        // A tiny hearth and alternating ember/steam glint ground kitchen work.
+        ctx.fillStyle = '#735647';
+        ctx.fillRect(markX - 3, 2, 6, 1);
+        ctx.fillRect(markX - 2, 1, 1, 1);
+        ctx.fillRect(markX + 1, 1, 1, 1);
+        ctx.fillStyle = workPulse > 0.55 ? '#f2d17b' : '#d78355';
+        ctx.fillRect(markX, 0, 1, 1);
+        ctx.fillRect(markX + (workPulse > 0.5 ? 2 : -2), -1, 1, 1);
+      } else if (activity === 'building' || activity === 'crafting') {
+        // A small plank with a bright fastener distinguishes making/repairing.
+        ctx.fillStyle = '#9b6b48';
+        ctx.fillRect(markX - 3, 2, 6, 1);
+        ctx.fillRect(markX - 2, 1, 4, 1);
+        ctx.fillStyle = '#d7b475';
+        ctx.fillRect(markX - 1, 1, 1, 1);
+        ctx.fillRect(markX + 2, 0, 1, 1);
       } else if (activity === 'harvesting' || activity === 'gathering' || activity === 'collecting') {
         ctx.fillStyle = '#78a85e';
         ctx.fillRect(markX - 1, 1, 1, 2);
