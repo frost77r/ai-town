@@ -328,7 +328,7 @@
     };
     function visualPointFor(resident) {
       const walk = walks.get(resident?.id);
-      if (walk) return pointAt(walk, clamp((elapsed - walk.start) / walk.duration, 0, 1));
+      if (walk) return pointAt(walk, motionProgress(walk));
       const arrival = arrivals.get(resident?.id);
       if (arrival) {
         const sample = arrivalSample(arrival);
@@ -608,7 +608,7 @@
         // well for an embedding that mutates/replaces state between refreshes:
         // never leave a resident following the old endpoint after the API has
         // already advanced to the next one.
-        const progress = clamp((elapsed - activeWalk.start) / activeWalk.duration, 0, 1);
+        const progress = motionProgress(activeWalk);
         beginMove(resident, activeWalk.destination, destination, pointAt(activeWalk, progress), activeWalk, progress);
         return;
       }
@@ -654,7 +654,7 @@
           && activeWalk?.destination !== destination
           && travelKeys.get(resident.id) !== destination) {
           if (activeWalk) {
-            const progress = clamp((elapsed - activeWalk.start) / activeWalk.duration, 0, 1);
+            const progress = motionProgress(activeWalk);
             beginMove(resident, old, destination, pointAt(activeWalk, progress), activeWalk, progress);
           } else beginMove(resident, old, destination);
         }
@@ -666,16 +666,19 @@
       const value = clamp(progress, 0, 1);
       return value * value * (3 - 2 * value);
     }
+    function motionProgress(motion) {
+      if (!motion) return 1;
+      return clamp((elapsed - motion.start) / Math.max(1, motion.duration || 1), 0, 1);
+    }
     function retimeMotion(motion, durationForSpeed, speed) {
       if (!motion || motion.speed === speed) return;
-      const priorDuration = motion.duration || 1;
-      const progress = clamp((elapsed - motion.start) / priorDuration, 0, 1);
+      const progress = motionProgress(motion);
       motion.duration = Math.max(1, durationForSpeed(speed));
       motion.start = elapsed - progress * motion.duration;
       motion.speed = speed;
     }
     function arrivalSample(arrival) {
-      const settling = clamp((elapsed - arrival.start) / (arrival.duration || 220), 0, 1);
+      const settling = motionProgress(arrival);
       const blend = smoothStep(settling);
       return {
         settling,
@@ -1510,7 +1513,7 @@
       autoFollow = true;
       if (aimZoom < 1.35) aimZoom = 1.35;
       const walk = walks.get(resident.id);
-      const point = walk ? pointAt(walk, clamp((elapsed - walk.start) / walk.duration, 0, 1)) : visualPointFor(resident);
+      const point = walk ? pointAt(walk, motionProgress(walk)) : visualPointFor(resident);
       const followScale = Math.min(width / (cols * tile), height / (rows * tile)) * aimZoom;
       aimCamX = (cols * tile / 2 - point.x) * followScale;
       aimCamY = (rows * tile / 2 - point.y) * followScale;
@@ -1523,7 +1526,7 @@
       const resident = (state?.residents || []).find(item => item.id === followedResident);
       if (!resident) return;
       const walk = walks.get(resident.id);
-      const point = followPoint || (walk ? pointAt(walk, clamp((elapsed - walk.start) / walk.duration, 0, 1)) : visualPointFor(resident));
+      const point = followPoint || (walk ? pointAt(walk, motionProgress(walk)) : visualPointFor(resident));
       const base = Math.min(width / (cols * tile), height / (rows * tile));
       const scale = base * aimZoom;
       aimCamX = (cols * tile / 2 - point.x) * scale;
@@ -1539,7 +1542,7 @@
       const resident = (state?.residents || []).find(item => item.id === followedResident);
       if (!resident) return;
       const walk = walks.get(resident.id);
-      const point = followPoint || (walk ? pointAt(walk, clamp((elapsed - walk.start) / walk.duration, 0, 1)) : visualPointFor(resident));
+      const point = followPoint || (walk ? pointAt(walk, motionProgress(walk)) : visualPointFor(resident));
       const scale = Math.min(width / (cols * tile), height / (rows * tile)) * zoom;
       const screenX = width / 2 + camX + (point.x - cols * tile / 2) * scale;
       const screenY = height / 2 + camY + (point.y - rows * tile / 2) * scale;
@@ -1714,7 +1717,7 @@
         let walk = walks.get(resident.id);
         if (old && old !== resident.location) {
           if (walk) {
-            const progress = clamp((elapsed - walk.start) / walk.duration, 0, 1);
+            const progress = motionProgress(walk);
             const currentPoint = pointAt(walk, progress);
             beginMove(resident, old, resident.location, currentPoint, walk, progress);
           } else {
@@ -1725,7 +1728,7 @@
         previous.set(resident.id, resident.location);
         if (walk) retimeMotion(walk, speed => walk.length / (0.09 * speed), currentSpeed);
         let point = walk
-          ? pointAt(walk, clamp((elapsed - walk.start) / walk.duration, 0, 1))
+          ? pointAt(walk, motionProgress(walk))
           : stationFor(resident);
         // Keep the camera's target on the same short landing blend that the
         // sprite uses after a route ends, rather than chasing the stale station
@@ -1759,7 +1762,7 @@
         let direction = facing.get(resident.id) || 'down', walking = false, settling = 1;
         const walk = walks.get(resident.id);
         if (walk) {
-          const progress = clamp((elapsed - walk.start) / walk.duration, 0, 1);
+          const progress = motionProgress(walk);
           // The depth-sort pass already sampled this exact walk for the current
           // frame. Reuse it for drawing and gait distance instead of repeating
           // the route binary search; speed retiming above preserves progress, so
@@ -2036,7 +2039,7 @@
       if (performance.now() < suppressClickUntil || event.target.closest?.('button')) return;
       const scale = Math.min(width / (cols * tile), height / (rows * tile)) * zoom;
       const worldX = (event.offsetX - width / 2 - camX) / scale + cols * tile / 2, worldY = (event.offsetY - height / 2 - camY) / scale + rows * tile / 2;
-      for (const resident of state?.residents || []) { let point = visualPointFor(resident); const walk = walks.get(resident.id); if (walk) point = pointAt(walk, clamp((elapsed - walk.start) / walk.duration, 0, 1)); if (Math.abs(worldX - point.x) < tile * .75 && Math.abs(worldY - point.y) < tile) { followedResident = resident.id; selectedResident = resident.id; autoFollow = true; if (aimZoom < 1.35) aimZoom = 1.35; const followScale = Math.min(width / (cols * tile), height / (rows * tile)) * aimZoom; aimCamX = (cols * tile / 2 - point.x) * followScale; aimCamY = (rows * tile / 2 - point.y) * followScale; clampCamera(); canvas.dispatchEvent(new CustomEvent('pixel-resident', { detail: resident.id, bubbles: true })); scheduleFrame(); return; } }
+      for (const resident of state?.residents || []) { let point = visualPointFor(resident); const walk = walks.get(resident.id); if (walk) point = pointAt(walk, motionProgress(walk)); if (Math.abs(worldX - point.x) < tile * .75 && Math.abs(worldY - point.y) < tile) { followedResident = resident.id; selectedResident = resident.id; autoFollow = true; if (aimZoom < 1.35) aimZoom = 1.35; const followScale = Math.min(width / (cols * tile), height / (rows * tile)) * aimZoom; aimCamX = (cols * tile / 2 - point.x) * followScale; aimCamY = (rows * tile / 2 - point.y) * followScale; clampCamera(); canvas.dispatchEvent(new CustomEvent('pixel-resident', { detail: resident.id, bubbles: true })); scheduleFrame(); return; } }
       selectedResident = null;
       for (const buildingData of map.buildings || []) if (worldX >= buildingData.x * tile - 4 && worldX <= (buildingData.x + buildingData.w) * tile + 4 && worldY >= buildingData.y * tile && worldY <= (buildingData.y + buildingData.h + 1) * tile) { canvas.dispatchEvent(new CustomEvent('pixel-location', { detail: buildingData.id, bubbles: true })); return; }
       // Non-building places such as the park and river still need a Canvas hit target.
