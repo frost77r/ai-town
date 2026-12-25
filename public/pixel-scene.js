@@ -185,6 +185,7 @@
     const waterLeaves = [];
     const clotheslines = [];
     const gardenBeds = [];
+    const yardSpinners = [];
     const canopySeeds = [];
     const weatherPuddles = [];
     const cloudShadowTiles = [];
@@ -293,6 +294,8 @@
       if (candidates.length) {
         const spot = candidates[(home.x * 7 + home.y * 11) % candidates.length];
         gardenBeds.push({ ...spot, homeX: home.x, homeY: home.y, homeW: home.w, homeH: home.h, phase: (home.x * 1.1 + home.y * 1.9) % (Math.PI * 2) });
+        const spinnerSpot = candidates.find(candidate => Math.hypot(candidate.x - spot.x, candidate.y - spot.y) >= 2);
+        if (spinnerSpot) yardSpinners.push({ ...spinnerSpot, phase: (home.x * 2.3 + home.y * 1.7) % (Math.PI * 2) });
       }
     }
     const tileAtlas = { G: [5, 0], D: [6, 0], W: [0, 0], B: [8, 0], F: [5, 1], f: [8, 0], S: [7, 0], T: [5, 0] };
@@ -2657,6 +2660,34 @@
       ctx.restore();
     }
 
+    function drawHomeYardPinwheels(now) {
+      if (!yardSpinners.length) return;
+      const motion = reduceMotion ? 0 : now / 1000;
+      const night = tone(state?.gameTime, now).starAlpha;
+      ctx.save();
+      for (const spinner of yardSpinners) {
+        const x = spinner.x * tile + 8;
+        const y = spinner.y * tile + 8;
+        const angle = motion * 2.2 + spinner.phase;
+        const breeze = Math.sin(motion * .7 + spinner.phase) * 1.5;
+        ctx.globalAlpha = .9 - night * .28;
+        ctx.fillStyle = '#684b36';
+        ctx.fillRect(x, y + 2, 1, 7);
+        ctx.fillStyle = '#9c7448';
+        ctx.fillRect(x - 2, y + 8, 5, 1);
+        for (let blade = 0; blade < 4; blade += 1) {
+          const a = angle + blade * Math.PI / 2;
+          const bx = Math.round(x + Math.cos(a) * 3 + breeze * .25);
+          const by = Math.round(y + Math.sin(a) * 3);
+          ctx.fillStyle = ['#e6a75f', '#87b9a0', '#d98a79', '#a79bd0'][blade];
+          ctx.fillRect(bx, by, 2, 2);
+        }
+        ctx.fillStyle = '#f2df9b';
+        ctx.fillRect(x, y, 2, 2);
+      }
+      ctx.restore();
+    }
+
     function drawBuildingMotion(now) {
       const seconds = reduceMotion ? 0 : now / 1000;
       ctx.save();
@@ -3114,6 +3145,7 @@
       drawHomeRainBarrels(elapsed);
       drawHomeWindChimes(elapsed);
       drawHomeBirdFeeders(elapsed);
+      drawHomeYardPinwheels(elapsed);
       drawBuildingMotion(elapsed);
       drawTownEvents(elapsed);
       drawResourceBadges();
