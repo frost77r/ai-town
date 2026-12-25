@@ -1084,17 +1084,23 @@
           : value >= 5 && value < 9 ? 1 - clamp((value - 5) / 4, 0, 1) : 0;
       if (night <= 0.01) return;
       ctx.save();
-      ctx.globalAlpha = night * 0.78;
       for (const item of map.buildings || []) {
         const windows = Array.isArray(item.windows) && item.windows.length
           ? item.windows
           : [{ x: item.x + 1, y: item.y + 1 }, { x: item.x + item.w - 2, y: item.y + 1 }];
-        ctx.fillStyle = '#ffd477';
         for (const windowTile of windows) {
           const wx = Number(windowTile.x) * tile + 3, wy = Number(windowTile.y) * tile + 4;
+          const pulse = reduceMotion ? 0 : Math.sin(now / 1700 + Number(windowTile.x) * .83 + Number(windowTile.y) * .57) * .035;
+          const windowAlpha = night * (.78 + pulse);
+          // A one-pixel warm spill ties the lit window into the wall without
+          // obscuring the building silhouette or changing its click target.
+          ctx.globalAlpha = windowAlpha * .22;
+          ctx.fillStyle = '#ffcf75';
+          ctx.fillRect(wx - 1, wy - 1, tile - 4, 8);
+          ctx.globalAlpha = windowAlpha;
+          ctx.fillStyle = '#ffd477';
           ctx.fillRect(wx, wy, tile - 6, 6);
           ctx.fillStyle = '#fff0b0'; ctx.fillRect(wx + 1, wy + 1, 2, 2);
-          ctx.fillStyle = '#ffd477';
         }
       }
       ctx.restore();
