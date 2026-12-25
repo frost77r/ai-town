@@ -363,6 +363,18 @@
       routeCache.set(key, points);
       return points;
     }
+    function routeToStation(from, resident) {
+      const points = route(from, resident?.location).map(point => ({ x: point.x, y: point.y }));
+      return appendStationApproach(points, resident);
+    }
+    function appendStationApproach(points, resident) {
+      const station = stationFor(resident);
+      const end = points.at(-1);
+      if (!end) return [{ x: station.x, y: station.y }];
+      if (end.x !== station.x && end.y !== station.y) points.push({ x: station.x, y: end.y });
+      if (end.x !== station.x || end.y !== station.y) points.push({ x: station.x, y: station.y });
+      return points;
+    }
     function buildRoute(from, to) {
       if (!from || !to || from === to) return [pos(from || to)];
       // PixelMap owns the expanded tile-safe route graph. Prefer its composed
@@ -418,10 +430,10 @@
       }
       if (reduceMotion) { walks.delete(resident.id); return; }
       const points = startPoint && activeWalk
-        ? continueRoute(activeWalk, progress, to)
-        : startPoint ? [{ x: startPoint.x, y: startPoint.y }, pos(from), ...route(from, to).slice(1)]
-          .filter((point, index, all) => !index || point.x !== all[index - 1].x || point.y !== all[index - 1].y)
-          : route(from, to);
+        ? appendStationApproach(continueRoute(activeWalk, progress, to), resident)
+        : startPoint ? appendStationApproach([{ x: startPoint.x, y: startPoint.y }, pos(from), ...route(from, to).slice(1)]
+          .filter((point, index, all) => !index || point.x !== all[index - 1].x || point.y !== all[index - 1].y), resident)
+          : routeToStation(from, resident);
       const segments = routeSegments(points);
       const length = segments.length ? segments[segments.length - 1].end : 0;
       const speed = [1, 2, 4].includes(Number(state?.speed)) ? Number(state.speed) : 1;
