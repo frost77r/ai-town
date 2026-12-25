@@ -1480,10 +1480,11 @@
     function locateResident() {
       const residents = state?.residents || [];
       if (!residents.length) { setMapActionStatus('暂无可定位居民'); return false; }
+      const awake = residents.filter(item => item.action !== 'sleep');
+      if (!awake.length) { setMapActionStatus('暂无醒着居民可定位'); return false; }
       // Repeated presses walk through every awake resident instead of trapping
       // the locator on the first entry in the API's stable list.
-      const awake = residents.filter(item => item.action !== 'sleep');
-      const candidates = awake.length ? awake : residents;
+      const candidates = awake;
       const current = candidates.findIndex(item => item.id === lastLocatedResident);
       const resident = candidates[(current + 1) % candidates.length];
       if (!resident) return false;
