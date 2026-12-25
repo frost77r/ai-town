@@ -1044,9 +1044,12 @@
       // Crossfade two deterministic poses rather than snapping the silhouette;
       // direction remains caller-owned and no renderer clock is introduced.
       const t = transition.blend * transition.blend * (3 - 2 * transition.blend);
-      // Preserve an enclosing scene fade while staying defensive with lightweight
-      // Canvas mocks that omit the normally-present globalAlpha property.
-      const baseAlpha = Number.isFinite(Number(ctx.globalAlpha)) ? Number(ctx.globalAlpha) : 1;
+      // Canvas exposes globalAlpha as a number. Treat absent or malformed mock
+      // values as the default opacity, but preserve an intentional numeric zero.
+      const sceneAlpha = ctx.globalAlpha;
+      const baseAlpha = typeof sceneAlpha === 'number' && Number.isFinite(sceneAlpha)
+        ? Math.max(0, Math.min(1, sceneAlpha))
+        : 1;
       ctx.save();
       ctx.globalAlpha = baseAlpha * (1 - t);
       drawResident(ctx, r, px, py, transition.from, frame, scale);

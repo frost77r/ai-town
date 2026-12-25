@@ -267,6 +267,6 @@ sprites.drawResident(ctx, resident, x, y, direction, gaitPhase, scale);
 
 `drawResident` 现在可选接受 `{ from, to, blend }` 朝向过渡（兼容 `previous` / `next` / `turnBlend`），以 smoothstep 将旧四向姿态淡出并将新姿态淡入。转向进度由调用方提供，接口仍兼容原有字符串方向；不加入计时器、寻路或行为状态。
 
-### 第 67 轮：转向淡化兼容外层透明度
+### 第 68 轮：转向淡化透明度输入校验
 
-交叉淡化现在显式继承场景已有的 `globalAlpha`，而不是依赖 Canvas 对未定义值的强制转换；轻量 Canvas mock 或旧适配器未初始化该属性时也按完全不透明处理。转向始终维持旧/新姿态权重和为场景透明度，不改变原四向绘制、调用方时钟或动画相位。
+转向交叉淡化读取 Canvas 场景透明度时，现在只接受有限数值，并将其限制在 Canvas 合法的 0–1 范围；缺失或非数值的 mock 属性仍回退为默认不透明，但显式 `globalAlpha = 0` 会正确保持全透明。避免 `Number(null)` 等宽松转换意外把无效状态解释为完全透明；不改四向姿态、接口或调用方时钟。
