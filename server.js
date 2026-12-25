@@ -2211,7 +2211,7 @@ async function runTick(fetchImpl = global.fetch) {
         addMemory(d.target_resident, { type: 'conversation', text: `${def.name}说：「${speech}」`, source: def.id });
         addEvent('conversation', `${def.name}对${getResident(d.target_resident)?.name || '镇民'}说：「${speech}」`, [def.id, d.target_resident], own.location, { relationshipProgress: own.relationshipProgress[d.target_resident] });
       }
-      addMemory(def.id, { type: 'thought', text: d.thought || `${def.name}继续生活。`, source: 'self' });
+      addMemory(def.id, { type: 'thought', text: own.thought || `${def.name}继续生活。`, source: 'self' });
     }
     // 同地点自然相遇；对话由实际在场居民的台词构成，互相写入短期记忆。
     for (const place of LOCATIONS) {

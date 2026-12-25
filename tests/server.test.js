@@ -927,6 +927,10 @@ test('model narrative naming a different place falls back to the settled activit
   assert.equal(resident.activity, '整理摊位');
   assert.doesNotMatch(resident.thought, /学校/);
   assert.match(resident.thought, /整理摊位/);
+  const latestThought = resident.memory.filter((entry) => entry.type === 'thought').at(-1);
+  assert.ok(latestThought);
+  assert.equal(latestThought.text, resident.thought, 'memory should record the settled, filtered narrative rather than raw model text');
+  assert.doesNotMatch(latestThought.text, /学校/);
 });
 
 test('事件流按 tick、类型、地点和对象去重，避免同一句日志双写', () => {
