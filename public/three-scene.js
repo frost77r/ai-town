@@ -1245,7 +1245,11 @@ function updateResidents(delta = 1 / 60) {
     }
     const moveDirectionX = model.userData.moveDirectionX ?? desiredX;
     const moveDirectionZ = model.userData.moveDirectionZ ?? desiredZ;
-    const travel = Math.min(distance, directPosition ? distance : paused ? 0 : settling ? 0 : (model.userData.moveSpeed || 0) * delta);
+    // The smoothed heading can lag behind a sharply changed target. Limit this
+    // frame's step to the distance projected along that heading so the resident
+    // cannot cross the target plane and oscillate around the arrival anchor.
+    const projectedDistance = dx * moveDirectionX + dz * moveDirectionZ;
+    const travel = Math.min(distance, Math.max(0, projectedDistance), directPosition ? distance : paused ? 0 : settling ? 0 : (model.userData.moveSpeed || 0) * delta);
     const actualSpeed = directPosition || paused || delta <= 1e-5 ? 0 : travel / delta;
     model.userData.actualMoveSpeed = actualSpeed;
     if (distance > 1e-5 && travel > 0) {
