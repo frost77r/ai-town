@@ -627,6 +627,35 @@
           ctx.fillRect(left + 6, top + tile, 2, 2); ctx.fillRect(left + 10, top + tile + 2, 2, 1);
         }
       }
+      // Sparse riverbank sedges give the shore a soft, readable transition.
+      // Place them only on ordinary grass, away from routes and destinations;
+      // the tiny wind shift is decorative and respects reduced-motion settings.
+      const breeze = reduceMotion ? 0 : Math.round(Math.sin(now / 850) * 1.25);
+      ctx.globalAlpha = .72;
+      for (const mark of shoreMarks) {
+        if ((mark.x * 19 + mark.y * 13 + mark.phase) % 5 !== 0) continue;
+        const dx = mark.side === 'left' ? -1 : mark.side === 'right' ? 1 : 0;
+        const dy = mark.side === 'top' ? -1 : mark.side === 'bottom' ? 1 : 0;
+        const bankX = mark.x + dx, bankY = mark.y + dy;
+        const bankCode = canonicalTile(map.tiles?.[bankY]?.[bankX]);
+        if (!['g', 'G'].includes(bankCode) || isRoad(bankX + .5, bankY + .5)
+          || nearBuilding(bankX, bankY) || nearAnchor(bankX, bankY) || isHomeLand(bankX, bankY)) continue;
+        const left = bankX * tile, top = bankY * tile;
+        ctx.fillStyle = '#587b4d';
+        if (mark.side === 'left' || mark.side === 'right') {
+          const edge = mark.side === 'left' ? tile - 4 : 2;
+          ctx.fillRect(left + edge, top + 6, 1, 5);
+          ctx.fillRect(left + edge + breeze, top + 5, 1, 3);
+          ctx.fillStyle = '#a0a967';
+          ctx.fillRect(left + edge + 1 + breeze, top + 7, 1, 3);
+        } else {
+          const edge = mark.side === 'top' ? tile - 4 : 2;
+          ctx.fillRect(left + 6, top + edge, 1, 5);
+          ctx.fillRect(left + 5, top + edge + breeze, 1, 3);
+          ctx.fillStyle = '#a0a967';
+          ctx.fillRect(left + 7, top + edge + 1 + breeze, 1, 3);
+        }
+      }
       // A narrow animated foam line makes the river bank legible even when a
       // tileset is unavailable. Keep it on the water edge instead of repainting
       // the whole terrain layer, so the motion stays cheap at high zoom.
