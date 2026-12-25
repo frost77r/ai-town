@@ -83,6 +83,9 @@ function skillForActivity(action, activity = '') {
   return ({ gather: 'gathering', farming: 'farming', craft: 'crafting', trade: 'trading', social: 'social', explore: 'exploration' })[category] || null;
 }
 function skillMultiplier(own, action, activity) {
+  // Career proficiency affects settled work duration and future skill benefits,
+  // but must not snowball the resident's choice weight toward work itself.
+  if (action === 'work') return 1;
   const skill = skillForActivity(action, activity);
   return skill ? 1 + (Number(own?.skills?.[skill]) || 0) / 250 : 1;
 }
