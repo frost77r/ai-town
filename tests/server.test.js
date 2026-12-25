@@ -550,6 +550,32 @@ test('generated dialogue uses relevant time and weather and translates internal 
 });
 
 
+test('model narrative is filtered against the actual clock and weather before publication', async () => {
+  assert.equal(town.cleanNarrativeForContext('清晨听着雨声开始一天。', 160, '晴', 12 * 60), '');
+  assert.equal(town.cleanNarrativeForContext('下午看着飘雪的街道。', 160, '晴', 12 * 60), '');
+  assert.equal(town.cleanNarrativeForContext('夜色降临，今天的工作结束了。', 160, '晴', 12 * 60), '');
+  assert.equal(town.cleanNarrativeForContext('午后把手头的事情做好。', 160, '晴', 12 * 60), '午后把手头的事情做好。');
+
+  await closeServer();
+  server = town.createServer({ dataDir: tempDir, budget: 100000, useModelDecisions: true, fetch: async () => responseFor({
+    action: 'talk', target_location: 'square', target_resident: 'jun', say: '清晨听着雨声开始一天。', thought: '夕阳照着下雨的街道。',
+  }) });
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  baseUrl = `http://127.0.0.1:${server.address().port}`;
+  const state = town._getState();
+  const own = state.residents.mei;
+  state.gameMinutes = 12 * 60;
+  state.weather = '晴';
+  own.location = 'square';
+  own.inventory = {};
+  state.residents.jun.location = 'square';
+  state.residents.jun.inventory = {};
+  await town.runTick(async () => responseFor({ action: 'talk', target_location: 'square', target_resident: 'jun', say: '清晨听着雨声开始一天。', thought: '夕阳照着下雨的街道。' }));
+  assert.doesNotMatch(own.thought, /夕阳|下雨/);
+  assert.doesNotMatch(own.recentSpeech.at(-1) || '', /清晨|雨声/);
+});
+
 test('同一句台词不会在小镇近期对话中重复', async () => {
   await closeServer();
   server = town.createServer({ dataDir: tempDir, budget: 100, useModelDecisions: false });
