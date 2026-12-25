@@ -61,3 +61,11 @@
 - 仅修改 `public/app.js` 与本动画记录，未改服务端、Three.js 场景或模拟状态，未启动常驻服务。
 
 **验证：**`node --check public/app.js`、`node --check public/three-scene.js`、`npm test`、`git diff --check`。未做真实浏览器/设备截图验证。
+
+## 第 61 轮 Canvas 坐标缓存与 Three.js 拖拽连续性（2026-12-25）
+
+- Canvas 地点投影坐标由每轮状态渲染时预先建立并复用，绘制建筑、路线、居民和树木避让不再重复从地点对象读取并计算同一坐标；不改变地图布局、路线插值、按钮同步或昼夜视觉。
+- Three.js 地图按下指针时捕获对应指针，拖拽离开画布边界后仍能连续收到移动/释放事件，减少触摸或鼠标拖动时的视角中断；点击判定、相机阻尼与缩放边界保持不变。
+- 仅修改 `public/app.js`、`public/three-scene.js` 与本动画记录，未改服务端或模拟/API，未启动常驻服务。
+
+**验证：**`node --check public/app.js`、`node --check public/three-scene.js`、`npm test`（78 项通过）、`git diff --check`。未做真实浏览器/设备截图验证。

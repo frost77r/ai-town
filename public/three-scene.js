@@ -800,6 +800,7 @@ function onPointerDown(event) {
   pointerSequence++;
   pointerDown = { x: event.clientX, y: event.clientY, pointerId: event.pointerId, sequence: pointerSequence };
   pointerMoved = false;
+  event.currentTarget.setPointerCapture?.(event.pointerId);
 }
 function onPointerMove(event) {
   if (!pointerDown || pointerDown.pointerId !== event.pointerId) return;
