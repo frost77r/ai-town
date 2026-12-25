@@ -1062,18 +1062,18 @@
 
   function moodText(value, depth) {
     if (value == null || value === '') return '';
-    if (typeof value !== 'object') return String(value);
+    if (typeof value !== 'object') return safeString(value, '');
     const level = Number(depth) || 0;
     if (level >= 3) return '';
     // Behavior adapters sometimes wrap the mood in a status record (for example
     // { status: { mood: 'happy' } }) or expose it only on a state snapshot. Read
     // the small, mood-specific vocabulary without walking arbitrary state.
     for (const field of ['mood', 'emotion', 'feeling', 'sentiment', 'condition', 'status', 'value', 'label', 'text']) {
-      const candidate = value[field];
+      const candidate = safeOption(value, field);
       if (candidate == null || candidate === '') continue;
       const text = typeof candidate === 'object'
         ? moodText(candidate, level + 1)
-        : String(candidate);
+        : safeString(candidate, '');
       if (text) return text;
     }
     return '';
@@ -1081,7 +1081,7 @@
 
   function moodFor(r) {
     if (!r || typeof r !== 'object') return '';
-    const values = [r.mood, r.emotion, r.feeling, r.status];
+    const values = ['mood', 'emotion', 'feeling', 'status'].map((field) => safeOption(r, field));
     for (const value of values) {
       const text = moodText(value, 0).toLowerCase().trim();
       if (!text) continue;
@@ -1098,7 +1098,8 @@
     // Keep the renderer tolerant when the state adapter nests condition fields
     // below its generic state/behavior snapshot instead of flattening them.
     for (const field of ['state', 'behavior', 'currentState', 'statusState']) {
-      const text = moodText(r[field], 0).toLowerCase().trim();
+      const state = safeOption(r, field);
+      const text = moodText(state, 0).toLowerCase().trim();
       if (/开心|高兴|快乐|喜悦|兴奋|happy|joy|excited|cheerful/.test(text)) return 'happy';
       if (/难过|伤心|低落|悲伤|sad|down|blue/.test(text)) return 'sad';
       if (/疲惫|困倦|累|疲劳|tired|exhausted|sleepy/.test(text)) return 'tired';
