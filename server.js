@@ -304,6 +304,26 @@ const GIFT_DISLIKES = {
   mei: ['practical'], jun: ['fresh'], an: ['harvest'], bo: ['practical'], qing: ['fresh'], lin: ['crafted'],
   wei: ['nature'], tao: ['crafted'], yue: ['practical'], ke: ['fresh'], ning: ['crafted'], mo: ['garden'],
 };
+function normalizeRelationshipHistory(value, residentId, day, tick) {
+  if (!Array.isArray(value)) return [];
+  return value.filter((entry) => {
+    if (!entry || typeof entry !== 'object' || Array.isArray(entry)) return false;
+    if (!RESIDENT_IDS.has(entry.resident) || entry.resident === residentId) return false;
+    if (!['conversation', 'gift'].includes(entry.type)) return false;
+    if (!Number.isSafeInteger(entry.day) || entry.day < 1 || entry.day > day) return false;
+    if (!Number.isSafeInteger(entry.tick) || entry.tick < 0 || entry.tick > tick) return false;
+    if (!Number.isSafeInteger(entry.delta) || entry.delta < -100 || entry.delta > 100) return false;
+    if (entry.type === 'gift' && !ITEMS[entry.item]) return false;
+    return true;
+  }).slice(-40).map((entry) => ({
+    day: entry.day,
+    tick: entry.tick,
+    resident: entry.resident,
+    type: entry.type,
+    delta: entry.delta,
+    ...(entry.type === 'gift' ? { item: entry.item } : {}),
+  }));
+}
 function giftRelationshipDelta(recipientId, itemId) {
   const tag = ITEMS[itemId]?.giftTag;
   if (!tag) return 0;
@@ -438,6 +458,7 @@ function normalizeWorldState(saved, defaults) {
   }
   saved.market.resetDay = Number.isInteger(saved.market.resetDay) ? saved.market.resetDay : 1;
   for (const [residentId, resident] of Object.entries(saved.residents)) {
+    resident.relationshipHistory = normalizeRelationshipHistory(resident.relationshipHistory, residentId, saved.day, saved.tick);
     resident.inventoryCapacity = Number.isInteger(resident.inventoryCapacity) ? Math.max(1, Math.min(200, resident.inventoryCapacity)) : 24;
     resident.inventory = normalizeInventory(resident.inventory, resident.inventoryCapacity);
     resident.toolDurability = normalizeToolDurability(resident.toolDurability, resident.inventory);
