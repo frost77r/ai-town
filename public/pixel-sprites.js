@@ -358,9 +358,15 @@
       // Tilling uses a broad hoe sweep and a small soil clod, distinct from
       // planting's seed placement while sharing the caller-driven work phase.
       const hoeSweep = Math.sin(cycle * Math.PI / 2) * 1.4;
-      const soilKick = (1 - Math.cos(cycle * Math.PI)) * 0.5;
+      // Two light soil taps per loop follow the downstroke, while the furrow
+      // itself remains visible between impacts. Keep both curves periodic so
+      // fractional activity frames never pop at the loop seam.
+      const soilKick = Math.pow(Math.max(0, Math.sin(cycle * Math.PI / 2)), 2);
+      const soilDrift = Math.sin(cycle * Math.PI / 2) * 0.7;
+      mark(hand + side * 2 + soilDrift, 15, 3, 1, '#76513b');
+      mark(hand + side * 3 + soilDrift, 14, 2, 1, '#9b6b48');
       mark(hand, 9 - hoeSweep, 1, 7, wood); mark(hand - side, 8 - hoeSweep, 5, 1, metal);
-      mark(hand + side * 3 + hoeSweep * 0.35, 14 - soilKick, 2, 1, '#9b6b48');
+      mark(hand + side * 3 + soilDrift, 14 - soilKick, 2, 1, '#c39a62');
     } else if (activity === 'watering') {
       mark(hand, 11, 4, 3, metal); mark(hand + side * 2, 10, 2, 1, metal);
       const waterArc = (1 - Math.cos(cycle * Math.PI / 2)) * 1.5;
