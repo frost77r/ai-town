@@ -904,11 +904,15 @@
       ctx.fillStyle = '#554332'; ctx.fillRect(x + tile / 2 - 2, y + tile / 2, 4, 9);
       ctx.fillStyle = '#806044'; ctx.fillRect(x + tile / 2 - 1, y + tile / 2 + 1, 1, 6);
       ctx.fillStyle = variant ? '#35633d' : '#427746'; ctx.fillRect(x + 2, y + 1, 12, 9);
-      // Dark lower foliage separates the crown from the trunk; the stepped top
-      // highlight gives a little canopy volume while keeping the sprite crisp.
-      ctx.fillStyle = variant ? '#2e5738' : '#385f3d'; ctx.fillRect(x + 3, y + 7, 10, 3);
+      // Offset side clusters break the square canopy into a stepped pixel crown;
+      // the darker lower band still keeps the trunk and foliage readable.
+      ctx.fillStyle = variant ? '#2e5738' : '#385f3d';
+      ctx.fillRect(x + 1, y + 4, 3, 4); ctx.fillRect(x + 12, y + 3, 3, 5);
       ctx.fillStyle = variant ? '#52874a' : '#61944e'; ctx.fillRect(x + 4, y - 2, 8, 7);
+      ctx.fillStyle = variant ? '#447b45' : '#568849';
+      ctx.fillRect(x + 3, y + 2, 2, 3); ctx.fillRect(x + 11, y + 1, 2, 4);
       ctx.fillStyle = '#82a958'; ctx.fillRect(x + 6, y, 3, 2);
+      ctx.fillStyle = '#6d9b50'; ctx.fillRect(x + 3, y + 5, 2, 2);
     }
     function drawBuildingShadow(buildingData) {
       const x = buildingData.x * tile, y = buildingData.y * tile;
