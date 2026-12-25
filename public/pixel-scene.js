@@ -3432,6 +3432,30 @@
       ctx.globalAlpha *= 0.72;
       ctx.fillRect(point.x - halfWidth, y + 1, halfWidth * 2, 1);
       ctx.fillRect(point.x - halfWidth + 2, y - 1, halfWidth * 2 - 4, 1);
+      // A nearby street lamp casts a short stepped silhouette away from its
+      // source after dusk. Keep it on the ground pass, softly blended with the
+      // contact mark, so it adds depth without darkening the resident sprite.
+      const night = tone(state?.gameTime, elapsed).starAlpha;
+      if (night > 0.025 && lampTiles.length) {
+        let nearest = null;
+        let nearestDistance = Infinity;
+        for (const lamp of lampTiles) {
+          const dx = point.x / tile - lamp.x;
+          const dy = point.y / tile - lamp.y;
+          const distance = dx * dx + dy * dy;
+          if (distance < nearestDistance) { nearest = { dx, dy }; nearestDistance = distance; }
+        }
+        if (nearest && nearestDistance < 100) {
+          const magnitude = Math.max(1, Math.hypot(nearest.dx, nearest.dy));
+          const reach = clamp((10 - Math.sqrt(nearestDistance)) / 10, 0, 1);
+          const offsetX = Math.round(nearest.dx / magnitude * (2 + reach * 3));
+          const offsetY = Math.round(nearest.dy / magnitude * (1 + reach * 2));
+          ctx.globalAlpha = night * reach * (walking ? 0.16 : 0.13);
+          ctx.fillStyle = '#101c22';
+          ctx.fillRect(point.x + offsetX - 4, y + offsetY, 8, 2);
+          ctx.fillRect(point.x + offsetX - 2, y + offsetY - 1, 4, 1);
+        }
+      }
       // Dry packed-earth paths kick up a restrained pair of pixels at each
       // distance-synchronised footfall. The short pulse stays beneath the actor,
       // follows the current heading, and never accumulates stale particles.
