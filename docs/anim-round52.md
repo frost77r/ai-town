@@ -248,7 +248,13 @@
 - 保持雨雪形态交叉淡化、透明度、粒子数量、暂停与减少动态效果行为；不改变服务端天气、状态或 API。
 - 仅修改 `public/app.js` 与本记录，未改服务端、Three.js 场景或模拟状态，未启动常驻服务。
 
-**验证：**已运行 `node --check public/app.js`、`node --check public/three-scene.js`、`npm test`（78 项通过）、`git diff --check`；未做真实浏览器/设备截图验证。
+## 第 87 轮 Three.js 雨雪粒子下落相位连续（2026-12-25）
+
+- Three.js 雨雪粒子的纵向下落改为独立的帧率无关累积相位；雨雪切换时只平滑改变下落速度，不再用新速度从绝对时间重算全部粒子位置，避免粒子层整体跳动。
+- 保持既有雨雪颜色、粒径、显隐淡入淡出、横向漂移、暂停与减少动态效果行为；不改变天气状态、粒子数量或 API。
+- 仅修改 `public/three-scene.js` 与本记录，未改服务端、Canvas 兼容地图或模拟状态，未启动常驻服务。
+
+**验证：**已运行 `node --check public/three-scene.js`、`node --check public/app.js`、`npm test`（78 项通过）、`git diff --check`；未做真实浏览器/设备截图验证。
 
 ## 第 83 轮 Canvas 天气粒子与昼夜相位连续（2026-12-25）
 

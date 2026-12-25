@@ -564,16 +564,20 @@ function updateWeather(delta = 1 / 60) {
   particles.material.opacity = 0.8 * weatherOpacity;
   if (!particles.visible || state.paused || reduceMotion) return;
   const positions = particles.geometry.attributes.position;
-  const elapsed = visualTime;
+  const frameDelta = Math.min(delta, 0.05);
   const snowBlend = weatherSnowBlend;
   const fallSpeed = THREE.MathUtils.lerp(5.2, 1.2, snowBlend);
+  // Accumulate the fall phase independently from the style blend so rain-to-snow
+  // transitions change speed without re-evaluating every particle from a new
+  // absolute slope and making the whole layer jump.
+  weatherElapsed = (weatherElapsed + frameDelta * fallSpeed) % 12;
   for (let i = 0; i < positions.count; i++) {
     const offset = i * 3;
-    const drift = Math.sin(elapsed * 0.7 + i) * 0.3 * snowBlend;
+    const drift = Math.sin(visualTime * 0.7 + i) * 0.3 * snowBlend;
     positions.array[offset] = weatherBasePositions[offset] + drift;
-    const fall = (weatherBasePositions[offset + 1] - elapsed * fallSpeed) % 12;
+    const fall = (weatherBasePositions[offset + 1] - weatherElapsed) % 12;
     positions.array[offset + 1] = (fall + 12) % 12;
-    positions.array[offset + 2] = weatherBasePositions[offset + 2] + Math.cos(elapsed * 0.6 + i) * 0.22 * snowBlend;
+    positions.array[offset + 2] = weatherBasePositions[offset + 2] + Math.cos(visualTime * 0.6 + i) * 0.22 * snowBlend;
   }
   positions.needsUpdate = true;
 }
