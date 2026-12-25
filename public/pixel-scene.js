@@ -166,7 +166,7 @@
       return [start, ...points.map(mapPoint), finish]
         .filter((point, index, all) => !index || point.x !== all[index - 1].x || point.y !== all[index - 1].y);
     };
-    const waterMarks = [], shoreMarks = [], bankPebbles = [], waterweedMarks = [], farmTiles = [], tilledTiles = [], cropTiles = [], flowerTiles = [], treeTiles = [], lampTiles = [], lampReflections = [], dewMarks = [], fireflyMarks = [], rainPuddleMarks = [];
+    const waterMarks = [], shoreMarks = [], bankPebbles = [], waterweedMarks = [], farmTiles = [], tilledTiles = [], cropTiles = [], flowerTiles = [], treeTiles = [], lampTiles = [], lampReflections = [], dewMarks = [], fireflyMarks = [], rainPuddleMarks = [], mistMarks = [];
     for (let y = 0; y < rows; y += 1) for (let x = 0; x < cols; x += 1) {
       const rawCode = map.tiles?.[y]?.[x];
       const code = canonicalTile(rawCode);
@@ -225,6 +225,14 @@
         && !nearAnchor(x, y) && !isRoad(x + .5, y + .5)
         && (x * 19 + y * 31 + x * y * 5) % 29 === 0) {
         rainPuddleMarks.push({ x, y, phase: (x * 7 + y * 11) % 13 });
+      }
+      // A few open-bank grass cells hold dawn mist; keep the marks away from
+      // paths, doors, landmarks and all traversable interaction targets.
+      if (['g', 'G'].includes(code) && !isHomeLand(x, y) && !nearBuilding(x, y)
+        && !nearAnchor(x, y) && !isRoad(x + .5, y + .5)
+        && [[-1, 0], [1, 0], [0, -1], [0, 1]].some(([dx, dy]) => canonicalTile(map.tiles?.[y + dy]?.[x + dx]) === 'W')
+        && (x * 17 + y * 29) % 3 === 0) {
+        mistMarks.push({ x, y, phase: (x * 13 + y * 7) % 19 });
       }
     }
     const tileAtlas = { G: [5, 0], D: [6, 0], W: [0, 0], B: [8, 0], F: [5, 1], Q: [5, 1], C: [5, 1], f: [8, 0], S: [7, 0], T: [5, 0] };
@@ -1807,6 +1815,25 @@
         ctx.fillRect(x * tile + 5 + sway, y * tile - 1, 3, 2);
       }
     }
+    function drawMorningMist(now = elapsed) {
+      const hour = ((smoothClock(now) % 1440) + 1440) % 1440 / 60;
+      const dawn = hour >= 4.5 && hour < 9
+        ? Math.sin(clamp((hour - 4.5) / 4.5, 0, 1) * Math.PI) : 0;
+      if (dawn <= .02 || !mistMarks.length) return;
+      const drift = reduceMotion ? 0 : Math.sin(now / 4200) * 2;
+      ctx.save();
+      ctx.fillStyle = '#e1eee0';
+      for (const mark of mistMarks) {
+        const x = mark.x * tile, y = mark.y * tile;
+        const wave = reduceMotion ? .5 : .5 + .5 * Math.sin(now / 1450 + mark.phase);
+        ctx.globalAlpha = dawn * (.045 + wave * .055);
+        // Low broken strips sit just above the bank, reading as thin mist rather
+        // than a fog overlay; their tiny drift never obscures actors or controls.
+        ctx.fillRect(Math.round(x + 2 + drift), y + 3, 6, 1);
+        ctx.fillRect(Math.round(x + 7 - drift * .5), y + 5, 4, 1);
+      }
+      ctx.restore();
+    }
     function drawFireflies(now = elapsed) {
       const hour = ((smoothClock(now) % 1440) + 1440) % 1440 / 60;
       const night = hour >= 19 ? clamp((hour - 19) / 2, 0, 1)
@@ -2022,6 +2049,7 @@
       drawCanopyLight(elapsed);
       drawMoonlitCanopy(elapsed);
       drawMorningDew(elapsed);
+      drawMorningMist(elapsed);
       drawFireflies(elapsed);
       drawWater(elapsed);
       drawFlowerLayer(elapsed);
