@@ -278,6 +278,15 @@
     }
     function route(from, to) {
       if (!from || !to || from === to) return [pos(from || to)];
+      // PixelMap owns the expanded tile-safe route graph. Prefer its composed
+      // route so long trips use the same road/bridge traversal as collision,
+      // interaction and other map consumers instead of rebuilding a landmark
+      // approximation here. Keep the local graph fallbacks for legacy maps.
+      const canonical = map.routeMotionByKey?.[`${from}:${to}`];
+      if (canonical?.steps?.length) {
+        return [pos(from), ...canonical.steps.map(mapPoint), pos(to)]
+          .filter((point, index, all) => !index || point.x !== all[index - 1].x || point.y !== all[index - 1].y);
+      }
       const coordinatePath = coordinateRoute(from, to);
       if (coordinatePath) return coordinatePath;
       const bridgePath = (from === 'homes' || to === 'homes') ? bridgeRoute(from, to) : null;
