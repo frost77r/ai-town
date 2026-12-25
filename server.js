@@ -458,6 +458,33 @@ function normalizeLastAction(value, day, tick) {
     category: value.category,
   };
 }
+function normalizeRecentDialogue(value, day, tick) {
+  if (!Array.isArray(value)) return [];
+  return value.filter((entry) => entry && typeof entry === 'object' && !Array.isArray(entry)
+    && Number.isSafeInteger(entry.day) && entry.day >= 1 && entry.day <= day
+    && Number.isSafeInteger(entry.tick) && entry.tick >= 0 && entry.tick <= tick
+    && LOCATION_IDS.has(entry.location) && RESIDENT_IDS.has(entry.speaker)
+    && (entry.target === null || RESIDENT_IDS.has(entry.target))
+    && typeof entry.text === 'string' && entry.text.trim().length > 0)
+    .slice(-60)
+    .map((entry) => ({
+      day: entry.day,
+      tick: entry.tick,
+      location: entry.location,
+      speaker: entry.speaker,
+      target: entry.target,
+      text: entry.text.trim().slice(0, 240),
+    }));
+}
+function normalizeReports(value, day) {
+  if (!Array.isArray(value)) return [];
+  return value.filter((entry) => entry && typeof entry === 'object' && !Array.isArray(entry)
+    && Number.isSafeInteger(entry.day) && entry.day >= 1 && entry.day <= day
+    && typeof entry.text === 'string' && entry.text.trim().length > 0
+    && typeof entry.at === 'string' && Number.isFinite(Date.parse(entry.at)))
+    .slice(0, 30)
+    .map((entry) => ({ day: entry.day, text: entry.text.trim().slice(0, 4000), at: new Date(entry.at).toISOString() }));
+}
 function normalizeSchedule(value, day) {
   const phases = new Set(['night', 'morning', 'work', 'afternoon', 'late-afternoon', 'evening']);
   if (!value || typeof value !== 'object' || Array.isArray(value)
