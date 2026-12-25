@@ -335,7 +335,7 @@ function addProps() {
   const reedMaterial = makeMaterial(0x71885a);
   const reeds = new THREE.InstancedMesh(new THREE.ConeGeometry(0.11, 0.76, 5), reedMaterial, 15);
   reeds.name = 'riverbank-reeds';
-  const reedClumps = [[14.2, -11.5], [14.3, -6.0], [14.8, -2.0], [14.6, 5.1], [15.0, 10.8]];
+  const reedClumps = [[15.2, -11.5], [15.4, -6.0], [15.9, -2.0], [15.3, 5.1], [15.7, 10.8]];
   let reedIndex = 0;
   reedClumps.forEach(([x, z], clumpIndex) => {
     for (let blade = 0; blade < 3; blade++) {
