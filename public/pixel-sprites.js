@@ -46,8 +46,19 @@
     ? new Intl.Segmenter(undefined, { granularity: 'grapheme' })
     : null;
 
+  function finiteNumber(value, fallback) {
+    try {
+      const number = Number(value);
+      return Number.isFinite(number) ? number : fallback;
+    } catch (_) {
+      // Public drawing inputs may come from loosely typed adapters; a Symbol or
+      // hostile valueOf should degrade to the documented default, not break paint.
+      return fallback;
+    }
+  }
+
   function spriteScale(value) {
-    const scale = Number(value);
+    const scale = finiteNumber(value, NaN);
     // A bad zoom value should never turn a resident into an infinite canvas
     // transform. Keep the public default simple while making renderer fallbacks
     // deterministic for stale state adapters and test doubles.
@@ -1711,14 +1722,12 @@
     const content = cleanText(text, 21);
     if (!content) return;
     const opts = options && typeof options === 'object' ? options : {};
-    const alphaValue = Number(opts.alpha);
+    const alphaValue = finiteNumber(opts.alpha, NaN);
     const alpha = opts.alpha == null || opts.alpha === '' || !Number.isFinite(alphaValue)
       ? 1
       : Math.max(0, Math.min(1, alphaValue));
-    const offsetXValue = Number(opts.offsetX);
-    const offsetYValue = Number(opts.offsetY);
-    const offsetX = Number.isFinite(offsetXValue) ? offsetXValue : 0;
-    const offsetY = Number.isFinite(offsetYValue) ? offsetYValue : 0;
+    const offsetX = finiteNumber(opts.offsetX, 0);
+    const offsetY = finiteNumber(opts.offsetY, 0);
     if (alpha <= 0) return;
     ctx.save();
     const inheritedAlpha = ctx.globalAlpha;
