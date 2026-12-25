@@ -117,13 +117,15 @@
     if (r && typeof r === 'object') {
       const ids = [r.id, r.residentId, r.name].map(residentKey).filter(Boolean);
       for (const id of ids) {
-        if (residentPalette[id]) return residentPalette[id];
-        if (byName[id] && residentPalette[byName[id]]) return residentPalette[byName[id]];
+        if (Object.prototype.hasOwnProperty.call(residentPalette, id)) return residentPalette[id];
+        if (Object.prototype.hasOwnProperty.call(byName, id) && residentPalette[byName[id]]) return residentPalette[byName[id]];
       }
       return fallback;
     }
     const id = residentKey(r);
-    return residentPalette[id] || residentPalette[byName[id]] || fallback;
+    if (Object.prototype.hasOwnProperty.call(residentPalette, id)) return residentPalette[id];
+    if (Object.prototype.hasOwnProperty.call(byName, id) && residentPalette[byName[id]]) return residentPalette[byName[id]];
+    return fallback;
   }
 
   // The server's activity text is intentionally descriptive (often Chinese), while
