@@ -656,6 +656,7 @@
     else if (/贝壳|shell/.test(item)) kind = 'shell';
     else if (/煤|coal/.test(item)) { kind = 'stone'; variant = 'coal'; }
     else if (/铜矿|铜锭|copper/.test(item)) { kind = 'stone'; variant = 'copper'; }
+    else if (/矿砂|ore/.test(item)) { kind = 'stone'; variant = 'ore'; }
     else if (/宝石|水晶|gem|crystal/.test(item)) { kind = 'stone'; variant = 'gem'; }
     else if (/矿|石|ore|stone/.test(item)) kind = 'stone';
     else if (/水|药|瓶|drink|potion/.test(item)) kind = 'bottle';
@@ -666,6 +667,7 @@
     else if (/棉花|棉絮|cotton/.test(item)) { kind = 'fabric'; variant = 'cotton'; }
     else if (/陶器|陶杯|陶罐|陶碗|陶土|制陶|陶艺|pottery|ceramic|clay\s*(?:pot|cup|bowl)?/.test(item)) { kind = 'pottery'; variant = /杯|cup/.test(item) ? 'cup' : /碗|bowl/.test(item) ? 'bowl' : 'pot'; }
     else if (/面包|bread/.test(item)) { kind = 'food'; variant = 'bread'; }
+    else if (/家常餐|套餐|熟食|meal/.test(item)) { kind = 'food'; variant = 'meal'; }
     else if (/蜂蜜|奶酪|cheese|honey/.test(item)) { kind = 'food'; variant = 'jar'; }
     else if (/鸡蛋|鸭蛋|egg/.test(item)) { kind = 'food'; variant = 'egg'; }
     else if (/牛奶|羊奶|奶瓶|milk/.test(item)) { kind = 'food'; variant = 'milk'; }
@@ -697,7 +699,12 @@
     const x = actionSideFor(dir) < 0 ? 2 : 11;
     const y = 13;
     if (kind === 'fish') {
-      rect(x, y, 4, 2, '#78c7db'); rect(x + 4, y, 2, 2, '#e9d29a'); rect(x + 1, y, 1, 1, '#3b4947');
+      // Layered side-profile river fish: forked tail, dorsal fin, bright belly,
+      // and a single eye stay legible at the tiny carried-prop scale.
+      rect(x, y + 1, 2, 1, '#5c9fb2'); rect(x +  1, y, 3, 3, '#78c7db');
+      rect(x + 2, y + 1, 3, 2, '#91d5df'); rect(x + 2, y + 2, 2, 1, '#e9d29a');
+      rect(x + 4, y + 1, 2, 1, '#78c7db'); rect(x + 5, y, 1, 1, '#5c9fb2');
+      rect(x + 2, y + 1, 1, 1, '#3b4947'); rect(x + 3, y, 1, 1, '#5c9fb2');
     } else if (kind === 'produce') {
       if (variant === 'seed' || variant === 'turnipSeed' || variant === 'beanSeed') {
         rect(x + 1, y + 1, 3, 2, variant === 'beanSeed' ? '#718c4d' : '#8e6541');
@@ -769,6 +776,7 @@
       if (variant === 'gem') { rect(x + 1, y, 3, 1, '#b9e7e1'); rect(x, y + 1, 5, 2, '#65b9af'); rect(x + 1, y + 3, 3, 1, '#438e91'); rect(x + 2, y + 1, 1, 1, '#e1fff0'); }
       else if (variant === 'coal') { rect(x + 1, y, 3, 1, '#4b4d50'); rect(x, y + 1, 5, 2, '#292d31'); rect(x + 1, y + 3, 3, 1, '#55595b'); }
       else if (variant === 'copper') { rect(x + 1, y, 3, 1, '#e0a36e'); rect(x, y + 1, 5, 2, '#ae6848'); rect(x + 1, y + 3, 3, 1, '#d58b5d'); }
+      else if (variant === 'ore') { rect(x + 1, y, 3, 1, '#788996'); rect(x, y + 1, 5, 2, '#586c79'); rect(x + 1, y + 3, 3, 1, '#82939c'); rect(x + 2, y + 1, 1, 1, '#c2a875'); }
       else { rect(x + 1, y, 3, 1, '#c9d0d5'); rect(x, y + 1, 5, 3, '#8998a4'); rect(x + 1, y + 2, 2, 1, '#b5c0c6'); }
     } else if (kind === 'shell') {
       rect(x + 1, y + 1, 4, 3, '#f1d3ad'); rect(x + 2, y, 2, 1, '#fff0d5');
@@ -838,6 +846,12 @@
       } else if (variant === 'milk') {
         rect(x + 1, y + 1, 4, 4, '#e9f1e8'); rect(x + 2, y, 2, 1, '#c7d8df');
         rect(x + 2, y + 2, 2, 1, '#78c7db'); rect(x + 2, y + 4, 2, 1, '#fffdf4');
+      } else if (variant === 'meal') {
+        // A compact bowl with a warm center makes the town's crafted meal ID
+        // distinct from bread, fruit, and the generic food fallback.
+        rect(x, y + 2, 6, 2, '#b9784c'); rect(x + 1, y + 1, 4, 2, '#e8d39b');
+        rect(x + 2, y, 2, 2, '#78a85e'); rect(x + 3, y + 2, 1, 1, '#d86d55');
+        rect(x + 1, y + 4, 4, 1, '#8d5941');
       } else {
         rect(x, y + 2, 5, 2, '#e7d7a4'); rect(x + 1, y, 3, 2, variant === 'bread' ? '#cf8a4e' : '#e58b62'); rect(x + 2, y - 1, 1, 1, '#78a85e');
       }
