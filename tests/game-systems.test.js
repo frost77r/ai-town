@@ -703,6 +703,14 @@ test('social proficiency reduces conversation need cost without removing it', ()
   assert.equal(town.conversationSocialNeedCost({ skills: { social: 999 } }), 15, 'malformed over-cap proficiency is bounded');
 });
 
+test('social proficiency makes settled conversations more restorative with a bounded mood gain', () => {
+  assert.equal(town.conversationMoodGain({ skills: { social: 0 } }), 2);
+  assert.equal(town.conversationMoodGain({ skills: { social: 49 } }), 2, 'bonus only changes at mastery steps');
+  assert.equal(town.conversationMoodGain({ skills: { social: 50 } }), 3);
+  assert.equal(town.conversationMoodGain({ skills: { social: 100 } }), 4);
+  assert.equal(town.conversationMoodGain({ skills: { social: 999 } }), 4, 'malformed over-cap proficiency is bounded');
+});
+
 test('gifts update reciprocal relationship once per resident pair per day', () => {
   const state = town._getState(); const a = state.residents.mei; const b = state.residents.jun;
   a.location = b.location = 'square'; a.inventory = { berry: 1 };
