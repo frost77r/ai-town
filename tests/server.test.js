@@ -922,6 +922,17 @@ test('状态文案与实际行动地点保持一致', async () => {
   assert.notEqual(resident.currentLocation, '市场');
 });
 
+test('后备内心文案避开居民最近已经看过的同一句', () => {
+  const state = town._getState();
+  const def = town.RESIDENTS.find((resident) => resident.id === 'mei');
+  const own = state.residents.mei;
+  const first = town.activityNarrative(def, own, 'work', '整理摊位', '晴', state.day, 1);
+  own.thought = first;
+  own.memory = [{ type: 'thought', text: first }];
+  const next = town.freshActivityNarrative(def, own, 'work', '整理摊位', '晴', state.day, 1);
+  assert.notEqual(next, first);
+});
+
 test('resident narrative rejects a named location that conflicts with the settled location', () => {
   assert.equal(town.narrativeFitsSettledLocation('我在市场看看今天的豆种。', 'market'), true);
   assert.equal(town.narrativeFitsSettledLocation('我在市场看看今天的豆种。', 'square'), false);

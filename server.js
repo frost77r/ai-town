@@ -1066,6 +1066,21 @@ function narrativeFitsSettledLocation(text, locationId) {
   return mentionedLocations.every((location) => location.id === locationId)
     && (!mentionedLocations.length || !!actualName);
 }
+function narrativeIsFresh(text, own) {
+  if (typeof text !== 'string' || !text) return false;
+  const previous = [
+    own?.thought,
+    ...(Array.isArray(own?.memory) ? own.memory.slice(-8).filter((entry) => entry?.type === 'thought').map((entry) => entry.text) : []),
+  ].filter((line) => typeof line === 'string' && line);
+  return !previous.includes(text);
+}
+function freshActivityNarrative(def, own, action, activity, weather = state.weather, day = state.day, tick = state.tick) {
+  for (let offset = 0; offset < 4; offset += 1) {
+    const line = activityNarrative(def, own, action, activity, weather, day, tick + offset);
+    if (narrativeIsFresh(line, own)) return line;
+  }
+  return activityNarrative(def, own, action, activity, weather, day, tick);
+}
 function speechForSettledDecision(def, decision, own) {
   if (decision.action !== 'talk' || !RESIDENT_IDS.has(decision.target_resident)) return '';
   const target = state.residents[decision.target_resident];
@@ -1079,6 +1094,7 @@ function updateStatus(own, action, activity = '') {
   if (own.social > 70 && activityCategory(action, activity) !== 'social') return '想找人聊聊';
   if (own.mood < 35 && activityCategory(action, activity) !== 'rest') return '低落';
   if (action === 'sleep') return '熟睡';
+  if (action === 'work' && activity === '准备工作') return '准备中';
   const category = activityCategory(action, activity);
   const activeLabels = {
     gather: '采集中', farming: '照料农田', craft: '制作中', trade: '交易中',
@@ -2144,9 +2160,10 @@ async function runTick(fetchImpl = global.fetch) {
       };
       own.action = d.action; own.activity = d.activity || d.action;
       const readableThought = cleanNarrativeForContext(d.thought, 160, state.weather, state.gameMinutes);
-      own.thought = narrativeFitsSettledLocation(readableThought, own.location)
-        ? readableThought
-        : activityNarrative(def, own, d.action, d.activity || d.action, state.weather, state.day, state.tick);
+      const settledNarrative = narrativeFitsSettledLocation(readableThought, own.location) ? readableThought : '';
+      own.thought = settledNarrative && (result.modelUsed || narrativeIsFresh(settledNarrative, own))
+        ? settledNarrative
+        : freshActivityNarrative(def, own, d.action, d.activity || d.action, state.weather, state.day, state.tick);
       // Goals are server-owned daily state, not model-authored action fields. Keeping
       // them stable prevents a model response from replacing a goal with its own
       // activity and immediately claiming progress for that invented goal.
@@ -2328,4 +2345,4 @@ if (require.main === module) {
   process.on('SIGINT', shutdown);
   process.on('SIGTERM', shutdown);
 }
-module.exports = { RESIDENTS, LOCATIONS, ITEMS, CROPS, RECIPES, RESOURCE_DEFINITIONS, resourceCapacityForSeason, resourceCapacityForWeather, resourceAvailableAmount, resourceAvailable, cropYieldFor, fishingRodUsesFor, farmToolUsesFor, gatheringYieldFor, recipeOutputFor, skillForActivity, skillExperienceFor, awardSkill, residentSellPrice, residentBuyPrice, EXPLORATION_DEFINITIONS, explorationReward, seasonForDay, weatherForDay, giftRelationshipDelta, relationshipStage, recentConversationFactor, activityCategory, activityLabel, activityNarrative, cleanNarrativeText, cleanNarrativeForContext, narrativeContextFits, narrativeFitsSettledLocation, addEvent, goalMatchesActivity, goalProgressFor, goalProgressGain, goalPriorityMultiplier, conversationSocialNeedCost, conversationMoodGain, workMoodDeltaFor, workHungerCostFor, advanceDailyGoal, dialogueFor, schedulePhaseFor, activityDurationMinutes, skillAdjustedDuration, activityDescriptor, collectResource, exploreLocation, tillPlot, tillPlots, plantPlot, plantPlots, waterPlot, waterPlots, harvestPlot, harvestPlots, craftItem, sellItem, buyItem, giveGift, participateInEvent, advanceWorldDay, settleWorkWage, workEnergyCostFor, executeSystemActivity, fallbackDecision, createServer, requestDecision, runTick, snapshot, generateDailyReport, _getState() { return state; } };
+module.exports = { RESIDENTS, LOCATIONS, ITEMS, CROPS, RECIPES, RESOURCE_DEFINITIONS, resourceCapacityForSeason, resourceCapacityForWeather, resourceAvailableAmount, resourceAvailable, cropYieldFor, fishingRodUsesFor, farmToolUsesFor, gatheringYieldFor, recipeOutputFor, skillForActivity, skillExperienceFor, awardSkill, residentSellPrice, residentBuyPrice, EXPLORATION_DEFINITIONS, explorationReward, seasonForDay, weatherForDay, giftRelationshipDelta, relationshipStage, recentConversationFactor, activityCategory, activityLabel, activityNarrative, freshActivityNarrative, cleanNarrativeText, cleanNarrativeForContext, narrativeContextFits, narrativeFitsSettledLocation, addEvent, goalMatchesActivity, goalProgressFor, goalProgressGain, goalPriorityMultiplier, conversationSocialNeedCost, conversationMoodGain, workMoodDeltaFor, workHungerCostFor, advanceDailyGoal, dialogueFor, schedulePhaseFor, activityDurationMinutes, skillAdjustedDuration, activityDescriptor, collectResource, exploreLocation, tillPlot, tillPlots, plantPlot, plantPlots, waterPlot, waterPlots, harvestPlot, harvestPlots, craftItem, sellItem, buyItem, giveGift, participateInEvent, advanceWorldDay, settleWorkWage, workEnergyCostFor, executeSystemActivity, fallbackDecision, createServer, requestDecision, runTick, snapshot, generateDailyReport, _getState() { return state; } };
