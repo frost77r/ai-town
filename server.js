@@ -235,6 +235,7 @@ function loadState() {
     }
     saved.weather = ['晴', '雨', '雪', '雾'].includes(saved.weather) ? saved.weather : '晴';
     normalizeWorldState(saved, defaults);
+    for (const resident of Object.values(saved.residents)) resident.activeEvent = normalizeActiveEvent(resident.activeEvent, saved.day);
     saved.events = Array.isArray(saved.events) ? saved.events : []; saved.reports = Array.isArray(saved.reports) ? saved.reports : [];
     saved.recentDialogue = Array.isArray(saved.recentDialogue) ? saved.recentDialogue : [];
     return saved;
@@ -342,6 +343,17 @@ function normalizeExploration(value) {
   if (!Array.isArray(value)) return [];
   return value.filter((entry) => entry && typeof entry === 'object' && typeof entry.residentId === 'string'
     && Number.isInteger(entry.day) && typeof entry.spotId === 'string').slice(0, 100);
+}
+function normalizeActiveEvent(value, day) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  const definition = EVENT_DEFINITIONS.find((event) => event.id === value.id);
+  if (!definition || !Number.isSafeInteger(value.day) || value.day !== day) return null;
+  return {
+    id: definition.id,
+    day,
+    location: definition.location,
+    participated: value.participated === true,
+  };
 }
 function normalizeWorldState(saved, defaults) {
   const safeInteger = (value, fallback, minimum = 0) => Number.isSafeInteger(value) && value >= minimum ? value : fallback;

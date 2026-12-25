@@ -195,6 +195,25 @@ test('save migration repairs malformed top-level clock and budget fields', async
   assert.equal(restored.daily.pausedByBudget, false);
 });
 
+test('save migration validates active resident events against the current day and definition', async () => {
+  const state = town._getState();
+  state.residents.mei.activeEvent = { id: 'unknown-event', day: state.day, location: 'moon', participated: 'yes' };
+  state.residents.jun.activeEvent = { id: 'market-day', day: state.day, location: 'not-a-place', participated: 1 };
+  state.residents.an.activeEvent = { id: 'book-swap', day: state.day + 1, location: 'library', participated: false };
+  fs.writeFileSync(path.join(tempDir, 'state.json'), JSON.stringify(state));
+  const closed = once(server, 'close'); server.close(); await closed;
+  server = town.createServer({ dataDir: tempDir, budget: 0 });
+  server.listen(0, '127.0.0.1'); await once(server, 'listening');
+
+  const restored = town._getState().residents;
+  assert.equal(restored.mei.activeEvent, null, 'unknown event definitions are dropped');
+  assert.deepEqual(restored.jun.activeEvent, {
+    id: 'market-day', day: state.day, location: 'square', participated: false,
+  }, 'valid event IDs use the server definition rather than a forged location');
+  assert.equal(restored.an.activeEvent, null, 'events from a different day cannot be reused after reload');
+});
+
+
 test('resource collection is location-, tool-, capacity- and stock-checked atomically', () => {
   const state = town._getState(); const own = state.residents.mei;
   own.location = 'park'; own.inventory = {}; own.inventoryCapacity = 1;
