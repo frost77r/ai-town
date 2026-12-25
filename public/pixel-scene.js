@@ -954,10 +954,13 @@
         // The short impact flash lands at the downswing, while the fragments
         // travel on smooth arcs and fade out before the next mining beat.
         if (!reduceMotion) {
-          const impact = (phase * .7 + residentPhase(resident.id) * 4) % (Math.PI * 2);
-          const impactLife = impact / (Math.PI * 2);
-          if (impactLife < .72) {
-            const flight = impactLife / .72;
+          // Derive the impact from the same swing oscillator as the pickaxe.
+          // The arc starts at the downswing crest instead of drifting against
+          // the tool over time, so impact, flash, and chips remain one beat.
+          const beat = (phase * 1.7 + Math.PI / 2) % (Math.PI * 2);
+          const impactLife = beat / (Math.PI * 2);
+          if (impactLife < .58) {
+            const flight = impactLife / .58;
             const fade = 1 - flight;
             ctx.globalAlpha *= fade;
             ctx.fillStyle = '#e7efcf';
@@ -965,8 +968,8 @@
             ctx.fillStyle = '#a8c1a4';
             ctx.fillRect(point.x + 15 + flight * 4, point.y - 4 - Math.sin(flight * Math.PI) * 4, 2, 2);
             ctx.fillRect(point.x + 11 + flight * 3, point.y - 2 - Math.sin(flight * Math.PI) * 3, 1, 1);
-            if (flight < .16) {
-              ctx.globalAlpha *= 1 - flight / .16;
+            if (flight < .12) {
+              ctx.globalAlpha *= 1 - flight / .12;
               ctx.fillStyle = '#fff5ce';
               ctx.fillRect(point.x + 11, point.y - 7, 4, 1);
               ctx.fillRect(point.x + 13, point.y - 9, 1, 4);
