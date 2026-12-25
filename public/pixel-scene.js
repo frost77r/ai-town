@@ -181,7 +181,7 @@
       return [start, ...points.map(mapPoint), finish]
         .filter((point, index, all) => !index || point.x !== all[index - 1].x || point.y !== all[index - 1].y);
     };
-    const waterMarks = [], currentMarks = [], shoreMarks = [], farmTiles = [], flowerTiles = [], treeTiles = [], lampTiles = [];
+    const waterMarks = [], currentMarks = [], shoreMarks = [], farmTiles = [], cropTiles = [], flowerTiles = [], treeTiles = [], lampTiles = [];
     const woodlandFireflies = isModernMap ? [
       { x: 0.7, y: 2.4, phase: 0.2 }, { x: 2.4, y: 6.2, phase: 1.7 },
       { x: 4.6, y: 2.8, phase: 3.1 }, { x: 3.7, y: 5.1, phase: 4.4 },
@@ -210,6 +210,7 @@
         }
       }
       if (code === 'F') farmTiles.push({ x, y });
+      if (code === 'c') cropTiles.push({ x, y });
       if (code === 'T') treeTiles.push({ x, y });
       if (['L', 'l'].includes(code)) lampTiles.push({ x, y });
     }
@@ -624,6 +625,55 @@
           ctx.fillRect(x * tile + 5, y * tile + 4 - lift, 1, 2);
         }
       }
+      ctx.restore();
+    }
+    function drawFarmlandState() {
+      const plots = Array.isArray(state?.farmland) ? state.farmland : [];
+      if (!plots.length || !cropTiles.length) return;
+      const slots = cropTiles.filter((_, index) => index % 3 !== 1).slice(0, 6);
+      ctx.save();
+      plots.forEach((plot, index) => {
+        const point = slots[index];
+        if (!point || !plot || typeof plot !== 'object') return;
+        const left = point.x * tile, top = point.y * tile;
+        // The map's crop marks are only a decorative baseline. Paint the live
+        // server plot state on top so tilling, sowing, growth and ripe produce
+        // are visible without rebuilding the cached terrain.
+        ctx.fillStyle = '#765039';
+        ctx.fillRect(left + 2, top + 3, 12, 10);
+        ctx.fillStyle = '#9a7049';
+        ctx.fillRect(left + 2, top + 5, 12, 2);
+        ctx.fillRect(left + 2, top + 9, 12, 2);
+        if (plot.soil === 'untilled' && !plot.cropId) {
+          ctx.fillStyle = '#b0895c';
+          ctx.fillRect(left + 4, top + 6, 8, 4);
+          return;
+        }
+        if (!plot.cropId) {
+          ctx.fillStyle = '#4f382b';
+          ctx.fillRect(left + 3, top + 4, 10, 8);
+          return;
+        }
+        const growth = plot.ready ? 1 : clamp((Number(plot.growth) || 0) / (plot.cropId === 'beans' ? 4 : 3), 0, 1);
+        const sprout = Math.max(2, Math.round(3 + growth * 7));
+        const cropColor = plot.ready ? '#edc45f' : growth > .55 ? '#87b95e' : '#65954c';
+        ctx.fillStyle = cropColor;
+        for (let row = 0; row < 3; row += 1) {
+          const x = left + 4 + row * 4;
+          ctx.fillRect(x, top + 12 - sprout, 2, sprout);
+          ctx.fillRect(x - 2, top + 12 - sprout + 2, 2, 2);
+        }
+        if (plot.ready) {
+          ctx.fillStyle = '#f5dc82';
+          ctx.fillRect(left + 5, top + 3, 2, 2);
+          ctx.fillRect(left + 10, top + 5, 2, 2);
+        }
+        if (plot.wateredDay === state.day) {
+          ctx.fillStyle = '#9ed8dd';
+          ctx.fillRect(left + 2, top + 12, 2, 1);
+          ctx.fillRect(left + 12, top + 12, 2, 1);
+        }
+      });
       ctx.restore();
     }
     function drawFlowerMotion(now) {
@@ -2207,6 +2257,7 @@
       drawSeasonalAtmosphere(now, elapsed);
       drawWeatherAtmosphere(now, elapsed);
       drawFarmAnimation(elapsed);
+      drawFarmlandState();
       drawFlowerMotion(elapsed);
       drawTreeMotion(elapsed);
       drawWindowGlow(state.gameTime, now);
