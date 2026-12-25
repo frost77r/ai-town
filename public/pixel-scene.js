@@ -993,6 +993,86 @@
       ctx.fillStyle = variant ? '#52874a' : '#61944e'; ctx.fillRect(x + 3, y + 2, 10, 7);
       ctx.fillStyle = '#82a958'; ctx.fillRect(x + 6, y + 3, 3, 2);
     }
+    function drawBuildingRoof(buildingData, x, y, w) {
+      const id = String(buildingData.id || '');
+      const roof = buildingData.roof || '#a65d4d';
+      const trim = buildingData.trim || '#ead39a';
+      const dark = id === 'clinic' ? '#3f6e6a' : id === 'library' ? '#2e5969' : id === 'townhall' ? '#46516d' : '#493b37';
+      const style = ({
+        cafe: 'awning', market: 'canopy', workshop: 'sawtooth', townhall: 'civic',
+        school: 'tower', bakery: 'chimney', park: 'open', river: 'hut',
+      })[id] || 'gable';
+      // Use stepped bands rather than a single rectangle: at the default zoom
+      // the roof silhouette must carry the building identity before a label or
+      // tiny sign can be read. Every band stays within the small overhang.
+      ctx.fillStyle = dark;
+      ctx.fillRect(x - 2, y + 7, w + 4, 3);
+      if (style === 'awning' || style === 'canopy') {
+        ctx.fillStyle = roof; ctx.fillRect(x - 1, y + 2, w + 2, 6);
+        ctx.fillStyle = trim; ctx.fillRect(x + 1, y, w - 2, 3);
+        const stripe = style === 'awning' ? '#b75d50' : '#b85d4b';
+        ctx.fillStyle = stripe;
+        for (let offset = 4; offset < w - 2; offset += 12) ctx.fillRect(x + offset, y + 3, 5, 5);
+        ctx.fillStyle = '#f1d27f'; ctx.fillRect(x - 1, y + 8, w + 2, 2);
+      } else {
+        ctx.fillStyle = roof; ctx.fillRect(x, y + 4, w, 4);
+        ctx.fillRect(x + 2, y + 2, Math.max(4, w - 4), 3);
+        ctx.fillRect(x + 5, y + 1, Math.max(2, w - 10), 2);
+        ctx.fillStyle = trim; ctx.fillRect(x + 3, y + 5, Math.max(2, w - 6), 1);
+        ctx.fillStyle = '#ffffff22'; ctx.fillRect(x + 4, y + 2, Math.max(2, w - 8), 1);
+        ctx.fillStyle = '#302f2b'; ctx.globalAlpha = .2;
+        for (let offset = 4; offset < w - 3; offset += 10) ctx.fillRect(x + offset, y + 7, 5, 1);
+        ctx.globalAlpha = 1;
+      }
+      if (style === 'sawtooth') {
+        ctx.fillStyle = trim;
+        for (let offset = 4; offset < w - 5; offset += 10) {
+          ctx.fillRect(x + offset, y - 1, 4, 2); ctx.fillRect(x + offset + 3, y, 2, 2);
+        }
+      } else if (style === 'civic') {
+        ctx.fillStyle = dark; ctx.fillRect(x + w / 2 - 7, y - 4, 14, 7);
+        ctx.fillStyle = trim; ctx.fillRect(x + w / 2 - 4, y - 6, 8, 2);
+        ctx.fillStyle = '#d8c47d'; ctx.fillRect(x + w / 2 - 1, y - 3, 2, 3);
+      } else if (style === 'tower') {
+        ctx.fillStyle = '#6e5b46'; ctx.fillRect(x + w / 2 - 5, y - 6, 10, 9);
+        ctx.fillStyle = '#d9bd68'; ctx.fillRect(x + w / 2 - 3, y - 4, 6, 4);
+        ctx.fillStyle = '#b9574d'; ctx.fillRect(x + w / 2 + 5, y - 6, 5, 2);
+      } else if (style === 'chimney') {
+        ctx.fillStyle = '#6b4035'; ctx.fillRect(x + w - 13, y - 5, 6, 9);
+        ctx.fillStyle = '#b67858'; ctx.fillRect(x + w - 14, y - 6, 8, 2);
+      } else if (style === 'open') {
+        ctx.fillStyle = '#88a966'; ctx.fillRect(x + 3, y + 6, w - 6, 2);
+        ctx.fillStyle = '#527346'; ctx.fillRect(x + 5, y + 9, w - 10, 1);
+      } else if (style === 'hut') {
+        ctx.fillStyle = '#78aeb0'; ctx.fillRect(x + 3, y + 5, w - 6, 2);
+        ctx.fillStyle = '#d6eee0'; ctx.fillRect(x + w / 2 - 7, y + 2, 4, 1); ctx.fillRect(x + w / 2 - 3, y + 3, 4, 1); ctx.fillRect(x + w / 2 + 1, y + 2, 4, 1);
+      }
+    }
+    function drawBuildingEmblem(id, centerX, top) {
+      const emblem = {
+        cafe: ['#6b4939', 'cup'], library: ['#2e5969', 'book'], clinic: ['#c9575b', 'cross'],
+        school: ['#a16f2b', 'bell'], workshop: ['#604331', 'saw'], bakery: ['#af5a2f', 'loaf'],
+        market: ['#9e3635', 'basket'], townhall: ['#4b5772', 'clock'], homes: ['#804344', 'home'],
+        river: ['#38626e', 'fish'], park: ['#4f6c43', 'leaf'], square: ['#8e4938', 'board'],
+      }[id];
+      if (!emblem) return;
+      ctx.fillStyle = '#3d3930'; ctx.fillRect(centerX - 8, top, 16, 11);
+      ctx.fillStyle = '#f0d99a'; ctx.fillRect(centerX - 7, top + 1, 14, 9);
+      ctx.fillStyle = emblem[0];
+      const x = centerX, y = top;
+      if (emblem[1] === 'cup') { ctx.fillRect(x - 4, y + 3, 7, 4); ctx.fillRect(x + 3, y + 4, 2, 2); ctx.fillRect(x - 2, y + 2, 3, 1); }
+      else if (emblem[1] === 'book') { ctx.fillRect(x - 5, y + 3, 4, 5); ctx.fillRect(x + 1, y + 3, 4, 5); ctx.fillRect(x - 1, y + 4, 2, 4); }
+      else if (emblem[1] === 'cross') { ctx.fillRect(x - 1, y + 2, 2, 7); ctx.fillRect(x - 4, y + 4, 8, 2); }
+      else if (emblem[1] === 'bell') { ctx.fillRect(x - 4, y + 3, 8, 5); ctx.fillRect(x - 2, y + 2, 4, 1); ctx.fillRect(x - 1, y + 8, 2, 1); }
+      else if (emblem[1] === 'saw') { ctx.fillRect(x - 5, y + 6, 10, 2); ctx.fillRect(x - 1, y + 2, 2, 7); ctx.fillRect(x - 4, y + 3, 2, 2); ctx.fillRect(x + 2, y + 3, 2, 2); }
+      else if (emblem[1] === 'loaf') { ctx.fillRect(x - 5, y + 4, 10, 4); ctx.fillRect(x - 3, y + 2, 6, 2); ctx.fillRect(x - 2, y + 3, 1, 2); ctx.fillRect(x + 2, y + 3, 1, 2); }
+      else if (emblem[1] === 'basket') { ctx.fillRect(x - 5, y + 4, 10, 5); ctx.fillRect(x - 3, y + 2, 6, 2); ctx.fillStyle = '#d8824c'; ctx.fillRect(x - 3, y + 5, 2, 2); ctx.fillRect(x + 1, y + 5, 2, 2); }
+      else if (emblem[1] === 'clock') { ctx.fillRect(x - 4, y + 2, 8, 7); ctx.fillStyle = '#f6e6a5'; ctx.fillRect(x - 2, y + 3, 4, 4); ctx.fillStyle = emblem[0]; ctx.fillRect(x - 1, y + 4, 1, 2); ctx.fillRect(x, y + 5, 2, 1); }
+      else if (emblem[1] === 'home') { ctx.fillRect(x - 5, y + 5, 10, 4); ctx.fillRect(x - 3, y + 3, 6, 3); ctx.fillRect(x - 1, y + 6, 2, 3); }
+      else if (emblem[1] === 'fish') { ctx.fillRect(x - 4, y + 4, 7, 3); ctx.fillRect(x + 3, y + 3, 2, 5); ctx.fillRect(x - 5, y + 3, 2, 2); }
+      else if (emblem[1] === 'leaf') { ctx.fillRect(x - 2, y + 2, 4, 6); ctx.fillRect(x - 4, y + 4, 3, 2); ctx.fillRect(x + 1, y + 3, 3, 2); }
+      else { ctx.fillRect(x - 4, y + 3, 8, 5); ctx.fillRect(x - 2, y + 1, 4, 2); }
+    }
     function building(buildingData) {
       const x = buildingData.x * tile, y = buildingData.y * tile, w = buildingData.w * tile, h = buildingData.h * tile;
       const id = String(buildingData.id || '');
@@ -1010,103 +1090,8 @@
       ctx.fillStyle = '#ffffff22'; ctx.fillRect(x + 2, y + 9, w - 4, 2);
       ctx.fillStyle = buildingData.trim || '#ead39a';
       ctx.fillRect(x + 2, y + 8, 2, h - 13); ctx.fillRect(x + w - 4, y + 8, 2, h - 13);
-      ctx.fillStyle = buildingData.roof || '#a65d4d'; ctx.fillRect(x - 3, y, w + 6, 10);
-      ctx.fillStyle = '#ffffff22'; ctx.fillRect(x - 1, y + 2, w + 2, 2);
-      // Break up the broad roof color with staggered, low-contrast tile seams.
-      // Keep the center clear for the landmark badge drawn below, and stay
-      // inside the roof so the texture cannot spill over nearby paths.
-      ctx.fillStyle = '#302f2b';
-      ctx.globalAlpha = 0.16;
-      for (let row = 0; row < 2; row += 1) {
-        const seamY = y + 4 + row * 4;
-        const offset = row ? 2 : 6;
-        for (let seamX = x - 2 + offset; seamX < x + w + 2; seamX += 10) {
-          if (Math.abs(seamX + 3 - (x + w / 2)) < 7) continue;
-          ctx.fillRect(seamX, seamY, 5, 1);
-        }
-      }
-      ctx.globalAlpha = 1;
-      ctx.fillStyle = '#493b37'; ctx.fillRect(x - 2, y + 8, w + 4, 2);
-      // Give each roof a restrained ridge and a compact pictogram badge. The
-      // badge is deliberately inside the roof silhouette so it never intrudes
-      // on the street or the resident's approach tile.
-      ctx.fillStyle = buildingData.trim || '#ead39a';
-      ctx.fillRect(x + 3, y + 5, w - 6, 1);
-      // Distinct roof silhouettes keep the major civic and commercial places
-      // recognizable at the default zoom, even before their small badges read.
-      if (id === 'square') {
-        // The compact plaza pavilion gets a civic red-tile ridge and a small
-        // noticeboard silhouette, distinct from the larger town hall below.
-        ctx.fillStyle = '#a64f3f';
-        ctx.fillRect(x + 3, y + 7, w - 6, 2);
-        ctx.fillStyle = '#f0d18a';
-        ctx.fillRect(x + Math.floor(w / 2) - 3, y + 2, 6, 4);
-        ctx.fillStyle = '#74503a';
-        ctx.fillRect(x + Math.floor(w / 2) - 2, y + 3, 4, 2);
-      } else if (id === 'park') {
-        // Layered green eaves make the park pavilion read as an open shelter.
-        ctx.fillStyle = '#88a966';
-        ctx.fillRect(x + 3, y + 7, w - 6, 2);
-        ctx.fillStyle = '#527346';
-        ctx.fillRect(x + 5, y + 9, w - 10, 1);
-      } else if (id === 'river') {
-        // A blue-grey roof with a simple ripple mark identifies the fishing hut.
-        ctx.fillStyle = '#78aeb0';
-        ctx.fillRect(x + 3, y + 6, w - 6, 2);
-        ctx.fillStyle = '#d6eee0';
-        ctx.fillRect(x + Math.floor(w / 2) - 7, y + 3, 4, 1);
-        ctx.fillRect(x + Math.floor(w / 2) - 3, y + 4, 4, 1);
-        ctx.fillRect(x + Math.floor(w / 2) + 1, y + 3, 4, 1);
-      } else if (id === 'cafe') {
-        ctx.fillStyle = '#d9b47b';
-        ctx.fillRect(x + 2, y + 7, w - 4, 2);
-        ctx.fillStyle = '#b75d50';
-        for (let stripe = 4; stripe < w - 4; stripe += 8) ctx.fillRect(x + stripe, y + 7, 4, 2);
-      } else if (id === 'library') {
-        ctx.fillStyle = '#2d5968';
-        ctx.fillRect(x + Math.floor(w / 2) - 2, y - 2, 4, 3);
-        ctx.fillStyle = '#d5dfc1';
-        ctx.fillRect(x + Math.floor(w / 2) - 1, y - 4, 2, 2);
-      } else if (id === 'clinic') {
-        ctx.fillStyle = '#f4eee0';
-        ctx.fillRect(x + Math.floor(w / 2) - 4, y + 1, 8, 7);
-        ctx.fillStyle = '#c9575b';
-        ctx.fillRect(x + Math.floor(w / 2) - 1, y + 2, 2, 5);
-        ctx.fillRect(x + Math.floor(w / 2) - 3, y + 4, 6, 2);
-      } else if (id === 'townhall') {
-        ctx.fillStyle = '#4b5772';
-        ctx.fillRect(x + Math.floor(w / 2) - 5, y - 3, 10, 4);
-        ctx.fillStyle = '#e8d6a2';
-        ctx.fillRect(x + Math.floor(w / 2) - 3, y - 5, 6, 2);
-      } else if (id === 'market') {
-        ctx.fillStyle = '#f3d183';
-        for (let panel = 3; panel < w - 2; panel += 6) ctx.fillRect(x + panel, y + 7, 3, 2);
-      }
-      const badgeX = Math.round(x + w / 2 - 4), badgeY = y + 1;
-      ctx.fillStyle = '#302f2b'; ctx.fillRect(badgeX - 1, badgeY, 10, 7);
-      ctx.fillStyle = buildingData.signColor || '#fff0b8'; ctx.fillRect(badgeX, badgeY + 1, 8, 5);
-      ctx.fillStyle = buildingData.trim || '#6b4939';
-      if (id === 'cafe') {
-        ctx.fillRect(badgeX + 1, badgeY + 2, 4, 2); ctx.fillRect(badgeX + 5, badgeY + 2, 2, 1); ctx.fillRect(badgeX + 2, badgeY + 4, 4, 1);
-      } else if (id === 'library') {
-        ctx.fillRect(badgeX + 1, badgeY + 2, 2, 3); ctx.fillRect(badgeX + 5, badgeY + 2, 2, 3); ctx.fillRect(badgeX + 3, badgeY + 3, 2, 1);
-      } else if (id === 'clinic') {
-        ctx.fillRect(badgeX + 3, badgeY + 2, 2, 3); ctx.fillRect(badgeX + 2, badgeY + 3, 4, 1);
-      } else if (id === 'school') {
-        ctx.fillRect(badgeX + 2, badgeY + 2, 4, 2); ctx.fillRect(badgeX + 3, badgeY + 4, 2, 1); ctx.fillRect(badgeX + 4, badgeY + 1, 1, 1);
-      } else if (id === 'workshop') {
-        ctx.fillRect(badgeX + 1, badgeY + 2, 2, 1); ctx.fillRect(badgeX + 3, badgeY + 3, 1, 2); ctx.fillRect(badgeX + 4, badgeY + 2, 3, 1);
-      } else if (id === 'bakery') {
-        ctx.fillRect(badgeX + 2, badgeY + 3, 4, 2); ctx.fillRect(badgeX + 3, badgeY + 2, 2, 1); ctx.fillRect(badgeX + 3, badgeY + 3, 1, 1);
-      } else if (id === 'townhall') {
-        ctx.fillRect(badgeX + 2, badgeY + 2, 4, 3); ctx.fillRect(badgeX + 3, badgeY + 1, 2, 1); ctx.fillRect(badgeX + 4, badgeY + 3, 1, 1);
-      } else if (id === 'market') {
-        ctx.fillRect(badgeX + 2, badgeY + 2, 2, 3); ctx.fillRect(badgeX + 5, badgeY + 2, 2, 3); ctx.fillRect(badgeX + 1, badgeY + 4, 1, 1);
-      } else if (id === 'homes') {
-        ctx.fillRect(badgeX + 1, badgeY + 3, 6, 2); ctx.fillRect(badgeX + 2, badgeY + 2, 4, 1); ctx.fillRect(badgeX + 3, badgeY + 4, 1, 1);
-      } else {
-        ctx.fillRect(badgeX + 1, badgeY + 2, 6, 1); ctx.fillRect(badgeX + 2, badgeY + 3, 1, 2); ctx.fillRect(badgeX + 5, badgeY + 3, 1, 2);
-      }
+      drawBuildingRoof(buildingData, x, y, w);
+      drawBuildingEmblem(id, Math.round(x + w / 2), y + 1);
       ctx.fillStyle = '#e8d28d'; ctx.fillRect(x + 6, y + 13, 5, 5); ctx.fillRect(x + w - 11, y + 13, 5, 5);
       ctx.fillStyle = '#fff0b1'; ctx.fillRect(x + 7, y + 14, 2, 2); ctx.fillRect(x + w - 10, y + 14, 2, 2);
       // Windows use the map contract's tile coordinates when supplied, making
@@ -1128,37 +1113,24 @@
       } else {
         ctx.fillRect(x + w / 2 - 4, y + h - 11, 8, 11);
       }
-      // Small, location-specific silhouettes keep the town readable at a glance.
-      // These are deliberately blocky accents, not external image assets.
-      if (id === 'bakery') {
-        ctx.fillStyle = '#6b4035'; ctx.fillRect(x + w - 11, y - 7, 7, 13);
-        ctx.fillStyle = '#b67858'; ctx.fillRect(x + w - 12, y - 8, 9, 2);
-        ctx.fillStyle = '#e3b65f'; ctx.fillRect(x + 5, y + 21, 5, 3); ctx.fillRect(x + 12, y + 21, 4, 3);
-      } else if (id === 'cafe') {
+      // Keep functional facade details inside the footprint. Roof silhouettes and
+      // emblems carry the identity; no chimney, sign, or prop may hang over a
+      // street tile and read as an unexplained block in the road.
+      if (id === 'cafe') {
         ctx.fillStyle = '#f0d17b'; ctx.fillRect(x + 2, y + 9, w - 4, 3);
-        ctx.fillStyle = '#b55e50'; for (let stripe = 4; stripe < w - 3; stripe += 8) ctx.fillRect(x + stripe, y + 9, 4, 3);
-        ctx.fillStyle = '#795238'; ctx.fillRect(x + 5, y + h - 5, 2, 3); ctx.fillRect(x + 13, y + h - 5, 2, 3);
-        ctx.fillRect(x + 4, y + h - 6, 10, 1);
+        ctx.fillStyle = '#b55e50';
+        for (let stripe = 4; stripe < w - 3; stripe += 8) ctx.fillRect(x + stripe, y + 9, 4, 3);
       } else if (id === 'library') {
         ctx.fillStyle = '#52704d'; ctx.fillRect(x + 5, y + 12, 7, 7); ctx.fillRect(x + w - 12, y + 12, 7, 7);
         ctx.fillStyle = '#d4a65b'; ctx.fillRect(x + 7, y + 13, 1, 5); ctx.fillRect(x + 10, y + 13, 1, 5);
         ctx.fillRect(x + w - 10, y + 13, 1, 5); ctx.fillRect(x + w - 7, y + 13, 1, 5);
       } else if (id === 'market') {
-        ctx.fillStyle = '#e1bc62'; ctx.fillRect(x + 1, y + 2, 16, 5); ctx.fillRect(x + w - 17, y + 2, 16, 5);
-        ctx.fillStyle = '#b85d4b'; ctx.fillRect(x + 5, y + 2, 4, 5); ctx.fillRect(x + w - 13, y + 2, 4, 5);
         ctx.fillStyle = '#9a6b43'; ctx.fillRect(x + 3, y + h - 8, 7, 5); ctx.fillRect(x + w - 10, y + h - 8, 7, 5);
-        ctx.fillStyle = '#d8824c'; ctx.fillRect(x + 5, y + h - 7, 2, 2); ctx.fillStyle = '#8aae5c'; ctx.fillRect(x + w - 8, y + h - 7, 2, 2);
+        ctx.fillStyle = '#d8824c'; ctx.fillRect(x + 5, y + h - 7, 2, 2);
+        ctx.fillStyle = '#8aae5c'; ctx.fillRect(x + w - 8, y + h - 7, 2, 2);
       } else if (id === 'clinic') {
         ctx.fillStyle = '#f3eee0'; ctx.fillRect(x + w / 2 - 5, y + 11, 10, 8);
         ctx.fillStyle = '#c45d5e'; ctx.fillRect(x + w / 2 - 2, y + 12, 4, 6); ctx.fillRect(x + w / 2 - 5, y + 14, 10, 2);
-      } else if (id === 'school') {
-        ctx.fillStyle = '#6e5b46'; ctx.fillRect(x + w / 2 - 5, y - 7, 10, 13);
-        ctx.fillStyle = '#d9bd68'; ctx.fillRect(x + w / 2 - 3, y - 4, 6, 5);
-        ctx.fillStyle = '#b9574d'; ctx.fillRect(x + w / 2 + 5, y - 8, 5, 2); ctx.fillRect(x + w / 2 + 8, y - 7, 2, 5);
-      } else if (id === 'workshop') {
-        ctx.fillStyle = '#735038'; for (let tooth = 3; tooth < w - 2; tooth += 8) ctx.fillRect(x + tooth, y - 2, 4, 4);
-        ctx.fillStyle = '#a97a4d'; ctx.fillRect(x + 5, y + 20, 12, 2); ctx.fillRect(x + w - 17, y + 19, 8, 3);
-        ctx.fillStyle = '#c5a05e'; ctx.fillRect(x + 8, y + 18, 2, 4);
       } else if (id === 'townhall') {
         ctx.fillStyle = '#e8d6a2'; ctx.fillRect(x + 5, y + 10, 3, h - 13); ctx.fillRect(x + w - 8, y + 10, 3, h - 13);
         ctx.fillStyle = '#9b7650'; ctx.fillRect(x + w / 2 - 5, y + 11, 10, 6);
