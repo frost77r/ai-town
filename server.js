@@ -1271,7 +1271,7 @@ function recordActivityEvidence(own, def, decision, context = {}) {
   own.activityLog ||= [];
   own.activityLog.push({ day: context.day ?? state.day, tick: context.tick ?? state.tick, phase, category, activity: decision.activity || decision.action, location: own.location });
   own.activityLog = own.activityLog.slice(-24);
-  const descriptor = activityDescriptor(own, decision.action, decision.activity || decision.action);
+  const descriptor = activityDescriptor(own, decision.action, decision.activity || decision.action, decision.action === 'work' && own.location === def.workplace ? JOB_PRIMARY_SKILL[def.job] : null);
   own.lastAction = {
     day: context.day ?? state.day,
     tick: context.tick ?? state.tick,
@@ -1410,21 +1410,21 @@ function activityDurationMinutes(action, activity = '') {
   const perItem = { gather: 10, harvest: 10, water: 5, till: 5, plant: 5, sell: 5, buy: 5, gift: 0 }[kind] || 0;
   return base + Math.max(0, quantity) * perItem;
 }
-function skillAdjustedDuration(own, action, activity) {
+function skillAdjustedDuration(own, action, activity, skillOverride = null) {
   const base = activityDurationMinutes(action, activity);
-  const skill = skillForActivity(action, activity);
+  const skill = skillOverride || skillForActivity(action, activity);
   if (!skill) return base;
   const proficiency = Math.max(0, Math.min(100, Number(own?.skills?.[skill]) || 0));
   // Skilled residents work more efficiently, but each activity retains a
   // meaningful minimum duration and the effect is capped at twenty percent.
   return Math.max(5, Math.ceil(base * (1 - Math.floor(proficiency / 50) * 0.1)));
 }
-function activityDescriptor(own, action, activity) {
+function activityDescriptor(own, action, activity, skillOverride = null) {
   const category = activityCategory(action, activity);
   const match = /^(gather|explore|craft|harvest|water|till|plant|sell|buy|gift|eat):(.+?)(?::(.+))?$/.exec(activity || '');
   const energyCost = match ? systemActionEnergyCost(own, match[1], match[2], match[3]) : null;
   return {
-    durationMinutes: skillAdjustedDuration(own, action, activity),
+    durationMinutes: skillAdjustedDuration(own, action, activity, skillOverride),
     energyCost: Number.isFinite(energyCost) ? energyCost : null,
     category,
   };
@@ -1544,7 +1544,7 @@ function fallbackDecision(def, own, context = {}) {
     const activityCooldown = Math.pow(0.55, recent);
     const locationCooldown = Math.pow(0.65, samePlace);
     const repeatPenalty = activityCooldown * locationCooldown * Math.pow(0.12, exactRepeatCount);
-    const descriptor = activityDescriptor(own, action, activity);
+    const descriptor = activityDescriptor(own, action, activity, action === 'work' && location === def.workplace ? JOB_PRIMARY_SKILL[def.job] : null);
     candidates.push({ action, target_location: location, activity, durationMinutes: descriptor.durationMinutes, energyCost: descriptor.energyCost, weight: Math.max(0.05, weight * weatherPenalty * preference * activityPreference * goalBonus * daypartFactor * weekdayFactor * energyFactor * hungerFactor * hungerNeedFactor * socialNeedFactor * moodFactor * repeatPenalty * skillMultiplier(own, action, activity)) });
   };
   if (workingNow) {
@@ -2101,7 +2101,7 @@ async function runTick(fetchImpl = global.fetch) {
         d.say = '';
         d.thought = '';
       }
-      const chosenDescriptor = activityDescriptor(own, d.action, d.activity || d.action);
+      const chosenDescriptor = activityDescriptor(own, d.action, d.activity || d.action, d.action === 'work' && own.location === def.workplace ? JOB_PRIMARY_SKILL[def.job] : null);
       if (systemResult) {
         const skill = skillForActivity(d.action, d.activity);
         if (skill) awardSkill(own, skill, skillExperienceFor(d.activity));

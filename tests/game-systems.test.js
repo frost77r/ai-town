@@ -1747,6 +1747,27 @@ test('career work maps to its primary skill while unrelated work cannot claim pr
   assert.equal(town.activityDescriptor(own, 'work', '从事医生工作').durationMinutes, 30, 'another career skill does not accelerate this work');
 });
 
+test('career mastery shortens concrete workplace activities in local candidates', () => {
+  const state = town._getState();
+  const definition = town.RESIDENTS.find((resident) => resident.id === 'mei');
+  const own = state.residents.mei;
+  own.location = definition.workplace;
+  own.energy = 80;
+  own.mood = 60;
+  own.hunger = 20;
+  own.social = 20;
+  own.recentActivities = [];
+  own.skills = { gathering: 0, farming: 0, crafting: 100, trading: 0, social: 0, exploration: 0 };
+  const decision = town.fallbackDecision(definition, own, {
+    gameMinutes: 10 * 60, day: state.day, weather: '晴', seed: 'career-duration',
+    snapshot: state.residents, residents: town.RESIDENTS, world: state,
+  });
+  const workCandidate = decision.candidates.find((candidate) => candidate.activity === '烤面包');
+  assert.ok(workCandidate, 'the bakery worker should see a concrete workplace activity');
+  assert.equal(workCandidate.durationMinutes, 24, 'the primary career skill should shorten actual workplace work');
+  assert.equal(workCandidate.energyCost, null);
+});
+
 test('skill proficiency shortens action duration at bounded mastery steps', () => {
   const own = town._getState().residents.mei;
   own.skills = { gathering: 0, farming: 0, crafting: 0, trading: 0, social: 0, exploration: 0 };
