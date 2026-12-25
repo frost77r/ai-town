@@ -1181,7 +1181,12 @@
         for (let puff = 0; puff < 3; puff += 1) {
           const cycle = (seconds * .22 + puff * .31 + item.x * .07) % 1;
           const drift = Math.sin(seconds * .45 + puff) * 2;
-          ctx.globalAlpha = (1 - cycle) * .28;
+          // Fade each puff in from the chimney and out before its loop resets;
+          // otherwise the modulo wrap jumps from nearly transparent to opaque.
+          const fadeIn = Math.min(1, cycle / .16);
+          const fadeOut = Math.min(1, (1 - cycle) / .16);
+          const envelope = Math.min(fadeIn, fadeOut);
+          ctx.globalAlpha = envelope * (1 - cycle) * .28;
           ctx.fillStyle = '#f0e4c5';
           ctx.fillRect(Math.round(x + drift + cycle * 4), Math.round(y - cycle * 12 - puff * 2), 2 + (puff % 2), 2);
         }
