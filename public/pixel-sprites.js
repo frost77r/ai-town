@@ -884,6 +884,12 @@
     const rawFrame = Number(frame);
     const phase = Number.isFinite(rawFrame) ? ((rawFrame % 4) + 4) % 4 : 0;
     const movementBlend = movementBlendFor(r);
+    // A fully eased stop should be visually identical to the canonical standing
+    // frame, even if the caller's distance phase is still at a walking beat. This
+    // prevents a stopped resident from briefly blinking on frame 2 while the
+    // limbs have already settled; independent activity animation remains driven
+    // by its own action phase below.
+    const stopped = movementBlend <= 0.001;
     // Four-step gait: phase 0 rests, 1/3 are opposing strides, and 2 is
     // the passing pose. Fractional phases are intentionally preserved so a
     // distance-driven caller can blend the body and limbs without frame pops.
@@ -893,7 +899,7 @@
     // a one-pixel snap when a walk phase crosses an integer boundary.
     const stepLift = -gait;
     const bob = -(1 - Math.cos(phase * Math.PI / 2)) / 2 * movementBlend;
-    const pose = Math.trunc(phase);
+    const pose = stopped ? 0 : Math.trunc(phase);
     const d = normalizeDirection(dir);
     const activity = activityFor(r);
     const actionPhase = activityPhaseFor(r, phase);
