@@ -1502,6 +1502,34 @@
       }
       ctx.restore();
     }
+    function drawBuildingWindowSpill(now = elapsed) {
+      const hour = ((smoothClock(now) % 1440) + 1440) % 1440 / 60;
+      const night = hour >= 19 ? clamp((hour - 19) / 2, 0, 1)
+        : hour < 5 ? 1 : hour < 7 ? 1 - clamp((hour - 5) / 2, 0, 1) : 0;
+      if (night <= .02) return;
+      ctx.save();
+      ctx.fillStyle = '#f0c778';
+      ctx.globalAlpha = night * .09;
+      for (const buildingData of map.buildings || []) {
+        const windows = Array.isArray(buildingData.windows) && buildingData.windows.length
+          ? buildingData.windows
+          : [{ x: buildingData.x + 1, y: buildingData.y + 1 }, { x: buildingData.x + buildingData.w - 2, y: buildingData.y + 1 }];
+        for (const windowTile of windows) {
+          const wx = Number(windowTile.x), wy = Number(windowTile.y);
+          if (!Number.isFinite(wx) || !Number.isFinite(wy)) continue;
+          // A two-tile warm spill suggests interior life, but is painted only
+          // onto clear grass and never across paths, entrances, or other places.
+          for (const [dx, dy, width] of [[0, 1, 5], [0, 2, 3]]) {
+            const x = wx + Math.floor(width / 2), y = wy + dy;
+            const code = canonicalTile(map.tiles?.[y]?.[x]);
+            if (!['g', 'G'].includes(code) || isHomeLand(x, y) || nearBuilding(x, y)
+              || nearAnchor(x, y) || isRoad(x + .5, y + .5)) continue;
+            ctx.fillRect(x * tile + 5, y * tile + 8, width, 1);
+          }
+        }
+      }
+      ctx.restore();
+    }
     function drawTreeDapple(now = elapsed) {
       const hour = ((smoothClock(now) % 1440) + 1440) % 1440 / 60;
       // Sunlit canopy flecks peak around midday and fade cleanly at dusk. Keep
@@ -1752,6 +1780,7 @@
       ctx.drawImage(staticCanvas, 0, 0);
       drawTreeShadows(elapsed);
       drawBuildingSunShadows(elapsed);
+      drawBuildingWindowSpill(elapsed);
       drawTreeDapple(elapsed);
       drawCanopyLight(elapsed);
       drawMoonlitCanopy(elapsed);
