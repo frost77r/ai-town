@@ -1054,10 +1054,11 @@
     // the same place at every loop boundary, with no renderer-owned clock.
     const workLean = working ? Math.sin(actionCycle * Math.PI * 2) * 0.22 : 0;
     // The middle beat is a passing pose rather than a duplicate standing pose.
-    // A half-cycle sine narrows the stance smoothly at phase 2, then returns to
-    // the canonical foot anchors at the loop boundary. This keeps all four
-    // directions readable at small scale without snapping a leg between frames.
-    const passStep = seated ? 0 : Math.sin(phase * Math.PI / 4) * movementBlend * 0.65;
+    // Use a raised cosine instead of a half-cycle sine: it narrows the stance at
+    // phase 2 while both position and velocity return to the same value at the
+    // 0/4 loop seam. This avoids a tiny foot-speed reversal when a distance
+    // phase wraps from 3.99 back to 0.
+    const passStep = seated ? 0 : (1 - Math.cos(phase * Math.PI / 2)) * movementBlend * 0.325;
     // Let the contact shadow breathe with the stride instead of leaving a
     // perfectly static oval under a moving body. The small range keeps feet
     // grounded while making the gait read continuously between logical frames.
