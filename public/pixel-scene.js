@@ -370,11 +370,12 @@
           age = tickAge === null ? 0 : clamp(tickAge * 1000, 0, 6000);
         }
         if (age >= 6000) continue;
+        const now = Date.now();
+        const text = String(event.text || '').replace(/^.*?[：:「“]/, '').replace(/[」”]$/, '').slice(0, 32);
+        const layout = measureSafeBubble(text);
         for (const id of (Array.isArray(event.people) ? event.people : [])) {
           if (!active.has(id)) continue;
-          const now = Date.now();
-          const text = String(event.text || '').replace(/^.*?[：:「“]/, '').replace(/[」”]$/, '').slice(0, 32);
-          bubbles.set(id, { text, layout: measureSafeBubble(text), born: now - age, until: now - age + 6000 });
+          bubbles.set(id, { text, layout, born: now - age, until: now - age + 6000 });
         }
       }
       lastEvents = new Set(events.map(eventKey));
