@@ -78,6 +78,26 @@ test('save migration clamps crop growth and repairs inconsistent plot state', as
   assert.equal(empty.location, 'park');
 });
 
+test('save migration makes duplicate farmland IDs unique before actions use them', async () => {
+  const state = town._getState();
+  state.farmland = [
+    { id: 'same-plot', location: 'park', soil: 'tilled', cropId: 'turnip', growth: 3, ready: true },
+    { id: 'same-plot', location: 'park', soil: 'tilled', cropId: 'beans', growth: 4, ready: true },
+  ];
+  fs.writeFileSync(path.join(tempDir, 'state.json'), JSON.stringify(state));
+  const closed = once(server, 'close'); server.close(); await closed;
+  server = town.createServer({ dataDir: tempDir, budget: 0 });
+  server.listen(0, '127.0.0.1'); await once(server, 'listening');
+  const plots = town._getState().farmland;
+  assert.equal(new Set(plots.map((plot) => plot.id)).size, plots.length);
+  assert.notEqual(plots[0].id, plots[1].id);
+  const own = town._getState().residents.ning;
+  own.location = 'park'; own.inventory = {}; own.inventoryCapacity = 24;
+  assert.equal(town.harvestPlot('ning', plots[0].id), true);
+  assert.equal(plots[0].cropId, null);
+  assert.equal(plots[1].cropId, 'beans', 'a duplicate save ID must not alias another plot');
+});
+
 test('market save migration preserves explicitly depleted zero stock', async () => {
   const state = town._getState();
   state.market.inventory = { berry: 0, meal: 0, turnip_seed: 4 };

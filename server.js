@@ -348,8 +348,17 @@ function normalizeWorldState(saved, defaults) {
     saved.resources[node.id] = { remaining: Number.isInteger(entry?.remaining) ? Math.max(0, Math.min(node.capacity, entry.remaining)) : node.capacity, nextDay: Number.isInteger(entry?.nextDay) ? entry.nextDay : 1 };
   }
   saved.farmland = Array.isArray(saved.farmland) && saved.farmland.length ? saved.farmland.slice(0, 24) : defaults.farmland;
+  const usedPlotIds = new Set();
   saved.farmland = saved.farmland.map((plot, index) => {
     const base = defaults.farmland[index % defaults.farmland.length];
+    let plotId = typeof plot?.id === 'string' && plot.id.length ? plot.id : `plot-${index + 1}`;
+    if (usedPlotIds.has(plotId)) {
+      const root = `plot-${index + 1}`;
+      plotId = root;
+      let suffix = 2;
+      while (usedPlotIds.has(plotId)) plotId = `${root}-${suffix++}`;
+    }
+    usedPlotIds.add(plotId);
     const cropId = CROPS[plot?.cropId] ? plot.cropId : null;
     const crop = cropId ? CROPS[cropId] : null;
     const growth = crop ? Math.max(0, Math.min(crop.days, Number.isInteger(plot?.growth) ? plot.growth : 0)) : 0;
@@ -358,7 +367,7 @@ function normalizeWorldState(saved, defaults) {
     return {
       ...base,
       ...plot,
-      id: typeof plot?.id === 'string' ? plot.id : `plot-${index + 1}`,
+      id: plotId,
       location: LOCATION_IDS.has(plot?.location) ? plot.location : base.location,
       soil: crop ? 'tilled' : soil,
       cropId,

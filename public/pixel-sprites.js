@@ -433,6 +433,17 @@
 
     // Tiny phase-driven feedback makes repeated work read as an action loop,
     // without changing the resident's state or introducing timed simulation.
+    // Crop tending gets a continuous seed/leaf cue between the crisp beat accents:
+    // it rises and settles over a full cycle instead of appearing only on a frame.
+    if (activity === 'planting' || activity === 'harvesting' || activity === 'gathering' || activity === 'collecting') {
+      const leafLift = Math.sin(cycle * Math.PI / 2) * 1.2;
+      const leafDrift = Math.sin(cycle * Math.PI) * 0.7;
+      const leafX = hand + side * (activity === 'planting' ? 3 : 4) + leafDrift;
+      const leafY = 9 - leafLift;
+      ctx.globalAlpha *= 0.45 + pulse * 0.45;
+      mark(leafX, leafY, 2, 1, activity === 'planting' ? '#b8d979' : '#e8bf62');
+      mark(leafX + side, leafY - 1, 1, 1, '#78a85e');
+    }
     if (phase === 1 || phase === 3) {
       if (activity === 'fishing') {
         mark(hand + side * 3, 12 + phase % 2, 1, 1, '#d8f3f4');
@@ -954,7 +965,8 @@
       : activity === 'exercising' ? Math.sin(actionCycle * Math.PI * 2) * 0.3
         : activity === 'swimming' ? Math.sin(actionCycle * Math.PI * 2) * 0.22 : 0;
     const seated = ['reading', 'writing', 'resting', 'sleeping', 'meditating'].includes(activity);
-    const groundWork = ['planting', 'watering', 'harvesting', 'gathering', 'collecting'].includes(activity);
+    const groundWork = ['planting', 'watering', 'harvesting', 'gathering', 'collecting', 'animalCare'].includes(activity);
+    const groundCrouch = groundWork ? (1 - Math.cos(actionCycle * Math.PI * 2)) * 0.55 : 0;
     const activityBob = ['dancing', 'exercising', 'swimming', 'playing'].includes(activity)
       ? (1 - Math.cos(actionCycle * Math.PI * 4)) * -0.22
       : groundWork ? (1 - Math.cos(actionCycle * Math.PI * 2)) * 0.38
@@ -1025,7 +1037,7 @@
 
     // Local character canvas: 16x20 logical pixels, anchored at the feet.
     // Walking uses distinct stride and passing poses in every direction.
-    ctx.translate(workLean, bob + activityBob);
+    ctx.translate(workLean, bob + activityBob + groundCrouch);
     const rect = (x, y, w, h, color) => { ctx.fillStyle = color; ctx.fillRect(x - 8, y - 20, w, h); };
     const outlineRect = (x, y, w, h) => rect(x, y, w, h, contour);
     const leg = seated || groundWork ? 0 : gait + activitySway;
@@ -1242,10 +1254,22 @@
     ctx.restore();
   }
 
+  function textUnits(value) {
+    const text = String(value == null ? '' : value);
+    // Avoid cutting a bubble/name through emoji sequences or combining marks
+    // where the runtime supports grapheme segmentation. Older Canvas runtimes
+    // retain the code-point-safe fallback instead of splitting UTF-16 pairs.
+    if (typeof Intl !== 'undefined' && typeof Intl.Segmenter === 'function') {
+      const segmenter = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
+      return Array.from(segmenter.segment(text), part => part.segment);
+    }
+    return Array.from(text);
+  }
+
   function fitText(ctx, value, maxWidth, maxChars) {
     const chars = [];
     let wasLimited = false;
-    for (const char of String(value == null ? '' : value)) {
+    for (const char of textUnits(value)) {
       if (chars.length >= maxChars) { wasLimited = true; break; }
       chars.push(char);
     }
@@ -1302,7 +1326,7 @@
     if (!ctx || !name) return;
     ctx.save(); ctx.font = '9px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     const maxWidth = 88;
-    const chars = Array.from(String(name).replace(/[\u0000-\u001f\u007f-\u009f]+/g, ' ').trim());
+    const chars = textUnits(String(name).replace(/[\u0000-\u001f\u007f-\u009f]+/g, ' ').trim());
     const label = fitText(ctx, chars.join(''), maxWidth, 128);
     if (!label) { ctx.restore(); return; }
     const w = Math.min(maxWidth + 8, ctx.measureText(label).width + 8);
