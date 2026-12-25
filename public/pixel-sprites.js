@@ -1335,6 +1335,7 @@
     const phase = Number.isFinite(rawFrame) ? ((rawFrame % 4) + 4) % 4 : 0;
     const movementBlend = movementBlendFor(r);
     const idlePhase = idlePhaseFor(r);
+    const activity = activityFor(r);
     // A restrained breathing loop keeps stopped residents from looking like
     // static cutouts. It vanishes while moving or doing an activity pose.
     // A fully eased stop should be visually identical to the canonical standing
@@ -1355,12 +1356,12 @@
     // Idle blink is centered on the caller's 4→0 phase seam. Measure circular
     // distance so wrapping the phase does not create an extra open-eye frame.
     const idleBlinkDistance = Math.min(idlePhase, 4 - idlePhase);
-    const idleBlink = !activity && stopped && idleBlinkDistance < 0.16;
+    const idleBlinkWindow = 0.20;
+    const idleBlink = !activity && stopped && idleBlinkDistance < idleBlinkWindow;
     const blink = (!stopped && Math.abs(phase - 2) < 0.12) || idleBlink;
     const d = transition
       ? (transition.blend >= 1 ? transition.to : transition.from)
       : normalizeDirection(dir);
-    const activity = activityFor(r);
     const idleBreath = Math.sin(idlePhase * Math.PI / 2) * (1 - movementBlend) * (activity ? 0 : 0.12);
     const actionPhase = activityPhaseFor(r, phase);
     const carriedItem = carriedItemFor(r);
@@ -1579,7 +1580,13 @@
           // Quiet poses close the eyes so sleep and meditation read differently
           // from a resident who is merely standing still.
           rect(5, 6, 2, 1, dark); rect(9, 6, 2, 1, dark);
-        } else if (blink) { rect(5, 6, 2, 1, dark); rect(9, 6, 2, 1, dark); }
+        } else if (blink) {
+          if (idleBlinkAmount > 0.5) {
+            rect(5, 6, 2, 1, dark); rect(9, 6, 2, 1, dark);
+          } else {
+            rect(5, 6, 1, 1, p.eye || dark); rect(10, 6, 1, 1, p.eye || dark);
+          }
+        }
         else { rect(5, 6, 1, 1, p.eye || dark); rect(10, 6, 1, 1, p.eye || dark); }
         rect(7, 8, 2, 1, '#b66f68');
         // A small directional skin-light pass gives the face a readable plane at
