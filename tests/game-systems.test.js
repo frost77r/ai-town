@@ -1299,6 +1299,48 @@ test('normal tool crafting travel still requires a free output slot', () => {
   assert.ok(!decision.candidates.some((candidate) => candidate.target_location === 'workshop' && candidate.activity === '前往工坊制作物品'));
   assert.deepEqual(own.inventory, { hoe: 1, wood: 2, stone: 2 });
 });
+test('fishing batches consume one rod durability per fish and reject overuse atomically', () => {
+  const state = town._getState();
+  const resident = state.residents.mei;
+  resident.location = 'river';
+  resident.inventory = { wooden_rod: 1 };
+  resident.toolDurability = { wooden_rod: 2 };
+  resident.inventoryCapacity = 24;
+  state.resources['river-fish'] = { remaining: 4, nextDay: state.day };
+
+  assert.equal(town.collectResource('mei', 'river-fish', 2), true);
+  assert.equal(resident.inventory.fish, 2);
+  assert.equal(resident.toolDurability.wooden_rod, 0);
+  assert.equal(state.resources['river-fish'].remaining, 2);
+
+  const beforeInventory = { ...resident.inventory };
+  assert.equal(town.collectResource('mei', 'river-fish', 1), false);
+  assert.deepEqual(resident.inventory, beforeInventory, 'overuse must not add a fish');
+  assert.equal(state.resources['river-fish'].remaining, 2, 'overuse must not consume node stock');
+  assert.equal(resident.toolDurability.wooden_rod, 0, 'overuse must not consume durability');
+});
+
+test('local fishing candidates respect batch rod durability', () => {
+  const state = town._getState();
+  const resident = state.residents.mei;
+  const definition = town.RESIDENTS.find((entry) => entry.id === 'mei');
+  resident.location = 'river';
+  resident.inventory = { wooden_rod: 1 };
+  resident.toolDurability = { wooden_rod: 2 };
+  resident.inventoryCapacity = 24;
+  state.resources['river-fish'] = { remaining: 4, nextDay: state.day };
+
+  const decision = town.fallbackDecision(definition, resident, {
+    gameMinutes: 12 * 60, day: state.day, weather: '晴', seed: 'fish-durability-candidates',
+    world: state, residents: town.RESIDENTS, snapshot: state.residents,
+  });
+  assert.ok(decision.candidates.some((candidate) => candidate.activity === 'gather:river-fish:1'));
+  assert.ok(decision.candidates.some((candidate) => candidate.activity === 'gather:river-fish:2'));
+  assert.ok(!decision.candidates.some((candidate) => candidate.activity === 'gather:river-fish:3'));
+  assert.deepEqual(resident.inventory, { wooden_rod: 1 }, 'candidate generation remains read-only');
+  assert.equal(resident.toolDurability.wooden_rod, 2, 'candidate generation does not spend durability');
+});
+
 test('invalid market quotes fall back to bounded item prices for sale and purchase', () => {
   const state = town._getState();
   const resident = state.residents.mei;
