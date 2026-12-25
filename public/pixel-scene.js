@@ -950,17 +950,27 @@
         ctx.strokeStyle = '#d8e2c0'; ctx.lineWidth = 1;
         ctx.beginPath(); ctx.moveTo(pickX - 4, pickY + 1); ctx.lineTo(pickX + 4, pickY - 1); ctx.stroke();
         ctx.fillStyle = '#88b6a4'; ctx.fillRect(point.x - 9, point.y + 1, 3, 3);
-        // Chips arc away from the impact point on a continuous per-resident
-        // cycle. Keeping the cycle deterministic avoids every miner striking in
-        // lockstep, and the eased alpha makes each burst fade rather than pop.
+        // Time the strike accent and stone chips from one deterministic cycle.
+        // The short impact flash lands at the downswing, while the fragments
+        // travel on smooth arcs and fade out before the next mining beat.
         if (!reduceMotion) {
-          const burst = (phase * .7 + residentPhase(resident.id) * 4) % (Math.PI * 2);
-          const burstLife = (burst % (Math.PI * 2)) / (Math.PI * 2);
-          if (burstLife < .72) {
-            ctx.globalAlpha *= 1 - burstLife / .72;
-            ctx.fillStyle = '#d8e2c0';
-            ctx.fillRect(point.x + 12 + burstLife * 6, point.y - 8 - Math.sin(burstLife * Math.PI) * 5, 2, 2);
-            ctx.fillRect(point.x + 15 + burstLife * 4, point.y - 4 - Math.sin(burstLife * Math.PI) * 3, 1, 1);
+          const impact = (phase * .7 + residentPhase(resident.id) * 4) % (Math.PI * 2);
+          const impactLife = impact / (Math.PI * 2);
+          if (impactLife < .72) {
+            const flight = impactLife / .72;
+            const fade = 1 - flight;
+            ctx.globalAlpha *= fade;
+            ctx.fillStyle = '#e7efcf';
+            ctx.fillRect(point.x + 13 + flight * 5, point.y - 9 - Math.sin(flight * Math.PI) * 6, 2, 2);
+            ctx.fillStyle = '#a8c1a4';
+            ctx.fillRect(point.x + 15 + flight * 4, point.y - 4 - Math.sin(flight * Math.PI) * 4, 2, 2);
+            ctx.fillRect(point.x + 11 + flight * 3, point.y - 2 - Math.sin(flight * Math.PI) * 3, 1, 1);
+            if (flight < .16) {
+              ctx.globalAlpha *= 1 - flight / .16;
+              ctx.fillStyle = '#fff5ce';
+              ctx.fillRect(point.x + 11, point.y - 7, 4, 1);
+              ctx.fillRect(point.x + 13, point.y - 9, 1, 4);
+            }
           }
         }
       } else if (/gather|forage|采集|采摘|harvest|收/.test(activity)) {
