@@ -887,10 +887,11 @@
       for (const mark of dewMarks) {
         const x = mark.x * tile + (mark.side ? 10 : 4);
         const y = mark.y * tile + (mark.side ? 7 : 11);
-        ctx.globalAlpha = morning * .42;
+        const pulse = reduceMotion ? .5 : Math.sin(now / 1050 + mark.x * .71 + mark.y * .53) * .5 + .5;
+        ctx.globalAlpha = morning * (.28 + pulse * .22);
         ctx.fillStyle = '#a9c9a0';
         ctx.fillRect(x - 1, y, 3, 1);
-        ctx.globalAlpha = morning * .76;
+        ctx.globalAlpha = morning * (.48 + pulse * .34);
         ctx.fillStyle = '#e3e9bb';
         ctx.fillRect(x, y, 1, 1);
       }
