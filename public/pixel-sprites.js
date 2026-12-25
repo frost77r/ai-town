@@ -550,6 +550,8 @@
     else if (/针|线|缝|needle|thread/.test(item)) kind = 'sewing';
     else if (/面包|bread/.test(item)) { kind = 'food'; variant = 'bread'; }
     else if (/蜂蜜|奶酪|cheese|honey/.test(item)) { kind = 'food'; variant = 'jar'; }
+    else if (/鸡蛋|鸭蛋|egg/.test(item)) { kind = 'food'; variant = 'egg'; }
+    else if (/牛奶|羊奶|奶瓶|milk/.test(item)) { kind = 'food'; variant = 'milk'; }
     else if (/食物|菜肴|food|meal/.test(item)) kind = 'food';
     else return;
 
@@ -648,7 +650,15 @@
     } else if (kind === 'sewing') {
       rect(x, y + 1, 5, 3, '#b48bc3'); rect(x + 2, y, 1, 3, '#c9d0b5'); rect(x + 3, y, 2, 1, '#e87570');
     } else if (kind === 'food') {
-      rect(x, y + 2, 5, 2, '#e7d7a4'); rect(x + 1, y, 3, 2, '#e58b62'); rect(x + 2, y - 1, 1, 1, '#78a85e');
+      if (variant === 'egg') {
+        rect(x + 1, y + 1, 4, 4, '#efe5cb'); rect(x + 2, y, 2, 1, '#fff7df');
+        rect(x + 2, y + 2, 1, 1, '#d7c9aa');
+      } else if (variant === 'milk') {
+        rect(x + 1, y + 1, 4, 4, '#e9f1e8'); rect(x + 2, y, 2, 1, '#c7d8df');
+        rect(x + 2, y + 2, 2, 1, '#78c7db'); rect(x + 2, y + 4, 2, 1, '#fffdf4');
+      } else {
+        rect(x, y + 2, 5, 2, '#e7d7a4'); rect(x + 1, y, 3, 2, variant === 'bread' ? '#cf8a4e' : '#e58b62'); rect(x + 2, y - 1, 1, 1, '#78a85e');
+      }
     } else {
       rect(x + 1, y, 3, 4, '#78c7db'); rect(x + 2, y - 1, 1, 1, '#c9d0b5'); rect(x + 2, y + 1, 1, 2, '#d8e8ee');
     }
