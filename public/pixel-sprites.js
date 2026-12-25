@@ -125,7 +125,12 @@
 
   function paletteFor(r) {
     if (r && typeof r === 'object') {
-      const ids = [r.id, r.residentId, r.name].map(residentKey).filter(Boolean);
+      // Resident snapshots can be live adapters rather than plain objects. A stale
+      // identity getter should fall through to the next identity/default palette,
+      // not abort the render loop before the sprite can be drawn.
+      const ids = ['id', 'residentId', 'name']
+        .map((field) => residentKey(safeOption(r, field)))
+        .filter(Boolean);
       for (const id of ids) {
         if (Object.prototype.hasOwnProperty.call(residentPalette, id)) return residentPalette[id];
         if (Object.prototype.hasOwnProperty.call(byName, id) && residentPalette[byName[id]]) return residentPalette[byName[id]];
