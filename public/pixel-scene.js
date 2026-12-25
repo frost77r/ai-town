@@ -1473,6 +1473,35 @@
       }
       ctx.restore();
     }
+    function drawBuildingSunShadows(now = elapsed) {
+      const hour = ((smoothClock(now) % 1440) + 1440) % 1440 / 60;
+      // Long low-angle light gives larger buildings a soft cast shadow at dawn
+      // and dusk. Keep the mark on open grass only: paths, doors, landmarks and
+      // all collision/interaction geometry remain untouched.
+      const lowSun = hour >= 5 && hour < 6 ? hour - 5
+        : hour >= 6 && hour < 9 ? 1 - clamp((hour - 6) / 3, 0, 1)
+          : hour >= 16 && hour < 19 ? clamp((hour - 16) / 3, 0, 1)
+            : hour >= 19 && hour < 20 ? 1 - clamp(hour - 19, 0, 1) : 0;
+      if (lowSun <= .02) return;
+      const direction = hour < 12 ? -1 : 1;
+      const length = reduceMotion ? 1 : 1 + Math.round(lowSun * 2);
+      ctx.save();
+      ctx.fillStyle = '#354735';
+      ctx.globalAlpha = .035 + lowSun * .055;
+      for (const buildingData of map.buildings || []) {
+        const edgeX = direction < 0 ? buildingData.x - 1 : buildingData.x + buildingData.w;
+        for (let y = buildingData.y + 1; y < buildingData.y + buildingData.h; y += 2) {
+          for (let step = 0; step < length; step += 1) {
+            const x = edgeX + direction * step;
+            const code = canonicalTile(map.tiles?.[y]?.[x]);
+            if (!['g', 'G'].includes(code) || isHomeLand(x, y)
+              || nearAnchor(x, y) || isRoad(x + .5, y + .5)) continue;
+            ctx.fillRect(x * tile + 2, y * tile + 12, tile - 4, 2);
+          }
+        }
+      }
+      ctx.restore();
+    }
     function drawTreeDapple(now = elapsed) {
       const hour = ((smoothClock(now) % 1440) + 1440) % 1440 / 60;
       // Sunlit canopy flecks peak around midday and fade cleanly at dusk. Keep
@@ -1722,6 +1751,7 @@
       renderStaticLayer();
       ctx.drawImage(staticCanvas, 0, 0);
       drawTreeShadows(elapsed);
+      drawBuildingSunShadows(elapsed);
       drawTreeDapple(elapsed);
       drawCanopyLight(elapsed);
       drawMoonlitCanopy(elapsed);
