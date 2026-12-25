@@ -34,7 +34,7 @@
 `paths` 描述主路、三条独立跨河路线、建筑门前支路，以及矿点、钓点和果园等连接。`pathById` 是路径 ID → `paths` 原对象的索引，便于交互或导航层从 `interactable.path`、crossing 的 `path` 等引用直接解析路径；未定义的 ID 返回 `undefined`。每个交互点现在也带有 `path`，明确其 `access` 格所在的推荐接驳路径；路径索引不替代实际碰撞校验。`pathNodeIndex` 按路径中显式声明的节点坐标（`"x,y"`）映射到匹配数组，每项含原路径引用、`pathId`、节点序号与坐标；共享交叉口会保留多个路径命中，未声明为节点的中间格不会自动出现。`pathTileIndex` 则把每条路径的节点与水平/垂直线段中间格都展开到坐标键，每个命中含 `path`、`pathId`、`segment`、`step` 和格坐标；同一路径在一个格只保留一次，适合沿显式节点做平滑插值、判断居民当前是否位于某条路径，仍不替代对整段路径格的寻路与碰撞校验。`pathTilesById` 按路径 ID 提供同一批展开记录，便于一次取出一条完整路径的所有格子，无需扫描全局坐标索引；两种索引中的记录引用相同。`pathGraph` 是本轮新增的路径邻接表：每个路径 ID 对应直接相交的路径及其共享坐标 `junctions`，由已展开的路径格交集建立；居民寻路可先在路径图上找路径序列，再沿交点与路径节点移动。`pathStepsById` 是按路径方向排列的逐格记录数组（相邻元素必为四方向相邻格，交汇节点不重复），适合 PixelScene 做恒速插值；`pathDistanceById` 是对应路径的逐格步数。`pathSegmentsById` 将每条逐格路径压缩成连续同向段，每段包含 `from/to`、`direction`、起止 step 索引和格数，渲染器可按段做恒速插值而不在每帧重新扫描节点。`pathStepIndex` 是本轮新增的反向逐格索引：按 `"x,y"` 映射到所有经过该格的 `{pathId,index,step,previous,next,fromDirection,toDirection}`，其中 `index` 可直接回查 `pathStepsById[pathId][index]`，`step`、`previous`、`next` 与逐格数组共享对象引用；路线首尾的缺失邻居和对应方向为 `null`。`fromDirection` 表示从前一格进入当前格的方向，`toDirection` 表示从当前格驶向后一格的方向，适合移动插值层做逐格朝向更新而无需重新比较坐标。交叉口会保留多条路径的命中，适合居民沿路移动时从当前位置恢复路线进度或选择后续路径；它只索引显式路线格，不把格子扩展成新的寻路边。`locationPathIndex` 是地点 ID → anchor 所在路径 ID 数组的直接索引，让导航层可以从 `server.js` 的地点 ID 选择起始路段；它由 `anchors` 与展开路径自动推导，不额外复制路线数据。`locationRouteIndex[from][to]` 是本轮新增的地点间最短路径网络路由，包含 `pathIds` 与对应的 `junctions`；同地点或没有路径图连接时为 `null`。它采用无权 BFS，只描述路径图上的建议序列，不展开居民逐格运动；实际移动仍要按当前坐标选接驳点，并逐格校验 `terrainRules`，跨河只能使用桥。图不隐式连接仅相邻但不共享格子的路线，也不替代 `terrainRules` 碰撞校验。路径节点必须保持水平或垂直，地图加载时的展开不会补出对角线。`crossings` 为每座木桥提供稳定 ID、占地区域、两岸接驳格和对应路径 ID，供渲染器绘制桥面/桥头或移动层判定跨河路线。寻路/插值应避免建筑占地、河水、栅栏、树和矿石格；跨河只能经桥。东岸钓点与果园支路沿 y=28 土路连接，接入住宅门廊路线但不穿过住宅围栏或住宅占地。菜园东侧在 y=21、23、25 处开有操作门格，北/中/南菜畦分别可从 `(5,21)`、`(5,23)`、`(5,25)` 触达。建筑的 `entry.access` 与对应 doorstep 路径起点是门外站立格，建筑门格本身仍属于不可通行的建筑占地；门前道路不会把门格改成可走格。
 
 
-`districts`、`farmPlots`、`waterway` 和 `locationDirectory` 是地图目录：`districts` 为北侧草甸、中央村绿地、社区农田、河谷和东岸果园提供显示边界、氛围色调与地标 ID；`districtById` 按稳定 ID 直接定位单个区块，`districtsByTile` 以 `"x,y"` 为键返回覆盖该格的区块数组（区块允许重叠，按声明顺序排列），`districtsByLandmark` 按地标 ID 返回相关区块；`farmPlots` 显式记录三块可种植田垄的边界、作物行、操作门和接驳路径，后续生长状态可覆盖在静态字符图上；`waterway` 提供河流中心线、宽度、两岸标签、桥 ID 与钓点目录，便于连续水面动画和交互提示；`locationDirectory` 由 `buildings`、`anchors`、`locationPathIndex` 和 `interactables` 派生，按 server.js 地点 ID 直接取得地点名、建筑、门口、路径和交互点。`locationAnchorIndex` 以 `"x,y"` 为键返回 anchor 对应地点目录项数组，使用数组以兼容未来地点共用停留格。它们都是地图元数据，不改变服务器状态。
+`districts`、`farmPlots`、`waterway` 和 `locationDirectory` 是地图目录：`districts` 为北侧草甸、中央村绿地、社区农田、河谷和东岸果园提供显示边界、氛围色调与地标 ID；`districtById` 按稳定 ID 直接定位单个区块，`districtsByTile` 以 `"x,y"` 为键返回覆盖该格的区块数组（区块允许重叠，按声明顺序排列），`districtsByLandmark` 按地标 ID 返回相关区块；`farmPlots` 显式记录三块可种植田垄的边界、作物行、操作门和接驳路径，后续生长状态可覆盖在静态字符图上；`waterway` 提供河流中心线、宽度、两岸标签、逐行西/东岸坐标、桥 ID、河水坐标索引与钓点目录，便于连续水面动画、岸边效果和交互命中；`locationDirectory` 由 `buildings`、`anchors`、`locationPathIndex` 和 `interactables` 派生，按 server.js 地点 ID 直接取得地点名、建筑、门口、路径和交互点。`locationAnchorIndex` 以 `"x,y"` 为键返回 anchor 对应地点目录项数组，使用数组以兼容未来地点共用停留格。它们都是地图元数据，不改变服务器状态。
 
 `terrainRules` 是前端地图层的移动/碰撞词汇：`walkable` 为允许居民经过的字符，`blocked` 为阻挡字符，`bridge` 标明允许跨水的格子，`interactionOnly`（`t` 耕地、`c` 作物）用于避免把农田格当一般通道；`movement` 明确网格移动、禁止对角线和只能经木桥过水。`tileMetadata` 为每个图例字符提供统一的 `surface/walkable/solid/atlas` 语义（河水额外标记 `water`，木桥额外标记 `bridge`），渲染器可据此选择 CC0 图集切片或代码补画，而不必重复维护字符判断。`renderHints` 提供图集步长、分层顺序、像素化开关、补画调色板与水面/树叶/灯光/昼夜过渡周期；这些是连续动画的渲染建议，不影响地图状态。`decorationsByType` 是本轮新增的类型分组索引，按 `tree`、`fence`、`flower`、`lamp`、`mineral` 返回对应装饰数组，便于渲染层分批绘制或交互层按类型筛选，无需扫描全部装饰。其成员与 `decorations`、`decorationIndex` 中的对象为同一引用；没有该类型时键不存在。该索引和坐标索引由同一 tiles 网格构建，坐标与字符图例保持一致。`spawnZones` 给测试、场景初始化或后续玩家生成提供带 bounds 与允许地形的候选区域；这些是静态地图元数据，不会覆盖服务端居民决策。
 
@@ -86,13 +86,13 @@
 
 `mapContract` 是可供其他前端模块读取的轻量契约摘要：包含尺寸、12 个地点 ID、地形符号、桥-only 过河、建筑门格保持实体等保证，以及常用索引名称。它不复制地图状态，适合场景初始化时做兼容检查。
 
-`mapQueries` 提供不改变数据的安全查询：`tileAt(x,y)` 越界返回 `null`；`isWalkable(x,y,allowInteraction)` 按 `terrainRules` 判断可走格（可选将耕地/作物作为交互格）；`location(id)`、`route(from,to)`、`pathSteps(id)` 返回地点目录、建议路线或逐格路径；`interactablesAt(x,y,'access'|'target')` 反查操作站立格或资源格；`decorationsAt(type)` 按 `tree`、`fence`、`flower`、`lamp`、`mineral` 取装饰。查询结果沿用原对象引用，未知 ID 返回 `null` 或空数组，Canvas/输入层无需重复边界判断。
+`mapQueries` 提供不改变数据的安全查询：`tileAt(x,y)` 越界返回 `null`；`isWalkable(x,y,allowInteraction)` 按 `terrainRules` 判断可走格（可选将耕地/作物作为交互格）；`location(id)`、`route(from,to)`、`pathSteps(id)` 返回地点目录、建议路线或逐格路径；`waterAt(x,y)` 与 `shorelineAt(x,y)` 直接反查河水/西东岸坐标；`interactablesAt(x,y,'access'|'target')` 反查操作站立格或资源格；`decorationsAt(type)` 按 `tree`、`fence`、`flower`、`lamp`、`mineral` 取装饰。查询结果沿用原对象引用，未知 ID 返回 `null` 或空数组，Canvas/输入层无需重复边界判断。
 
-`validate()` 还会比较这 12 个 ID 与服务端地点表的固定顺序，并检查网格/变体网格尺寸、每格变体范围、图例与图块元数据符号一致、anchor/建筑 ID 精确对齐、建筑完整占地与门外接驳、门口朝向指向室外、显式路线正交且逐格相邻可走、三座桥的完整桥面及其路径覆盖两岸、菜畦操作门、交互点 access 相邻可走且位于所声明路径以及地点引用有效。它不会在加载时自动运行或修改地图；结果形如 `{ok,errors,checked}`，开发期或自动化 smoke test 可用 `errors` 定位地图契约回归，运行时不应把该检查当作服务器存档/状态校验。
+`validate()` 还会比较这 12 个 ID 与服务端地点表的固定顺序，并检查网格/变体网格尺寸、每格变体范围、图例与图块元数据符号一致、anchor/建筑 ID 精确对齐、建筑完整占地与门外接驳、门口朝向指向室外、显式路线正交且逐格相邻可走、三座桥的完整桥面及其路径覆盖两岸、河流中心线逐行覆盖且与水面/两岸索引一致、菜畦操作门、交互点 access 相邻可走且位于所声明路径以及地点引用有效。它不会在加载时自动运行或修改地图；结果形如 `{ok,errors,checked}`，开发期或自动化 smoke test 可用 `errors` 定位地图契约回归，运行时不应把该检查当作服务器存档/状态校验。
 
 ## 验证
 
-本轮复核地图数据与上一轮的服务器地点契约：`PixelMap.validate()` 检查 64×48 地形/变体网格、图例、12 个地点/建筑 ID、建筑完整占地与朝外门口、33 条路线逐格相邻可走且正交、3 座完整木桥及两岸接驳、3 块菜畦操作门、25 个交互点 access 可走相邻且位于声明路径；smoke check 返回 `{ok:true, errors:[], checked:{locations:12, buildings:12, paths:33, crossings:3, farmPlots:3, interactables:25}}`。本轮 `npm test` 通过（56 项）。
+本轮复核地图数据与上一轮的服务器地点契约：`PixelMap.validate()` 检查 64×48 地形/变体网格、图例、12 个地点/建筑 ID、建筑完整占地与朝外门口、33 条路线逐格相邻可走且正交、3 座完整木桥及两岸接驳、3 块菜畦操作门、25 个交互点 access 可走相邻且位于声明路径、河流中心线和岸线索引；smoke check 返回 `{ok:true, errors:[], checked:{locations:12, buildings:12, paths:33, crossings:3, farmPlots:3, interactables:25}}`。本轮 `npm test` 通过（56 项）。
 
 ## 第 8 轮 loop 记录（2026-12-24）
 
@@ -100,5 +100,12 @@
 - 增强静态完整性检查：变体网格必须与地形网格等尺寸，且每个变体整数落在该地形的变体数量内；图例符号必须与地形元数据一一对应；门口朝向需与门到室外接驳格方向一致。
 - 不改 `server.js`、行为 API、居民/存档状态或其他文件；本轮仅改 `public/pixel-map.js` 和 `docs/pixel-map.md`。
 - 验证：地图 smoke check 通过，地点 12 / 建筑 12 / 路径 33 / 桥 3 / 田块 3 / 交互点 25；`npm test` 56/56 通过。
+
+## 第 9 轮 loop 记录（2026-12-25）
+
+- 先核对 `server.js` 的地点表与上一轮契约收口，保留既有 64×48 地图、12 个地点、33 条路线、三座桥和 25 个交互点。
+- 增强 `waterway`：由既有弯曲中心线推导逐行西/东岸坐标，并提供河水与岸线坐标索引以及 `waterAt` / `shorelineAt` 查询，供 Canvas 水面动画、岸边效果、钓鱼命中和迷你地图使用。
+- 增强 `validate()`：检查河流中心线逐行覆盖、中心线周围水面与西东岸索引一致，避免渲染/交互层拿到脱离实际 tiles 的河流元数据。
+- 本轮仅修改 `public/pixel-map.js` 与 `docs/pixel-map.md`；不改 `server.js`、行为 API、居民/存档状态或其他文件。
 
 历史审计文档记录了 3D 资产阶段，不代表当前方向；主视图按已定版的 2D Canvas 像素地图契约演进。旧 Three.js 资产不属于本轮修改范围。

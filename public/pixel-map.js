@@ -498,9 +498,27 @@
     centerline: Array.from({ length: rows }, (_, y) => ({ x: 43 + Math.round(Math.sin(y / 5) * 2), y })),
     width: 5,
     banks: { west: { x: 38, label: '西岸' }, east: { x: 48, label: '东岸' } },
+    shorelines: [],
     crossings: crossings.map((crossing) => crossing.id),
     fishingSpots: ['river-fishing-west', 'river-fishing-east'],
   };
+  // The river meanders, so fixed representative bank labels are not enough for
+  // shoreline effects, fishing hints, or minimap overlays. Derive the two
+  // walkable-bank columns from the same centerline used by the water tiles.
+  waterway.shorelines = waterway.centerline.map(({ x, y }) => ({
+    y,
+    west: { x: x - 3, y },
+    east: { x: x + 3, y },
+  }));
+  waterway.tileIndex = Object.create(null);
+  waterway.shorelineIndex = Object.create(null);
+  for (let y = 0; y < rows; y += 1) for (let x = 0; x < cols; x += 1) {
+    if (tiles[y][x] === 'w') waterway.tileIndex[`${x},${y}`] = { x, y };
+  }
+  for (const shoreline of waterway.shorelines) {
+    waterway.shorelineIndex[`${shoreline.west.x},${shoreline.west.y}`] = { ...shoreline.west, side: 'west' };
+    waterway.shorelineIndex[`${shoreline.east.x},${shoreline.east.y}`] = { ...shoreline.east, side: 'east' };
+  }
 
   // A compact directory joins server location IDs to the map objects that a
   // scene or navigation layer needs most often. It is derived from the source
@@ -978,6 +996,14 @@
       if (!crossingSteps.has(`${west.x},${west.y}`) || !crossingSteps.has(`${east.x},${east.y}`)) add(`crossing ${crossing.id} path does not reach both banks`);
       if (!mapQueries.isWalkable(west.x, west.y) || !mapQueries.isWalkable(east.x, east.y)) add(`crossing ${crossing.id} bank access is blocked`);
     }
+    if (!Array.isArray(waterway.centerline) || waterway.centerline.length !== rows) add('waterway centerline does not cover every row');
+    for (const center of waterway.centerline || []) {
+      if (!inBounds(center.x, center.y)) add(`waterway centerline is out of bounds at ${center.x},${center.y}`);
+      if (tiles[center.y]?.[center.x] !== 'w' && tiles[center.y]?.[center.x] !== 'b') add(`waterway centerline does not match water at ${center.x},${center.y}`);
+      const shoreline = waterway.shorelineIndex[`${center.x - 3},${center.y}`];
+      const opposite = waterway.shorelineIndex[`${center.x + 3},${center.y}`];
+      if (!shoreline || !opposite) add(`waterway shoreline is missing at ${center.x},${center.y}`);
+    }
     for (const plot of farmPlots) {
       if (!inBounds(plot.gate.x, plot.gate.y) || tiles[plot.gate.y]?.[plot.gate.x] !== 'r') add(`farm plot ${plot.id} gate is not a road tile`);
       if (!(pathTileIndex[coordKey(plot.gate)] || []).some((candidate) => candidate.pathId === plot.accessPath)) add(`farm plot ${plot.id} has no access path`);
@@ -1005,6 +1031,8 @@
     location(id) { return locationDirectory[id] || null; },
     route(from, to) { return locationRouteIndex[from]?.[to] ?? null; },
     pathSteps(id) { return pathStepsById[id] || []; },
+    waterAt(x, y) { return waterway.tileIndex[`${x},${y}`] || null; },
+    shorelineAt(x, y) { return waterway.shorelineIndex[`${x},${y}`] || null; },
     interactablesAt(x, y, mode = 'target') {
       const index = mode === 'access' ? interactableAccessIndex : interactableIndex;
       return index[`${x},${y}`] || [];
@@ -1023,7 +1051,7 @@
       interactionAccessIsWalkable: true,
       residentAnchorsAreOutdoor: true,
     },
-    indexes: ['locationDirectory', 'pathTileIndex', 'pathStepIndex', 'interactableById', 'landmarkById'],
+    indexes: ['locationDirectory', 'pathTileIndex', 'pathStepIndex', 'interactableById', 'landmarkById', 'waterAt', 'shorelineAt'],
   };
 
   window.PixelMap = { tile: 16, cols, rows, tiles, tileVariants, renderHints, mapMeta, mapContract, mapQueries, validate, tileLegend, locationOrder, buildings, buildingById, buildingTileIndex, buildingDoorIndex, buildingAccessIndex, anchors, locationAnchorIndex, paths, pathById, pathNodeIndex, pathTileIndex, pathTilesById, pathStepsById, pathStepIndex, pathDistanceById, pathSegmentsById, pathGraph, locationPathIndex, locationRouteIndex, crossings, interactables, landmarks, landmarkById, landmarksByTile, interactionRules, interactionResourceByType, resourceRules, interactableIndex, interactableAccessIndex, interactableById, interactablesByLocation, interactablesByAction, interactablesByType, interactablesByLocationAndAction, terrainRules, tileMetadata, decorations, decorationIndex, decorationsByType, spawnZones, districts, districtById, districtsByTile, districtsByLandmark, farmPlots, waterway, locationDirectory, locationProfiles, regions, sandbox };
