@@ -65,7 +65,7 @@
     // cyclic or malformed objects to recurse indefinitely.
     const level = Number(depth) || 0;
     if (level >= 4) return '';
-    const fields = ['activity', 'action', 'subActivity', 'currentActivity', 'key', 'type', 'name', 'label', 'text', 'value', 'id'];
+    const fields = ['activity', 'action', 'subActivity', 'currentActivity', 'activityKey', 'actionKey', 'activityType', 'actionType', 'key', 'type', 'name', 'label', 'text', 'value', 'id'];
     for (const field of fields) {
       const candidate = value[field];
       if (candidate == null || candidate === '') continue;
