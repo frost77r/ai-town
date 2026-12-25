@@ -1157,9 +1157,9 @@
     ctx.translate(workLean, bob + activityBob + toolImpact);
     const rect = (x, y, w, h, color) => { ctx.fillStyle = color; ctx.fillRect(x - 8, y - 20, w, h); };
     const outlineRect = (x, y, w, h) => rect(x, y, w, h, contour);
-    const leg = seated || groundWork ? 0 : gait + activitySway;
-    const footLeg = seated || groundWork ? 0 : leg + passStep;
-    const arm = seated ? 0 : -gait + workReach - activitySway * 0.5;
+    const leg = (gait + activitySway) * movingLegFactor;
+    const footLeg = leg + passStep;
+    const arm = seated ? 0 : (-gait + workReach - activitySway * 0.5) * movingLegFactor;
     // Ground-work crouches lower the torso, head, arms and props as one unit,
     // while the shoes stay on the contact plane above. This keeps the oval
     // shadow attached to the feet and makes tending actions read as a bend.
