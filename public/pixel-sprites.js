@@ -699,7 +699,12 @@
     const x = actionSideFor(dir) < 0 ? 2 : 11;
     const y = 13;
     if (kind === 'fish') {
-      rect(x, y, 4, 2, '#78c7db'); rect(x + 4, y, 2, 2, '#e9d29a'); rect(x + 1, y, 1, 1, '#3b4947');
+      // Layered side-profile river fish: forked tail, dorsal fin, bright belly,
+      // and a single eye stay legible at the tiny carried-prop scale.
+      rect(x, y + 1, 2, 1, '#5c9fb2'); rect(x +  1, y, 3, 3, '#78c7db');
+      rect(x + 2, y + 1, 3, 2, '#91d5df'); rect(x + 2, y + 2, 2, 1, '#e9d29a');
+      rect(x + 4, y + 1, 2, 1, '#78c7db'); rect(x + 5, y, 1, 1, '#5c9fb2');
+      rect(x + 2, y + 1, 1, 1, '#3b4947'); rect(x + 3, y, 1, 1, '#5c9fb2');
     } else if (kind === 'produce') {
       if (variant === 'seed' || variant === 'turnipSeed' || variant === 'beanSeed') {
         rect(x + 1, y + 1, 3, 2, variant === 'beanSeed' ? '#718c4d' : '#8e6541');
