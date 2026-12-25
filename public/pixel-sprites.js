@@ -490,17 +490,16 @@
       const waterArc = (1 - Math.cos(cycle * Math.PI / 2)) * 1.5;
       mark(far, 12, 2, 1, '#78c7db'); mark(far + side, 11 + waterArc, 1, 1, '#bfe8ee');
     } else if (activity === 'chopping') {
-      const brace = hand - side * (2 + rhythm[4] * 1.5);
       const gripY = 10 - toolLift * 0.7;
       mark(hand, 6 - toolLift, 1, 9, wood); mark(hand - side, 5 - toolLift, 4, 2, metal);
       mark(hand + side * 3, 7 - toolLift, 1, 2, metal);
-      // Put two small, visible hands over the shaft rather than floating beside
-      // it. The resident-specific grip bias changes wrist spacing, while both
-      // palms follow the same eased swing and stay aligned through loop wrap.
+      // Both palms now sit on the visible shaft at separate heights. Keep the
+      // lower wrist close enough to read as a two-handed grip, but avoid the
+      // old detached brace below the tool; personal grip spacing remains subtle.
       mark(hand - 1, gripY, 3, 2, p.shirt);
       mark(hand + side * (1 + rhythm[4] * 0.35), gripY + 1, 2, 1, p.skin);
-      mark(brace, 12 - toolLift * 0.45, 2, 3, p.shirt);
-      mark(brace + side, 13 - toolLift * 0.45, 2, 1, p.skin);
+      mark(hand - 1, gripY + 3, 3, 2, p.shirt);
+      mark(hand + side * (1 + rhythm[4] * 0.35), gripY + 4, 2, 1, p.skin);
     } else if (activity === 'cooking') {
       mark(5, 14, 6, 3, '#6c5142'); mark(4, 13, 8, 1, metal);
       mark(6, 12 - leftBeat * 1.2, 1, 1, '#f2d17b'); mark(9, 11 + rightBeat * 1.2, 1, 2, '#f2d17b');
@@ -508,14 +507,15 @@
       mark(4, 11, 4, 4, '#e7d7a4'); mark(8, 12, 4, 3, '#e7d7a4');
       mark(7, 12, 1, 3, '#735647'); mark(10, 13, 1, 1, '#735647');
     } else if (activity === 'mining') {
-      const brace = hand - side * (2 + rhythm[4] * 1.5);
       const gripY = 11 - toolLift * 0.7;
       mark(hand, 8 - toolLift, 1, 8, wood); mark(hand - side, 7 - toolLift, 5, 2, metal);
       mark(hand + side * 3, 9 - toolLift, 2, 1, metal);
+      // Keep both hands on the handle as the pick rises and falls; two vertically
+      // separated grip points read clearly without adding a floating side brace.
       mark(hand - 1, gripY, 3, 2, p.shirt);
       mark(hand + side * (1 + rhythm[4] * 0.35), gripY + 1, 2, 1, p.skin);
-      mark(brace, 12 - toolLift * 0.45, 2, 3, p.shirt);
-      mark(brace + side, 13 - toolLift * 0.45, 2, 1, p.skin);
+      mark(hand - 1, gripY + 3, 3, 2, p.shirt);
+      mark(hand + side * (1 + rhythm[4] * 0.35), gripY + 4, 2, 1, p.skin);
     } else if (activity === 'building' || activity === 'crafting') {
       mark(hand, 10 - actionLift, 1, 7, wood); mark(hand - side, 9 - actionLift, 4, 2, prop);
       mark(hand + side * 2, 12, 2, 2, '#d7b475');
