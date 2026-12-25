@@ -1635,6 +1635,42 @@
     return units;
   }
 
+  function cleanText(value, maxUnits) {
+    const text = String(value == null ? '' : value);
+    const limit = Math.max(1, Math.floor(Number(maxUnits) || 1));
+    const pieces = [];
+    let visibleUnits = 0;
+    let scannedUnits = 0;
+    let pendingControlSpace = false;
+    const scanLimit = limit * 8 + 32;
+    const controlOnly = /^[\u0000-\u001f\u007f-\u009f]+$/;
+    const append = (unit) => {
+      scannedUnits += 1;
+      if (scannedUnits > scanLimit) return;
+      if (controlOnly.test(unit)) {
+        pendingControlSpace = pieces.length > 0;
+        return;
+      }
+      if (visibleUnits >= limit) return;
+      if (pendingControlSpace && pieces.length && !pieces[pieces.length - 1].endsWith(' ')) pieces.push(' ');
+      pendingControlSpace = false;
+      pieces.push(unit.replace(/[\u0000-\u001f\u007f-\u009f]+/g, ' '));
+      visibleUnits += 1;
+    };
+    if (textSegmenter) {
+      for (const part of textSegmenter.segment(text)) {
+        if (visibleUnits >= limit || scannedUnits >= scanLimit) break;
+        append(part.segment);
+      }
+    } else {
+      for (const unit of text) {
+        if (visibleUnits >= limit) break;
+        append(unit);
+      }
+    }
+    return pieces.join('').trim();
+  }
+
   function measureTextSafe(ctx, text) {
     if (ctx && typeof ctx.measureText === 'function') {
       try {
@@ -1672,7 +1708,7 @@
 
   function drawBubble(ctx, text, px, py, options) {
     if (!ctx) return;
-    const content = String(text == null ? '' : text).replace(/[\u0000-\u001f\u007f-\u009f]+/g, ' ').trim();
+    const content = cleanText(text, 21);
     if (!content) return;
     const opts = options && typeof options === 'object' ? options : {};
     const alphaValue = Number(opts.alpha);
