@@ -1531,7 +1531,11 @@
           if (Math.hypot(panInertia.vx, panInertia.vy) < .08) panInertia = null;
           clampCamera();
         }
-        const blend = 1 - Math.exp(-delta / 85);
+        // Shorten the chase time while following a moving resident: the normal
+        // easing feels soft for camera acquisition, but leaves a speed-dependent
+        // gap behind a continuously moving target. Keep the slower ease at rest.
+        const followingWalk = autoFollow && followedResident && walks.has(followedResident);
+        const blend = 1 - Math.exp(-delta / (followingWalk ? 55 : 85));
         zoom += (aimZoom - zoom) * blend;
         camX += (aimCamX - camX) * blend;
         camY += (aimCamY - camY) * blend;
