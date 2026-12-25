@@ -142,6 +142,20 @@
   put(13, 50, 'r'); put(26, 50, 'r'); put(11, 64, 'r');
   for (const [x, y] of [[24, 48], [25, 48], [24, 49], [25, 49]]) put(x, y, 'm');
 
+  // A second small allotment gives the eastern edge of town usable growing
+  // space while keeping the wilderness trail and homes district distinct.
+  road(68, 35, 68, 44, 2);
+  patch(63, 39, 4, 6, 'G');
+  for (let y = 39; y <= 45; y += 1) { put(62, y, 'F'); put(68, y, 'F'); }
+  for (let x = 62; x <= 68; x += 1) { put(x, 38, 'F'); put(x, 46, 'F'); }
+  for (const y of [40, 42, 44]) {
+    patch(63, y - 1, 2, 2, 't');
+    for (let x = 63; x <= 64; x += 1) put(x, y, 'c');
+    put(65, y, 'r'); put(66, y, 'r'); put(67, y, 'r');
+  }
+  for (const y of [41, 43]) put(65, y, 'r');
+  put(68, 40, 'r');
+
   const buildings = [
     { id: 'square', name: '广场亭与公告屋', x: 10, y: 10, w: 5, h: 4, roof: '#c96a4b', wall: '#ead49a', door: { x: 12, y: 13, color: '#70452e' }, entry: { x: 12, y: 13, access: { x: 12, y: 14 } }, sign: '公告', signColor: '#fff0b8', windowColor: '#8bb8bd', trim: '#8e4938', windows: [{ x: 10, y: 12 }, { x: 14, y: 12 }] },
     { id: 'cafe', name: '暖炉咖啡馆', x: 16, y: 2, w: 8, h: 5, roof: '#674b76', wall: '#e4b887', door: { x: 20, y: 6, color: '#633d32' }, entry: { x: 20, y: 6, access: { x: 20, y: 7 } }, sign: '咖啡', signColor: '#ffe3a8', windowColor: '#9bc3bf', trim: '#493a5e', windows: [{ x: 17, y: 5 }, { x: 23, y: 5 }] },
@@ -273,6 +287,7 @@
     { id: 'west-forest-loop', nodes: [[7, 52], [10, 52], [10, 45], [5, 45], [5, 47]] },
     { id: 'west-quarry-link', nodes: [[26, 52], [26, 50], [26, 48]] },
     { id: 'west-meadow-herbs-link', nodes: [[7, 60], [20, 60], [20, 64], [11, 64]] },
+    { id: 'east-garden-loop', nodes: [[68, 35], [69, 35], [69, 40], [68, 40], [67, 40], [66, 40], [65, 40], [65, 42], [65, 44]] },
   ];
   const buildingById = Object.create(null);
   const buildingTileIndex = Object.create(null);
@@ -1085,9 +1100,14 @@
   const districts = [
     { id: 'north-meadow', name: '北风草甸', bounds: { x: 0, y: 0, w: 35, h: 10 }, tone: 'meadow', landmarks: ['cafe', 'library', 'quarry-stone'] },
     { id: 'village-green', name: '中央村绿地', bounds: { x: 7, y: 8, w: 29, h: 32 }, tone: 'village', landmarks: ['square', 'market', 'bakery', 'workshop'] },
+    { id: 'commercial-street', name: '石榴商业街', bounds: { x: 9, y: 1, w: 27, h: 31 }, tone: 'commercial', landmarks: ['cafe', 'library', 'market', 'bakery'] },
+    { id: 'town-square', name: '镇心广场', bounds: { x: 8, y: 9, w: 10, h: 9 }, tone: 'civic', landmarks: ['square', 'town-noticeboard'] },
     { id: 'community-garden', name: '社区农田', bounds: { x: 1, y: 19, w: 5, h: 8 }, tone: 'cultivated', landmarks: ['community-garden'] },
+    { id: 'civic-and-learning-quarter', name: '学堂与公共服务区', bounds: { x: 0, y: 29, w: 37, h: 19 }, tone: 'civic', landmarks: ['clinic', 'school', 'townhall', 'workshop'] },
     { id: 'river-valley', name: '蜿蜒河谷', bounds: { x: 37, y: 0, w: 12, h: 48 }, tone: 'riverbank', landmarks: ['river', 'north-wood-bridge', 'village-wood-bridge', 'south-wood-bridge'] },
     { id: 'east-orchard', name: '河东果园', bounds: { x: 48, y: 8, w: 15, h: 34 }, tone: 'orchard', landmarks: ['homes', 'orchard-tree-a', 'orchard-tree-b', 'orchard-tree-c'] },
+    { id: 'residential-quarter', name: '河东住宅区', bounds: { x: 48, y: 29, w: 13, h: 14 }, tone: 'residential', landmarks: ['homes', 'home-porch'] },
+    { id: 'east-kitchen-garden', name: '河东共享菜园', bounds: { x: 62, y: 38, w: 7, h: 9 }, tone: 'cultivated', landmarks: ['east-garden-bed-north', 'east-garden-bed-middle', 'east-garden-bed-south'] },
     { id: 'eastern-wilds', name: '东境林野', bounds: { x: 63, y: 10, w: 33, h: 45 }, tone: 'wilderness', landmarks: ['wild-pond-fishing', 'wild-quarry-east', 'wild-quarry-south', 'wild-meadow-herbs'] },
     { id: 'west-foothills', name: '西麓林塘', bounds: { x: 0, y: 41, w: 29, h: 30 }, tone: 'wilderness', landmarks: ['west-pond-fishing', 'west-quarry', 'west-grove-wood', 'west-meadow-herbs'] },
     { id: 'southern-grove', name: '南境林间湖', bounds: { x: 49, y: 53, w: 47, h: 19 }, tone: 'wilderness', landmarks: ['reed-lake-fishing', 'south-grove-wood', 'south-grove-herbs'] },
@@ -1117,6 +1137,9 @@
     { id: 'garden-bed-north', bounds: { x: 2, y: 20, w: 3, h: 2 }, rows: [{ y: 21, x: 2, w: 3 }], gate: { x: 5, y: 21 }, accessPath: 'garden-north-bed-link', seasons: ['spring', 'summer', 'autumn'] },
     { id: 'garden-bed-middle', bounds: { x: 2, y: 22, w: 3, h: 2 }, rows: [{ y: 23, x: 2, w: 3 }], gate: { x: 5, y: 23 }, accessPath: 'garden-link', seasons: ['spring', 'summer', 'autumn'] },
     { id: 'garden-bed-south', bounds: { x: 2, y: 24, w: 3, h: 2 }, rows: [{ y: 25, x: 2, w: 3 }], gate: { x: 5, y: 25 }, accessPath: 'garden-south-bed-link', seasons: ['spring', 'summer', 'autumn'] },
+    { id: 'east-garden-bed-north', bounds: { x: 63, y: 39, w: 2, h: 2 }, rows: [{ y: 40, x: 63, w: 2 }], gate: { x: 65, y: 40 }, accessPath: 'east-garden-loop', seasons: ['spring', 'summer', 'autumn'] },
+    { id: 'east-garden-bed-middle', bounds: { x: 63, y: 41, w: 2, h: 2 }, rows: [{ y: 42, x: 63, w: 2 }], gate: { x: 65, y: 42 }, accessPath: 'east-garden-loop', seasons: ['spring', 'summer', 'autumn'] },
+    { id: 'east-garden-bed-south', bounds: { x: 63, y: 43, w: 2, h: 2 }, rows: [{ y: 44, x: 63, w: 2 }], gate: { x: 65, y: 44 }, accessPath: 'east-garden-loop', seasons: ['spring', 'summer', 'autumn'] },
   ];
   const waterway = {
     id: 'willow-river',
@@ -1210,6 +1233,9 @@
     { id: 'west-forest-berries', type: 'gathering', name: '西林浆果丛', x: 11, y: 52, access: { x: 10, y: 52 }, location: 'park', actions: ['gather', 'inspect'] },
     { id: 'east-wild-flowers', type: 'gathering', name: '东境野花地', x: 88, y: 18, access: { x: 88, y: 19 }, location: 'park', actions: ['gather', 'observe'] },
     { id: 'south-lake-reeds', type: 'gathering', name: '芦苇湖岸采集点', x: 54, y: 59, access: { x: 54, y: 60 }, location: 'river', actions: ['gather', 'inspect'] },
+    { id: 'east-garden-bed-north', type: 'crop-plot', name: '东园北畦', x: 64, y: 40, access: { x: 65, y: 40 }, location: 'park', actions: ['plant', 'water', 'harvest'] },
+    { id: 'east-garden-bed-middle', type: 'crop-plot', name: '东园中畦', x: 64, y: 42, access: { x: 65, y: 42 }, location: 'park', actions: ['plant', 'water', 'harvest'] },
+    { id: 'east-garden-bed-south', type: 'crop-plot', name: '东园南畦', x: 64, y: 44, access: { x: 65, y: 44 }, location: 'park', actions: ['plant', 'water', 'harvest'] },
   ];
   const interactablePaths = {
     'town-noticeboard': 'square-doorstep',
@@ -1251,6 +1277,9 @@
     'west-forest-berries': 'west-forest-loop',
     'east-wild-flowers': 'east-wilds-trail',
     'south-lake-reeds': 'south-wilds-trail',
+    'east-garden-bed-north': 'east-garden-loop',
+    'east-garden-bed-middle': 'east-garden-loop',
+    'east-garden-bed-south': 'east-garden-loop',
   };
   for (const item of interactables) item.path = interactablePaths[item.id];
   for (const item of interactables) {
@@ -1737,6 +1766,7 @@
     homes: { mood: 'home', activities: ['sleep', 'cook', 'craft', 'talk', 'rest'], hours: [0, 24], interactables: ['orchard-tree-a', 'home-porch'] },
     townhall: { mood: 'civic', activities: ['report', 'request', 'event', 'talk'], hours: [8, 18], interactables: ['townhall-board'] },
   };
+  locationProfiles.park.interactables.push('east-garden-bed-north', 'east-garden-bed-middle', 'east-garden-bed-south');
   const regions = [
     { id: 'north-meadow', name: '北风草甸', bounds: { x: 0, y: 0, w: 35, h: 10 }, terrain: 'meadow', forage: ['wild-herb', 'spring-flower'], ambience: 'open' },
     { id: 'village-green', name: '中央村绿地', bounds: { x: 7, y: 8, w: 29, h: 32 }, terrain: 'grass-road', forage: ['wild-herb'], ambience: 'social' },
