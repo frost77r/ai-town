@@ -728,6 +728,35 @@ test('系统行动结算失败时公开状态回落到休息而不谎报交易',
   assert.doesNotMatch(own.thought, /买豆种/);
   assert.equal(own.inventory.bean_seed, undefined);
 });
+test('过期系统行动不会把居民瞬移到候选旧地点', async () => {
+  await closeServer();
+  const previousKey = process.env.TOWN_API_KEY;
+  process.env.TOWN_API_KEY = 'test-only-placeholder';
+  let own;
+  server = town.createServer({ dataDir: tempDir, budget: 100000, useModelDecisions: true });
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  baseUrl = `http://127.0.0.1:${server.address().port}`;
+
+  own = town._getState().residents.mei;
+  own.location = 'market';
+  own.coins = 100;
+  own.inventory = {};
+  town._getState().market.inventory.bean_seed = 2;
+  await town.runTick(async () => {
+    own.location = 'cafe';
+    own.coins = 0;
+    return responseFor({ action: 'work', target_location: 'market', activity: 'buy:bean_seed:1', thought: '去买豆种。' });
+  });
+  if (previousKey === undefined) delete process.env.TOWN_API_KEY;
+  else process.env.TOWN_API_KEY = previousKey;
+
+  assert.equal(own.location, 'cafe');
+  assert.equal(own.action, 'rest');
+  assert.equal(own.inventory.bean_seed, undefined);
+  assert.equal(town._getState().market.inventory.bean_seed, 2);
+});
+
 test('model output cannot replace a daily goal or claim progress for an invented goal', async () => {
   await closeServer();
   server = town.createServer({ dataDir: tempDir, budget: 100000, useModelDecisions: true, fetch: async () => responseFor({

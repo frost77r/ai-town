@@ -1832,15 +1832,20 @@ async function runTick(fetchImpl = global.fetch) {
       if (result.modelError && !result.modelError.includes('未设置')) lastError = result.modelError;
       const target = LOCATION_IDS.has(d.target_location) ? d.target_location : own.location;
       const before = own.location;
-      if (d.action === 'move' || d.action === 'talk') own.location = target;
+      const isSystemActivity = /^(gather|explore|craft|harvest|water|till|plant|sell|buy|gift|eat):/.test(d.activity || '');
+      // A system action is anchored to the live location where it settles. The
+      // decision snapshot may be stale (for example, a gift recipient moved while
+      // model work was pending); never move the actor to that old candidate location.
+      const systemLocationMismatch = isSystemActivity && target !== own.location;
+      if (!systemLocationMismatch && (d.action === 'move' || d.action === 'talk')) own.location = target;
       else if (d.action === 'sleep') own.location = def.home;
       else if (d.action === 'wake') own.location = def.home;
-      const systemResult = executeSystemActivity(def.id, d.activity || '');
-      const eventResult = participateInEvent(def.id, d.activity || '');
+      const systemResult = systemLocationMismatch ? null : executeSystemActivity(def.id, d.activity || '');
+      const eventResult = systemLocationMismatch ? null : participateInEvent(def.id, d.activity || '');
       // A selected candidate is only an opportunity. If its preconditions changed
       // before settlement, publish the outcome as a safe no-op instead of retaining
       // an activity label that claims the resident gathered/crafted/traded.
-      const systemActionFailed = /^(gather|explore|craft|harvest|water|till|plant|sell|buy|gift|eat):/.test(d.activity || '') && !systemResult;
+      const systemActionFailed = isSystemActivity && !systemResult;
       if (systemActionFailed) {
         d.action = 'rest';
         d.activity = '休息';
