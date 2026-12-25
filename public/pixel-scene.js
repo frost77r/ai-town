@@ -591,18 +591,93 @@
     }
     function building(buildingData) {
       const x = buildingData.x * tile, y = buildingData.y * tile, w = buildingData.w * tile, h = buildingData.h * tile;
+      const id = String(buildingData.id || '');
       const doorData = buildingData.door && typeof buildingData.door === 'object' ? buildingData.door : null;
       ctx.fillStyle = '#604a38'; ctx.fillRect(x + 2, y + 8, w, h);
       ctx.fillStyle = buildingData.wall || '#d4bd83'; ctx.fillRect(x, y + 5, w, h - 5);
       ctx.fillStyle = buildingData.roof || '#a65d4d'; ctx.fillRect(x - 3, y, w + 6, 10);
+      ctx.fillStyle = '#6b4939'; ctx.fillRect(x - 1, y + 9, w + 2, 2);
       ctx.fillStyle = '#e8d28d'; ctx.fillRect(x + 6, y + 13, 5, 5); ctx.fillRect(x + w - 11, y + 13, 5, 5);
+      ctx.fillStyle = '#fff0b1'; ctx.fillRect(x + 7, y + 14, 2, 2); ctx.fillRect(x + w - 10, y + 14, 2, 2);
       ctx.fillStyle = doorData?.color || (typeof buildingData.door === 'string' ? buildingData.door : '#644b35');
       if (doorData) {
         ctx.fillRect(doorData.x * tile, doorData.y * tile, tile, tile);
       } else {
         ctx.fillRect(x + w / 2 - 4, y + h - 11, 8, 11);
       }
+      // Small, location-specific silhouettes keep the town readable at a glance.
+      // These are deliberately blocky accents, not external image assets.
+      if (id === 'bakery') {
+        ctx.fillStyle = '#6b4035'; ctx.fillRect(x + w - 11, y - 7, 7, 13);
+        ctx.fillStyle = '#b67858'; ctx.fillRect(x + w - 12, y - 8, 9, 2);
+        ctx.fillStyle = '#e3b65f'; ctx.fillRect(x + 5, y + 21, 5, 3); ctx.fillRect(x + 12, y + 21, 4, 3);
+      } else if (id === 'cafe') {
+        ctx.fillStyle = '#f0d17b'; ctx.fillRect(x + 2, y + 9, w - 4, 3);
+        ctx.fillStyle = '#b55e50'; for (let stripe = 4; stripe < w - 3; stripe += 8) ctx.fillRect(x + stripe, y + 9, 4, 3);
+        ctx.fillStyle = '#795238'; ctx.fillRect(x + 5, y + h - 5, 2, 3); ctx.fillRect(x + 13, y + h - 5, 2, 3);
+        ctx.fillRect(x + 4, y + h - 6, 10, 1);
+      } else if (id === 'library') {
+        ctx.fillStyle = '#52704d'; ctx.fillRect(x + 5, y + 12, 7, 7); ctx.fillRect(x + w - 12, y + 12, 7, 7);
+        ctx.fillStyle = '#d4a65b'; ctx.fillRect(x + 7, y + 13, 1, 5); ctx.fillRect(x + 10, y + 13, 1, 5);
+        ctx.fillRect(x + w - 10, y + 13, 1, 5); ctx.fillRect(x + w - 7, y + 13, 1, 5);
+      } else if (id === 'market') {
+        ctx.fillStyle = '#e1bc62'; ctx.fillRect(x + 1, y + 2, 16, 5); ctx.fillRect(x + w - 17, y + 2, 16, 5);
+        ctx.fillStyle = '#b85d4b'; ctx.fillRect(x + 5, y + 2, 4, 5); ctx.fillRect(x + w - 13, y + 2, 4, 5);
+        ctx.fillStyle = '#9a6b43'; ctx.fillRect(x + 3, y + h - 8, 7, 5); ctx.fillRect(x + w - 10, y + h - 8, 7, 5);
+        ctx.fillStyle = '#d8824c'; ctx.fillRect(x + 5, y + h - 7, 2, 2); ctx.fillStyle = '#8aae5c'; ctx.fillRect(x + w - 8, y + h - 7, 2, 2);
+      } else if (id === 'clinic') {
+        ctx.fillStyle = '#f3eee0'; ctx.fillRect(x + w / 2 - 5, y + 11, 10, 8);
+        ctx.fillStyle = '#c45d5e'; ctx.fillRect(x + w / 2 - 2, y + 12, 4, 6); ctx.fillRect(x + w / 2 - 5, y + 14, 10, 2);
+      } else if (id === 'school') {
+        ctx.fillStyle = '#6e5b46'; ctx.fillRect(x + w / 2 - 5, y - 7, 10, 13);
+        ctx.fillStyle = '#d9bd68'; ctx.fillRect(x + w / 2 - 3, y - 4, 6, 5);
+        ctx.fillStyle = '#b9574d'; ctx.fillRect(x + w / 2 + 5, y - 8, 5, 2); ctx.fillRect(x + w / 2 + 8, y - 7, 2, 5);
+      } else if (id === 'workshop') {
+        ctx.fillStyle = '#735038'; for (let tooth = 3; tooth < w - 2; tooth += 8) ctx.fillRect(x + tooth, y - 2, 4, 4);
+        ctx.fillStyle = '#a97a4d'; ctx.fillRect(x + 5, y + 20, 12, 2); ctx.fillRect(x + w - 17, y + 19, 8, 3);
+        ctx.fillStyle = '#c5a05e'; ctx.fillRect(x + 8, y + 18, 2, 4);
+      } else if (id === 'townhall') {
+        ctx.fillStyle = '#e8d6a2'; ctx.fillRect(x + 5, y + 10, 3, h - 13); ctx.fillRect(x + w - 8, y + 10, 3, h - 13);
+        ctx.fillStyle = '#9b7650'; ctx.fillRect(x + w / 2 - 5, y + 11, 10, 6);
+        ctx.fillStyle = '#f0d27b'; ctx.fillRect(x + w / 2 - 3, y + 12, 6, 3);
+      } else if (id === 'homes') {
+        ctx.fillStyle = '#d8be7a'; ctx.fillRect(x + 4, y + 21, w - 8, 2);
+        ctx.fillStyle = '#55704d'; ctx.fillRect(x + 3, y + h - 4, 3, 3); ctx.fillRect(x + w - 6, y + h - 4, 3, 3);
+      }
       ctx.fillStyle = '#fff0bb'; ctx.font = '10px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(buildingData.name, x + w / 2, y + h + 11);
+    }
+    function drawPlaceFeatures() {
+      const park = anchors.park;
+      if (park) {
+        const x = park.x * tile, y = park.y * tile;
+        ctx.fillStyle = '#73533c'; ctx.fillRect(x - 13, y + 8, 26, 2); ctx.fillRect(x - 11, y + 10, 2, 5); ctx.fillRect(x + 9, y + 10, 2, 5);
+        ctx.fillStyle = '#d98a76'; ctx.fillRect(x - 19, y - 5, 3, 3); ctx.fillStyle = '#e6c86e'; ctx.fillRect(x + 16, y - 2, 3, 3);
+        ctx.fillStyle = '#78a85a'; ctx.fillRect(x - 17, y - 2, 2, 4); ctx.fillRect(x + 17, y + 1, 2, 4);
+      }
+      const river = anchors.river;
+      if (river) {
+        const x = river.x * tile, y = river.y * tile;
+        ctx.fillStyle = '#5d412f'; ctx.fillRect(x - 22, y - 3, 24, 5);
+        ctx.fillStyle = '#b77d4d'; ctx.fillRect(x - 21, y - 2, 22, 2);
+        ctx.fillStyle = '#e0ae63'; for (let post = -18; post < 0; post += 8) ctx.fillRect(x + post, y - 5, 2, 9);
+        ctx.fillStyle = '#7eaa62'; ctx.fillRect(x - 27, y - 8, 2, 7); ctx.fillRect(x - 25, y - 10, 2, 9);
+      }
+    }
+    function drawBuildingMotion(now) {
+      const seconds = reduceMotion ? 0 : now / 1000;
+      ctx.save();
+      for (const item of map.buildings || []) {
+        if (!['bakery', 'homes'].includes(String(item.id))) continue;
+        const x = item.x * tile + item.w * tile - 7, y = item.y * tile - 8;
+        for (let puff = 0; puff < 3; puff += 1) {
+          const cycle = (seconds * .22 + puff * .31 + item.x * .07) % 1;
+          const drift = Math.sin(seconds * .45 + puff) * 2;
+          ctx.globalAlpha = (1 - cycle) * .28;
+          ctx.fillStyle = '#f0e4c5';
+          ctx.fillRect(Math.round(x + drift + cycle * 4), Math.round(y - cycle * 12 - puff * 2), 2 + (puff % 2), 2);
+        }
+      }
+      ctx.restore();
     }
     function renderStaticLayer() {
       if (!staticDirty) return;
@@ -650,6 +725,7 @@
       }
       for (let x = 17; x < 27 && x < cols; x += 1) { ctx.fillStyle = '#91b75d'; ctx.fillRect(x * tile, Math.min(rows - 1, 25) * tile, tile, 2); ctx.fillStyle = '#d6c488'; ctx.fillRect(x * tile + 4, Math.min(rows - 1, 25) * tile + 3, 2, 8); ctx.fillRect(x * tile + 10, Math.min(rows - 1, 25) * tile + 3, 2, 8); }
       for (const buildingData of map.buildings || []) building(buildingData);
+      drawPlaceFeatures();
       // Non-building places still need a readable in-canvas label. Keeping this
       // in the static layer avoids recreating DOM labels every state poll and
       // makes the park/river targets discoverable when the semantic controls are
@@ -785,6 +861,7 @@
       drawWindowGlow(state.gameTime);
       drawAmbient(elapsed);
       drawStreetLights(state.gameTime);
+      drawBuildingMotion(elapsed);
       const actors = [];
       // Sort by the residents' interpolated ground position so the lower sprite
       // is drawn in front, just like an overhead 2D game. Stable ID ordering
