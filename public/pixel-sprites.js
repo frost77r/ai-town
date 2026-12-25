@@ -1584,12 +1584,24 @@
         ctx.fillRect(3 - drift, 2, 2, 1);
         ctx.fillStyle = '#78c7db';
         ctx.fillRect(-3 + drift, 3, 1, 1);
+      } else if (activity === 'chopping') {
+        ctx.fillStyle = '#8b6248';
+        ctx.fillRect(-3 + drift, 2, 6, 1);
+        ctx.fillRect(-2 + drift, 1, 4, 1);
+        ctx.fillStyle = '#e1c48a';
+        ctx.fillRect(-4 + drift, 0, 2, 1);
+        ctx.fillRect(3 - drift, 1, 2, 1);
+        ctx.fillStyle = '#c99c62';
+        ctx.fillRect(1 - drift, 0, 1, 1);
       } else {
-        ctx.fillStyle = activity === 'mining' ? '#b7c3cc' : '#c99c62';
-        ctx.fillRect(-6 + drift, 2, 1, 1);
-        ctx.fillRect(5 - drift, 1, 1, 1);
-        ctx.fillStyle = activity === 'mining' ? '#e8d8b8' : '#e1c48a';
-        ctx.fillRect(-2 - drift * 0.4, 3, 1, 1);
+        ctx.fillStyle = '#b7c3cc';
+        ctx.fillRect(-3 + drift, 2, 6, 1);
+        ctx.fillRect(-2 + drift, 1, 4, 1);
+        ctx.fillStyle = '#e8d8b8';
+        ctx.fillRect(-4 + drift, 0, 2, 1);
+        ctx.fillRect(3 - drift, 1, 2, 1);
+        ctx.fillStyle = '#d78355';
+        ctx.fillRect(1 - drift, 0, 1, 1);
       }
       ctx.globalAlpha = groundAlpha;
     }
