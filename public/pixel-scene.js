@@ -999,7 +999,7 @@
       if (index < 1) index = 1;
       const a = stops[index - 1], b = stops[index], t = clamp((value - a[0]) / (b[0] - a[0]), 0, 1);
       const color = `rgb(${a[1].map((channel, i) => Math.round(channel + (b[1][i] - channel) * t)).join(',')})`;
-      return { color, alpha: a[2] + (b[2] - a[2]) * t, stars: value < 5 || value >= 20 };
+      return { color, alpha: a[2] + (b[2] - a[2]) * t, starAlpha: clamp((a[2] + (b[2] - a[2]) * t) / .36, 0, 1) };
     }
     function drawWindowGlow(gameTime, now = elapsed) {
       const value = ((smoothClock(now) % 1440) + 1440) % 1440 / 60;
@@ -1180,9 +1180,17 @@
       const lighting = tone(state.gameTime, now); // visual clock is eased across state polls
       if (lighting.alpha) { ctx.fillStyle = lighting.color; ctx.globalAlpha = lighting.alpha; ctx.fillRect(0, 0, cols * tile, rows * tile); ctx.globalAlpha = 1; } // preserve the continuous day/night wash
       drawWeather(state.weather, elapsed); // weather particles remain on the animation clock
-      if (lighting.stars) {
+      if (lighting.starAlpha > .01) {
+        ctx.save();
+        ctx.globalAlpha = lighting.starAlpha;
         ctx.fillStyle = '#ffe8a6';
-        for (let i = 0; i < 16; i += 1) { const x = (i * 47 + 13) % (cols * tile), y = (i * 29 + 9) % Math.max(1, rows * tile - 42); ctx.fillRect(x, y, i % 3 ? 1 : 2, i % 3 ? 1 : 2); }
+        for (let i = 0; i < 16; i += 1) {
+          const x = (i * 47 + 13) % (cols * tile), y = (i * 29 + 9) % Math.max(1, rows * tile - 42);
+          const twinkle = reduceMotion ? .8 : .65 + (Math.sin(elapsed / 1100 + i * 1.73) + 1) * .175;
+          ctx.globalAlpha = lighting.starAlpha * twinkle;
+          ctx.fillRect(x, y, i % 3 ? 1 : 2, i % 3 ? 1 : 2);
+        }
+        ctx.restore();
       }
       const bubbleBoxes = [];
       for (const { resident, point } of actors) {
