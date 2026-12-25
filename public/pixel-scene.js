@@ -166,7 +166,7 @@
       return [start, ...points.map(mapPoint), finish]
         .filter((point, index, all) => !index || point.x !== all[index - 1].x || point.y !== all[index - 1].y);
     };
-    const waterMarks = [], shoreMarks = [], bankPebbles = [], waterweedMarks = [], farmTiles = [], tilledTiles = [], cropTiles = [], flowerTiles = [], treeTiles = [], lampTiles = [], lampReflections = [], dewMarks = [], grassBreezeMarks = [], fireflyMarks = [], rainPuddleMarks = [], mistMarks = [], meadowShadeMarks = [], cloudShadeMarks = [];
+    const waterMarks = [], shoreMarks = [], bankPebbles = [], waterweedMarks = [], farmTiles = [], tilledTiles = [], cropTiles = [], flowerTiles = [], treeTiles = [], lampTiles = [], lampReflections = [], dewMarks = [], grassBreezeMarks = [], fireflyMarks = [], rainPuddleMarks = [], mistMarks = [], meadowShadeMarks = [], cloudShadeMarks = [], goldenHourMarks = [];
     for (let y = 0; y < rows; y += 1) for (let x = 0; x < cols; x += 1) {
       const rawCode = map.tiles?.[y]?.[x];
       const code = canonicalTile(rawCode);
@@ -248,6 +248,13 @@
         && [[-1, 0], [1, 0], [0, -1], [0, 1]].some(([dx, dy]) => canonicalTile(map.tiles?.[y + dy]?.[x + dx]) === 'W')
         && (x * 17 + y * 29) % 3 === 0) {
         mistMarks.push({ x, y, phase: (x * 13 + y * 7) % 19 });
+      }
+      // A few clear meadow cells catch low-angle dawn/sunset light; keep these
+      // fixed marks away from paths, landmarks, and building footprints.
+      if (['g', 'G'].includes(code) && !isHomeLand(x, y) && !nearBuilding(x, y)
+        && !nearAnchor(x, y) && !isRoad(x + .5, y + .5)
+        && (x * 23 + y * 31 + x * y * 7) % 17 === 0) {
+        goldenHourMarks.push({ x, y, phase: (x * 7 + y * 13) % 23 });
       }
     }
     const tileAtlas = { G: [5, 0], D: [6, 0], W: [0, 0], B: [8, 0], F: [5, 1], Q: [5, 1], C: [5, 1], f: [8, 0], S: [7, 0], T: [5, 0] };
@@ -1045,6 +1052,27 @@
         ctx.restore();
       }
     }
+    function drawGoldenHourGround(now = elapsed) {
+      if (!goldenHourMarks.length) return;
+      const hour = ((smoothClock(now) % 1440) + 1440) % 1440 / 60;
+      const dawn = hour >= 5 && hour < 9 ? Math.sin(clamp((hour - 5) / 4, 0, 1) * Math.PI) : 0;
+      const dusk = hour >= 16 && hour < 20 ? Math.sin(clamp((hour - 16) / 4, 0, 1) * Math.PI) : 0;
+      const warmth = Math.max(dawn, dusk);
+      if (warmth <= .01) return;
+      ctx.save();
+      ctx.fillStyle = '#f3c879';
+      for (const mark of goldenHourMarks) {
+        const left = mark.x * tile, top = mark.y * tile;
+        const pulse = reduceMotion ? .5 : .5 + .5 * Math.sin(now / 1900 + mark.phase);
+        ctx.globalAlpha = warmth * (.12 + pulse * .11);
+        // Broken, inset flecks suggest low sun catching the meadow without
+        // tinting complete tiles or obscuring routes and scene silhouettes.
+        ctx.fillRect(left + 4 + mark.phase % 4, top + 5 + mark.phase % 3, 3, 1);
+        if ((mark.phase % 3) === 0) ctx.fillRect(left + 10, top + 10, 2, 1);
+      }
+      ctx.restore();
+    }
+
     function drawMorningDew(now = elapsed) {
       const hour = ((smoothClock(now) % 1440) + 1440) % 1440 / 60;
       const morning = hour >= 5 ? 1 - clamp((hour - 5) / 4, 0, 1) : hour < 3 ? 0 : clamp((hour - 3) / 2, 0, 1);
@@ -2279,6 +2307,7 @@
       drawWindowGroundPools(elapsed);
       drawTreeDapple(elapsed);
       drawCanopyLight(elapsed);
+      drawGoldenHourGround(elapsed);
       drawMoonlitCanopy(elapsed);
       drawMorningDew(elapsed);
       drawMorningMist(elapsed);
