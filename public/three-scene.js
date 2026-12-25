@@ -137,6 +137,9 @@ function addGround() {
   const roadShoulderMaterial = makeMaterial(0xa99a76);
   const roadGeometry = new THREE.BoxGeometry(1, 0.06, 1.25);
   const roadShoulderGeometry = new THREE.BoxGeometry(1, 0.035, 1.5);
+  const roadStoneMaterial = makeMaterial(0xb9a984, 0.96);
+  const roadStones = new THREE.InstancedMesh(new THREE.BoxGeometry(0.24, 0.018, 0.16), roadStoneMaterial, edges.length * 4);
+  roadStones.name = 'town-road-stone-inlays';
   const roadShoulders = new THREE.InstancedMesh(roadShoulderGeometry, roadShoulderMaterial, edges.length);
   const roads = new THREE.InstancedMesh(roadGeometry, roadMaterial, edges.length);
   roadShoulders.name = 'town-road-shoulders';
@@ -150,10 +153,22 @@ function addGround() {
     instanceTransform.updateMatrix(); roadShoulders.setMatrixAt(index, instanceTransform.matrix);
     instanceTransform.position.y = 0.01;
     instanceTransform.updateMatrix(); roads.setMatrixAt(index, instanceTransform.matrix);
+    const dx = b.x - a.x; const dz = b.z - a.z; const length = Math.hypot(dx, dz);
+    const forwardX = dx / length; const forwardZ = dz / length;
+    const sideX = -forwardZ; const sideZ = forwardX;
+    for (let stone = 0; stone < 4; stone++) {
+      const along = (stone < 2 ? -1 : 1) * Math.min(0.28, length * 0.18);
+      const side = stone % 2 === 0 ? -0.34 : 0.34;
+      instanceTransform.position.set(mid.x + forwardX * along + sideX * side, 0.051, mid.z + forwardZ * along + sideZ * side);
+      instanceTransform.rotation.set(0, angle, 0);
+      instanceTransform.scale.set(1, 1, 1);
+      instanceTransform.updateMatrix(); roadStones.setMatrixAt(index * 4 + stone, instanceTransform.matrix);
+    }
   });
   roadShoulders.instanceMatrix.needsUpdate = true;
   roads.instanceMatrix.needsUpdate = true;
-  world.add(roadShoulders, roads);
+  roadStones.instanceMatrix.needsUpdate = true;
+  world.add(roadShoulders, roads, roadStones);
   const forecourtColors = {
     square: 0xb7cbb7, cafe: 0xd9b98b, library: 0xc1c9a7, park: 0x9fba8d,
     market: 0xe0bf79, bakery: 0xd8a27d, clinic: 0xdab4a0, school: 0xe0cb91,
