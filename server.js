@@ -104,6 +104,14 @@ function gatheringYieldFor(own, node, requested, available) {
     ? 0 : Math.floor(Math.max(0, Math.min(100, Number(own?.skills?.gathering) || 0)) / 50);
   return Math.min(available, requested + bonus);
 }
+function recipeOutputFor(own, recipe) {
+  if (!recipe?.output || typeof recipe.output !== 'object') return {};
+  const output = { ...recipe.output };
+  // Skilled cooks can stretch a meal batch. Tool recipes stay single-item so
+  // proficiency never creates duplicate tools or changes durability semantics.
+  if (output.meal) output.meal += Math.floor(Math.max(0, Math.min(100, Number(own?.skills?.crafting) || 0)) / 50);
+  return output;
+}
 
 const ITEMS = {
   wood: { name: '木料', category: 'material', giftTag: 'practical', sell: 4, stack: 99 }, stone: { name: '石块', category: 'material', giftTag: 'practical', sell: 3, stack: 99 },
@@ -828,16 +836,17 @@ function craftItem(residentId, recipeId) {
   const recipe = RECIPES[recipeId];
   if (!own || !recipe || own.location !== recipe.location
     || Object.entries(recipe.inputs).some(([id, count]) => (own.inventory[id] || 0) < count)) return false;
+  const output = recipeOutputFor(own, recipe);
   // A broken tool is an existing slot that can be restored by its recipe. Treat
   // that output as a repair rather than requiring a second tool slot; usable
   // tools still require normal output capacity, and every other output keeps
   // the usual atomic capacity check.
-  const plan = craftOutputPlan(own, recipe.output, recipe.inputs);
+  const plan = craftOutputPlan(own, output, recipe.inputs);
   if (!plan.canFit) return false;
   for (const [id, count] of Object.entries(recipe.inputs)) own.inventory[id] -= count;
   if (Object.keys(plan.additions).length) addItems(own.inventory, plan.additions, own.inventoryCapacity);
-  for (const itemId of Object.keys(recipe.output)) if (TOOL_DURABILITY[itemId]) grantTool(own, itemId);
-  addEvent('craft', `${getResident(residentId).name}制作了${Object.entries(recipe.output).map(([id, count]) => `${ITEMS[id].name} ×${count}`).join('、')}。`, [residentId], own.location, { recipeId, inputs: { ...recipe.inputs }, output: { ...recipe.output }, repaired: [...plan.repairedTools] });
+  for (const itemId of Object.keys(output)) if (TOOL_DURABILITY[itemId]) grantTool(own, itemId);
+  addEvent('craft', `${getResident(residentId).name}制作了${Object.entries(output).map(([id, count]) => `${ITEMS[id].name} ×${count}`).join('、')}。`, [residentId], own.location, { recipeId, inputs: { ...recipe.inputs }, output: { ...output }, repaired: [...plan.repairedTools] });
   return true;
 }
 function sellItem(residentId, itemId, amount) { const own = state.residents[residentId]; const price = marketSellPrice(itemId); if (!own || own.location !== 'market' || !ITEMS[itemId] || ITEMS[itemId].category === 'tool' || !Number.isInteger(amount) || amount < 1 || !price || (own.inventory[itemId] || 0) < amount) return false; const coins = amount * price; own.inventory[itemId] -= amount; own.coins += coins; addEvent('trade', `${getResident(residentId).name}出售${ITEMS[itemId].name} ×${amount}，获得${coins}枚金币。`, [residentId], own.location, { side: 'sell', item: itemId, amount, unitPrice: price, coins }); return true; }
@@ -974,6 +983,37 @@ function schedulePhaseFor(def, mins, day) {
   if (hour < 18) return 'late-afternoon';
   return 'evening';
 }
+function activityLabel(activity, action = '') {
+  const labels = {
+    '上课学习': '上课学习', '从事教师工作': '备课与授课', '从事医生工作': '诊疗工作',
+    '从事工程师工作': '处理工作事务', '从事面包师工作': '准备点心', '找人聊天': '聊天',
+    '吃点东西': '吃点东西', '招待客人': '招待客人', '休息': '休息', '睡觉': '睡觉',
+  };
+  if (labels[activity]) return labels[activity];
+  const match = /^(gather|explore|craft|harvest|water|till|plant|sell|buy|gift|eat):([^:]+)(?::([^:]+))?$/.exec(activity || '');
+  if (!match) return activity || action || '活动';
+  const [, kind, first, second] = match;
+  const itemName = ITEMS[first]?.name || first;
+  const locationName = LOCATIONS.find((location) => location.id === first)?.name || first;
+  if (kind === 'gather') return `采集${itemName}（${second || 1}份）`;
+  if (kind === 'buy') return `购买${itemName}（${second || 1}份）`;
+  if (kind === 'sell') return `出售${itemName}（${second || 1}份）`;
+  if (kind === 'gift') return `准备送给${getResident(first)?.name || '镇民'}的礼物`;
+  if (kind === 'explore') return `探索${locationName}`;
+  if (kind === 'craft') return `制作${itemName}`;
+  if (kind === 'eat') return '吃点东西';
+  return ({ harvest: '收获作物', water: '浇灌农田', till: '整理农田', plant: '播种' })[kind] || activity;
+}
+function goalMatchesActivity(goalActivity, decision) {
+  if (!goalActivity) return false;
+  const activity = decision.activity || '';
+  if (activity === goalActivity) return true;
+  const category = activityCategory(decision.action, activity);
+  if (goalActivity === '找人聊天') return decision.action === 'talk';
+  if (goalActivity === '吃点东西') return category === 'needs';
+  if (goalActivity.startsWith('从事') || goalActivity === '上课学习') return decision.action === 'work';
+  return false;
+}
 function decisionReason(own, decision, def, context = {}) {
   const activity = decision.activity || decision.action || '';
   if ((own.hunger ?? 0) > 65 && activityCategory(decision.action, activity) === 'needs') return '饥饿需求';
@@ -1021,20 +1061,30 @@ function dialogueFor(def, other, own, selected, context) {
   const relation = relationScore(own, other.id);
   const situation = selected.activity || '这会儿';
   const profile = RESIDENT_PROFILES[def.id] || { favoriteActivities: [] };
+  const hour = ((Number(context.gameMinutes ?? state.gameMinutes) % 1440) + 1440) % 1440 / 60;
+  const timeHints = hour < 6 ? ['清晨', '新的一天开始时', '开门以后']
+    : hour < 11 ? ['上午', '忙碌间隙', '工作告一段落']
+      : hour < 14 ? ['午后', '刚吃过饭', '今天的安排']
+        : hour < 17 ? ['午后', '散步回来', '忙碌间隙']
+          : hour < 20 ? ['傍晚', '回家路上', '工作告一段落'] : ['夜色降临前', '晚些时候', '一天快结束时'];
+  const weatherHints = context.weather === '雨' ? ['雨声', '屋檐下', '潮湿的空气']
+    : context.weather === '雪' ? ['雪后的街道', '暖和的屋里', '冷空气']
+      : context.weather === '雾' ? ['薄雾', '安静的街道', '朦胧的远处'] : ['明亮的天色', '户外', '晴朗的光线'];
+  const weatherHint = weatherHints[hash(`speech-weather:${context.seed ?? 0}:${context.day}:${def.id}:${other.id}`) % weatherHints.length];
+  const topics = ['今天的安排', '最近的小发现', '镇上的变化', '手头的进展', '一个新念头', '路上的见闻', '接下来的计划', '值得珍惜的时刻', '最近读到的内容', '一件小小的烦恼', '明天想尝试的事', '刚刚学会的技巧'];
+  const cleanSituation = activityLabel(situation, selected.action);
   const lines = [
-    `${other.name}，${situation}还顺利吗？`, `${other.name}，今天的${context.weather}让你想到什么？`,
-    `${other.name}，我刚发现${situation}也能有新办法。`, `${other.name}，晚些时候一起去${selected.target_location}附近走走？`,
+    `${other.name}，${cleanSituation}还顺利吗？`, `${other.name}，这会儿的${weatherHint}让你想到什么？`,
+    `${other.name}，我刚发现${cleanSituation}也能有新办法。`, `${other.name}，晚些时候一起去${LOCATIONS.find((l) => l.id === selected.target_location)?.name || '附近'}走走？`,
     `${other.name}，你上次提到的事后来怎么样了？`, `${other.name}，这里今天比平时安静。`,
     `${other.name}，你的状态看起来不错，辛苦了。`, `${other.name}，要不要交换一下近况？`,
-    `${other.name}，我最近在${profile.favoriteActivities[0] || '留意小镇'}，你有什么新发现？`,
+    `${other.name}，我最近在${activityLabel(profile.favoriteActivities[0] || '留意小镇')}，你有什么新发现？`,
     relation >= 70 ? `${other.name}，见到老朋友总是让人安心。` : `${other.name}，和熟人碰面真巧。`,
     `${other.name}，如果今天只能记住一件事，你会选什么？`, `${other.name}，我把刚才的见闻带来了，想听听你的看法。`,
-    `${other.name}，等忙完这阵，我们去${context.weather === '晴' ? '外面' : '屋檐下'}再聊一会儿。`,
-    `${other.name}，你最近有没有发现一个值得分享的小细节？`, `${other.name}，我觉得${situation}和昨天不太一样，你也这么想吗？`,
+    `${other.name}，等忙完这阵，我们去${weatherHint === '明亮的天色' || weatherHint === '晴朗的光线' || weatherHint === '户外' ? '外面' : '屋檐下'}再聊一会儿？`,
+    `${other.name}，你最近有没有发现一个值得分享的小细节？`, `${other.name}，我觉得${cleanSituation}和昨天不太一样，你也这么想吗？`,
     `${other.name}，今天先不急着做决定，听听你怎么说。`, `${other.name}，谢谢你总愿意把近况说给我听。`,
-  ];
-  const timeHints = ['清晨', '上午', '午后', '傍晚', '夜色降临前', '刚吃过饭', '忙碌间隙', '散步回来', '开门以后', '工作告一段落', '天气转晴时', '雨声停下后', '午餐之前', '夕阳出现时', '回家路上', '新的一天开始时'];
-  const topics = ['今天的安排', '最近的小发现', '镇上的变化', '手头的进展', '一个新念头', '路上的见闻', '接下来的计划', '值得珍惜的时刻', '最近读到的内容', '一件小小的烦恼', '明天想尝试的事', '大家都在关心的话题', '刚刚学会的技巧', '这周最开心的瞬间', '一个需要帮忙的决定', '让人安心的消息'];
+  ].filter((line) => !(hour < 16 && /夕阳|夜色|傍晚/.test(line)) && !(hour >= 20 && /清晨|上午|午餐之前/.test(line)));
   const variedLines = lines.map((line, index) => {
     const variant = hash(`speech-variation:${context.seed ?? 0}:${context.day}:${def.id}:${other.id}:${index}`);
     return `${line}（${timeHints[variant % timeHints.length]}想起${topics[Math.floor(variant / timeHints.length) % topics.length]}）`;
@@ -1132,7 +1182,7 @@ function executeSystemActivity(residentId, activity) {
   }
   if (kind === 'gather') { const node = RESOURCE_DEFINITIONS.find((entry) => entry.id === first); const amount = second ? Number(second) : 1; ok = !!node && Number.isInteger(amount) && amount > 0 && collectResource(residentId, first, amount); item = node?.item; }
   else if (kind === 'explore') { const result = exploreLocation(residentId, first); ok = !!result; item = Object.keys(result?.reward?.items || {})[0] || null; }
-  else if (kind === 'craft') { ok = craftItem(residentId, first); item = RECIPES[first] && Object.keys(RECIPES[first].output)[0]; }
+  else if (kind === 'craft') { const recipe = RECIPES[first]; const output = recipeOutputFor(own, recipe); ok = craftItem(residentId, first); item = Object.keys(output)[0] || null; }
   else if (kind === 'harvest') { const plotIds = first.split(','); const plot = state.farmland.find((entry) => entry.id === plotIds[0]); item = plot?.cropId; ok = harvestPlots(residentId, plotIds); }
   else if (kind === 'water') { const plotIds = first.split(','); ok = waterPlots(residentId, plotIds); }
   else if (kind === 'till') ok = tillPlots(residentId, first.split(','));
@@ -1289,9 +1339,9 @@ function fallbackDecision(def, own, context = {}) {
         .filter((amount) => amount > 0 && canCollectAmount(node, amount));
       for (const amount of amounts) addSystem('work', 'workshop', `gather:${node.id}:${amount}`, 0.8 * (amount === remaining ? 0.85 : 1));
     }
-    for (const [recipeId, recipe] of Object.entries(RECIPES)) if (recipe.location === 'workshop' && Object.entries(recipe.inputs).every(([id, n]) => (inventory[id] || 0) >= n) && craftOutputPlan(own, recipe.output, recipe.inputs).canFit) addSystem('work', 'workshop', `craft:${recipeId}`, 0.65);
+    for (const [recipeId, recipe] of Object.entries(RECIPES)) if (recipe.location === 'workshop' && Object.entries(recipe.inputs).every(([id, n]) => (inventory[id] || 0) >= n) && craftOutputPlan(own, recipeOutputFor(own, recipe), recipe.inputs).canFit) addSystem('work', 'workshop', `craft:${recipeId}`, 0.65);
   }
-  if (own.location === 'bakery' && inventory.fish && inventory.berry && craftOutputPlan(own, { meal: 1 }, RECIPES.meal.inputs).canFit) addSystem('work', 'bakery', 'craft:meal', 0.7);
+  if (own.location === 'bakery' && inventory.fish && inventory.berry && craftOutputPlan(own, recipeOutputFor(own, RECIPES.meal), RECIPES.meal.inputs).canFit) addSystem('work', 'bakery', 'craft:meal', 0.7 * (1 + (Number(own.skills?.crafting) || 0) / 200));
   if (own.location === 'park') {
     const readyPlots = (world.farmland || []).filter((plot) => plot.location === 'park' && plot.ready && plot.cropId && CROPS[plot.cropId]);
     for (const plot of readyPlots) if (canAddItems(inventory, { [plot.cropId]: cropYieldFor(own, plot.cropId) }, own.inventoryCapacity)) addSystem('work', 'park', `harvest:${plot.id}`, 2.2 * (1 + (Number(own.skills?.farming) || 0) / 200));
@@ -1432,12 +1482,12 @@ function fallbackDecision(def, own, context = {}) {
   const craftDestinations = [...new Set(Object.values(RECIPES)
     .filter((recipe) => recipe.location !== own.location
       && Object.entries(recipe.inputs).every(([id, amount]) => (inventory[id] || 0) >= amount)
-      && craftOutputPlan(own, recipe.output, recipe.inputs).canFit)
+      && craftOutputPlan(own, recipeOutputFor(own, recipe), recipe.inputs).canFit)
     .map((recipe) => recipe.location))];
   for (const location of craftDestinations) {
     const recipesAtLocation = Object.values(RECIPES).filter((recipe) => recipe.location === location
       && Object.entries(recipe.inputs).every(([id, amount]) => (inventory[id] || 0) >= amount)
-      && craftOutputPlan(own, recipe.output, recipe.inputs).canFit).length;
+      && craftOutputPlan(own, recipeOutputFor(own, recipe), recipe.inputs).canFit).length;
     add('move', location, `前往${LOCATIONS.find((place) => place.id === location)?.name || location}制作物品`, (profile.interests.includes(location) ? 0.9 : 0.3) * Math.min(1.5, 1 + (recipesAtLocation - 1) * 0.15));
   }
   const canReachMarket = own.location === 'market' || LOCATION_IDS.has('market');
@@ -1726,7 +1776,7 @@ async function runTick(fetchImpl = global.fetch) {
       };
       own.action = d.action; own.activity = d.activity || d.action; own.thought = d.thought;
       own.goal = d.goal || own.goal; own.goalActivity = d.goalActivity || own.goalActivity;
-      if (own.goalActivity && own.activity === own.goalActivity) own.goalProgress = clamp((own.goalProgress ?? 0) + 1);
+      if (goalMatchesActivity(own.goalActivity, d)) own.goalProgress = clamp((own.goalProgress ?? 0) + 1);
       own.energy = needClamp((own.energy ?? 75) + (systemResult ? 0 : (d.action === 'sleep' ? 5 : d.action === 'rest' ? 5 : d.action === 'work' ? -6 : -3)) + ((55 - (own.energy ?? 75)) * 0.025), needCeiling(def.id));
       const ateSystemFood = !!systemResult && activityCategory(d.action, d.activity) === 'needs';
       own.hunger = needClamp((own.hunger ?? 25) + (ateSystemFood ? 0 : (d.action === 'work' ? 3 : 1.5)) + (((own.hunger ?? 25) < 45 ? 45 : 0) - (own.hunger ?? 25)) * 0.025, needCeiling(def.id));
@@ -1867,4 +1917,4 @@ if (require.main === module) {
   process.on('SIGINT', shutdown);
   process.on('SIGTERM', shutdown);
 }
-module.exports = { RESIDENTS, LOCATIONS, ITEMS, CROPS, RECIPES, RESOURCE_DEFINITIONS, resourceCapacityForSeason, resourceCapacityForWeather, resourceAvailableAmount, resourceAvailable, cropYieldFor, fishingRodUsesFor, gatheringYieldFor, EXPLORATION_DEFINITIONS, explorationReward, seasonForDay, weatherForDay, giftRelationshipDelta, relationshipStage, activityCategory, schedulePhaseFor, collectResource, exploreLocation, tillPlot, tillPlots, plantPlot, plantPlots, waterPlot, waterPlots, harvestPlot, harvestPlots, craftItem, sellItem, buyItem, giveGift, participateInEvent, advanceWorldDay, settleWorkWage, executeSystemActivity, fallbackDecision, createServer, requestDecision, runTick, snapshot, generateDailyReport, _getState() { return state; } };
+module.exports = { RESIDENTS, LOCATIONS, ITEMS, CROPS, RECIPES, RESOURCE_DEFINITIONS, resourceCapacityForSeason, resourceCapacityForWeather, resourceAvailableAmount, resourceAvailable, cropYieldFor, fishingRodUsesFor, gatheringYieldFor, recipeOutputFor, EXPLORATION_DEFINITIONS, explorationReward, seasonForDay, weatherForDay, giftRelationshipDelta, relationshipStage, activityCategory, activityLabel, goalMatchesActivity, dialogueFor, schedulePhaseFor, collectResource, exploreLocation, tillPlot, tillPlots, plantPlot, plantPlots, waterPlot, waterPlots, harvestPlot, harvestPlots, craftItem, sellItem, buyItem, giveGift, participateInEvent, advanceWorldDay, settleWorkWage, executeSystemActivity, fallbackDecision, createServer, requestDecision, runTick, snapshot, generateDailyReport, _getState() { return state; } };
