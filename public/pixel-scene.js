@@ -2244,6 +2244,39 @@
       const color = `rgb(${a[1].map((channel, i) => Math.round(channel + (b[1][i] - channel) * t)).join(',')})`;
       return { color, alpha: a[2] + (b[2] - a[2]) * t, starAlpha: clamp((a[2] + (b[2] - a[2]) * t) / .36, 0, 1) };
     }
+    function drawMoon(gameTime, now = elapsed) {
+      const light = tone(gameTime, now).starAlpha;
+      if (light < .01) return;
+      const day = Math.max(1, Number(state?.day) || 1);
+      const phase = ((day - 1) % 24) / 24;
+      const waxing = phase < .5;
+      const illumination = (1 - Math.cos(phase * Math.PI * 2)) / 2;
+      const centerX = cols * tile - 38, centerY = 31, radius = 8;
+      ctx.save();
+      ctx.globalAlpha = light * .88;
+      // A quiet square halo keeps the small moon legible without obscuring
+      // rooftops; the stepped disc below follows a simple 24-day lunar cycle.
+      ctx.fillStyle = '#d8e5e7';
+      ctx.fillRect(centerX - 1, centerY - 12, 2, 1);
+      ctx.fillRect(centerX - 11, centerY - 1, 1, 2);
+      ctx.fillRect(centerX + 10, centerY - 1, 1, 2);
+      ctx.fillRect(centerX - 1, centerY + 10, 2, 1);
+      for (let py = -radius; py <= radius; py += 1) {
+        for (let px = -radius; px <= radius; px += 1) {
+          const outer = px * px + py * py;
+          if (outer > radius * radius) continue;
+          const terminator = (1 - illumination) * radius * 2 - radius;
+          const lit = illumination >= .98 || illumination <= .02 ? illumination >= .98
+            : waxing ? px >= terminator : px <= -terminator;
+          ctx.fillStyle = lit ? (outer > 44 ? '#fff1ba' : '#f4e5ad') : '#52647b';
+          ctx.fillRect(centerX + px, centerY + py, 1, 1);
+        }
+      }
+      ctx.fillStyle = '#d0c68d';
+      ctx.fillRect(centerX - 3, centerY - 2, 2, 1);
+      ctx.fillRect(centerX + 2, centerY + 3, 2, 1);
+      ctx.restore();
+    }
     function drawWindowGlow(gameTime, now = elapsed) {
       const value = ((smoothClock(now) % 1440) + 1440) % 1440 / 60;
       // Keep windows dim through the day, then fade them in/out over the same
@@ -2588,6 +2621,7 @@
         }
         ctx.restore();
       }
+      drawMoon(state.gameTime, now);
       const bubbleBoxes = [];
       const bubbleNow = Date.now();
       for (const { resident, point } of actors) {
