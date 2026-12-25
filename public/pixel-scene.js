@@ -1448,13 +1448,29 @@
       clampCamera(); draw(); scheduleFrame();
       return true;
     }
-    const hitResident = (worldX, worldY) => (state?.residents || []).find(resident => {
-      const point = residentPoint(resident);
-      return Math.abs(worldX - point.x) < tile * .95 && Math.abs(worldY - point.y) < tile * 1.4;
-    });
-    const hitBuilding = (worldX, worldY) => (map.buildings || []).find(item => worldX >= item.x * tile - 4
-      && worldX <= (item.x + item.w) * tile + 4 && worldY >= item.y * tile - 10
-      && worldY <= (item.y + item.h + 1) * tile);
+    const hitResident = (worldX, worldY) => {
+      // Keep resident targets comfortably tappable even when the map is zoomed
+      // out: thresholds are world-space, so convert minimum screen-space radii
+      // back through the current camera scale before comparing.
+      const scale = Math.min(width / (cols * tile), height / (rows * tile)) * zoom;
+      const hitX = Math.max(tile * .95, 14 / Math.max(.001, scale));
+      const hitY = Math.max(tile * 1.4, 18 / Math.max(.001, scale));
+      return (state?.residents || []).reduce((best, resident) => {
+        const point = residentPoint(resident), dx = Math.abs(worldX - point.x), dy = Math.abs(worldY - point.y);
+        if (dx >= hitX || dy >= hitY) return best;
+        const distance = (dx / hitX) ** 2 + (dy / hitY) ** 2;
+        return !best || distance < best.distance ? { resident, distance } : best;
+      }, null)?.resident;
+    };
+    const hitBuilding = (worldX, worldY) => {
+      const scale = Math.min(width / (cols * tile), height / (rows * tile)) * zoom;
+      // Add a small screen-space halo for taps without expanding buildings so
+      // far that adjacent landmarks become ambiguous.
+      const halo = 5 / Math.max(.001, scale);
+      return (map.buildings || []).find(item => worldX >= item.x * tile - 4 - halo
+        && worldX <= (item.x + item.w) * tile + 4 + halo && worldY >= item.y * tile - 10 - halo
+        && worldY <= (item.y + item.h + 1) * tile + halo);
+    };
     const hitPlace = (worldX, worldY) => Object.entries(anchors).find(([, point]) => Math.abs(worldX - point.x * tile) <= tile * 1.5
       && Math.abs(worldY - point.y * tile) <= tile * 1.5);
     const canvasPoint = event => {
