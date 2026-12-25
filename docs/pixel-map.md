@@ -1,4 +1,11 @@
-## 第 12 轮 loop（2026-12-25）：锚点目录顺序严格对齐服务端
+## 第 13 轮 loop（2026-12-25）：地图视觉深度目录与装饰阴影提示
+
+- 阅读第 12 轮提交、地图基线和 `server.js`，复核服务端地点 ID 仍为 `square`、`cafe`、`library`、`park`、`market`、`bakery`、`clinic`、`school`、`workshop`、`river`、`homes`、`townhall`；沿用 96×72 地图、12 栋建筑/anchors、54 条路径、3 座木桥、6 块菜畦和 49 个交互点，不重复扩图、改地点或增加探索点。
+- 仅在地图侧补充 `renderHints.visualDepth`：明确地面/道路/低矮装饰/建筑/居民/树冠/标签的画家排序，并声明稳定的椭圆接地阴影与树冠覆盖提示；不改变碰撞、tiles、路径、建筑门口、居民行为或服务端 API。每个 `decoration` 记录同时携带 `depth.layer`、`depth.sortY` 和可选 `shadow`，供 Canvas 在既有渲染层中平滑叠加空间层次。
+- `viewportInBounds()` 继续返回同样的图层集合与顺序，装饰记录新增的深度字段为地图数据副本；`PixelMap.validate()`、脚本语法、`git diff --check` 与全量 `npm test` 均需保持通过。只改 `public/pixel-map.js` 和本文档，不启动常驻服务、不 push、不改 `data/`。
+
+---
+
 
 - 阅读第 11 轮记录、最近提交及现有地图基线；复核 `server.js` 地点 ID 为 `square`、`cafe`、`library`、`park`、`market`、`bakery`、`clinic`、`school`、`workshop`、`river`、`homes`、`townhall`。沿用 96×72 地图、12 栋建筑/anchors、54 条路径、3 座主河桥、6 块菜畦及 49 个交互点，不重复扩图或改探索布局。
 - 检查 `PixelMap.validate()` 发现建筑目录顺序与服务端顺序已有契约，但 anchors 只检查集合成员和路径可达，没有明确校验 key 数量/顺序。现在增加 anchor ID 完整性与顺序断言，防止额外、遗漏或错序锚点在单点检查中被漏过；地图内容、查询接口及居民行为不变。

@@ -1188,6 +1188,15 @@
       collision: { strategy: 'vertical-stack', gapPx: 3, searchStepPx: 16, maxSearchSteps: 8 },
     },
     building: { drawOrder: 'footprint-then-roof-then-sign', roofOverhangPx: 2, signBaseline: 'upper-edge' },
+    // The map owns a stable painter's order so a renderer can add soft ground
+    // shadows and canopy overlap without guessing from tile characters. These
+    // are visual layers only; collision remains terrainRules' responsibility.
+    visualDepth: {
+      layers: ['ground', 'water-shimmer', 'roads', 'low-props', 'buildings', 'residents', 'canopy', 'labels'],
+      shadow: { layer: 'low-props', opacity: 0.24, blurPx: 0, offsetPx: { x: 1, y: 2 }, footprint: 'ellipse' },
+      canopy: { layer: 'canopy', sources: ['tree'], opacity: 0.92, overlap: 'resident-head' },
+      sort: 'world-y-then-layer',
+    },
   };
   // Keep prop semantics beside the tile grid so renderers can draw a layered
   // decoration pass without reverse-engineering the character legend. IDs are
@@ -1201,7 +1210,21 @@
   for (let y = 0; y < rows; y += 1) for (let x = 0; x < cols; x += 1) {
     const type = decorationTypes[tiles[y][x]];
     if (type) {
-      const decoration = { id: `${type}-${x}-${y}`, type, x, y, tile: tiles[y][x], solid: tileMetadata[tiles[y][x]].solid };
+      const depthLayer = type === 'tree' ? 'canopy' : 'low-props';
+      const shadow = type === 'tree'
+        ? { x: 0.5, y: 0.76, rx: 0.42, ry: 0.14, alpha: 0.24 }
+        : type === 'mineral'
+          ? { x: 0.5, y: 0.82, rx: 0.3, ry: 0.1, alpha: 0.2 }
+          : null;
+      const decoration = {
+        id: `${type}-${x}-${y}`,
+        type,
+        x,
+        y,
+        tile: tiles[y][x],
+        solid: tileMetadata[tiles[y][x]].solid,
+        depth: { layer: depthLayer, sortY: y + (type === 'tree' ? 0.78 : 0.98), shadow },
+      };
       const key = `${x},${y}`;
       decorations.push(decoration);
       decorationsByRow[y].push(decoration);
@@ -2178,6 +2201,15 @@
     }
     if (Object.keys(tileMetadata).some((tile) => !Object.prototype.hasOwnProperty.call(tileLegend, tile))
       || Object.keys(tileLegend).some((tile) => !Object.prototype.hasOwnProperty.call(tileMetadata, tile))) add('tile legend and metadata symbols do not match');
+    if (!Array.isArray(renderHints.visualDepth?.layers) || new Set(renderHints.visualDepth.layers).size !== renderHints.visualDepth.layers.length
+      || renderHints.visualDepth.layers.length < 4 || renderHints.visualDepth.sort !== 'world-y-then-layer') add('visual depth hints must define a unique painter layer order');
+    for (const decoration of decorations) {
+      if (!decoration.depth || !renderHints.visualDepth.layers.includes(decoration.depth.layer)
+        || !Number.isFinite(decoration.depth.sortY)) add(`decoration ${decoration.id} has invalid visual depth`);
+      const shadow = decoration.depth?.shadow;
+      if (shadow && (![shadow.x, shadow.y, shadow.rx, shadow.ry, shadow.alpha].every(Number.isFinite)
+        || shadow.rx <= 0 || shadow.ry <= 0 || shadow.alpha < 0 || shadow.alpha > 1)) add(`decoration ${decoration.id} has invalid shadow hint`);
+    }
     const buildingIds = buildings.map((building) => building.id);
     const anchorIds = Object.keys(anchors);
     if (serverLocationIds.length !== locationIds.length
