@@ -1660,9 +1660,6 @@
       state = getState?.() || state; if (!state) return; syncResidentState(); refreshStationAssignments(); updateBubbles(); assignResidentSprites();
       syncResidentWalks();
       for (const resident of state.residents || []) ensureTravelWalk(resident);
-      const followed = followedResident && (state.residents || []).find(item => item.id === followedResident);
-      followPoint = followed ? visualPointFor(followed) : null;
-      followTarget();
       const base = Math.min(width / (cols * tile), height / (rows * tile)), scale = base * zoom;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.imageSmoothingEnabled = false;
       ctx.fillStyle = colors.G; ctx.fillRect(0, 0, width, height);
@@ -1720,6 +1717,9 @@
         drawOrder.push(entry);
         entryIndex += 1;
       }
+      const followedEntry = followedResident && drawOrder.find(entry => entry.resident.id === followedResident);
+      followPoint = followedEntry?.point || null;
+      followTarget();
       drawOrder.sort((a, b) => a.depth - b.depth || a.idKey.localeCompare(b.idKey));
       for (const { resident, point: orderedPoint } of drawOrder) {
         const old = previous.get(resident.id);
