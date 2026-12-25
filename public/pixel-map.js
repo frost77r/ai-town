@@ -2776,11 +2776,12 @@
       const right = Math.min(cols, bounds.x + bounds.w);
       const bottom = Math.min(rows, bounds.y + bounds.h);
       if (left >= right || top >= bottom) return [];
-      return locationOrder
-        .map((id) => buildingById[id])
-        .filter((building) => building.x < right && building.x + building.w > left
-          && building.y < bottom && building.y + building.h > top)
-        .map((building) => ({
+      const visible = [];
+      for (const id of locationOrder) {
+        const building = buildingById[id];
+        if (building.x >= right || building.x + building.w <= left
+          || building.y >= bottom || building.y + building.h <= top) continue;
+        visible.push({
           id: building.id,
           name: building.name,
           bounds: { x: building.x, y: building.y, w: building.w, h: building.h },
@@ -2791,7 +2792,9 @@
             facing: building.entry.facing,
           },
           label: { ...building.label },
-        }));
+        });
+      }
+      return visible;
     },
     locationsWithinTravelDistance(locationId, maxTiles = Infinity) {
       if (typeof locationId !== 'string' || !buildingById[locationId]
