@@ -27,10 +27,15 @@
   // resident could lose both colors even though drawResident itself was correct.
   Object.keys(residentPalette).forEach((id) => {
     const palette = residentPalette[id];
-    Object.defineProperties(palette, {
-      0: { value: palette.shirt, enumerable: false },
-      1: { value: palette.hair, enumerable: false }
-    });
+    // The page normally loads this file once, but hot reloaders and test harnesses
+    // may evaluate it more than once. Do not try to redefine the non-configurable
+    // compatibility slots on a palette object that survived the previous load.
+    if (!Object.prototype.hasOwnProperty.call(palette, 0)) {
+      Object.defineProperty(palette, 0, { value: palette.shirt, enumerable: false });
+    }
+    if (!Object.prototype.hasOwnProperty.call(palette, 1)) {
+      Object.defineProperty(palette, 1, { value: palette.hair, enumerable: false });
+    }
   });
   const fallback = residentPalette.mei;
   const dark = '#332c2b';
