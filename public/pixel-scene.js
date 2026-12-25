@@ -487,6 +487,13 @@
     function beginMove(resident, from, to, startPoint, activeWalk, progress = 0) {
       arrivals.delete(resident.id);
       turns.delete(resident.id);
+      const previousDestination = travelKeys.get(resident.id);
+      if (previousDestination && previousDestination !== to) {
+        // A genuinely new destination is a fresh routing problem. Do not make
+        // it inherit the exponential delay accumulated by the previous trip.
+        travelRetryAt.delete(resident.id);
+        travelRetryAttempts.delete(resident.id);
+      }
       travelKeys.set(resident.id, to);
       if (!startPoint || !Number.isFinite(startPoint.x) || !Number.isFinite(startPoint.y)) startPoint = null;
       if (!startPoint) {
