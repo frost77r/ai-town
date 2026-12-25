@@ -717,7 +717,12 @@ function updateResidents(delta = 1 / 60) {
     }
     const moveDirectionX = model.userData.moveDirectionX ?? (distance > 1e-5 ? dx / distance : 0);
     const moveDirectionZ = model.userData.moveDirectionZ ?? (distance > 1e-5 ? dz / distance : 0);
-    const travel = Math.min(distance, directPosition ? distance : paused ? 0 : settling ? 0 : (model.userData.moveSpeed || 0) * delta);
+    // A capped turn can briefly leave the velocity vector crosswise to the
+    // target. Limit the step by its forward projection so a sharp turn never
+    // carries the resident past the arrival anchor or makes them orbit it.
+    const forwardDistance = Math.max(0, moveDirectionX * dx + moveDirectionZ * dz);
+    const travel = Math.min(distance, directPosition ? distance : paused ? 0 : settling ? 0 : (model.userData.moveSpeed || 0) * delta, forwardDistance);
+    const actualSpeed = delta > 1e-5 ? travel / delta : 0;
     if (distance > 1e-5 && travel > 0) {
       model.position.x += moveDirectionX * travel;
       model.position.z += moveDirectionZ * travel;
@@ -771,7 +776,7 @@ function updateResidents(delta = 1 / 60) {
     // while their feet barely advance.
     const gaitTarget = directPosition || paused
       ? 0
-      : THREE.MathUtils.clamp((model.userData.moveSpeed || 0) / cruiseSpeed, 0, 1);
+      : THREE.MathUtils.clamp(actualSpeed / cruiseSpeed, 0, 1);
     const gaitBlendRate = gaitTarget > (model.userData.gaitBlend || 0) ? 18 : 7;
     const gaitBlend = directPosition || paused ? 0
       : (model.userData.gaitBlend || 0) + (gaitTarget - (model.userData.gaitBlend || 0)) * (1 - Math.exp(-Math.min(delta, 0.05) * gaitBlendRate));
