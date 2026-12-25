@@ -1,3 +1,11 @@
+## 第 19 轮 loop 记录（2026-12-25）
+- 先核对 `git log`、本说明与 `server.js` 的 12 个地点 ID；沿用上一轮完成的 64×48 俯视地图、12 个地点/建筑、33 条路线、3 座桥、25 个交互点和开放式沙盒能力，不重复修改静态布局或服务端行为。
+- 新增 `mapQueries.tilesInBounds(bounds)` 与 `tilesInPixelBounds(px, py, width, height, scale)`：按半开视口返回确定性行优先的 `tileInfo` 列表，让 Canvas 可一次取得可见地形、图块变体、自动拼接掩码、装饰、建筑和地标，而不扫描整张地图。
+- 更新 `mapContract.indexes`；仅修改 `public/pixel-map.js` 与 `docs/pixel-map.md`，不改 `server.js`、居民状态 API、存档或其他模块。
+- 验证：`node --check public/pixel-map.js`、地图契约/视口查询 smoke check 与 `npm test`。
+
+`tilesInBounds()` 接受 `{x,y,w,h}` 格坐标半开视口，向外取整并裁剪到 `64×48` 地图；无效、非正或完全越界视口返回空数组。返回顺序为从上到下、从左到右，每项沿用 `tileInfo()` 的规范记录引用。像素版以 `mapMeta.tileSize * scale` 将 Canvas 视口换算为格坐标，支持缩放相机且不改变地图或服务器状态。
+
 ## 第 15 轮 loop 记录（2026-12-25）
 - 扩展 `mapQueries.interactionOptionsInBounds(bounds, options)`：`location/type/action` 单值筛选向后兼容，并新增 `locations/types/actions` 字符串数组筛选；多动作筛选只返回匹配动作及其能力，空数组表示不匹配任何选项。
 - 过滤参数不是字符串或字符串数组时稳健回退为空匹配；空字符串按未指定处理。无效 `options` 作为空筛选处理，`mode` 仍仅接受 `target` / `access`，其他值回退 `both`。
