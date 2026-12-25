@@ -443,6 +443,18 @@ test('market candidates include partial sale choices and settle only the selecte
   assert.equal(own.inventory.berry, 2);
   assert.equal(own.coins, 15);
 });
+test('market preserves the last carried food sale candidate when hunger is high', () => {
+  const state = town._getState();
+  const def = town.RESIDENTS.find((resident) => resident.id === 'mei');
+  const own = state.residents.mei;
+  own.location = 'market'; own.inventory = { berry: 1 }; own.hunger = 80; own.coins = 0;
+  const decision = town.fallbackDecision(def, own, {
+    gameMinutes: 12 * 60, day: state.day, weather: '晴', seed: 'protect-last-food-sale',
+    world: state, residents: town.RESIDENTS, snapshot: state.residents,
+  });
+  assert.ok(!decision.candidates.some((candidate) => candidate.activity === 'sell:berry:1'));
+  assert.equal(own.inventory.berry, 1, 'candidate generation is side-effect free');
+});
 test('market sale candidates use the current quote rather than base item value', () => {
   const state = town._getState();
   const def = town.RESIDENTS.find((resident) => resident.id === 'mei');
