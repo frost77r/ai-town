@@ -165,7 +165,7 @@
       return [start, ...points.map(mapPoint), finish]
         .filter((point, index, all) => !index || point.x !== all[index - 1].x || point.y !== all[index - 1].y);
     };
-    const waterMarks = [], shoreMarks = [], farmTiles = [], tilledTiles = [], cropTiles = [], treeTiles = [], lampTiles = [];
+    const waterMarks = [], shoreMarks = [], farmTiles = [], tilledTiles = [], cropTiles = [], treeTiles = [], lampTiles = [], lampReflections = [];
     for (let y = 0; y < rows; y += 1) for (let x = 0; x < cols; x += 1) {
       const code = canonicalTile(map.tiles?.[y]?.[x]);
       if (code === 'W' && !isHomeLand(x, y) && (x * 7 + y * 11) % 5 <= 1) {
@@ -186,6 +186,10 @@
       if (code === 'F' && !modernLegend) farmTiles.push({ x, y });
       if (code === 'T') treeTiles.push({ x, y });
       if (['L', 'l'].includes(code)) lampTiles.push({ x, y });
+      if (code === 'W' && !isHomeLand(x, y)) {
+        const bankLamp = [[-1, 0], [1, 0], [0, -1], [0, 1]].some(([dx, dy]) => ['L', 'l'].includes(canonicalTile(map.tiles?.[y + dy]?.[x + dx])));
+        if (bankLamp && (x * 11 + y * 7) % 2 === 0) lampReflections.push({ x, y, phase: (x * 3 + y * 5) % 6 });
+      }
     }
     const tileAtlas = { G: [5, 0], D: [6, 0], W: [0, 0], B: [8, 0], F: [5, 1], Q: [5, 1], C: [5, 1], f: [8, 0], S: [7, 0], T: [5, 0] };
 
@@ -525,6 +529,15 @@
           ctx.fillStyle = mark.color;
           ctx.fillRect(x + ((drift + 1) % 4), y, 4, 1);
         }
+      }
+      for (const mark of lampReflections) {
+        const left = mark.x * tile, top = mark.y * tile;
+        const shimmer = reduceMotion ? 0 : Math.sin(now / 780 + mark.phase) * .5 + .5;
+        ctx.globalAlpha = .14 + shimmer * .12;
+        ctx.fillStyle = '#f1cf79';
+        ctx.fillRect(left + 5 + Math.round(shimmer * 2), top + 4, 3, 1);
+        ctx.globalAlpha = .08 + shimmer * .08;
+        ctx.fillRect(left + 7 - Math.round(shimmer), top + 7, 2, 1);
       }
       // A muted inner-bank contour adds depth between the grass and water. It
       // stays one pixel inside the water tile, leaving bridge tiles untouched.
