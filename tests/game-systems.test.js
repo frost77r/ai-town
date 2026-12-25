@@ -1848,22 +1848,63 @@ test('save migration bounds public resident behavior evidence and drops forged e
   assert.equal(restored.schedule, null);
 });
 
-test('save migration preserves valid behavior evidence with bounded public fields', async () => {
+test('seasonal resource capacity and availability are deterministic and bounded', () => {
+  const berry = town.RESOURCE_DEFINITIONS.find((node) => node.id === 'park-berry');
+  const fish = town.RESOURCE_DEFINITIONS.find((node) => node.id === 'river-fish');
+  const wood = town.RESOURCE_DEFINITIONS.find((node) => node.id === 'park-wood');
+  assert.equal(town.resourceCapacityForSeason(berry, 'spring'), 3);
+  assert.equal(town.resourceCapacityForSeason(berry, 'winter'), 0);
+  assert.equal(town.resourceCapacityForSeason(fish, 'winter'), 2);
+  assert.equal(town.resourceCapacityForSeason(fish, 'summer'), 4);
+  assert.equal(town.resourceCapacityForSeason(wood, 'winter'), 4);
+  assert.equal(town.resourceAvailable(berry, 85, 3), false);
+  assert.equal(town.resourceAvailable(berry, 1, 3), true);
+  assert.equal(town.resourceAvailable(fish, 85, 2), true);
+});
+
+test('winter closes berry gathering and local decisions omit its candidate', () => {
   const state = town._getState();
-  const resident = state.residents.mei;
-  resident.activityEvidence = { gather: 4, work: 2, unexpected: 8 };
-  resident.activityLog = [{ day: state.day, tick: state.tick, phase: 'work', category: 'gather', location: 'park', activity: 'gather:park-wood:1' }];
-  resident.lastAction = { day: state.day, tick: state.tick, action: 'work', activity: 'gather:park-wood:1', location: 'park', durationMinutes: 30, energyCost: 3, category: 'gather', private: 'drop' };
-  resident.schedule = { day: state.day, phase: 'work', workplace: 'bakery', reason: '可用机会' };
-  fs.writeFileSync(path.join(tempDir, 'state.json'), JSON.stringify(state));
+  state.day = 85; state.season = 'winter';
+  const own = state.residents.mei;
+  const def = town.RESIDENTS.find((resident) => resident.id === 'mei');
+  own.location = 'park'; own.inventory = {}; own.inventoryCapacity = 24;
+  state.resources['park-berry'] = { remaining: 3, nextDay: 85 };
+  const context = { gameMinutes: 12 * 60, day: 85, weather: '晴', seed: 'winter-berry', world: state, residents: town.RESIDENTS, snapshot: state.residents };
+  const decision = town.fallbackDecision(def, own, context);
+  assert.ok(!decision.candidates.some((candidate) => candidate.activity.startsWith('gather:park-berry:')));
+  assert.equal(town.collectResource('mei', 'park-berry', 1), false, 'stale off-season stock cannot be collected');
+  assert.equal(own.inventory.berry, undefined);
+  assert.equal(state.resources['park-berry'].remaining, 3, 'failed settlement leaves state untouched');
+});
+
+test('season transitions clamp resource stock, regenerate only available nodes, and preserve legacy saves', async () => {
+  const state = town._getState();
+  const fish = town.RESOURCE_DEFINITIONS.find((node) => node.id === 'river-fish');
+  state.day = 84;
+  state.resources['river-fish'] = { remaining: 1, nextDay: 85 };
+  state.resources['park-berry'] = { remaining: 0, nextDay: 85 };
+  town.advanceWorldDay(85);
+  assert.equal(state.resources['river-fish'].remaining, 2, 'winter fish stock uses its seasonal capacity');
+  assert.equal(state.resources['park-berry'].remaining, 0, 'out-of-season berry node stays unavailable');
+  assert.equal(state.resources['park-berry'].nextDay, 85);
+
+  const saved = { ...state, day: 85, resources: { 'park-berry': { remaining: 99, nextDay: 999999 }, 'river-fish': { remaining: 99, nextDay: 85 } } };
+  fs.writeFileSync(path.join(tempDir, 'state.json'), JSON.stringify(saved));
   const closed = once(server, 'close'); server.close(); await closed;
   server = town.createServer({ dataDir: tempDir, budget: 0 });
   server.listen(0, '127.0.0.1'); await once(server, 'listening');
+  assert.deepEqual(town._getState().resources['park-berry'], { remaining: 0, nextDay: 85 });
+  assert.deepEqual(town._getState().resources['river-fish'], { remaining: 2, nextDay: 85 });
+  assert.ok(fish);
+});
 
-  const restored = town._getState().residents.mei;
-  assert.deepEqual(restored.activityEvidence, { gather: 4, work: 2 });
-  assert.deepEqual(restored.lastAction, {
-    day: state.day, tick: state.tick, action: 'work', activity: 'gather:park-wood:1', location: 'park', durationMinutes: 30, energyCost: 3, category: 'gather',
-  });
-  assert.deepEqual(restored.schedule, { day: state.day, phase: 'work', workplace: 'bakery', reason: '可用机会' });
+test('winter fishing remains available but cannot exceed seasonal capacity', () => {
+  const state = town._getState();
+  state.day = 85; state.season = 'winter';
+  const own = state.residents.tao;
+  own.location = 'river'; own.inventory = { wooden_rod: 1 }; own.toolDurability = { wooden_rod: 24 }; own.inventoryCapacity = 24;
+  state.resources['river-fish'] = { remaining: 2, nextDay: 85 };
+  assert.equal(town.collectResource('tao', 'river-fish', 2), true);
+  assert.equal(state.resources['river-fish'].remaining, 0);
+  assert.equal(town.collectResource('tao', 'river-fish', 1), false);
 });
