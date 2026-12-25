@@ -272,8 +272,10 @@ function addProps() {
   const flowerStemMaterial = makeMaterial(0x58734d);
   const flowerStems = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.025, 0.035, 0.22, 4), flowerStemMaterial, 12);
   const flowerHeads = new THREE.InstancedMesh(new THREE.ConeGeometry(0.11, 0.14, 5), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.78, vertexColors: true }), 12);
+  const flowerLeaves = new THREE.InstancedMesh(new THREE.ConeGeometry(0.055, 0.18, 4), makeMaterial(0x6f9258), 24);
   flowerStems.name = 'park-flower-stems';
   flowerHeads.name = 'park-flower-heads';
+  flowerLeaves.name = 'park-flower-leaves';
   const flowerPositions = [
     [-14.15, -1.35], [-13.55, -1.52], [-12.95, -1.35], [-12.35, -1.52],
     [-11.75, -1.35], [-11.15, -1.52], [-14.15, 1.72], [-13.55, 1.9],
@@ -291,12 +293,21 @@ function addProps() {
     instanceTransform.updateMatrix();
     flowerHeads.setMatrixAt(index, instanceTransform.matrix);
     flowerHeads.setColorAt(index, new THREE.Color(flowerColors[index]));
+    for (let side = -1; side <= 1; side += 2) {
+      const leafIndex = index * 2 + (side === 1 ? 1 : 0);
+      instanceTransform.position.set(x + side * 0.075, 0.13 + (index % 2) * 0.025, z + side * 0.035);
+      instanceTransform.rotation.set(0, 0, side * 0.9 + (index % 3) * 0.18);
+      instanceTransform.scale.set(0.72, 0.72 + (index % 3) * 0.12, 1);
+      instanceTransform.updateMatrix();
+      flowerLeaves.setMatrixAt(leafIndex, instanceTransform.matrix);
+    }
   });
   flowerStems.instanceMatrix.needsUpdate = true;
   flowerHeads.instanceMatrix.needsUpdate = true;
   flowerHeads.instanceColor.needsUpdate = true;
-  flowerStems.castShadow = flowerHeads.castShadow = true;
-  world.add(flowerStems, flowerHeads);
+  flowerLeaves.instanceMatrix.needsUpdate = true;
+  flowerStems.castShadow = flowerHeads.castShadow = flowerLeaves.castShadow = true;
+  world.add(flowerStems, flowerHeads, flowerLeaves);
   const wood = makeMaterial(0x805a39); const iron = makeMaterial(0x4a514d);
   const benchPositions = [[-12.2, 0.2], [-10.4, 1.0], [-1.4, 2.2]];
   const benchSeat = new THREE.InstancedMesh(new THREE.BoxGeometry(1.8, 0.16, 0.56), wood, benchPositions.length);
