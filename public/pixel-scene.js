@@ -999,8 +999,8 @@
       const trim = buildingData.trim || '#ead39a';
       const dark = id === 'clinic' ? '#3f6e6a' : id === 'library' ? '#2e5969' : id === 'townhall' ? '#46516d' : '#493b37';
       const style = ({
-        cafe: 'awning', market: 'canopy', workshop: 'sawtooth', townhall: 'civic',
-        school: 'tower', bakery: 'chimney', clinic: 'hip', park: 'open', river: 'hut',
+        square: 'plaza', cafe: 'awning', library: 'library', market: 'canopy', workshop: 'sawtooth', townhall: 'civic',
+        school: 'tower', bakery: 'chimney', clinic: 'hip', homes: 'cottage', park: 'open', river: 'hut',
       })[id] || 'gable';
       // Use stepped bands rather than a single rectangle: at the default zoom
       // the roof silhouette must carry the building identity before a label or
@@ -1025,6 +1025,31 @@
         ctx.fillRect(x + 4, y + 2, Math.max(2, w - 8), 1);
         ctx.fillRect(x + 2, y + 4, Math.max(2, w - 4), 1);
         ctx.fillStyle = dark; ctx.fillRect(x + 2, y + 8, w - 4, 2);
+      } else if (style === 'plaza') {
+        ctx.fillStyle = roof; ctx.fillRect(x, y + 2, w, 6);
+        ctx.fillStyle = trim; ctx.fillRect(x + 2, y, w - 4, 3);
+        ctx.fillStyle = '#f1d27f'; ctx.fillRect(x + 2, y + 8, w - 4, 2);
+        ctx.fillStyle = '#fff0bb'; ctx.fillRect(x + 4, y + 3, 2, 2); ctx.fillRect(x + w - 6, y + 3, 2, 2);
+      } else if (style === 'library') {
+        // The library uses a cool, stepped clerestory rather than the generic
+        // gable: the central skylight and book-blue fascia remain readable at
+        // overview scale even when the facade sign is too small to read.
+        ctx.fillStyle = roof; ctx.fillRect(x + 1, y + 3, w - 2, 5);
+        ctx.fillRect(x + 4, y + 1, w - 8, 3);
+        ctx.fillStyle = trim; ctx.fillRect(x + 5, y, w - 10, 2);
+        ctx.fillStyle = '#b7d5d0'; ctx.fillRect(x + w / 2 - 5, y + 2, 10, 2);
+        ctx.fillStyle = dark; ctx.fillRect(x - 1, y + 8, w + 2, 2);
+      } else if (style === 'cottage') {
+        // Homes get a compact, warm cottage roof with a centered ridge and
+        // two brighter shingle rows; it is intentionally low enough not to
+        // invade the fence or the east-bank road around the housing district.
+        ctx.fillStyle = roof; ctx.fillRect(x, y + 4, w, 4);
+        ctx.fillRect(x + 3, y + 2, w - 6, 3);
+        ctx.fillRect(x + 7, y + 1, w - 14, 2);
+        ctx.fillStyle = trim; ctx.fillRect(x + 3, y + 5, w - 6, 1);
+        ctx.fillStyle = '#f7d995';
+        for (let offset = 5; offset < w - 4; offset += 11) ctx.fillRect(x + offset, y + 3, 3, 1);
+        ctx.fillStyle = dark; ctx.fillRect(x - 1, y + 8, w + 2, 2);
       } else {
         ctx.fillStyle = roof; ctx.fillRect(x, y + 4, w, 4);
         ctx.fillRect(x + 2, y + 2, Math.max(4, w - 4), 3);
