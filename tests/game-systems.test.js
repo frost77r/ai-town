@@ -214,6 +214,54 @@ test('save migration validates active resident events against the current day an
 });
 
 
+test('save migration filters malformed relationship history and caps retained entries', async () => {
+  const state = town._getState();
+  state.tick = 100;
+  state.residents.mei.relationshipHistory = [
+    { day: 1, tick: 1, resident: 'jun', type: 'conversation', delta: 2 },
+    { day: 1, tick: 2, resident: 'jun', type: 'gift', item: 'berry', delta: 8, unexpected: 'drop me' },
+    { day: 0, tick: 3, resident: 'jun', type: 'conversation', delta: 2 },
+    { day: 1, tick: 101, resident: 'jun', type: 'conversation', delta: 2 },
+    { day: 1, tick: 4, resident: 'mei', type: 'conversation', delta: 2 },
+    { day: 1, tick: 5, resident: 'ghost', type: 'conversation', delta: 2 },
+    { day: 1, tick: 6, resident: 'jun', type: 'gift', item: 'unknown', delta: 8 },
+    { day: 1, tick: 7, resident: 'jun', type: 'other', delta: 2 },
+    { day: 1, tick: 8, resident: 'jun', type: 'conversation', delta: '2' },
+    ...Array.from({ length: 45 }, (_, index) => ({ day: 1, tick: 20 + index, resident: 'jun', type: 'conversation', delta: 2 })),
+  ];
+  fs.writeFileSync(path.join(tempDir, 'state.json'), JSON.stringify(state));
+  const closed = once(server, 'close'); server.close(); await closed;
+  server = town.createServer({ dataDir: tempDir, budget: 0 });
+  server.listen(0, '127.0.0.1'); await once(server, 'listening');
+
+  const history = town._getState().residents.mei.relationshipHistory;
+  assert.equal(history.length, 40);
+  assert.equal(history[0].tick, 25, 'oldest entries beyond the retained window are dropped');
+  assert.equal(history.at(-1).tick, 64);
+  assert.ok(history.every((entry) => Object.keys(entry).every((key) => ['day', 'tick', 'resident', 'type', 'delta', 'item'].includes(key))));
+});
+
+test('save migration clamps relationship scores and progress to known residents', async () => {
+  const state = town._getState();
+  state.residents.mei.relationships = { jun: '好友', ghost: '老友' };
+  state.residents.mei.relationshipScores = { jun: 145, an: -12, bo: '99', ghost: 100 };
+  state.residents.mei.relationshipProgress = { jun: 140, an: -4, bo: 'bad', ghost: 88 };
+  fs.writeFileSync(path.join(tempDir, 'state.json'), JSON.stringify(state));
+  const closed = once(server, 'close'); server.close(); await closed;
+  server = town.createServer({ dataDir: tempDir, budget: 0 });
+  server.listen(0, '127.0.0.1'); await once(server, 'listening');
+
+  const resident = town._getState().residents.mei;
+  assert.equal(resident.relationshipScores.jun, 100);
+  assert.equal(resident.relationshipScores.an, 0);
+  assert.equal(resident.relationshipScores.bo, 25, 'malformed scores fall back to a bounded neutral value');
+  assert.equal(Object.hasOwn(resident.relationshipScores, 'ghost'), false);
+  assert.equal(resident.relationshipProgress.jun, 100);
+  assert.equal(resident.relationshipProgress.an, 0);
+  assert.equal(resident.relationshipProgress.bo, 0);
+  assert.equal(Object.hasOwn(resident.relationshipProgress, 'ghost'), false);
+});
+
 test('resource collection is location-, tool-, capacity- and stock-checked atomically', () => {
   const state = town._getState(); const own = state.residents.mei;
   own.location = 'park'; own.inventory = {}; own.inventoryCapacity = 1;

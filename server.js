@@ -212,24 +212,32 @@ function loadState() {
         ? saved.residents[r.id] : {};
       saved.residents[r.id] = { ...base, ...stored };
       const own = saved.residents[r.id];
-      own.relationships = { ...base.relationships, ...(own.relationships || {}) };
-      own.relationshipProgress = { ...base.relationshipProgress, ...(own.relationshipProgress || {}) };
+      own.relationships = Object.fromEntries(Object.entries(own.relationships && typeof own.relationships === 'object' && !Array.isArray(own.relationships) ? { ...base.relationships, ...own.relationships } : { ...base.relationships })
+        .filter(([id]) => RESIDENT_IDS.has(id) && id !== r.id)
+        .map(([id, relation]) => [id, typeof relation === 'number' && Number.isFinite(relation) ? clamp(relation) : (RELATION_SCORES[relation] !== undefined ? relation : '熟人')]));
+      own.relationshipProgress = own.relationshipProgress && typeof own.relationshipProgress === 'object' && !Array.isArray(own.relationshipProgress) ? own.relationshipProgress : {};
       own.memory = Array.isArray(own.memory) ? own.memory : [];
       own.recentActivities = Array.isArray(own.recentActivities) ? own.recentActivities : [];
       own.recentSpeech = Array.isArray(own.recentSpeech) ? own.recentSpeech : [];
       own.speechHistory = Array.isArray(own.speechHistory) ? own.speechHistory : [];
       own.relationshipHistory = Array.isArray(own.relationshipHistory) ? own.relationshipHistory : [];
-      own.relationshipScores = own.relationshipScores && typeof own.relationshipScores === 'object' ? own.relationshipScores : {};
+      own.relationshipScores = own.relationshipScores && typeof own.relationshipScores === 'object' && !Array.isArray(own.relationshipScores) ? own.relationshipScores : {};
       own.activityEvidence = own.activityEvidence && typeof own.activityEvidence === 'object' && !Array.isArray(own.activityEvidence) ? own.activityEvidence : {};
       own.activityLog = Array.isArray(own.activityLog) ? own.activityLog : [];
       own.activityLog = own.activityLog.slice(-24);
       own.lastAction = own.lastAction && typeof own.lastAction === 'object' && !Array.isArray(own.lastAction) ? own.lastAction : null;
       own.schedule = own.schedule && typeof own.schedule === 'object' && !Array.isArray(own.schedule) ? own.schedule : null;
       own.skills = normalizeSkills(own.skills, base.skills);
+      own.relationshipScores = Object.fromEntries(Object.entries(own.relationshipScores)
+        .filter(([id]) => RESIDENT_IDS.has(id) && id !== r.id)
+        .map(([id, score]) => [id, Number.isFinite(score) ? clamp(score) : 25]));
       for (const [id, relation] of Object.entries(own.relationships)) {
-        if (own.relationshipScores[id] === undefined) own.relationshipScores[id] = typeof relation === 'number' ? relation : (RELATION_SCORES[relation] || 25);
+        if (own.relationshipScores[id] === undefined) own.relationshipScores[id] = typeof relation === 'number' ? clamp(relation) : (RELATION_SCORES[relation] || 25);
         const progress = Number(own.relationshipProgress[id]); own.relationshipProgress[id] = Number.isFinite(progress) ? Math.max(0, Math.min(100, progress)) : 0;
       }
+      own.relationshipProgress = Object.fromEntries(Object.entries(own.relationshipProgress)
+        .filter(([id]) => RESIDENT_IDS.has(id) && id !== r.id)
+        .map(([id, progress]) => [id, Number.isFinite(Number(progress)) ? Math.max(0, Math.min(100, Number(progress))) : 0]));
       for (const key of ['mood', 'energy', 'hunger', 'social']) own[key] = Number.isFinite(own[key]) ? (key === 'mood' ? clamp(own[key]) : needClamp(own[key], needCeiling(r.id))) : base[key];
       if (!LOCATION_IDS.has(own.location)) own.location = r.home;
     }
@@ -296,6 +304,26 @@ const GIFT_DISLIKES = {
   mei: ['practical'], jun: ['fresh'], an: ['harvest'], bo: ['practical'], qing: ['fresh'], lin: ['crafted'],
   wei: ['nature'], tao: ['crafted'], yue: ['practical'], ke: ['fresh'], ning: ['crafted'], mo: ['garden'],
 };
+function normalizeRelationshipHistory(value, residentId, day, tick) {
+  if (!Array.isArray(value)) return [];
+  return value.filter((entry) => {
+    if (!entry || typeof entry !== 'object' || Array.isArray(entry)) return false;
+    if (!RESIDENT_IDS.has(entry.resident) || entry.resident === residentId) return false;
+    if (!['conversation', 'gift'].includes(entry.type)) return false;
+    if (!Number.isSafeInteger(entry.day) || entry.day < 1 || entry.day > day) return false;
+    if (!Number.isSafeInteger(entry.tick) || entry.tick < 0 || entry.tick > tick) return false;
+    if (!Number.isSafeInteger(entry.delta) || entry.delta < -100 || entry.delta > 100) return false;
+    if (entry.type === 'gift' && !ITEMS[entry.item]) return false;
+    return true;
+  }).slice(-40).map((entry) => ({
+    day: entry.day,
+    tick: entry.tick,
+    resident: entry.resident,
+    type: entry.type,
+    delta: entry.delta,
+    ...(entry.type === 'gift' ? { item: entry.item } : {}),
+  }));
+}
 function giftRelationshipDelta(recipientId, itemId) {
   const tag = ITEMS[itemId]?.giftTag;
   if (!tag) return 0;
@@ -430,6 +458,7 @@ function normalizeWorldState(saved, defaults) {
   }
   saved.market.resetDay = Number.isInteger(saved.market.resetDay) ? saved.market.resetDay : 1;
   for (const [residentId, resident] of Object.entries(saved.residents)) {
+    resident.relationshipHistory = normalizeRelationshipHistory(resident.relationshipHistory, residentId, saved.day, saved.tick);
     resident.inventoryCapacity = Number.isInteger(resident.inventoryCapacity) ? Math.max(1, Math.min(200, resident.inventoryCapacity)) : 24;
     resident.inventory = normalizeInventory(resident.inventory, resident.inventoryCapacity);
     resident.toolDurability = normalizeToolDurability(resident.toolDurability, resident.inventory);
