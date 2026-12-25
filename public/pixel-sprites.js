@@ -1531,6 +1531,29 @@
       ctx.fillRect(-7 + traceDrift, 1, 1, 1);
       ctx.fillRect(6 - traceDrift, 2, 1, 1);
       ctx.globalAlpha = traceAlpha;
+    } else if ((activity === 'fishing' || activity === 'chopping' || activity === 'mining') && activityBlend > 0.001) {
+      // Keep water ripples and tool debris on the terrain plane rather than in
+      // the torso effect layer. Their compact pulse has matching endpoints and
+      // velocity at the activity-loop seam, so fractional frames stay calm.
+      const impact = (1 - Math.cos(actionCycle * Math.PI * 2)) / 2;
+      const drift = Math.sin(actionCycle * Math.PI * 2) * 1.25;
+      const groundAlpha = typeof ctx.globalAlpha === 'number' && Number.isFinite(ctx.globalAlpha)
+        ? Math.max(0, Math.min(1, ctx.globalAlpha)) : 1;
+      ctx.globalAlpha = groundAlpha * activityBlend * (0.1 + impact * 0.28);
+      if (activity === 'fishing') {
+        ctx.fillStyle = '#c4edf0';
+        ctx.fillRect(-5 + drift, 1, 3, 1);
+        ctx.fillRect(3 - drift, 2, 2, 1);
+        ctx.fillStyle = '#78c7db';
+        ctx.fillRect(-3 + drift, 3, 1, 1);
+      } else {
+        ctx.fillStyle = activity === 'mining' ? '#b7c3cc' : '#c99c62';
+        ctx.fillRect(-6 + drift, 2, 1, 1);
+        ctx.fillRect(5 - drift, 1, 1, 1);
+        ctx.fillStyle = activity === 'mining' ? '#e8d8b8' : '#e1c48a';
+        ctx.fillRect(-2 - drift * 0.4, 3, 1, 1);
+      }
+      ctx.globalAlpha = groundAlpha;
     }
 
     // Local character canvas: 16x20 logical pixels, anchored at the feet.
