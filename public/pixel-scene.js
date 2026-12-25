@@ -1167,10 +1167,19 @@
       } else if (/^till:|翻土|松土/.test(activity)) {
         const tillCycle = (elapsed / 1900 + residentPhase(resident.id)) % 1;
         const strike = Math.max(0, 1 - Math.abs(tillCycle - .62) / .14);
+        const recovery = tillCycle > .62 && tillCycle < .86 ? (tillCycle - .62) / .24 : 0;
         const toolX = point.x + 8 + Math.sin(tillCycle * Math.PI * 2) * 2;
-        const toolY = point.y - 5 + strike * 5;
+        const toolY = point.y - 5 + strike * 5 - recovery * 2;
         ctx.fillStyle = '#745238';
         ctx.fillRect(point.x - 8, point.y + 5, 14, 3);
+        // Each impact leaves a short, readable furrow highlight that settles
+        // with the same beat as the hoe instead of popping on/off between ticks.
+        const furrowAlpha = .22 + strike * .5 + recovery * .18;
+        ctx.globalAlpha *= furrowAlpha;
+        ctx.fillStyle = '#c59a63';
+        ctx.fillRect(point.x - 7, point.y + 6, 4, 1);
+        ctx.fillRect(point.x - 1, point.y + 6, 4, 1);
+        ctx.globalAlpha /= furrowAlpha || 1;
         ctx.fillStyle = '#b77b4f';
         ctx.fillRect(point.x + 5, point.y - 2, 2, 7);
         ctx.strokeStyle = '#a67a4c'; ctx.lineWidth = 2;
@@ -1180,8 +1189,8 @@
         if (!reduceMotion && strike > .25) {
           ctx.globalAlpha *= strike * .8;
           ctx.fillStyle = '#cfad78';
-          ctx.fillRect(point.x + 7, point.y + 4, 2, 1);
-          ctx.fillRect(point.x + 10, point.y + 6, 1, 1);
+          ctx.fillRect(point.x + 7 + recovery, point.y + 4 - recovery, 2, 1);
+          ctx.fillRect(point.x + 10 + recovery * 1.5, point.y + 6 - recovery, 1, 1);
           ctx.globalAlpha /= strike * .8 || 1;
         }
       } else if (/plant|farm|种|浇|harvest|收/.test(activity)) {
