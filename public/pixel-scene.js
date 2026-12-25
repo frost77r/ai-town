@@ -1170,25 +1170,22 @@
       const plaqueWidth = textWidth + 18, plaqueHeight = 22;
       const clampLeft = left => clamp(left, 5, Math.max(5, width - plaqueWidth - 5));
       const clampTop = top => clamp(top, 5, Math.max(5, height - plaqueHeight - 5));
-      const offsets = [[0, 0], [0, -28], [0, 28], [-36, 0], [36, 0], [-24, -24], [24, -24], [-24, 24], [24, 24]];
-      let best = null;
+      const offsets = [
+        [0, 0], [0, -28], [0, 28], [-36, 0], [36, 0], [-24, -24], [24, -24], [-24, 24], [24, 24],
+        [0, -54], [0, 54], [-64, 0], [64, 0], [-54, -36], [54, -36], [-54, 36], [54, 36],
+      ];
+      let placement = null;
       for (const [dx, dy] of offsets) {
         const left = clampLeft(screenX - plaqueWidth / 2 + dx);
         const top = clampTop(screenY - plaqueHeight / 2 + dy);
-        const overlapsReserved = occupied.some(rect => rect.reserved
-          && left < rect.right + 3 && left + plaqueWidth + 3 > rect.left
+        const overlaps = occupied.some(rect => left < rect.right + 3 && left + plaqueWidth + 3 > rect.left
           && top < rect.bottom + 3 && top + plaqueHeight + 3 > rect.top);
-        if (overlapsReserved) continue;
-        const overlap = occupied.reduce((sum, rect) => rect.reserved ? sum : sum
-          + Math.max(0, Math.min(left + plaqueWidth + 3, rect.right) - Math.max(left - 3, rect.left))
-          * Math.max(0, Math.min(top + plaqueHeight + 3, rect.bottom) - Math.max(top - 3, rect.top)), 0);
-        if (overlap === 0) { best = { left, top }; break; }
-        if (!best || overlap < best.overlap) best = { left, top, overlap };
+        if (!overlaps) { placement = { left, top }; break; }
       }
-      const placement = best || {
-        left: clampLeft(screenX - plaqueWidth / 2),
-        top: clampTop(screenY - plaqueHeight / 2),
-      };
+      // On a narrow viewport there may be no legal screen-space slot. Omitting
+      // one decorative plaque is preferable to covering an important control or
+      // another district label; never fall back into an occupied rectangle.
+      if (!placement) { ctx.restore(); return; }
       const { left, top } = placement;
       occupied.push({ left, top, right: left + plaqueWidth, bottom: top + plaqueHeight });
       ctx.fillStyle = '#26392de8'; ctx.fillRect(left, top, plaqueWidth, plaqueHeight);
