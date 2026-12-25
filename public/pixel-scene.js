@@ -181,7 +181,7 @@
       return [start, ...points.map(mapPoint), finish]
         .filter((point, index, all) => !index || point.x !== all[index - 1].x || point.y !== all[index - 1].y);
     };
-    const waterMarks = [], currentMarks = [], shoreMarks = [], riverFish = [], bridgeTiles = [], farmTiles = [], cropTiles = [], flowerTiles = [], treeTiles = [], lampTiles = [];
+    const waterMarks = [], currentMarks = [], shoreMarks = [], riverFish = [], bridgeTiles = [], mineralTiles = [], farmTiles = [], cropTiles = [], flowerTiles = [], treeTiles = [], lampTiles = [];
     const waterLeaves = [];
     const clotheslines = [];
     const gardenBeds = [];
@@ -350,6 +350,7 @@
         }
       }
       if (code === 'B') bridgeTiles.push({ x, y });
+      if (modernLegend && rawCode === 'm') mineralTiles.push({ x, y, variant: (x * 3 + y) % 3 });
       if (code === 'F') farmTiles.push({ x, y });
       if (code === 'c') cropTiles.push({ x, y });
       if (code === 'T') {
@@ -1163,6 +1164,41 @@
       }
       ctx.restore();
     }
+    function drawQuarryMinerals(now) {
+      if (!mineralTiles.length) return;
+      const night = tone(state?.gameTime, now).starAlpha;
+      const season = String(state?.season || 'spring').toLowerCase();
+      const frost = season === 'winter' || season === 'snow';
+      ctx.save();
+      for (const mineral of mineralTiles) {
+        const x = mineral.x * tile, y = mineral.y * tile;
+        const palette = frost
+          ? ['#91a9a4', '#b6c6b6', '#738f8d']
+          : [['#6d786c', '#a9b191', '#48594f'], ['#867961', '#c0a878', '#574b40'], ['#777b8a', '#b5b2c0', '#4e5265']][mineral.variant];
+        // Irregular, low stone piles use only their explicitly marked quarry
+        // cells, leaving nearby road access and the excavation path unobstructed.
+        ctx.globalAlpha = .92;
+        ctx.fillStyle = '#4e5a4d';
+        ctx.fillRect(x + 1, y + 11, 14, 3);
+        ctx.fillStyle = palette[0];
+        ctx.fillRect(x + 2, y + 7, 5, 5);
+        ctx.fillRect(x + 6, y + 4, 6, 8);
+        ctx.fillRect(x + 10, y + 8, 4, 4);
+        ctx.fillStyle = palette[1];
+        ctx.fillRect(x + 3, y + 7, 3, 2);
+        ctx.fillRect(x + 7, y + 5, 3, 2);
+        ctx.fillRect(x + 11, y + 8, 2, 2);
+        ctx.fillStyle = palette[2];
+        ctx.fillRect(x + 2, y + 10, 4, 2);
+        ctx.fillRect(x + 8, y + 10, 5, 2);
+        const glint = reduceMotion ? .18 : .12 + (Math.sin(now / 1250 + mineral.x * .8) + 1) * .11;
+        ctx.globalAlpha = glint * (1 - night * .25);
+        ctx.fillStyle = '#f2e6bd';
+        ctx.fillRect(x + 8, y + 6, 1, 1);
+      }
+      ctx.restore();
+    }
+
     function drawWoodlandFungi(now) {
       if (!woodlandFungi.length) return;
       const season = String(state?.season || 'spring').toLowerCase();
@@ -3674,6 +3710,7 @@
       drawAmbient(elapsed);
       drawDaytimeBirds(now);
       drawBakerySmoke(now);
+      drawQuarryMinerals(now);
       drawWoodlandFungi(elapsed);
       drawWoodlandFerns(elapsed);
       drawWoodlandBerryShrubs(elapsed);
