@@ -51,8 +51,9 @@
     const map = window.PixelMap || fallback;
     const sprites = window.PixelSprites || {};
     const tile = map.tile || 16, cols = map.cols || 40, rows = map.rows || 28;
-    let width = 1, height = 1, dpr = 1, zoom = 1, camX = 0, camY = 0;
-    let aimZoom = 1, aimCamX = 0, aimCamY = 0;
+    const START_ZOOM = 1.15;
+    let width = 1, height = 1, dpr = 1, zoom = START_ZOOM, camX = 0, camY = 0;
+    let aimZoom = START_ZOOM, aimCamX = 0, aimCamY = 0;
     let drag = null, suppressClickUntil = 0, raf = 0, last = 0, elapsed = 0, state;
     let panInertia = null;
     let visualClock = null, visualClockTarget = null, visualClockStart = 0, visualClockChangedAt = 0;
@@ -1411,7 +1412,7 @@
     };
     function resetCamera() {
       autoFollow = false; followedResident = null; panInertia = null;
-      aimZoom = zoom = 1; aimCamX = camX = 0; aimCamY = camY = 0;
+      aimZoom = zoom = START_ZOOM; aimCamX = camX = 0; aimCamY = camY = 0;
       clampCamera(); draw(); scheduleFrame();
     }
     function zoomBy(factor) {
