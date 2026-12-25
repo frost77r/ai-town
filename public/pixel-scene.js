@@ -701,6 +701,30 @@
       }
       ctx.restore();
     }
+    function drawFireflies(now = elapsed) {
+      const hour = ((smoothClock(now) % 1440) + 1440) % 1440 / 60;
+      const night = hour >= 18 ? clamp((hour - 18) / 2, 0, 1)
+        : hour < 5 ? 1 : hour < 7 ? 1 - clamp((hour - 5) / 2, 0, 1) : 0;
+      if (night <= .01) return;
+      ctx.save();
+      for (let i = 0; i < 10; i += 1) {
+        const x = 4 + (i * 17 + 5) % Math.max(1, cols - 8);
+        const y = 3 + (i * 11 + 7) % Math.max(1, rows - 6);
+        const code = canonicalTile(map.tiles?.[y]?.[x]);
+        if (!['g', 'G'].includes(code) || isHomeLand(x, y) || nearBuilding(x, y)
+          || nearAnchor(x, y) || isRoad(x + .5, y + .5)) continue;
+        const phase = i * 1.91;
+        const pulse = reduceMotion ? .7 : .45 + (Math.sin(now / (680 + i % 3 * 170) + phase) + 1) * .275;
+        const px = x * tile + 5 + (i * 7) % 7;
+        const py = y * tile + 4 + (i * 5) % 7;
+        ctx.globalAlpha = night * pulse * .2;
+        ctx.fillStyle = '#cde98a';
+        ctx.fillRect(px - 2, py - 2, 5, 5);
+        ctx.globalAlpha = night * pulse * .8;
+        ctx.fillRect(px, py, 1, 1);
+      }
+      ctx.restore();
+    }
     function eventFor(id) {
       const events = state?.events || [];
       if (events !== eventLookupSource) {
@@ -1541,6 +1565,7 @@
       }
       const lighting = tone(state.gameTime, now); // visual clock is eased across state polls
       if (lighting.alpha) { ctx.fillStyle = lighting.color; ctx.globalAlpha = lighting.alpha; ctx.fillRect(0, 0, cols * tile, rows * tile); ctx.globalAlpha = 1; } // preserve the continuous day/night wash
+      drawFireflies(now);
       drawWeather(state.weather, elapsed); // weather particles remain on the animation clock
       if (lighting.starAlpha > .01) {
         ctx.save();
