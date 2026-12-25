@@ -1000,7 +1000,7 @@
       const dark = id === 'clinic' ? '#3f6e6a' : id === 'library' ? '#2e5969' : id === 'townhall' ? '#46516d' : '#493b37';
       const style = ({
         cafe: 'awning', market: 'canopy', workshop: 'sawtooth', townhall: 'civic',
-        school: 'tower', bakery: 'chimney', park: 'open', river: 'hut',
+        school: 'tower', bakery: 'chimney', clinic: 'hip', park: 'open', river: 'hut',
       })[id] || 'gable';
       // Use stepped bands rather than a single rectangle: at the default zoom
       // the roof silhouette must carry the building identity before a label or
@@ -1014,6 +1014,17 @@
         ctx.fillStyle = stripe;
         for (let offset = 4; offset < w - 2; offset += 12) ctx.fillRect(x + offset, y + 3, 5, 5);
         ctx.fillStyle = '#f1d27f'; ctx.fillRect(x - 1, y + 8, w + 2, 2);
+      } else if (style === 'hip') {
+        // A low, clipped hip roof gives the clinic a distinct silhouette while
+        // keeping every pixel inside its footprint and clear of nearby paths.
+        ctx.fillStyle = roof;
+        ctx.fillRect(x + 3, y + 1, Math.max(2, w - 6), 2);
+        ctx.fillRect(x + 1, y + 3, Math.max(2, w - 2), 2);
+        ctx.fillRect(x, y + 5, w, 3);
+        ctx.fillStyle = trim;
+        ctx.fillRect(x + 4, y + 2, Math.max(2, w - 8), 1);
+        ctx.fillRect(x + 2, y + 4, Math.max(2, w - 4), 1);
+        ctx.fillStyle = dark; ctx.fillRect(x + 2, y + 8, w - 4, 2);
       } else {
         ctx.fillStyle = roof; ctx.fillRect(x, y + 4, w, 4);
         ctx.fillRect(x + 2, y + 2, Math.max(4, w - 4), 3);
