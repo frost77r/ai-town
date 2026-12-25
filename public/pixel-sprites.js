@@ -1402,6 +1402,7 @@
     const groundCrouch = groundWorkActivity ? (1 - Math.cos(actionCycle * Math.PI * 2)) * 0.55 * groundWorkBlend : 0;
     const activityBob = (expressiveActivities.has(activity)
       ? (1 - Math.cos(actionCycle * Math.PI * 4)) * -0.22
+      : activity === 'socializing' ? Math.sin(actionCycle * Math.PI * 2) * -0.12
       : groundWorkActivity ? (1 - Math.cos(actionCycle * Math.PI * 2)) * 0.38
         : seatedActivity ? Math.sin(actionCycle * Math.PI * 2) * 0.18 : 0) * activityBlend;
     // Heavy tools dip on the downstroke, when the tool returns to its low
@@ -1414,6 +1415,11 @@
     // velocity at the activity-loop seam (phase 4 -> 0), avoiding a tiny wrist
     // reversal when callers provide fractional frames at display rate.
     const working = workingActivities.has(activity);
+    // Conversation gets a restrained alternating hand gesture. Reuse the activity
+    // cycle and blend so the raised hand settles cleanly when dialogue ends.
+    const conversationMotion = activity === 'socializing' ? Math.sin(actionCycle * Math.PI * 2) * activityBlend : 0;
+    const gestureLeft = Math.max(0, conversationMotion) * 1.15;
+    const gestureRight = Math.max(0, -conversationMotion) * 1.15;
     const workReach = working ? Math.sin(actionCycle * Math.PI * 2) * 0.7 * activityBlend : 0;
     // Stationary tasks shift weight between the feet in a small, full-cycle
     // sway. Keep it activity-phase-driven so the silhouette settles exactly at
@@ -1589,11 +1595,11 @@
       rect(2, 13, 3, 3, p.shirt); rect(11, 13, 3, 3, p.shirt);
       rect(3, 15, 2, 2, p.skin); rect(11, 15, 2, 2, p.skin);
     } else if (d === 'down' || d === 'up') {
-      rect(3 + arm, 12 + leg, 2, 4, p.shirt); rect(12 - arm, 12 - leg, 2, 4, p.shirt);
-      rect(2 + arm, 15 + leg, 2, 2, p.skin); rect(13 - arm, 15 - leg, 2, 2, p.skin);
+      rect(3 + arm - gestureLeft * 0.35, 12 + leg - gestureLeft, 2, 4, p.shirt); rect(12 - arm + gestureRight * 0.35, 12 - leg - gestureRight, 2, 4, p.shirt);
+      rect(2 + arm - gestureLeft * 0.45, 15 + leg - gestureLeft, 2, 2, p.skin); rect(13 - arm + gestureRight * 0.45, 15 - leg - gestureRight, 2, 2, p.skin);
     } else {
-      rect(3 + arm, 12 + leg, 2, 4, p.shirt); rect(11 - arm, 11 - leg, 2, 4, p.shirt);
-      rect(2 + arm, 15 + leg, 2, 2, p.skin); rect(13 - arm, 14 - leg, 2, 2, p.skin);
+      rect(3 + arm - gestureLeft * 0.35, 12 + leg - gestureLeft, 2, 4, p.shirt); rect(11 - arm + gestureRight * 0.35, 11 - leg - gestureRight, 2, 4, p.shirt);
+      rect(2 + arm - gestureLeft * 0.45, 15 + leg - gestureLeft, 2, 2, p.skin); rect(13 - arm + gestureRight * 0.45, 14 - leg - gestureRight, 2, 2, p.skin);
     }
     rect(4, 11, 8, 1, p.trim);
     const skinTone = (hex, amount) => {
@@ -1627,7 +1633,9 @@
           }
         }
         else { rect(5, 6, 1, 1, p.eye || dark); rect(10, 6, 1, 1, p.eye || dark); }
-        rect(7, 8, 2, 1, '#b66f68');
+        const talkMouth = activity === 'socializing' ? Math.max(0, Math.sin(actionCycle * Math.PI * 2)) * activityBlend : 0;
+        rect(7, 8, 2, 1, talkMouth > 0.35 ? dark : '#b66f68');
+        if (talkMouth > 0.35) rect(7, 9, 2, 1, '#d8877b');
         // A small directional skin-light pass gives the face a readable plane at
         // the enlarged town zoom. Keep it inside the existing head silhouette so
         // resident-specific hair, eyes and face marks remain the stronger cues.
@@ -1665,7 +1673,7 @@
       } else {
         rect(4 + footLeg, 16 + stepLift, 3, 3, p.pants); rect(9 - footLeg, 16 - stepLift, 3, 3, p.pants);
         rect(3 + footLeg, 18 + stepLift, 4, 2, p.shoes); rect(9 - footLeg, 18 - stepLift, 4, 2, p.shoes);
-        rect(4, 10, 9, 7, p.shirt); rect(3 + arm, 12 + leg, 2, 4, p.shirt); rect(11 - arm, 11 - leg, 2, 4, p.shirt);
+        rect(4, 10, 9, 7, p.shirt); rect(3 + arm - gestureLeft * 0.35, 12 + leg - gestureLeft, 2, 4, p.shirt); rect(11 - arm + gestureRight * 0.35, 11 - leg - gestureRight, 2, 4, p.shirt);
       }
       rect(4, 11, 8, 1, p.trim);
       rect(4, 2, 9, 8, p.hair); rect(5, 3, 7, 7, p.skin); rect(4, 2, 8, 2, p.hair); rect(4, 4, 2, 4, p.hair);
