@@ -338,8 +338,8 @@
     }
     function beginMove(resident, from, to, startPoint, activeWalk, progress = 0) {
       arrivals.delete(resident.id);
-      if (reduceMotion) { walks.delete(resident.id); return; }
       travelKeys.set(resident.id, to);
+      if (reduceMotion) { walks.delete(resident.id); return; }
       const points = startPoint && activeWalk
         ? continueRoute(activeWalk, progress, to)
         : startPoint ? [{ x: startPoint.x, y: startPoint.y }, ...route(from, to)] : route(from, to);
@@ -1653,8 +1653,15 @@
     resetButton?.addEventListener('click', resetCamera);
     const motionChanged = event => {
       reduceMotion = event.matches;
-      if (reduceMotion) { walks.clear(); arrivals.clear(); }
-      else travelKeys.clear();
+      if (reduceMotion) {
+        walks.clear(); arrivals.clear();
+        // Treat in-flight trips as visually completed while motion is reduced.
+        // Keep their destination keys when motion is re-enabled so residents do
+        // not replay an old route from its origin after a preference toggle.
+        for (const resident of state?.residents || []) {
+          if (isTraveling(resident) && resident.location) travelKeys.set(resident.id, resident.location);
+        }
+      }
       draw();
       if (!reduceMotion) scheduleFrame();
     };
