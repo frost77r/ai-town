@@ -1360,8 +1360,9 @@
     const idleBlinkAmount = !activity && stopped
       ? Math.max(0, 1 - idleBlinkDistance / idleBlinkWindow)
       : 0;
-    const idleBlink = idleBlinkAmount > 0;
-    const blink = (!stopped && Math.abs(phase - 2) < 0.12) || idleBlink;
+    const walkBlink = !stopped && Math.abs(phase - 2) < 0.12;
+    const blink = walkBlink || idleBlink;
+    const blinkAmount = walkBlink ? 1 : idleBlinkAmount;
     const d = transition
       ? (transition.blend >= 1 ? transition.to : transition.from)
       : normalizeDirection(dir);
@@ -1584,10 +1585,12 @@
           // from a resident who is merely standing still.
           rect(5, 6, 2, 1, dark); rect(9, 6, 2, 1, dark);
         } else if (blink) {
-          if (idleBlinkAmount > 0.5) {
+          if (blinkAmount > 0.5) {
             rect(5, 6, 2, 1, dark); rect(9, 6, 2, 1, dark);
           } else {
-            rect(5, 6, 1, 1, p.eye || dark); rect(10, 6, 1, 1, p.eye || dark);
+            const eyeWidth = Math.max(0.25, 1 - blinkAmount * 1.5);
+            rect(5 + (1 - eyeWidth) / 2, 6.25, eyeWidth, 0.5, p.eye || dark);
+            rect(9 + (1 - eyeWidth) / 2, 6.25, eyeWidth, 0.5, p.eye || dark);
           }
         }
         else { rect(5, 6, 1, 1, p.eye || dark); rect(10, 6, 1, 1, p.eye || dark); }
