@@ -70,12 +70,15 @@
   ];
   // Door orientation points from the building edge toward the exterior access
   // tile, so renderers can place the threshold and residents can face outward.
+  // Label metadata is intentionally map-owned: the scene can draw readable
+  // place labels above roofs and apply a shared vertical collision pass.
   for (const building of buildings) {
     const dx = building.entry.access.x - building.door.x;
     const dy = building.entry.access.y - building.door.y;
     building.entry.facing = Math.abs(dx) > Math.abs(dy)
       ? (dx < 0 ? 'left' : 'right')
       : (dy < 0 ? 'up' : 'down');
+    building.label = { anchor: 'above-roof', gap: 4, backdrop: 'rgba(35, 48, 38, 0.86)', color: '#fff8dc' };
   }
   for (const building of buildings) patch(building.x, building.y, building.w, building.h, 'h');
 
@@ -932,6 +935,12 @@
       fog: { id: 'fog', particles: 18, overlay: 'rgba(211, 220, 206, 0.18)', sound: 'low-wind' },
     },
     camera: { minZoom: 0.75, maxZoom: 3, zoomStep: 0.125, followLerp: 0.14, dragDamping: 0.82 },
+    labels: {
+      building: { anchor: 'above-roof', gapPx: 5, fontPx: 12, paddingX: 5, paddingY: 3, background: 'rgba(35, 48, 38, 0.88)', foreground: '#fff8dc' },
+      resident: { content: 'name-only', fontPx: 11, background: 'rgba(38, 58, 45, 0.9)', overlapGapPx: 3 },
+      residentGoal: { visibility: 'selected-only' },
+      collision: { strategy: 'vertical-stack', gapPx: 3, searchStepPx: 16, maxSearchSteps: 8 },
+    },
     building: { drawOrder: 'footprint-then-roof-then-sign', roofOverhangPx: 2, signBaseline: 'upper-edge' },
   };
   // Keep prop semantics beside the tile grid so renderers can draw a layered
