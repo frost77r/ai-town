@@ -413,8 +413,10 @@
           destination]
           .filter((point, index, all) => !index || point.x !== all[index - 1].x || point.y !== all[index - 1].y), resident);
       }
-      // Legacy maps have no tile navigator. Keep the old landmark fallback, but
-      // only use it when a safe point-to-point route is unavailable.
+      // Legacy maps have no tile navigator. Keep the old landmark fallback only
+      // there; on collision-aware maps, a missing safe connection must not send
+      // a resident through an unchecked landmark path.
+      if (typeof map.tileRouteMotion === 'function') return [startPoint];
       return appendStationApproach([startPoint, ...route(from, to).slice(1)]
         .filter((point, index, all) => !index || point.x !== all[index - 1].x || point.y !== all[index - 1].y), resident);
     }
@@ -493,6 +495,13 @@
         : routeToStation(from, resident);
       const segments = routeSegments(points);
       const length = segments.length ? segments[segments.length - 1].end : 0;
+      if (length <= 0) {
+        // No safe route is available from this point. Keep the resident at the
+        // last visible position instead of turning the zero-length route into
+        // a straight-line arrival through a wall or river.
+        walks.delete(resident.id);
+        return;
+      }
       const speed = [1, 2, 4].includes(Number(state?.speed)) ? Number(state.speed) : 1;
       walks.set(resident.id, { points, segments, start: elapsed, duration: Math.max(1, length / (0.09 * speed)), length, speed, destination: to, distanceOffset: activeWalk ? (activeWalk.distanceOffset || 0) + activeWalk.length * easedProgress(progress) : 0 });
     }
