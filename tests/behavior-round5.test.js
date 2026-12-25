@@ -46,7 +46,7 @@ test('相同决策输入保持确定性', () => {
   assert.deepEqual(decisionFor(90210, history), decisionFor(90210, history));
 });
 
-test('移动事件冷却在窗内抑制低价值路线，但冷却后可再次记录', async () => {
+test('移动事件冷却抑制同一目的地刷屏，但目的地变化立即可见', async () => {
   const state = town._getState();
   state.tick = 20;
   state.gameMinutes = 12 * 60;
@@ -56,12 +56,8 @@ test('移动事件冷却在窗内抑制低价值路线，但冷却后可再次�
   Object.assign(own, { location: 'square', action: 'rest', social: 0, lastMoveEventTick: 10, lastMoveEventLocation: 'park', recentActivities: [], relationships: {}, relationshipProgress: {} });
   await town.runTick();
   assert.ok(own.location !== 'square', '被测居民实际发生了路线变化');
-  assert.equal(state.events.filter((event) => event.type === 'move' && event.people.includes(resident.id)).length, 0, '冷却窗内不重复刷路线事件');
-  state.tick = 33;
-  own.location = 'square';
-  own.action = 'rest';
-  await town.runTick();
-  assert.ok(state.events.some((event) => event.type === 'move' && event.people.includes(resident.id)), '冷却结束后路线事件恢复');
+  assert.equal(state.events.filter((event) => event.type === 'move' && event.people.includes(resident.id)).length, 1, '冷却窗内抵达不同目的地仍须记录');
+  assert.equal(own.lastMoveEventLocation, own.location);
 });
 
 test('七天事件窗口保留重要活动且不被移动噪声主导', async () => {

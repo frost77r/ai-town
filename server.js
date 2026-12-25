@@ -1840,8 +1840,10 @@ async function runTick(fetchImpl = global.fetch) {
       recordActivityEvidence(own, def, d, { day: state.day, tick: state.tick, gameMinutes: state.gameMinutes, weather: state.weather });
       if (before !== own.location) {
         const importantRoute = own.location === def.workplace && own.lastMoveEventLocation == null;
-        const cooled = own.lastMoveEventTick == null || state.tick - own.lastMoveEventTick >= 24;
-        if (importantRoute || cooled) {
+        const sameDestinationCooling = own.lastMoveEventLocation === own.location
+          && own.lastMoveEventTick != null
+          && state.tick - own.lastMoveEventTick < 24;
+        if (importantRoute || !sameDestinationCooling) {
           addEvent('move', `${def.name}从${LOCATIONS.find((l) => l.id === before)?.name}前往${LOCATIONS.find((l) => l.id === own.location)?.name}。`, [def.id], own.location);
           own.lastMoveEventLocation = own.location;
           own.lastMoveEventTick = state.tick;
