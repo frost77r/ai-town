@@ -400,6 +400,20 @@ function addProps() {
   bridgeFasteners.instanceMatrix.needsUpdate = true;
   bridgeFasteners.receiveShadow = true;
   world.add(bridgeFasteners);
+  const bridgeEndCapMaterial = makeMaterial(0x6f4b32);
+  const bridgeEndCaps = new THREE.InstancedMesh(new THREE.BoxGeometry(0.12, 0.09, 1.58), bridgeEndCapMaterial, 2);
+  bridgeEndCaps.name = 'bridge-deck-end-caps';
+  [15.42, 20.88].forEach((x, index) => {
+    instanceTransform.position.set(x, 0.22, bridgeCenter.z);
+    instanceTransform.rotation.set(0, 0, 0);
+    instanceTransform.scale.set(1, 1, 1);
+    instanceTransform.updateMatrix();
+    bridgeEndCaps.setMatrixAt(index, instanceTransform.matrix);
+  });
+  bridgeEndCaps.instanceMatrix.needsUpdate = true;
+  bridgeEndCaps.castShadow = true;
+  bridgeEndCaps.receiveShadow = true;
+  world.add(bridgeEndCaps);
   const bridgeBraceMaterial = makeMaterial(0x725039);
   const bridgeBraces = new THREE.InstancedMesh(new THREE.BoxGeometry(0.13, 0.13, 0.92), bridgeBraceMaterial, 4);
   bridgeBraces.name = 'bridge-braces';
