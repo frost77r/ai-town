@@ -1202,38 +1202,26 @@ function updateResidents(delta = 1 / 60) {
       model.position.x = target.x;
       model.position.z = target.z;
       model.userData.moveSpeed = 0;
-    } else model.userData.moveSpeed = (model.userData.moveSpeed || 0)
-      + (desiredSpeed - (model.userData.moveSpeed || 0)) * (1 - Math.exp(-Math.min(delta, 0.05) * 14));
-    const turnRate = 8.5;
-    if (distance > 1e-5 && !directPosition && !paused) {
-      const desiredX = dx / distance;
-      const desiredZ = dz / distance;
-      const previousX = model.userData.moveDirectionX ?? desiredX;
-      const previousZ = model.userData.moveDirectionZ ?? desiredZ;
-      const previousLength = Math.hypot(previousX, previousZ);
-      if (previousLength < 1e-5) {
-        model.userData.moveDirectionX = desiredX;
-        model.userData.moveDirectionZ = desiredZ;
-      } else {
-        const currentYaw = Math.atan2(previousX / previousLength, previousZ / previousLength);
-        const desiredYaw = Math.atan2(desiredX, desiredZ);
-        const yawDelta = Math.atan2(Math.sin(desiredYaw - currentYaw), Math.cos(desiredYaw - currentYaw));
-        const maxTurn = turnRate * Math.min(delta, 0.05);
-        const nextYaw = currentYaw + THREE.MathUtils.clamp(yawDelta, -maxTurn, maxTurn);
-        model.userData.moveDirectionX = Math.sin(nextYaw);
-        model.userData.moveDirectionZ = Math.cos(nextYaw);
-      }
-    } else if (distance > 1e-5) {
-      model.userData.moveDirectionX = dx / distance;
-      model.userData.moveDirectionZ = dz / distance;
+    } else {
+      // Cruise at the authored speed immediately. Acceleration made short
+      // server-to-server trips visibly slower than long ones; only the arrival
+      // buffer below is allowed to reduce speed.
+      model.userData.moveSpeed = desiredSpeed;
     }
-    const moveDirectionX = model.userData.moveDirectionX ?? (distance > 1e-5 ? dx / distance : 0);
-    const moveDirectionZ = model.userData.moveDirectionZ ?? (distance > 1e-5 ? dz / distance : 0);
-    // A capped turn can briefly leave the velocity vector crosswise to the
-    // target. Limit the step by its forward projection so a sharp turn never
-    // carries the resident past the arrival anchor or makes them orbit it.
-    const forwardDistance = Math.max(0, moveDirectionX * dx + moveDirectionZ * dz);
-    const travel = Math.min(distance, directPosition ? distance : paused ? 0 : settling ? 0 : (model.userData.moveSpeed || 0) * delta, forwardDistance);
+    const desiredX = distance > 1e-5 ? dx / distance : 0;
+    const desiredZ = distance > 1e-5 ? dz / distance : 0;
+    if (distance > 1e-5 && !directPosition && !paused) {
+      // Keep the travel vector exact so the resident retains cruise speed while
+      // the model's facing continues to turn with a capped angular velocity.
+      model.userData.moveDirectionX = desiredX;
+      model.userData.moveDirectionZ = desiredZ;
+    } else if (distance > 1e-5) {
+      model.userData.moveDirectionX = desiredX;
+      model.userData.moveDirectionZ = desiredZ;
+    }
+    const moveDirectionX = model.userData.moveDirectionX ?? desiredX;
+    const moveDirectionZ = model.userData.moveDirectionZ ?? desiredZ;
+    const travel = Math.min(distance, directPosition ? distance : paused ? 0 : settling ? 0 : (model.userData.moveSpeed || 0) * delta);
     const actualSpeed = directPosition || paused || delta <= 1e-5 ? 0 : travel / delta;
     model.userData.actualMoveSpeed = actualSpeed;
     if (distance > 1e-5 && travel > 0) {
