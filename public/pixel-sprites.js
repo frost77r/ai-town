@@ -707,9 +707,21 @@
       rect(x + 2, y + 1, 1, 1, '#3b4947'); rect(x + 3, y, 1, 1, '#5c9fb2');
     } else if (kind === 'produce') {
       if (variant === 'seed' || variant === 'turnipSeed' || variant === 'beanSeed') {
-        rect(x + 1, y + 1, 3, 2, variant === 'beanSeed' ? '#718c4d' : '#8e6541');
-        rect(x + 2, y, 1, 1, variant === 'turnipSeed' ? '#eee2d1' : '#d5b16e');
-        if (variant === 'beanSeed') { rect(x + 4, y + 2, 1, 2, '#9ac477'); rect(x + 3, y + 3, 2, 1, '#66894d'); }
+        // Stable crop IDs should remain recognizable even at the tiny hand-held
+        // scale: turnip seed is a pale packet with a purple root mark, while bean
+        // seed keeps its green sprout silhouette.
+        if (variant === 'turnipSeed') {
+          rect(x + 1, y + 1, 4, 4, '#eee2d1'); rect(x + 2, y, 2, 1, '#d4c2a8');
+          rect(x + 2, y + 2, 2, 1, '#aa7897'); rect(x + 3, y + 3, 1, 1, '#8f6685');
+          rect(x + 2, y + 4, 2, 1, '#b7d18a');
+        } else if (variant === 'beanSeed') {
+          rect(x + 1, y + 1, 3, 2, '#718c4d'); rect(x + 2, y, 1, 1, '#d5b16e');
+          rect(x + 4, y + 2, 1, 2, '#9ac477'); rect(x + 3, y + 3, 2, 1, '#66894d');
+          rect(x + 1, y + 3, 2, 1, '#b58a52');
+        } else {
+          rect(x + 1, y + 1, 3, 3, '#8e6541'); rect(x + 2, y, 2, 1, '#d5b16e');
+          rect(x + 2, y + 2, 1, 1, '#ead39a');
+        }
       } else if (variant === 'mushroom') {
         rect(x + 2, y + 2, 2, 2, '#ead9b4'); rect(x, y + 1, 6, 2, '#b66d55');
         rect(x + 1, y, 4, 1, '#cf8867'); rect(x + 2, y + 1, 1, 1, '#fff0cf');
@@ -768,8 +780,16 @@
         rect(x + 1, y, 3, 3, '#e8bf62'); rect(x + 2, y - 1, 2, 1, '#78a85e');
       }
     } else if (kind === 'wood') {
-      if (variant === 'plank') { rect(x, y + 1, 5, 3, '#b88655'); rect(x + 1, y + 2, 3, 1, '#d6ae76'); }
-      else { rect(x, y + 1, 5, 2, '#9b6b48'); rect(x + 1, y, 3, 1, '#c58a5c'); }
+      if (variant === 'plank') {
+        rect(x, y + 1, 5, 3, '#a9774d'); rect(x + 1, y + 2, 3, 1, '#d6ae76');
+        rect(x + 4, y + 1, 1, 3, '#8b5c40');
+      } else {
+        // A short cut log reads differently from flat lumber: bark bands frame
+        // a pale end-grain face, while the silhouette remains legible at 6px.
+        rect(x, y + 1, 5, 3, '#8c5d40'); rect(x + 1, y, 4, 1, '#b57c51');
+        rect(x + 1, y + 1, 3, 2, '#c58a5c'); rect(x + 2, y + 1, 2, 2, '#e1b47c');
+        rect(x + 1, y + 3, 4, 1, '#704a37'); rect(x + 2, y + 2, 1, 1, '#a56e49');
+      }
     } else if (kind === 'book') {
       rect(x, y, 5, 4, '#e7d7a4'); rect(x + 2, y, 1, 4, '#735647');
     } else if (kind === 'stone') {
