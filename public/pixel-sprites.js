@@ -1227,9 +1227,9 @@
     ctx.font = '10px sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    const maxWidth = 96;
+    const maxWidth = 84;
     const label = fitText(ctx, content, maxWidth, 256);
-    const width = Math.max(24, Math.min(112, ctx.measureText(label).width + 12));
+    const width = Math.max(24, Math.min(96, ctx.measureText(label).width + 12));
     const height = 20;
     const anchorX = Number(px), anchorY = Number(py);
     const bubbleX = Number.isFinite(anchorX) ? anchorX : 0;
