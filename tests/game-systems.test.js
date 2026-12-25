@@ -707,6 +707,25 @@ test('gift candidates omit recipients whose inventory is full', () => {
   assert.deepEqual(giver.inventory, { berry: 1 }, 'candidate generation must not change inventory');
 });
 
+test('hungry residents do not buy extra food when food is already carried', () => {
+  const state = town._getState();
+  const def = town.RESIDENTS.find((resident) => resident.id === 'mei');
+  const own = state.residents.mei;
+  own.location = 'market';
+  own.hunger = 85;
+  own.inventory = { meal: 2 };
+  own.coins = 100;
+  own.inventoryCapacity = 24;
+  state.market.inventory = { meal: 12, berry: 12 };
+  const decision = town.fallbackDecision(def, own, {
+    gameMinutes: 12 * 60, day: state.day, weather: '晴', seed: 'no-surplus-food-buy',
+    world: state, residents: town.RESIDENTS, snapshot: state.residents,
+  });
+  assert.ok(!decision.candidates.some((candidate) => /^buy:(meal|berry):/.test(candidate.activity)));
+  assert.equal(own.coins, 100);
+  assert.equal(state.market.inventory.meal, 12);
+});
+
 test('market candidates cover missing farming tools and in-season seeds without forcing a purchase', () => {
   const state = town._getState();
   const def = town.RESIDENTS.find((resident) => resident.id === 'ning');

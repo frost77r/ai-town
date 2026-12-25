@@ -1489,13 +1489,14 @@ function fallbackDecision(def, own, context = {}) {
       }
     }
     const season = seasonForDay(day);
+    const carriedFood = Object.entries(inventory).some(([itemId, amount]) => amount > 0 && ITEMS[itemId]?.category === 'food');
     const desiredItems = [
       ...(!hasSnapshotUsableTool(own, 'hoe') ? ['hoe'] : []),
       ...(!hasSnapshotUsableTool(own, 'watering_can') && (hasSnapshotUsableTool(own, 'hoe') || inventory.turnip_seed || inventory.bean_seed || (world.market?.inventory?.turnip_seed || 0) > 0 || (world.market?.inventory?.bean_seed || 0) > 0) ? ['watering_can'] : []),
       ...(!hasSnapshotUsableTool(own, 'wooden_rod') ? ['wooden_rod'] : []),
       ...(season === 'spring' || season === 'autumn' ? ['turnip_seed'] : []),
       ...(season === 'spring' || season === 'summer' ? ['bean_seed'] : []),
-      ...(hungerNeed ? ['meal', 'berry'] : []),
+      ...(hungerNeed && !carriedFood ? ['meal', 'berry'] : []),
     ];
     for (const itemId of new Set(desiredItems)) {
       const price = marketBuyPrice(itemId, world.market);
