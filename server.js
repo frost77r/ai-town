@@ -1833,11 +1833,25 @@ async function runTick(fetchImpl = global.fetch) {
       const target = LOCATION_IDS.has(d.target_location) ? d.target_location : own.location;
       const before = own.location;
       const isSystemActivity = /^(gather|explore|craft|harvest|water|till|plant|sell|buy|gift|eat):/.test(d.activity || '');
+      // Social decisions are also tied to the live snapshot: another resident may
+      // have moved while this decision waited, so don't teleport the speaker or
+      // award relationship progress for a conversation that cannot happen.
+      const talkTarget = d.action === 'talk' && d.target_resident ? state.residents[d.target_resident] : null;
+      const talkTargetMismatch = d.action === 'talk' && d.target_resident
+        && (!talkTarget || talkTarget.location !== target || talkTarget.location !== own.location);
       // A system action is anchored to the live location where it settles. The
       // decision snapshot may be stale (for example, a gift recipient moved while
       // model work was pending); never move the actor to that old candidate location.
       const systemLocationMismatch = isSystemActivity && target !== own.location;
-      if (!systemLocationMismatch && (d.action === 'move' || d.action === 'talk')) own.location = target;
+      if (talkTargetMismatch) {
+        d.action = 'rest';
+        d.activity = '休息';
+        d.say = '';
+        d.thought = '';
+        d.target_resident = null;
+      }
+      const staleAction = systemLocationMismatch || talkTargetMismatch;
+      if (!staleAction && (d.action === 'move' || d.action === 'talk')) own.location = target;
       else if (d.action === 'sleep') own.location = def.home;
       else if (d.action === 'wake') own.location = def.home;
       const systemResult = systemLocationMismatch ? null : executeSystemActivity(def.id, d.activity || '');
