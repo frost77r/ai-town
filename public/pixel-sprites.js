@@ -1613,12 +1613,26 @@
     ctx.restore();
   }
 
-  function textUnits(value) {
+  function textUnits(value, limit) {
     const text = String(value == null ? '' : value);
-    // Avoid cutting bubbles/names through emoji sequences or combining marks
-    // where supported. Segmenter construction is shared across every draw call.
-    if (textSegmenter) return Array.from(textSegmenter.segment(text), part => part.segment);
-    return Array.from(text);
+    const units = [];
+    const maxUnits = Number.isFinite(Number(limit)) ? Math.max(0, Math.floor(Number(limit))) : Infinity;
+    // Bubble input can come from live resident dialogue. Read only enough
+    // graphemes to decide whether truncation is needed instead of allocating a
+    // second array proportional to an arbitrarily long message.
+    if (textSegmenter) {
+      for (const part of textSegmenter.segment(text)) {
+        if (units.length >= maxUnits) break;
+        units.push(part.segment);
+      }
+      return units;
+    }
+    // Old runtimes retain code-point-safe truncation, bounded by the same cap.
+    for (const unit of text) {
+      if (units.length >= maxUnits) break;
+      units.push(unit);
+    }
+    return units;
   }
 
   function measureTextSafe(ctx, text) {
@@ -1637,14 +1651,19 @@
   }
 
   function fitText(ctx, value, maxWidth, maxChars) {
-    const chars = [];
-    let wasLimited = false;
-    for (const char of textUnits(value)) {
-      if (chars.length >= maxChars) { wasLimited = true; break; }
-      chars.push(char);
-    }
-    let label = chars.join('');
-    if (wasLimited || measureTextSafe(ctx, label) > maxWidth) {
+    const limit = Math.max(1, Math.floor(Number(maxChars) || 0));
+    // One extra unit is enough to detect overflow; never materialize the entire
+    // source string as a grapheme array just to fit a tiny speech balloon.
+    const units = textUnits(value, limit + 1);
+    const wasLimited = units.length > limit;
+    // Count the ellipsis inside the public character limit. The previous
+    // take-then-append approach could turn a 20-grapheme bubble into 21, which
+    // was especially easy to miss with CJK text whose measured width still fit.
+    const visible = wasLimited ? units.slice(0, Math.max(0, limit - 1)) : units.slice(0, limit);
+    let label = visible.join('');
+    if (wasLimited) label += '…';
+    if (measureTextSafe(ctx, label) > maxWidth) {
+      const chars = visible.slice();
       while (chars.length && measureTextSafe(ctx, chars.join('') + '…') > maxWidth) chars.pop();
       label = chars.join('') + '…';
     }
@@ -1680,8 +1699,13 @@
     const height = 20;
     const anchorX = Number(px), anchorY = Number(py);
     const bubbleX = (Number.isFinite(anchorX) ? anchorX : 0) + offsetX;
+    const tailX = Number.isFinite(anchorX) ? anchorX : 0;
     const bubbleY = (Number.isFinite(anchorY) ? anchorY : 0) + offsetY;
     const x = bubbleX - width / 2, y = bubbleY - height - 5;
+    // Scene offsets are used to stagger simultaneous dialogue. Move the balloon
+    // body, but keep its pointer attached to the resident's real x anchor so a
+    // displaced bubble still reads as belonging to that speaker.
+    const pointerX = Math.max(x + 6, Math.min(x + width - 6, tailX));
     ctx.fillStyle = '#fffdf4'; ctx.strokeStyle = '#564b3d'; ctx.lineWidth = 1;
     ctx.beginPath();
     if (typeof ctx.roundRect === 'function') ctx.roundRect(x, y, width, height, 5);
@@ -1704,17 +1728,17 @@
     ctx.beginPath();
     ctx.moveTo(x + 6, y + 2); ctx.lineTo(x + width - 6, y + 2);
     ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 1; ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(bubbleX - 3, y + height - 1); ctx.lineTo(bubbleX, y + height + 4); ctx.lineTo(bubbleX + 3, y + height - 1);
+    ctx.beginPath(); ctx.moveTo(pointerX - 3, y + height - 1); ctx.lineTo(pointerX, y + height + 4); ctx.lineTo(pointerX + 3, y + height - 1);
     // Match the balloon's subtle outer keyline on the pointer too; a dark
     // one-pixel tail alone can disappear against grass or pale path tiles.
     ctx.strokeStyle = 'rgba(49,42,35,.42)'; ctx.lineWidth = 4; ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(bubbleX - 3, y + height - 1); ctx.lineTo(bubbleX, y + height + 4); ctx.lineTo(bubbleX + 3, y + height - 1);
+    ctx.beginPath(); ctx.moveTo(pointerX - 3, y + height - 1); ctx.lineTo(pointerX, y + height + 4); ctx.lineTo(pointerX + 3, y + height - 1);
     ctx.fillStyle = '#fffdf4'; ctx.fill();
     // Stroke only the two tail edges, then mask the bubble's bottom border at
     // the join so the pointer reads as one clean speech balloon, not a diamond.
-    ctx.beginPath(); ctx.moveTo(bubbleX - 3, y + height - 1); ctx.lineTo(bubbleX, y + height + 4); ctx.lineTo(bubbleX + 3, y + height - 1);
+    ctx.beginPath(); ctx.moveTo(pointerX - 3, y + height - 1); ctx.lineTo(pointerX, y + height + 4); ctx.lineTo(pointerX + 3, y + height - 1);
     ctx.strokeStyle = '#564b3d'; ctx.lineWidth = 1; ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(bubbleX - 2, y + height - 1); ctx.lineTo(bubbleX + 2, y + height - 1);
+    ctx.beginPath(); ctx.moveTo(pointerX - 2, y + height - 1); ctx.lineTo(pointerX + 2, y + height - 1);
     ctx.strokeStyle = '#fffdf4'; ctx.lineWidth = 2; ctx.stroke();
     ctx.fillStyle = '#3b352e'; ctx.fillText(label, bubbleX, y + height / 2 + .5, width - 8);
     ctx.restore();
@@ -1724,8 +1748,10 @@
     if (!ctx || !name) return;
     ctx.save(); ctx.font = '9px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     const maxWidth = 88;
-    const chars = textUnits(String(name).replace(/[\u0000-\u001f\u007f-\u009f]+/g, ' ').trim());
-    const label = fitText(ctx, chars.join(''), maxWidth, 128);
+    // Names are rendered every frame too; cap grapheme collection before fitting
+    // instead of materializing an arbitrarily long resident label first.
+    const nameText = String(name).replace(/[\u0000-\u001f\u007f-\u009f]+/g, ' ').trim();
+    const label = fitText(ctx, nameText, maxWidth, 128);
     if (!label) { ctx.restore(); return; }
     const w = Math.min(maxWidth + 8, measureTextSafe(ctx, label) + 8);
     const anchorX = Number(px), anchorY = Number(py);
