@@ -66,6 +66,7 @@
     const drawOrder = [], drawEntryPool = [];
     const travelKeys = new Map();
     const travelRetryAt = new Map();
+    const travelRetryAttempts = new Map();
     const routeCache = new Map();
     const stationCandidatesCache = new Map(), stationAssignments = new Map(), lastVisualPoints = new Map(), stalledTravelPoints = new Map();
     let lastEvents = new Set(), lastBubbleEvents = null, lastBubbleTick = null, eventLookupSource = null, eventLookup = new Map(), tileset = null, atlasReady = false, characters = null, charactersReady = false;
@@ -514,11 +515,13 @@
         if (isTraveling(resident)) {
           const visiblePoint = startPoint || points[0];
           if (visiblePoint) stalledTravelPoints.set(resident.id, { x: visiblePoint.x, y: visiblePoint.y, location: resident.location });
-          travelRetryAt.set(resident.id, elapsed + 1500);
+          travelRetryAt.set(resident.id, elapsed + Math.min(8000, 1500 * (2 ** Math.min(3, travelRetryAttempts.get(resident.id) || 0))));
+          travelRetryAttempts.set(resident.id, Math.min(3, (travelRetryAttempts.get(resident.id) || 0) + 1));
         }
         return;
       }
       travelRetryAt.delete(resident.id);
+      travelRetryAttempts.delete(resident.id);
       stalledTravelPoints.delete(resident.id);
       const speed = [1, 2, 4].includes(Number(state?.speed)) ? Number(state.speed) : 1;
       walks.set(resident.id, { points, segments, start: elapsed, duration: Math.max(1, length / (0.09 * speed)), length, speed, destination: to, distanceOffset: activeWalk ? (activeWalk.distanceOffset || 0) + activeWalk.length * easedProgress(progress) : 0 });
@@ -582,6 +585,7 @@
         // trip to that same place can be mistaken for the already-restored trip.
         travelKeys.delete(resident?.id);
         travelRetryAt.delete(resident?.id);
+        travelRetryAttempts.delete(resident?.id);
         return;
       }
       const destination = resident?.location;
@@ -735,7 +739,7 @@
       // A state refresh can remove a resident while an atlas load or route is in
       // flight. Drop those transient entries so a later resident cannot inherit
       // a stale walk, bubble, facing, or atlas slot.
-      for (const collection of [previous, walks, arrivals, facing, turns, bubbles, spriteSeeds, travelKeys, travelRetryAt, stationAssignments, lastVisualPoints, stalledTravelPoints]) {
+      for (const collection of [previous, walks, arrivals, facing, turns, bubbles, spriteSeeds, travelKeys, travelRetryAt, travelRetryAttempts, stationAssignments, lastVisualPoints, stalledTravelPoints]) {
         for (const id of collection.keys()) if (!active.has(id)) collection.delete(id);
       }
     }
