@@ -1556,7 +1556,11 @@
     // settles into an idle silhouette as work ends instead of stopping abruptly.
     const hairResponse = p.style === 'pony' || p.style === 'long' ? 1.2
       : p.style === 'curl' || p.style === 'fluff' ? 0.72 : 0.48;
-    const hairDrift = gait * 0.3 + (activitySway * 0.45 + workReach * 0.22) * hairResponse;
+    // Loose hair has a small secondary follow-through at the passing pose. The
+    // full-cycle wave is zero at both standing endpoints, so fractional gait
+    // phases stay continuous at wraparound and idle silhouettes remain settled.
+    const hairFollowThrough = Math.sin(phase * Math.PI) * movementBlend * 0.22;
+    const hairDrift = gait * 0.3 + hairFollowThrough + (activitySway * 0.45 + workReach * 0.22) * hairResponse;
     // Loose accessories share the movement envelope rather than staying pasted to
     // the torso. Keep the sway subtle so a walking bag/scarf follows the same
     // continuous gait without changing the resident's foot anchor.
