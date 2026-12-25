@@ -78,6 +78,20 @@ test('save migration clamps crop growth and repairs inconsistent plot state', as
   assert.equal(empty.location, 'park');
 });
 
+test('save migration keeps ready crops at their mature growth threshold', async () => {
+  const state = town._getState();
+  state.farmland = [
+    { id: 'ready-plot', location: 'park', soil: 'tilled', cropId: 'turnip', growth: 0, ready: true, plantedDay: 1 },
+  ];
+  fs.writeFileSync(path.join(tempDir, 'state.json'), JSON.stringify(state));
+  const closed = once(server, 'close'); server.close(); await closed;
+  server = town.createServer({ dataDir: tempDir, budget: 0 });
+  server.listen(0, '127.0.0.1'); await once(server, 'listening');
+  const plot = town._getState().farmland[0];
+  assert.equal(plot.ready, true);
+  assert.equal(plot.growth, town.CROPS.turnip.days);
+});
+
 test('save migration makes duplicate farmland IDs unique before actions use them', async () => {
   const state = town._getState();
   state.farmland = [

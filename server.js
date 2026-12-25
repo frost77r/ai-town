@@ -367,6 +367,7 @@ function normalizeWorldState(saved, defaults) {
     const growth = crop ? Math.max(0, Math.min(crop.days, Number.isInteger(plot?.growth) ? plot.growth : 0)) : 0;
     const soil = plot?.soil === 'tilled' || plot?.soil === 'untilled' ? plot.soil : (crop ? 'tilled' : base.soil);
     const ready = !!crop && (plot?.ready === true || growth >= crop.days);
+    const normalizedGrowth = ready ? crop.days : growth;
     return {
       ...base,
       ...plot,
@@ -374,7 +375,7 @@ function normalizeWorldState(saved, defaults) {
       location: LOCATION_IDS.has(plot?.location) ? plot.location : base.location,
       soil: crop ? 'tilled' : soil,
       cropId,
-      growth,
+      growth: normalizedGrowth,
       wateredDay: Number.isInteger(plot?.wateredDay) ? plot.wateredDay : null,
       plantedDay: crop && Number.isInteger(plot?.plantedDay) ? plot.plantedDay : null,
       growthDay: crop && Number.isInteger(plot?.growthDay) && plot.growthDay >= (Number.isInteger(plot?.plantedDay) ? plot.plantedDay : 1) && plot.growthDay <= (Number.isInteger(saved.day) ? saved.day : 1) ? plot.growthDay : null,
