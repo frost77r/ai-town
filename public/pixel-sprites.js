@@ -1355,10 +1355,10 @@
   const workingActivities = new Set(['fishing', 'planting', 'digging', 'watering', 'chopping', 'mining', 'cooking', 'building', 'crafting', 'harvesting', 'gathering', 'collecting', 'repairing', 'cleaning', 'sewing', 'animalCare']);
 
   const gaitProfiles = {
-    soft: [0.78, 0.72, 0.55], measured: [0.92, 0.88, 0.82], floating: [0.68, 0.62, 0.36],
-    grounded: [1.12, 1.08, 1.12], bright: [1.04, 1.16, 0.94], steady: [0.86, 0.96, 0.76],
-    lively: [1.16, 1.22, 1.08], wide: [1.22, 1.08, 1.02], light: [0.74, 0.82, 0.48],
-    brisk: [1.1, 1.02, 0.92], careful: [0.8, 0.68, 0.62], formal: [0.9, 0.72, 0.7]
+    soft: [0.78, 0.72, 0.55, -0.10], measured: [0.92, 0.88, 0.82, 0.02], floating: [0.68, 0.62, 0.36, 0.12],
+    grounded: [1.12, 1.08, 1.12, -0.16], bright: [1.04, 1.16, 0.94, 0.14], steady: [0.86, 0.96, 0.76, -0.04],
+    lively: [1.16, 1.22, 1.08, 0.18], wide: [1.22, 1.08, 1.02, -0.12], light: [0.74, 0.82, 0.48, 0.10],
+    brisk: [1.1, 1.02, 0.92, -0.08], careful: [0.8, 0.68, 0.62, 0.04], formal: [0.9, 0.72, 0.7, -0.02]
   };
 
   function drawResident(ctx, r, px, py, dir, frame, scale) {
@@ -1415,10 +1415,11 @@
     // phase, position, and stop blending; the 12 people therefore feel distinct
     // in motion without turning this renderer into a behavior system.
     const gaitProfile = gaitProfiles[p.walkStyle] || [1, 1, 1];
-    const strideScale = gaitProfile[0], armScale = gaitProfile[1], bobScale = gaitProfile[2];
+    const strideScale = gaitProfile[0], armScale = gaitProfile[1], bobScale = gaitProfile[2], leanScale = gaitProfile[3];
     const gaitStep = gait * strideScale;
     const gaitBob = bob * bobScale;
     const gaitArm = gait * armScale;
+    const gaitLean = gait * leanScale;
     const pose = stopped ? 0 : Math.trunc(phase);
     // Idle blink is centered on the caller's 4→0 phase seam. Measure circular
     // distance so wrapping the phase does not create an extra open-eye frame.
@@ -1492,6 +1493,9 @@
     // sway. Keep it activity-phase-driven so the silhouette settles exactly at
     // the same place at every loop boundary, with no renderer-owned clock.
     const workLean = working ? Math.sin(actionCycle * Math.PI * 2) * 0.22 * activityBlend : 0;
+    // A restrained lateral weight shift makes each gait read beyond amplitude
+    // alone; the periodic wave returns position and velocity smoothly at the loop seam.
+    const walkLean = gaitLean * movingLegFactor;
     // The middle beat is a passing pose rather than a duplicate standing pose.
     // Use a raised cosine instead of a half-cycle sine: it narrows the stance at
     // phase 2 while both position and velocity return to the same value at the
@@ -1838,7 +1842,7 @@
     // Keep the foot contact layer on the original anchor. Grounded work lowers
     // only the upper body below, rather than translating shoes away from the
     // contact shadow during the crouch.
-    ctx.translate(workLean, gaitBob + activityBob + toolImpact - idleBreath);
+    ctx.translate(workLean + walkLean, gaitBob + activityBob + toolImpact - idleBreath);
     const rect = (x, y, w, h, color) => { ctx.fillStyle = color; ctx.fillRect(x - 8, y - 20, w, h); };
     const outlineColor = outlineFor(p);
     const outlineRect = (x, y, w, h) => rect(x, y, w, h, outlineColor);
