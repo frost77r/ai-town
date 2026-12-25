@@ -172,6 +172,14 @@
   for (const [x, y] of [[1, 55], [5, 56], [1, 59]]) put(x, y, 'T');
   put(2, 56, 'p');
 
+  // A small fern-and-stone hollow branches from the western meadow loop. The
+  // spur opens a new quiet place to explore without extending the resident map.
+  road(20, 60, 17, 60, 2); road(17, 60, 17, 58, 2);
+  patch(15, 56, 6, 4, 'G');
+  for (const [x, y] of [[15, 56], [20, 56], [15, 59], [19, 57]]) put(x, y, 'T');
+  for (const [x, y] of [[16, 57], [18, 56], [19, 58]]) put(x, y, 'f');
+  put(17, 58, 'p'); put(17, 59, 'r'); put(18, 59, 'm');
+
 
   // Keep an open access tile beside the west-bank fishing shore and a walkable
   // step beside the quarry/herb targets; the target tiles themselves stay wet,
@@ -321,6 +329,7 @@
     { id: 'south-clearing-loop', nodes: [[70, 60], [70, 64], [75, 64], [75, 66]] },
     { id: 'south-spring-spur', nodes: [[75, 66], [78, 66], [78, 68], [79, 68], [79, 67]] },
     { id: 'south-lake-boardwalk', nodes: [[70, 60], [70, 56]] },
+    { id: 'west-fern-hollow-spur', nodes: [[20, 60], [17, 60], [17, 59]] },
     { id: 'west-foothill-trail', nodes: [[7, 39], [7, 52], [14, 52], [20, 52], [21, 52], [26, 52], [26, 45]] },
     { id: 'west-pond-crossing', nodes: [[13, 50], [13, 52], [14, 52], [17, 52], [20, 52]] },
 
@@ -1281,6 +1290,7 @@
     { id: 'north-meadow-picnic', type: 'rest', name: '北风草甸野餐地', x: 10, y: 4, access: { x: 10, y: 5 }, location: 'park', actions: ['rest', 'talk', 'observe'] },
     { id: 'south-spring', type: 'scenic', name: '苔石泉', x: 80, y: 67, access: { x: 79, y: 67 }, location: 'river', actions: ['observe', 'rest', 'gather'] },
     { id: 'south-lake-boardwalk', type: 'scenic', name: '芦苇湖木栈台', x: 71, y: 56, access: { x: 70, y: 56 }, location: 'river', actions: ['observe', 'rest', 'talk'] },
+    { id: 'west-fern-hollow', type: 'scenic', name: '蕨石幽谷', x: 18, y: 59, access: { x: 17, y: 59 }, location: 'park', actions: ['observe', 'rest', 'gather'] },
     { id: 'east-garden-bed-north', type: 'crop-plot', name: '东园北畦', x: 64, y: 40, access: { x: 65, y: 40 }, location: 'park', actions: ['plant', 'water', 'harvest'] },
     { id: 'east-garden-bed-middle', type: 'crop-plot', name: '东园中畦', x: 64, y: 42, access: { x: 65, y: 42 }, location: 'park', actions: ['plant', 'water', 'harvest'] },
     { id: 'east-garden-bed-south', type: 'crop-plot', name: '东园南畦', x: 64, y: 44, access: { x: 65, y: 44 }, location: 'park', actions: ['plant', 'water', 'harvest'] },
@@ -1330,6 +1340,7 @@
     'north-meadow-picnic': 'north-meadow-picnic-spur',
     'south-spring': 'south-spring-spur',
     'south-lake-boardwalk': 'south-lake-boardwalk',
+    'west-fern-hollow': 'west-fern-hollow-spur',
     'east-garden-bed-north': 'east-garden-loop',
     'east-garden-bed-middle': 'east-garden-loop',
     'east-garden-bed-south': 'east-garden-loop',
@@ -1809,7 +1820,7 @@
     square: { mood: 'social', activities: ['talk', 'read', 'rest', 'event'], hours: [6, 23], interactables: ['town-noticeboard'] },
     cafe: { mood: 'cozy', activities: ['drink', 'talk', 'read', 'trade'], hours: [7, 22], interactables: ['cafe-patio'] },
     library: { mood: 'quiet', activities: ['read', 'research', 'observe'], hours: [8, 20], interactables: ['quarry-stone', 'library-bookdrop'] },
-    park: { mood: 'green', activities: ['forage', 'garden', 'rest', 'talk', 'explore'], hours: [6, 21], interactables: ['community-garden', 'garden-bed-north', 'garden-bed-middle', 'garden-bed-south', 'park-flowerbed', 'park-bench', 'wild-quarry-east', 'wild-quarry-south', 'wild-meadow-herbs', 'west-quarry', 'west-grove-wood', 'west-meadow-herbs', 'south-grove-wood', 'south-grove-herbs', 'north-meadow-picnic'] },
+    park: { mood: 'green', activities: ['forage', 'garden', 'rest', 'talk', 'explore'], hours: [6, 21], interactables: ['community-garden', 'garden-bed-north', 'garden-bed-middle', 'garden-bed-south', 'park-flowerbed', 'park-bench', 'wild-quarry-east', 'wild-quarry-south', 'wild-meadow-herbs', 'west-quarry', 'west-grove-wood', 'west-meadow-herbs', 'south-grove-wood', 'south-grove-herbs', 'north-meadow-picnic', 'west-fern-hollow'] },
     market: { mood: 'busy', activities: ['trade', 'sell', 'buy', 'talk'], hours: [8, 18], interactables: ['market-counter', 'market-crates'] },
     bakery: { mood: 'warm', activities: ['bake', 'buy', 'trade', 'talk'], hours: [6, 20], interactables: ['bakery-counter'] },
     clinic: { mood: 'safe', activities: ['heal', 'talk', 'rest'], hours: [8, 18], interactables: ['clinic-entry'] },
