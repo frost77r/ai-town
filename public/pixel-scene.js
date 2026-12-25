@@ -1026,6 +1026,26 @@
       ctx.imageSmoothingEnabled = false;
       ctx.clearRect(0, 0, pixelWidth, pixelHeight);
       for (let y = 0; y < rows; y += 1) for (let x = 0; x < cols; x += 1) drawTile(map.tiles?.[y]?.[x] || 'G', x, y);
+      for (let y = 2; y < rows - 2; y += 1) {
+        for (let x = 2; x < cols - 2; x += 1) {
+          const seed = (x * 47 + y * 83 + x * y * 13) % 97;
+          if (seed > 5 || nearBuilding(x, y) || nearAnchor(x, y) || isRoad(x + .5, y + .5)) continue;
+          const code = canonicalTile(map.tiles?.[y]?.[x]);
+          if (!['g', 'G'].includes(code) || isHomeLand(x, y)) continue;
+          const left = x * tile, top = y * tile;
+          // Small meadow tufts and occasional clover add a quiet foreground
+          // texture without changing tile semantics, walkability, or hit targets.
+          ctx.fillStyle = '#64844d';
+          ctx.fillRect(left + 3 + seed % 5, top + 10, 3, 1);
+          ctx.fillRect(left + 5 + seed % 4, top + 8, 1, 2);
+          if (seed % 3 === 0) {
+            ctx.fillStyle = seed % 2 ? '#e8d78b' : '#d99586';
+            ctx.fillRect(left + 10, top + 4 + seed % 4, 2, 2);
+            ctx.fillStyle = '#789651';
+            ctx.fillRect(left + 10, top + 6 + seed % 4, 1, 2);
+          }
+        }
+      }
       for (let i = 0; i < 12; i += 1) {
         const x = (i * 19 + 3) % cols, y = (i * 11 + 8) % rows;
         const code = canonicalTile(map.tiles?.[y]?.[x]);
