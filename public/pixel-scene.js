@@ -166,7 +166,7 @@
       return [start, ...points.map(mapPoint), finish]
         .filter((point, index, all) => !index || point.x !== all[index - 1].x || point.y !== all[index - 1].y);
     };
-    const waterMarks = [], shoreMarks = [], bankPebbles = [], waterweedMarks = [], farmTiles = [], tilledTiles = [], cropTiles = [], flowerTiles = [], treeTiles = [], lampTiles = [], lampReflections = [], dewMarks = [], grassBreezeMarks = [], fireflyMarks = [], rainPuddleMarks = [], mistMarks = [], meadowShadeMarks = [];
+    const waterMarks = [], shoreMarks = [], bankPebbles = [], waterweedMarks = [], farmTiles = [], tilledTiles = [], cropTiles = [], flowerTiles = [], treeTiles = [], lampTiles = [], lampReflections = [], dewMarks = [], grassBreezeMarks = [], fireflyMarks = [], rainPuddleMarks = [], mistMarks = [], meadowShadeMarks = [], cloudShadeMarks = [];
     for (let y = 0; y < rows; y += 1) for (let x = 0; x < cols; x += 1) {
       const rawCode = map.tiles?.[y]?.[x];
       const code = canonicalTile(rawCode);
@@ -182,12 +182,13 @@
         && (x * 23 + y * 41 + x * y * 3) % 53 === 0) {
         grassBreezeMarks.push({ x, y, phase: (x * 7 + y * 13) % 17 });
       }
-      // Low meadow shade flecks soften broad clearings; keep them sparse and
-      // tucked into safe grass so landmarks and movement silhouettes stay clear.
+      // Small broken ground patches receive a soft cloud shadow, never crossing
+      // a path, landmark, building, or resident destination. Fixed anchors keep
+      // this depth cue from flickering while the cloud layer drifts overhead.
       if (['g', 'G'].includes(code) && !isHomeLand(x, y) && !nearBuilding(x, y)
         && !nearAnchor(x, y) && !isRoad(x + .5, y + .5)
-        && (x * 31 + y * 17 + x * y * 11) % 67 === 0) {
-        meadowShadeMarks.push({ x, y, phase: (x * 5 + y * 9) % 23 });
+        && (x * 19 + y * 37 + x * y * 5) % 47 === 0) {
+        cloudShadeMarks.push({ x, y, phase: (x * 11 + y * 7) % 31 });
       }
       if (code === 'W' && !isHomeLand(x, y) && (x * 7 + y * 11) % 5 <= 1) {
         waterMarks.push({ x, y, offset: (x * 2 + y) % 4, row: (x + y) % 8, color: (x + y) % 3 ? '#a7d9ca' : '#c1e4d0', glint: (x * 5 + y * 3) % 4 === 0 });
@@ -964,6 +965,27 @@
           const y = (i * 53 + seconds * (8 + i % 5)) % (rows * tile);
           ctx.fillRect(Math.round(x), Math.round(y), i % 4 === 0 ? 2 : 1, i % 4 === 0 ? 2 : 1);
         }
+      }
+      ctx.restore();
+    }
+    function drawCloudShadows(now = elapsed) {
+      if (!cloudShadeMarks.length) return;
+      const hour = ((smoothClock(now) % 1440) + 1440) % 1440 / 60;
+      const daylight = hour >= 6 && hour < 19
+        ? Math.sin(Math.PI * clamp((hour - 6) / 13, 0, 1)) : 0;
+      if (daylight < .03) return;
+      const seconds = reduceMotion ? 0 : now / 1000;
+      ctx.save();
+      ctx.fillStyle = '#294638';
+      for (const mark of cloudShadeMarks) {
+        const drift = reduceMotion ? 0 : Math.sin(seconds * .16 + mark.phase) * 2;
+        const pulse = .035 + (Math.sin(seconds * .11 + mark.phase * .7) * .5 + .5) * .025;
+        ctx.globalAlpha = daylight * pulse;
+        const left = mark.x * tile + 3 + Math.round(drift);
+        const top = mark.y * tile + 10;
+        ctx.fillRect(left, top, 5, 2);
+        ctx.fillRect(left + 3, top - 1, 4, 1);
+        ctx.fillRect(left + 7, top, 3, 1);
       }
       ctx.restore();
     }
@@ -2251,6 +2273,7 @@
       renderStaticLayer();
       ctx.drawImage(staticCanvas, 0, 0);
       drawTreeShadows(elapsed);
+      drawCloudShadows(elapsed);
       drawBuildingSunShadows(elapsed);
       drawBuildingWindowSpill(elapsed);
       drawWindowGroundPools(elapsed);
