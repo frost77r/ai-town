@@ -210,6 +210,32 @@ function addGround() {
   if (entryThresholds.instanceColor) entryThresholds.instanceColor.needsUpdate = true;
   entryThresholds.receiveShadow = true;
   world.add(entryThresholds);
+  const squarePavingMaterial = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.94, vertexColors: true });
+  const squarePavingTiles = new THREE.InstancedMesh(new THREE.BoxGeometry(0.34, 0.025, 0.16), squarePavingMaterial, 10);
+  squarePavingTiles.name = 'square-civic-paving-tiles';
+  const squareCenter = scenePoint('square');
+  const squarePavingColors = [0xb2c2b2, 0xc5c6a8, 0xa7bab0, 0xd0c6a5];
+  const pavingSlotStep = Math.PI * 2 / 12;
+  const civicApproachAngle = Math.atan2(activityAnchors.square[1], activityAnchors.square[0]);
+  const civicApproachSlot = Math.round((civicApproachAngle + Math.PI / 2) / pavingSlotStep) % 12;
+  const civicOppositeSlot = (civicApproachSlot + 6) % 12;
+  let squareTileIndex = 0;
+  for (let slot = 0; slot < 12; slot++) {
+    // Keep both road-facing sides open so the civic ring does not read as a barrier.
+    if (slot === civicApproachSlot || slot === civicOppositeSlot) continue;
+    const angle = -Math.PI / 2 + slot * pavingSlotStep;
+    instanceTransform.position.set(squareCenter.x + Math.cos(angle) * 1.06, 0.035, squareCenter.z + Math.sin(angle) * 1.06);
+    instanceTransform.rotation.set(0, angle + Math.PI / 2, 0);
+    instanceTransform.scale.set(0.92 + (slot % 3) * 0.08, 1, 0.9 + (slot % 2) * 0.08);
+    instanceTransform.updateMatrix();
+    squarePavingTiles.setMatrixAt(squareTileIndex, instanceTransform.matrix);
+    squarePavingTiles.setColorAt(squareTileIndex, new THREE.Color(squarePavingColors[slot % squarePavingColors.length]));
+    squareTileIndex++;
+  }
+  squarePavingTiles.instanceMatrix.needsUpdate = true;
+  if (squarePavingTiles.instanceColor) squarePavingTiles.instanceColor.needsUpdate = true;
+  squarePavingTiles.receiveShadow = true;
+  world.add(squarePavingTiles);
   // Trace the pixel map's west-bank bends and carry the channel to the eastern town edge.
   const riverGeometry = new THREE.BufferGeometry();
   const riverRows = [
@@ -318,6 +344,27 @@ function addProps() {
     crowns.setColorAt(index, new THREE.Color(foliageColors[index]));
   });
   trunks.instanceMatrix.needsUpdate = true; crowns.instanceMatrix.needsUpdate = true; world.add(trunks, crowns);
+  const canopyAccentMaterial = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.92, vertexColors: true });
+  const canopyAccents = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.66, 0), canopyAccentMaterial, treePositions.length * 2);
+  canopyAccents.name = 'town-tree-canopy-clusters';
+  const canopyAccentColors = [0x59894f, 0x477747, 0x628d52, 0x527d49, 0x6a9054, 0x59894f, 0x477747, 0x628d52];
+  treePositions.forEach(([x, z, crownScale, rotation], index) => {
+    for (let cluster = 0; cluster < 2; cluster++) {
+      const angle = rotation + cluster * Math.PI;
+      const offset = crownScale * 0.48;
+      instanceTransform.position.set(x + Math.cos(angle) * offset, 2.22 + (cluster ? 0.12 : -0.04), z + Math.sin(angle) * offset);
+      instanceTransform.rotation.set(0, rotation + cluster * 0.7, 0);
+      instanceTransform.scale.set(crownScale * 0.72, crownScale * (cluster ? 0.58 : 0.66), crownScale * 0.72);
+      instanceTransform.updateMatrix();
+      canopyAccents.setMatrixAt(index * 2 + cluster, instanceTransform.matrix);
+      canopyAccents.setColorAt(index * 2 + cluster, new THREE.Color(canopyAccentColors[index]));
+    }
+  });
+  canopyAccents.instanceMatrix.needsUpdate = true;
+  if (canopyAccents.instanceColor) canopyAccents.instanceColor.needsUpdate = true;
+  canopyAccents.castShadow = true;
+  canopyAccents.receiveShadow = true;
+  world.add(canopyAccents);
   const treeBaseMaterial = makeMaterial(0x6f8259, 0.98);
   const treeBaseRings = new THREE.InstancedMesh(new THREE.CircleGeometry(0.92, 8), treeBaseMaterial, treePositions.length);
   treeBaseRings.name = 'town-tree-base-rings';
@@ -433,6 +480,19 @@ function addProps() {
   world.add(parkPath);
   const wood = makeMaterial(0x805a39); const iron = makeMaterial(0x4a514d);
   const benchPositions = [[-12.2, 0.2], [-10.4, 1.0], [-1.4, 2.2]];
+  const benchGroundMaterial = makeMaterial(0x81795d, 0.98);
+  const benchGrounding = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.92, 0.92, 0.022, 8), benchGroundMaterial, benchPositions.length);
+  benchGrounding.name = 'park-bench-grounding-pads';
+  benchPositions.forEach(([x, z], index) => {
+    instanceTransform.position.set(x, 0.012, z);
+    instanceTransform.rotation.set(0, index % 2 ? 0.12 : -0.08, 0);
+    instanceTransform.scale.set(1.2, 1, 0.52);
+    instanceTransform.updateMatrix();
+    benchGrounding.setMatrixAt(index, instanceTransform.matrix);
+  });
+  benchGrounding.instanceMatrix.needsUpdate = true;
+  benchGrounding.receiveShadow = true;
+  world.add(benchGrounding);
   const benchSeat = new THREE.InstancedMesh(new THREE.BoxGeometry(1.8, 0.16, 0.56), wood, benchPositions.length);
   const benchBack = new THREE.InstancedMesh(new THREE.BoxGeometry(1.8, 0.58, 0.14), wood, benchPositions.length);
   const benchLegs = new THREE.InstancedMesh(new THREE.BoxGeometry(1.42, 0.56, 0.12), iron, benchPositions.length);

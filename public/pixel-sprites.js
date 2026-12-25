@@ -948,9 +948,22 @@
     if (!r || typeof r !== 'object') return 1;
     // Movement owners may provide a smoothed stop/start envelope. Keep this
     // optional and caller-driven so the sprite never adds its own clock.
-    const value = r.movementBlend != null ? r.movementBlend
+    let value = r.movementBlend != null ? r.movementBlend
       : r.gaitBlend != null ? r.gaitBlend
         : r.walkBlend;
+    // State snapshots sometimes keep movement transition metadata alongside the
+    // activity, just like the other renderer adapters. Read only known nodes so
+    // a stale snapshot cannot turn this into an arbitrary object walk.
+    if (value == null || value === '') {
+      for (const field of ['state', 'behavior', 'currentState', 'statusState']) {
+        const state = r[field];
+        if (!state || typeof state !== 'object') continue;
+        value = state.movementBlend != null ? state.movementBlend
+          : state.gaitBlend != null ? state.gaitBlend
+            : state.walkBlend;
+        if (value != null && value !== '') break;
+      }
+    }
     if (value == null || value === '') return 1;
     const blend = Number(value);
     if (!Number.isFinite(blend)) return 1;

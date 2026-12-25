@@ -287,6 +287,57 @@ test('save migration validates exploration history against known residents, spot
   }, 'stored reward and unexpected fields are replaced by the deterministic authoritative reward');
 });
 
+test('save migration bounds market stock and rebuilds invalid or unknown quotes', async () => {
+  const state = town._getState();
+  state.day = 12;
+  state.market = {
+    inventory: { berry: 1_000_000, wooden_rod: 8, ghost_item: 5, stone: -1, fish: 1.5, meal: Number.MAX_SAFE_INTEGER + 1 },
+    prices: { berry: 0, fish: 999999999, wooden_rod: 'free', ghost_item: 1, surprise: 3 },
+    priceDay: 99,
+    resetDay: Number.MAX_SAFE_INTEGER,
+  };
+  fs.writeFileSync(path.join(tempDir, 'state.json'), JSON.stringify(state));
+  const closed = once(server, 'close'); server.close(); await closed;
+  server = town.createServer({ dataDir: tempDir, budget: 0 });
+  server.listen(0, '127.0.0.1'); await once(server, 'listening');
+
+  const market = town._getState().market;
+  assert.equal(market.inventory.berry, 99, 'stock is capped at the item stack limit');
+  assert.equal(market.inventory.wooden_rod, 1, 'unstackable tools cannot be duplicated in market stock');
+  assert.equal(Object.hasOwn(market.inventory, 'ghost_item'), false);
+  assert.equal(Object.hasOwn(market.inventory, 'stone'), false);
+  assert.equal(Object.hasOwn(market.inventory, 'fish'), false);
+  assert.equal(market.prices.berry, town._getState().market.prices.berry);
+  assert.equal(market.prices.berry, 4, 'invalid prices use deterministic day pricing');
+  assert.equal(market.prices.fish, 9, 'out-of-range quotes use deterministic day pricing');
+  assert.equal(market.prices.wooden_rod, 18, 'tool quotes are normalized from server definitions');
+  assert.equal(Object.hasOwn(market.prices, 'ghost_item'), false);
+  assert.equal(Object.hasOwn(market.prices, 'surprise'), false);
+  assert.equal(market.priceDay, 12);
+  assert.equal(market.resetDay, 12, 'future reset markers cannot block future daily restocks');
+});
+test('save migration bounds resource respawn markers and removes unknown nodes', async () => {
+  const state = town._getState();
+  state.day = 12;
+  state.resources = {
+    'park-wood': { remaining: 0, nextDay: 999999 },
+    'park-fiber': { remaining: 2, nextDay: 0 },
+    'river-fish': { remaining: 1, nextDay: 13.5 },
+    'ghost-node': { remaining: 0, nextDay: 1 },
+  };
+  fs.writeFileSync(path.join(tempDir, 'state.json'), JSON.stringify(state));
+  const closed = once(server, 'close'); server.close(); await closed;
+  server = town.createServer({ dataDir: tempDir, budget: 0 });
+  server.listen(0, '127.0.0.1'); await once(server, 'listening');
+
+  const resources = town._getState().resources;
+  assert.equal(Object.hasOwn(resources, 'ghost-node'), false);
+  assert.deepEqual(resources['park-wood'], { remaining: 0, nextDay: 14 }, 'future markers are bounded to a safe respawn window');
+  assert.deepEqual(resources['park-fiber'], { remaining: 2, nextDay: 13 }, 'invalid markers use the node respawn date');
+  assert.deepEqual(resources['river-fish'], { remaining: 1, nextDay: 13 }, 'non-integer markers cannot enter runtime state');
+  assert.ok(Object.keys(resources).every((id) => town.RESOURCE_DEFINITIONS.some((node) => node.id === id)));
+});
+
 test('resource collection is location-, tool-, capacity- and stock-checked atomically', () => {
   const state = town._getState(); const own = state.residents.mei;
   own.location = 'park'; own.inventory = {}; own.inventoryCapacity = 1;
@@ -301,7 +352,6 @@ test('resource collection is location-, tool-, capacity- and stock-checked atomi
   own.inventory.wooden_rod = 1;
   assert.equal(town.collectResource('mei', 'river-fish'), true);
 });
-
 test('farm actions enforce tools and seasons; watered crops mature and harvest', () => {
   const state = town._getState(); const own = state.residents.ning; const plot = state.farmland[0];
   own.location = plot.location; own.inventory = { hoe: 1, watering_can: 1, turnip_seed: 1 };
