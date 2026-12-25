@@ -1104,15 +1104,23 @@
     function activityMotionFor(activity, action) {
       const activityKey = activity ? String(activity).toLowerCase().trim() : '';
       const actionKey = action ? String(action).toLowerCase().trim() : '';
-      for (const key of [activityKey, actionKey]) {
-        if (!key) continue;
-        const exact = map.activityMotion?.[key];
-        if (exact) return exact;
-        const prefix = key.split(':', 1)[0];
-        if (map.activityMotion?.[prefix]) return map.activityMotion[prefix];
+      let motion = activityKey ? map.activityMotion?.[activityKey] : null;
+      if (motion) return motion;
+      const activityPrefix = activityKey ? activityKey.split(':', 1)[0] : '';
+      motion = activityPrefix ? map.activityMotion?.[activityPrefix] : null;
+      if (motion) return motion;
+      motion = actionKey ? map.activityMotion?.[actionKey] : null;
+      if (motion) return motion;
+      const actionPrefix = actionKey ? actionKey.split(':', 1)[0] : '';
+      motion = actionPrefix ? map.activityMotion?.[actionPrefix] : null;
+      if (motion) return motion;
+      for (let i = 0; i < activityMotionAliases.length; i++) {
+        const pattern = activityMotionAliases[i][0];
+        if (pattern.test(activityKey) || pattern.test(actionKey)) {
+          return map.activityMotion?.[activityMotionAliases[i][1]] || map.activityMotion?.default;
+        }
       }
-      const match = activityMotionAliases.find(([pattern]) => pattern.test(activityKey) || pattern.test(actionKey));
-      return map.activityMotion?.[match?.[1]] || map.activityMotion?.default;
+      return map.activityMotion?.default;
     }
     function drawActivityVisual(resident, point, walking, forcedActivity = null, forcedAction = null, direction = 'down') {
       if (walking) return;
