@@ -472,6 +472,30 @@
     const incoming = directionBetween(motion.steps[stepIndex - 1], current);
     const outgoing = directionBetween(current, motion.steps[stepIndex + 1]);
     const turning = Boolean(incoming && outgoing && incoming !== outgoing);
+    // Expose a short, distance-based corner window so renderers can blend
+    // facing/pose before a discrete grid turn. This is derived from route
+    // distance (not frame count), so the transition is refresh-rate invariant.
+    const turnWindow = Math.min(0.5, renderHints.motion.turnEaseMs / renderHints.motion.tileTravelMs);
+    let turnFrom = null;
+    let turnTo = null;
+    let turnBlend = 0;
+    if (stepIndex + 2 < motion.steps.length) {
+      const approach = directionBetween(current, next);
+      const afterTurn = directionBetween(next, motion.steps[stepIndex + 2]);
+      if (approach && afterTurn && approach !== afterTurn && turnWindow > 0) {
+        const approachProgress = fraction;
+        if (approachProgress >= 1 - turnWindow) {
+          turnFrom = approach;
+          turnTo = afterTurn;
+          turnBlend = (approachProgress - (1 - turnWindow)) / turnWindow;
+        }
+      }
+    }
+    if (!turnTo && turning) {
+      turnFrom = incoming;
+      turnTo = outgoing;
+      turnBlend = 1;
+    }
     const motionHints = renderHints.motion;
     const moving = clamped < motion.distance;
     const walkCycle = moving ? ((clamped * motionHints.tileTravelMs) / motionHints.walkCycleMs) % 1 : 0;
@@ -493,6 +517,9 @@
       incoming,
       outgoing: outgoing || direction,
       turning,
+      turnFrom,
+      turnTo,
+      turnBlend,
       moving,
       walkCycle,
       walkFrame,
