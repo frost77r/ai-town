@@ -1634,7 +1634,9 @@
       event.preventDefault(); autoFollow = false; followedResident = null; panInertia = null;
       if (reduceMotion) { zoom = aimZoom; camX = aimCamX; camY = aimCamY; }
       updateZoomLabel();
-      clampCamera(); draw(); scheduleFrame();
+      clampCamera();
+      setMapActionStatus(key === '+' || key === '=' ? `地图缩放至 ${Math.round(aimZoom * 100)}%` : key === '-' || key === '_' ? `地图缩放至 ${Math.round(aimZoom * 100)}%` : '地图视角已移动');
+      draw(); scheduleFrame();
     };
     canvas.addEventListener('pointerdown', down); canvas.addEventListener('pointermove', move); canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', cancel); canvas.addEventListener('lostpointercapture', lostCapture); window.addEventListener('blur', blur); canvas.addEventListener('click', click); canvas.addEventListener('wheel', wheel, { passive: false }); canvas.addEventListener('keydown', keydown);
     const resetButton = document.querySelector('#map-reset');
