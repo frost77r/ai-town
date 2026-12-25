@@ -98,3 +98,19 @@
 - 仅修改 `public/three-scene.js` 与本动画记录，未改服务端或 Canvas 兼容地图，未启动常驻服务。
 
 **验证：**`node --check public/three-scene.js`、`node --check public/app.js`、`npm test`（78 项通过）、`git diff --check`。未做真实浏览器/设备截图验证。
+
+## 第 66 轮 Canvas 昼夜环境连续过渡（2026-12-25）
+
+- 兼容 Canvas 地图的草地、河岸、水面、高光、云层与夜间覆盖不再在轮询拿到新的 `gameTime` 后瞬间跳变；使用帧率无关的分钟插值追随目标时间，并以环形距离处理跨午夜过渡。
+- 保持暂停、减少动态效果时直接同步目标时刻；环境颜色缓存按平滑分钟复用，云层、水面粒子与居民动画的现有节奏不变，不改变服务端时间、状态或 API。
+- 仅修改 `public/app.js` 与本动画记录，未启动常驻服务。
+
+**验证：**`node --check public/app.js`、`node --check public/three-scene.js`、`npm test`（78 项通过）、`git diff --check`。未做真实浏览器/设备截图验证。
+
+## 第 67 轮 Three.js 天气样式连续过渡（2026-12-25）
+
+- 雨与雪切换时，天气粒子的颜色和粒径不再随 2.5 秒轮询瞬间跳变；颜色与尺寸都按帧时间平滑追随目标，避免雨滴突然变成雪花或雪花突然收窄成雨丝。
+- 天气显隐的既有淡入淡出、粒子漂移、暂停与减少动态效果行为保持不变；暂停或减少动态效果时直接同步目标样式，不改变天气状态、粒子数量或模拟/API。
+- 仅修改 `public/three-scene.js` 与本动画记录，未改服务端或 Canvas 兼容地图，未启动常驻服务。
+
+**验证：**`node --check public/three-scene.js`、`node --check public/app.js`、`npm test`（78 项通过）、`git diff --check`；未做真实浏览器/设备截图验证。
