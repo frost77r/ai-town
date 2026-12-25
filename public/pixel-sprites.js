@@ -490,8 +490,13 @@
       const waterArc = (1 - Math.cos(cycle * Math.PI / 2)) * 1.5;
       mark(far, 12, 2, 1, '#78c7db'); mark(far + side, 11 + waterArc, 1, 1, '#bfe8ee');
     } else if (activity === 'chopping') {
+      const brace = hand - side * (2 + rhythm[4] * 1.5);
       mark(hand, 6 - toolLift, 1, 9, wood); mark(hand - side, 5 - toolLift, 4, 2, metal);
       mark(hand + side * 3, 7 - toolLift, 1, 2, metal);
+      // The offhand grip follows the eased lift so each worker's brace remains
+      // readable without a pose pop at the activity-loop seam.
+      mark(brace, 11 - toolLift * 0.45, 2, 3, p.shirt);
+      mark(brace + side, 12 - toolLift * 0.45, 2, 1, p.skin);
     } else if (activity === 'cooking') {
       mark(5, 14, 6, 3, '#6c5142'); mark(4, 13, 8, 1, metal);
       mark(6, 12 - leftBeat * 1.2, 1, 1, '#f2d17b'); mark(9, 11 + rightBeat * 1.2, 1, 2, '#f2d17b');
@@ -499,8 +504,11 @@
       mark(4, 11, 4, 4, '#e7d7a4'); mark(8, 12, 4, 3, '#e7d7a4');
       mark(7, 12, 1, 3, '#735647'); mark(10, 13, 1, 1, '#735647');
     } else if (activity === 'mining') {
+      const brace = hand - side * (2 + rhythm[4] * 1.5);
       mark(hand, 8 - toolLift, 1, 8, wood); mark(hand - side, 7 - toolLift, 5, 2, metal);
       mark(hand + side * 3, 9 - toolLift, 2, 1, metal);
+      mark(brace, 12 - toolLift * 0.45, 2, 3, p.shirt);
+      mark(brace + side, 13 - toolLift * 0.45, 2, 1, p.skin);
     } else if (activity === 'building' || activity === 'crafting') {
       mark(hand, 10 - actionLift, 1, 7, wood); mark(hand - side, 9 - actionLift, 4, 2, prop);
       mark(hand + side * 2, 12, 2, 2, '#d7b475');
@@ -1381,9 +1389,9 @@
   // Activity gestures share the caller-owned phase while each resident keeps a
   // subtle timing, weight, and hand-side signature for readable individuality.
   const activityRhythms = {
-    soft: [0.08, 0.92, 0.94, -0.16], measured: [0.42, 1.02, 1.04, 0.10], floating: [0.72, 0.78, 0.82, 0.18], grounded: [1.02, 1.08, 1.14, -0.12],
-    bright: [1.34, 1.12, 1.08, 0.16], steady: [1.66, 0.88, 0.96, -0.08], lively: [1.92, 1.20, 1.16, 0.22], wide: [2.18, 1.06, 1.10, -0.18],
-    light: [2.46, 0.82, 0.86, 0.14], brisk: [2.72, 1.10, 1.06, -0.10], careful: [3.02, 0.84, 0.90, 0.06], formal: [3.34, 0.94, 0.98, -0.06]
+    soft: [0.08, 0.92, 0.94, -0.16, -0.35], measured: [0.42, 1.02, 1.04, 0.10, 0.2], floating: [0.72, 0.78, 0.82, 0.18, 0.5], grounded: [1.02, 1.08, 1.14, -0.12, -0.1],
+    bright: [1.34, 1.12, 1.08, 0.16, 0.4], steady: [1.66, 0.88, 0.96, -0.08, -0.45], lively: [1.92, 1.20, 1.16, 0.22, 0.55], wide: [2.18, 1.06, 1.10, -0.18, -0.2],
+    light: [2.46, 0.82, 0.86, 0.14, 0.3], brisk: [2.72, 1.10, 1.06, -0.10, -0.5], careful: [3.02, 0.84, 0.90, 0.06, 0.1], formal: [3.34, 0.94, 0.98, -0.06, -0.3]
   };
 
   function drawResident(ctx, r, px, py, dir, frame, scale) {
