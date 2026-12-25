@@ -1,5 +1,12 @@
 # 2D 像素地图数据
 
+## 第 14 轮 loop 记录（2026-12-25）
+- 新增 `mapQueries.interactionOptionsInBounds(bounds, options)`：复用视口空间索引，并支持地点、类型、动作与 target/access 模式筛选，返回可直接用于视口交互面板的动作/能力目录。
+- 仅修改 `public/pixel-map.js` 和 `docs/pixel-map.md`；没有改服务器行为、居民状态或其他模块。
+- 验证：地图契约通过，完整视口返回 25 个选项、河边钓鱼筛出 2 个；`npm test` 56/56 通过。
+
+`interactionOptionsInBounds()` 返回的 `item` 沿用地图规范对象引用，`roles` 与 `actions` 为副本；`capabilities` 可按 `options.action` 过滤。无效视口返回空数组，未知地点/类型/动作不会产生匹配项。
+
 `public/pixel-map.js` 暴露 `window.PixelMap`，为 Canvas 2D 俯视场景提供静态地图与沙盒能力声明。地图为 **64×48 格**，每格 16 像素，坐标原点左上、x 向右、y 向下。
 
 ## 第 13 轮 loop 记录（2026-12-25）
@@ -9,7 +16,7 @@
 - 更新 `mapContract.indexes` 与文档。本轮仅修改 `public/pixel-map.js` 和 `docs/pixel-map.md`；不改服务端、居民行为 API、存档或其他模块。
 - 验证：`node --check public/pixel-map.js`、地图契约 smoke check 与 `npm test`。
 
-`interactablesInBounds({x,y,w,h}, mode)` 使用格坐标视口，允许小数并向外取整，自动裁剪到地图范围；每项返回 `{item,roles}`，`roles` 为 `target`、`access` 或两者。`mode` 可指定 `target` / `access`，其他值按 `both` 处理；无效、非正尺寸或完全越界的视口返回空数组。查询只读静态索引，不改变交互点或居民状态。
+`interactablesInBounds({x,y,w,h}, mode)` 使用格坐标视口，允许小数并向外取整，自动裁剪到地图范围；每项返回 `{item,roles}`，`roles` 为 `target`、`access` 或两者。`mode` 可指定 `target` / `access`，其他值按 `both` 处理；无效、非正尺寸或完全越界的视口返回空数组。`interactionOptionsInBounds(bounds, options)` 在此空间索引查询上增加地点、类型、动作和命中模式筛选，返回 `{item,roles,actions,capabilities}`；能力列表随动作过滤，动作标签数组浅复制，避免界面临时状态写回静态地图。查询只读静态索引，不改变交互点或居民状态。
 
 ## 第 32 轮 loop 记录（2026-12-25）
 

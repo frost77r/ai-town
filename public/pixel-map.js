@@ -1929,6 +1929,23 @@
       }
       return [...found.values()];
     },
+    // Viewport interaction menu data is assembled from the same spatial index
+    // as the lightweight hit query, then filtered without scanning the town.
+    // Returned item references stay canonical; action arrays are copied so UI
+    // code can safely add temporary presentation state.
+    interactionOptionsInBounds(bounds, options = {}) {
+      const mode = options.mode === 'target' || options.mode === 'access' ? options.mode : 'both';
+      return mapQueries.interactablesInBounds(bounds, mode)
+        .filter(({ item }) => (!options.location || item.location === options.location)
+          && (!options.type || item.type === options.type)
+          && (!options.action || item.actions.includes(options.action)))
+        .map(({ item, roles }) => ({
+          item,
+          roles: roles.slice(),
+          actions: item.actions.slice(),
+          capabilities: (item.capabilities || []).filter((capability) => !options.action || capability.action === options.action).slice(),
+        }));
+    },
     // Resolve a place's available affordances without making callers know the
     // internal index key format. An unknown place/action is intentionally empty
     // so AI choice code can treat it as an unavailable option.
@@ -1970,7 +1987,7 @@
       residentAnchorsAreOutdoor: true,
       sandboxChoicesAreOpenEnded: true,
     },
-    indexes: ['locationDirectory', 'pathTileIndex', 'pathStepIndex', 'interactableById', 'landmarkById', 'waterAt', 'shorelineAt', 'interactionCatalog', 'pathSampleAtTime', 'routeSampleAtTime', 'tileRouteMotion', 'tileRouteSampleAtTime', 'interactableRoute', 'interactableRouteSampleAtTime', 'nearestReachableInteractables', 'interactionApproachesAt', 'interactionApproachesAtPixel', 'interactionOptionsAt', 'interactionOptionsAtPixel', 'interactablesInBounds', 'travelDurationMs'],
+    indexes: ['locationDirectory', 'pathTileIndex', 'pathStepIndex', 'interactableById', 'landmarkById', 'waterAt', 'shorelineAt', 'interactionCatalog', 'pathSampleAtTime', 'routeSampleAtTime', 'tileRouteMotion', 'tileRouteSampleAtTime', 'interactableRoute', 'interactableRouteSampleAtTime', 'nearestReachableInteractables', 'interactionApproachesAt', 'interactionApproachesAtPixel', 'interactionOptionsAt', 'interactionOptionsAtPixel', 'interactablesInBounds', 'interactionOptionsInBounds', 'travelDurationMs'],
   };
 
   window.PixelMap = { tile: 16, cols, rows, tiles, tileVariants, autotileGroups, autotileMasks, renderHints, mapMeta, mapContract, mapQueries, validate, tileLegend, locationOrder, buildings, buildingById, buildingTileIndex, buildingDoorIndex, buildingAccessIndex, anchors, locationAnchorIndex, paths, pathById, pathNodeIndex, pathTileIndex, pathTilesById, pathStepsById, pathStepIndex, pathDistanceById, pathSegmentsById, pathGraph, locationPathIndex, locationRouteIndex, routeMotionByKey, crossings, interactables, landmarks, landmarkById, landmarksByTile, landmarksByKind, interactionRules, activityMotion, interactionResourceByType, resourceRules, interactableIndex, interactableAccessIndex, interactableById, interactablesByLocation, interactablesByAction, interactablesByType, interactablesByLocationAndAction, interactionCatalog, terrainRules, tileMetadata, decorations, decorationIndex, decorationsByType, spawnZones, districts, districtById, districtsByTile, districtsByLandmark, farmPlots, waterway, locationDirectory, locationProfiles, regions, sandbox, activityWindows, walkableTiles, walkableIndex, interactionTiles, interactionIndex, sampleMotionAtTime, samplePathAtTime, sampleRouteAtTime };
