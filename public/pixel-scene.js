@@ -2604,6 +2604,30 @@
           ctx.fillRect(x + 2, y + 2, tile - 4, tile - 4);
           ctx.fillStyle = '#fff0b0';
           ctx.fillRect(x + 4, y + 3, 3, 2);
+
+          // Warm light reaches a few ground pixels outside the facade at night.
+          // Restrict the spill to walkable cells so it cannot paint over another
+          // building, the river, or the bridge, and keep the stepped silhouette
+          // crisp at the scene's native pixel scale.
+          const cellX = Math.floor(x / tile), cellY = Math.floor(y / tile);
+          for (let depth = 1; depth <= 3; depth += 1) {
+            const groundY = cellY + depth;
+            const spread = depth - 1;
+            for (let side = -spread; side <= spread; side += 1) {
+              const groundX = cellX + side;
+              const ground = canonicalTile(map.tiles?.[groundY]?.[groundX]);
+              const insideBuilding = (map.buildings || []).some(item => groundX >= item.x && groundX < item.x + item.w
+                && groundY >= item.y && groundY < item.y + item.h);
+              if (!['G', 'D', 'S'].includes(ground) || insideBuilding) continue;
+              const strength = (1 - (depth - 1) / 4) * (side === 0 ? 1 : .58);
+              ctx.globalAlpha = night * .12 * strength;
+              ctx.fillStyle = '#ffd477';
+              const stripWidth = side === 0 ? 6 : 3;
+              ctx.fillRect(groundX * tile + (tile - stripWidth) / 2, groundY * tile + 2, stripWidth, 2);
+              ctx.globalAlpha = night * .065 * strength;
+              ctx.fillRect(groundX * tile + (tile - stripWidth) / 2 - 1, groundY * tile + 5, stripWidth + 2, 1);
+            }
+          }
         }
       }
       ctx.restore();
