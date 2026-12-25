@@ -1095,6 +1095,13 @@ function relationScore(own, id) {
   const value = own.relationshipScores?.[id] ?? own.relationships?.[id];
   return typeof value === 'number' ? value : (RELATION_SCORES[value] || 25);
 }
+function recentConversationFactor(own, residentId, day = state.day) {
+  const count = (Array.isArray(own?.relationshipHistory) ? own.relationshipHistory : [])
+    .filter((entry) => entry?.type === 'conversation' && entry.resident === residentId && entry.day === day).length;
+  // Encourage varied social opportunities without imposing a cooldown: the
+  // first chat is unpenalized, then same-day repeats gradually lose weight.
+  return Math.max(0.35, 1 / (1 + count * 0.55));
+}
 function relationLabelForScore(score) {
   if (score >= 85) return '老友';
   if (score >= 70) return '好友';
@@ -1810,7 +1817,8 @@ function fallbackDecision(def, own, context = {}) {
         // Relationship preference belongs to the named conversation partner;
         // another resident's bond must not boost this candidate indirectly.
         const relationshipFactor = 0.2 + (relationScore(own, companion.id) / 100) * 3;
-        add('talk', location, `找人聊天:${companion.id}`, (socialNeed / 13) * profile.social * relationshipFactor * 1.8);
+        const varietyFactor = recentConversationFactor(own, companion.id, day);
+        add('talk', location, `找人聊天:${companion.id}`, (socialNeed / 13) * profile.social * relationshipFactor * varietyFactor * 1.8);
       }
     }
   }
@@ -2295,4 +2303,4 @@ if (require.main === module) {
   process.on('SIGINT', shutdown);
   process.on('SIGTERM', shutdown);
 }
-module.exports = { RESIDENTS, LOCATIONS, ITEMS, CROPS, RECIPES, RESOURCE_DEFINITIONS, resourceCapacityForSeason, resourceCapacityForWeather, resourceAvailableAmount, resourceAvailable, cropYieldFor, fishingRodUsesFor, farmToolUsesFor, gatheringYieldFor, recipeOutputFor, skillForActivity, skillExperienceFor, awardSkill, residentSellPrice, residentBuyPrice, EXPLORATION_DEFINITIONS, explorationReward, seasonForDay, weatherForDay, giftRelationshipDelta, relationshipStage, activityCategory, activityLabel, activityNarrative, cleanNarrativeText, cleanNarrativeForContext, narrativeContextFits, addEvent, goalMatchesActivity, goalProgressFor, goalProgressGain, goalPriorityMultiplier, conversationSocialNeedCost, conversationMoodGain, workMoodDeltaFor, advanceDailyGoal, dialogueFor, schedulePhaseFor, activityDurationMinutes, skillAdjustedDuration, activityDescriptor, collectResource, exploreLocation, tillPlot, tillPlots, plantPlot, plantPlots, waterPlot, waterPlots, harvestPlot, harvestPlots, craftItem, sellItem, buyItem, giveGift, participateInEvent, advanceWorldDay, settleWorkWage, workEnergyCostFor, executeSystemActivity, fallbackDecision, createServer, requestDecision, runTick, snapshot, generateDailyReport, _getState() { return state; } };
+module.exports = { RESIDENTS, LOCATIONS, ITEMS, CROPS, RECIPES, RESOURCE_DEFINITIONS, resourceCapacityForSeason, resourceCapacityForWeather, resourceAvailableAmount, resourceAvailable, cropYieldFor, fishingRodUsesFor, farmToolUsesFor, gatheringYieldFor, recipeOutputFor, skillForActivity, skillExperienceFor, awardSkill, residentSellPrice, residentBuyPrice, EXPLORATION_DEFINITIONS, explorationReward, seasonForDay, weatherForDay, giftRelationshipDelta, relationshipStage, recentConversationFactor, activityCategory, activityLabel, activityNarrative, cleanNarrativeText, cleanNarrativeForContext, narrativeContextFits, addEvent, goalMatchesActivity, goalProgressFor, goalProgressGain, goalPriorityMultiplier, conversationSocialNeedCost, conversationMoodGain, workMoodDeltaFor, advanceDailyGoal, dialogueFor, schedulePhaseFor, activityDurationMinutes, skillAdjustedDuration, activityDescriptor, collectResource, exploreLocation, tillPlot, tillPlots, plantPlot, plantPlots, waterPlot, waterPlots, harvestPlot, harvestPlots, craftItem, sellItem, buyItem, giveGift, participateInEvent, advanceWorldDay, settleWorkWage, workEnergyCostFor, executeSystemActivity, fallbackDecision, createServer, requestDecision, runTick, snapshot, generateDailyReport, _getState() { return state; } };

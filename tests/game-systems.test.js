@@ -1698,6 +1698,19 @@ test('exploration candidates are visible in the public state and local decisions
   assert.deepEqual(view.exploration.history, state.exploration);
 });
 
+test('same-day conversation choice weight gently favors fresh connections', () => {
+  const state = town._getState();
+  const own = { relationshipHistory: [] };
+  assert.equal(town.recentConversationFactor(own, 'jun', state.day), 1);
+  own.relationshipHistory.push({ type: 'conversation', resident: 'jun', day: state.day });
+  assert.ok(town.recentConversationFactor(own, 'jun', state.day) < 1);
+  assert.equal(town.recentConversationFactor(own, 'mei', state.day), 1, 'another partner is unaffected');
+  own.relationshipHistory.push({ type: 'conversation', resident: 'jun', day: state.day - 1 });
+  assert.ok(town.recentConversationFactor(own, 'jun', state.day) < 1, 'prior-day chats do not add same-day repetition');
+  for (let index = 0; index < 10; index++) own.relationshipHistory.push({ type: 'conversation', resident: 'jun', day: state.day });
+  assert.equal(town.recentConversationFactor(own, 'jun', state.day), 0.35, 'repeat penalty has a floor, not a hard ban');
+});
+
 test('conversation candidates name a real resident and weight individual bonds', () => {
   const state = town._getState();
   const own = state.residents.mei;
