@@ -33,7 +33,6 @@
     const previous = new Map(), walks = new Map(), arrivals = new Map(), facing = new Map(), turns = new Map(), bubbles = new Map();
     let lastEvents = new Set(), tileset = null, atlasReady = false, characters = null, charactersReady = false;
     const atlasCells = [];
-    const spriteGroups = [];
     let characterColumns = 0, characterRows = 0;
     const spriteSeeds = new Map();
     const atlasKey = (x, y) => `${x}:${y}`;
@@ -126,11 +125,14 @@
       return [start, ...points.map(mapPoint), finish]
         .filter((point, index, all) => !index || point.x !== all[index - 1].x || point.y !== all[index - 1].y);
     };
-    const waterMarks = [];
+    const waterMarks = [], farmTiles = [], treeTiles = [];
     for (let y = 0; y < rows; y += 1) for (let x = 0; x < cols; x += 1) {
-      if (canonicalTile(map.tiles?.[y]?.[x]) === 'W' && !isHomeLand(x, y) && (x * 7 + y * 11) % 5 <= 1) {
+      const code = canonicalTile(map.tiles?.[y]?.[x]);
+      if (code === 'W' && !isHomeLand(x, y) && (x * 7 + y * 11) % 5 <= 1) {
         waterMarks.push({ x, y, offset: (x * 2 + y) % 4, row: (x + y) % 8, color: (x + y) % 3 ? '#a7d9ca' : '#c1e4d0' });
       }
+      if (code === 'F') farmTiles.push({ x, y });
+      if (code === 'T') treeTiles.push({ x, y });
     }
     const tileAtlas = { G: [5, 0], D: [6, 0], W: [0, 0], B: [8, 0], F: [5, 1], f: [8, 0], S: [7, 0], T: [5, 0] };
 
@@ -395,11 +397,9 @@
     function drawFarmAnimation(now) {
       const seconds = reduceMotion ? 0 : now / 1000;
       ctx.save();
-      // Animate every field tile supplied by the map instead of assuming one
-      // fixed farm rectangle. This keeps crop motion aligned with richer maps
-      // while preserving the compact map's two-row garden.
-      for (let y = 0; y < rows; y += 1) for (let x = 0; x < cols; x += 1) {
-        if (canonicalTile(map.tiles?.[y]?.[x]) !== 'F') continue;
+      // Map coordinates are indexed once at mount so the active farm layer only
+      // visits crop tiles, not every cell in the world on every animation frame.
+      for (const {x,y} of farmTiles) {
         const phase = seconds * 1.6 + x * .8 + y * 1.7;
         const lift = Math.round((Math.sin(phase) + 1) * .5);
         ctx.fillStyle = (x + y) % 2 ? '#71984c' : '#87ad57';
@@ -413,17 +413,8 @@
       ctx.restore();
     }
     function drawTreeMotion(now) {
-      if (reduceMotion) return;
-      const seconds = now / 1000;
-      ctx.save();
-      // Animate highlights on explicit tree tiles, not arbitrary empty cells.
-      for (let y = 0; y < rows; y += 1) for (let x = 0; x < cols; x += 1) {
-        if (canonicalTile(map.tiles?.[y]?.[x]) !== 'T') continue;
-        const sway = Math.round(Math.sin(seconds * .9 + x * .7 + y * 1.4));
-        ctx.fillStyle = (x + y) % 3 ? '#82a958' : '#9ab968';
-        ctx.fillRect(x * tile + 5 + sway, y * tile - 1, 3, 2);
-      }
-      ctx.restore();
+      if (reduceMotion || !treeTiles.length) return;
+      renderTerrainLayer(now);
     }
     function drawWeather(weather, now) {
       const label = String(weather || '');
@@ -607,6 +598,16 @@
       }
       ctx = sceneCtx;
       staticDirty = false;
+    }
+    function renderTerrainLayer(now) {
+      const seconds = reduceMotion ? 0 : now / 1000;
+      // Explicit trees are already part of the cached terrain. Only repaint the
+      // tiny highlight strip that sways, avoiding a full-world terrain redraw.
+      for (const {x,y} of treeTiles) {
+        const sway = Math.round(Math.sin(seconds * .9 + x * .7 + y * 1.4));
+        ctx.fillStyle = (x + y) % 3 ? '#82a958' : '#9ab968';
+        ctx.fillRect(x * tile + 5 + sway, y * tile - 1, 3, 2);
+      }
     }
     function tone(gameTime) {
       const match = String(gameTime || '').match(/(\d{2}):(\d{2})/);
