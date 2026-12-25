@@ -186,6 +186,7 @@
     const weatherPuddles = [];
     const cloudShadowTiles = [];
     const grassTufts = [];
+    const meadowSeeds = [];
     const woodlandFireflies = isModernMap ? [
       { x: 0.7, y: 2.4, phase: 0.2 }, { x: 2.4, y: 6.2, phase: 1.7 },
       { x: 4.6, y: 2.8, phase: 3.1 }, { x: 3.7, y: 5.1, phase: 4.4 },
@@ -247,6 +248,12 @@
         // Sparse, low tufts add meadow texture without crowding routes, landmarks,
         // or existing flower clusters. Each tuft has a stable world-space phase.
         grassTufts.push({ x, y, phase: (x * 1.9 + y * 2.7) % (Math.PI * 2) });
+      }
+      if (code === 'G' && !nearBuilding(x + .5, y + .5) && !isRoad(x + .5, y + .5)
+        && !nearAnchor(x + .5, y + .5) && (x * 29 + y * 13) % 53 === 0) {
+        // Tiny meadow seed heads nod at a different cadence than the recent
+        // grass tufts, creating a restrained second layer across open lawns.
+        meadowSeeds.push({ x, y, phase: (x * 2.3 + y * 1.1) % (Math.PI * 2), height: 2 + (x + y) % 2 });
       }
     }
     const waterSkimmers = isModernMap
@@ -977,6 +984,33 @@
         ctx.fillRect(Math.round(x + 8 + sway * .6), y + 6, 2, 3);
         ctx.fillStyle = winter ? '#d2d5bd' : colors[(tuft.x + tuft.y + 1) % colors.length];
         ctx.fillRect(Math.round(x + 10 + sway * .35), y + 9, 2, 1);
+      }
+      ctx.restore();
+    }
+    function drawMeadowSeedHeads(now) {
+      if (!meadowSeeds.length) return;
+      const season = String(state?.season || 'spring').toLowerCase();
+      const winter = season === 'winter';
+      const colors = winter ? ['#bac8b7', '#e0dcca']
+        : season === 'autumn' ? ['#c7a45c', '#dfc278'] : ['#a5be69', '#d2d68a'];
+      const weather = String(state?.weather || '晴');
+      const gustScale = weather === '雨' || weather === '雪' ? .55 : weather === '风' ? 1.45 : 1;
+      const seconds = reduceMotion ? 0 : now / 1000;
+      ctx.save();
+      for (const seed of meadowSeeds) {
+        const gust = Math.sin(seconds * .48 + seed.phase * .31) * .6
+          + Math.sin(seconds * .19 + seed.phase) * .4;
+        const bend = reduceMotion ? 0 : Math.round(gust * gustScale * 1.5);
+        const x = seed.x * tile, y = seed.y * tile;
+        const baseX = x + 6 + (seed.x + seed.y) % 5;
+        const baseY = y + 12;
+        ctx.globalAlpha = weather === '雾' ? .52 : .78;
+        ctx.fillStyle = colors[(seed.x + seed.y) % colors.length];
+        ctx.fillRect(baseX, baseY, 1, 2);
+        ctx.fillRect(baseX + bend, baseY - seed.height, 1, seed.height);
+        ctx.fillRect(baseX + bend + (bend > 0 ? 1 : 0), baseY - seed.height, 2, 1);
+        ctx.fillStyle = winter ? '#d8dfd2' : colors[(seed.x + seed.y + 1) % colors.length];
+        ctx.fillRect(baseX + bend + (bend < 0 ? -1 : 1), baseY - seed.height + 1, 1, 1);
       }
       ctx.restore();
     }
@@ -2705,6 +2739,7 @@
       drawFlowerMotion(elapsed);
       drawMorningDew(now);
       drawGrassTufts(elapsed);
+      drawMeadowSeedHeads(elapsed);
       drawTreeMotion(elapsed);
       drawWindowGlow(state.gameTime, now);
       drawAmbient(elapsed);
