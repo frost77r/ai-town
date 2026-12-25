@@ -80,6 +80,15 @@ function awardSkill(own, skill, amount = 1) {
   own.skills = normalizeSkills(own.skills, {});
   own.skills[skill] = Math.min(100, own.skills[skill] + Math.max(1, Math.floor(amount)));
 }
+function cropYieldFor(own, cropId) {
+  const crop = CROPS[cropId];
+  if (!crop) return 0;
+  // Farming proficiency rewards long-term care without changing the early-game
+  // economy: the first bonus arrives at 50, and the bounded skill cap allows at
+  // most two extra units per mature plot.
+  const farming = Math.max(0, Math.min(100, Number(own?.skills?.farming) || 0));
+  return crop.yield + Math.floor(farming / 50);
+}
 
 const ITEMS = {
   wood: { name: '木料', category: 'material', giftTag: 'practical', sell: 4, stack: 99 }, stone: { name: '石块', category: 'material', giftTag: 'practical', sell: 3, stack: 99 },
@@ -761,7 +770,7 @@ function harvestPlots(residentId, plotIds) {
   const plots = plotIds.map((id) => state.farmland.find((entry) => entry.id === id));
   if (plots.some((plot) => !plot || !plot.cropId || !CROPS[plot.cropId] || !plot.ready || own.location !== plot.location)) return false;
   const additions = {};
-  for (const plot of plots) additions[plot.cropId] = (additions[plot.cropId] || 0) + CROPS[plot.cropId].yield;
+  for (const plot of plots) additions[plot.cropId] = (additions[plot.cropId] || 0) + cropYieldFor(own, plot.cropId);
   if (!canAddItems(own.inventory, additions, own.inventoryCapacity)) return false;
   addItems(own.inventory, additions, own.inventoryCapacity);
   for (const plot of plots) {
@@ -1261,7 +1270,7 @@ function fallbackDecision(def, own, context = {}) {
   if (own.location === 'bakery' && inventory.fish && inventory.berry && craftOutputPlan(own, { meal: 1 }, RECIPES.meal.inputs).canFit) addSystem('work', 'bakery', 'craft:meal', 0.7);
   if (own.location === 'park') {
     const readyPlots = (world.farmland || []).filter((plot) => plot.location === 'park' && plot.ready && plot.cropId && CROPS[plot.cropId]);
-    for (const plot of readyPlots) if (canAddItems(inventory, { [plot.cropId]: CROPS[plot.cropId].yield }, own.inventoryCapacity)) addSystem('work', 'park', `harvest:${plot.id}`, 2.2);
+    for (const plot of readyPlots) if (canAddItems(inventory, { [plot.cropId]: cropYieldFor(own, plot.cropId) }, own.inventoryCapacity)) addSystem('work', 'park', `harvest:${plot.id}`, 2.2 * (1 + (Number(own.skills?.farming) || 0) / 200));
     // Offer small and larger harvest bundles as separate choices. Every bundle is
     // filtered against the combined yield so a resident never travels for an
     // impossible full-bag action.
@@ -1270,7 +1279,7 @@ function fallbackDecision(def, own, context = {}) {
       for (let start = 0; start + size <= readyPlots.length; start += 1) {
         const plots = readyPlots.slice(start, start + size);
         const additions = {};
-        for (const plot of plots) additions[plot.cropId] = (additions[plot.cropId] || 0) + CROPS[plot.cropId].yield;
+        for (const plot of plots) additions[plot.cropId] = (additions[plot.cropId] || 0) + cropYieldFor(own, plot.cropId);
         if (canAddItems(inventory, additions, own.inventoryCapacity)) addSystem('work', 'park', `harvest:${plots.map((plot) => plot.id).join(',')}`, 1.7 / Math.sqrt(size));
       }
     }
@@ -1389,7 +1398,7 @@ function fallbackDecision(def, own, context = {}) {
   if (own.location !== 'workshop' && workshopResourceOpportunity) add('move', 'workshop', '前往工坊搜集材料', (0.2 + Math.min(workshopResourceOpportunity, 3) * 0.18) * (profile.interests.includes('workshop') ? 1.8 : 0.8));
   const farmOpportunity = (world.farmland || []).some((plot) => {
     if (plot.location !== 'park') return false;
-    if (plot.ready && plot.cropId) return canAddItems(inventory, { [plot.cropId]: CROPS[plot.cropId].yield }, own.inventoryCapacity);
+    if (plot.ready && plot.cropId) return canAddItems(inventory, { [plot.cropId]: cropYieldFor(own, plot.cropId) }, own.inventoryCapacity);
     if (plot.cropId && !plot.ready) return hasSnapshotUsableTool(own, 'watering_can') && plot.wateredDay !== day;
     if (plot.soil === 'tilled' && !plot.cropId) return Object.entries(CROPS).some(([cropId, crop]) => inventory[crop.seed] > 0 && crop.seasons.includes(seasonForDay(day)));
     return plot.soil === 'untilled' && hasSnapshotUsableTool(own, 'hoe')
@@ -1834,4 +1843,4 @@ if (require.main === module) {
   process.on('SIGINT', shutdown);
   process.on('SIGTERM', shutdown);
 }
-module.exports = { RESIDENTS, LOCATIONS, ITEMS, CROPS, RECIPES, RESOURCE_DEFINITIONS, resourceCapacityForSeason, resourceCapacityForWeather, resourceAvailableAmount, resourceAvailable, EXPLORATION_DEFINITIONS, explorationReward, seasonForDay, weatherForDay, giftRelationshipDelta, relationshipStage, activityCategory, schedulePhaseFor, collectResource, exploreLocation, tillPlot, tillPlots, plantPlot, plantPlots, waterPlot, waterPlots, harvestPlot, harvestPlots, craftItem, sellItem, buyItem, giveGift, participateInEvent, advanceWorldDay, settleWorkWage, executeSystemActivity, fallbackDecision, createServer, requestDecision, runTick, snapshot, generateDailyReport, _getState() { return state; } };
+module.exports = { RESIDENTS, LOCATIONS, ITEMS, CROPS, RECIPES, RESOURCE_DEFINITIONS, resourceCapacityForSeason, resourceCapacityForWeather, resourceAvailableAmount, resourceAvailable, cropYieldFor, EXPLORATION_DEFINITIONS, explorationReward, seasonForDay, weatherForDay, giftRelationshipDelta, relationshipStage, activityCategory, schedulePhaseFor, collectResource, exploreLocation, tillPlot, tillPlots, plantPlot, plantPlots, waterPlot, waterPlots, harvestPlot, harvestPlots, craftItem, sellItem, buyItem, giveGift, participateInEvent, advanceWorldDay, settleWorkWage, executeSystemActivity, fallbackDecision, createServer, requestDecision, runTick, snapshot, generateDailyReport, _getState() { return state; } };
