@@ -513,6 +513,14 @@
     }
     const motionHints = renderHints.motion;
     const moving = clamped < motion.distance;
+    const arrivalWindow = Math.min(0.5, motionHints.arrivalEaseMs / Math.max(1, motionHints.tileTravelMs));
+    const arrivalProgress = motion.distance > 0 && arrivalWindow > 0
+      ? Math.max(0, Math.min(1, (clamped - (motion.distance - arrivalWindow)) / arrivalWindow))
+      : (motion.distance === 0 ? 1 : 0);
+    // Keep movement position and speed linear; arrivalBlend is a separate,
+    // distance-derived cross-fade hint for a renderer to settle from walk to idle
+    // without making the resident jump or changing route duration.
+    const arrivalBlend = arrivalProgress * arrivalProgress * (3 - 2 * arrivalProgress);
     const walkCycle = moving ? ((clamped * motionHints.tileTravelMs) / motionHints.walkCycleMs) % 1 : 0;
     const walkFrame = moving ? Math.floor(walkCycle * motionHints.walkFrames) % motionHints.walkFrames : 0;
     const heading = smoothHeading(direction, turnFrom, turnTo, turnBlend);
@@ -538,6 +546,9 @@
       turnBlend,
       heading,
       moving,
+      arriving: moving && arrivalProgress > 0,
+      arrivalProgress,
+      arrivalBlend,
       walkCycle,
       walkFrame,
       atStart: clamped <= 0,

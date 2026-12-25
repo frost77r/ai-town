@@ -91,6 +91,8 @@
 
 `pathSampleAtTime(id, elapsedMs, startDistance)` 和 `routeSampleAtTime(from, to, elapsedMs, startDistance)` 是本轮新增的时间驱动移动查询：它们把真实毫秒差按 `renderHints.motion.tileTravelMs` 转为恒速格距离，返回 `speedTilesPerSecond`、`durationMs`、`remainingMs`，并复用转角平滑、距离同步步态与抵达站立帧。场景层可在每次 `requestAnimationFrame` 传入同一动作的真实时间戳，不按帧固定累加，因此 60fps 与低帧率下速度一致；`travelDurationMs(from,to)` 可预估地点路线总时长。
 
+`sampleMotion` 系列同时返回 `arriving`、`arrivalProgress` 和平滑后的 `arrivalBlend`。它们只描述到达前 `arrivalEaseMs` 时间窗，不改变 `x/y` 的线性恒速插值或总路线时长：PixelScene 可用 `arrivalBlend` 将摆腿/身体轻微收束到 idle，再在 `moving:false` 时使用站立帧 0，避免到点抖动或突然刹停。到达窗口由距离和 `tileTravelMs` 推导，60fps 与低帧率下语义一致。
+
 `tileAt(x,y)` 越界返回 `null`；`inBounds(x,y)` 判断格坐标，`tileAtPixel(px,py)` 将像素坐标反查为 `{x,y,tile}`，`tileCenter(x,y)` 返回格中心像素；`tileInfo(x,y)` 一次返回格子的字符、变体、自动拼接组/掩码、图块元数据、装饰、建筑和地标引用；`buildingAt(x,y)`、`pathsAt(x,y)`、`landmarksAt(x,y)` 分别做建筑占地、路径覆盖和地标反查，`locationAt(x,y)` 反查该格的地点 anchor；`isWalkable(x,y,allowInteraction)` 按 `terrainRules` 判断可走格（可选将耕地/作物作为交互格）；`location(id)`、`route(from,to)`、`pathSteps(id)`、`pathMotion(id)` 返回地点目录、建议路线、逐格路径或连续运动描述；`pathSample(id,distance)` 按路径距离（格）向边界夹取并在相邻步之间线性插值，返回位置、像素中心、进出方向、转弯标记、剩余距离和归一化进度；采样还提供 `turnFrom`、`turnTo`、`turnBlend`：进入转角前短窗口内从当前行进朝向过渡到下一段朝向，转角处 blend 为 1，直线路段字段为空/为 0。转角窗口按 `turnEaseMs / tileTravelMs` 换算且最多半格，不依赖帧率；采样同时返回 `heading:{x,y,angle}`，为转向前窗口内归一化方向向量与弧度角，直线路段保持当前方向，便于角色连续转身；渲染器可直接使用而无需再次将四方向枚举转成向量，移动位置仍保持恒速。`routeMotion(from,to)` 将 `locationRouteIndex` 的多段路线（含桥）预先拼成一条连续逐格运动缓存，`routeSample(from,to,distance)` 使用与单路径相同的采样契约；两种采样都不会按帧重建路线，距离可由 `deltaMs / renderHints.motion.tileTravelMs` 推进，抵达后再由场景层应用 `arrivalEaseMs`；`waterAt(x,y)` 与 `shorelineAt(x,y)` 直接反查河水/西东岸坐标；`interactablesAt(x,y,'access'|'target')` 反查操作站立格或资源格；`interactablesFor(locationId, action?)` 按地点和可选动作筛选点位；`actionsAt(x,y,mode)` 返回某格去重后的可用动作；`locationActions(locationId)` 汇总地点动作；`isInteractable(x,y,action?,mode)` 判断某格是否有交互点或动作；`decorationsAt(type)` 按 `tree`、`fence`、`flower`、`lamp`、`mineral` 取装饰；`interactionOptions(action,locationId?)` 返回可用的交互点/能力对，`activityWindowsAt(hour)` 返回当前小时的开放节奏提示。查询结果沿用原对象引用，未知 ID 返回 `null` 或空数组，Canvas/输入层无需重复边界判断.
 
 `validate()` 还会比较这 12 个 ID 与服务端地点表的固定顺序，并检查网格/变体网格尺寸、每格变体范围、图例与图块元数据符号一致、anchor/建筑 ID 精确对齐、建筑完整占地与门外接驳、门口朝向指向室外、显式路线正交且逐格相邻可走、三座桥的完整桥面及其路径覆盖两岸、河流中心线逐行覆盖且与水面/两岸索引一致、菜畦操作门、交互点 access 相邻可走且位于所声明路径以及地点引用有效。它不会在加载时自动运行或修改地图；结果形如 `{ok,errors,checked}`，开发期或自动化 smoke test 可用 `errors` 定位地图契约回归，运行时不应把该检查当作服务器存档/状态校验。
@@ -291,3 +293,10 @@
 - 让 `dayNightAt(minutes)` 在各时段收尾处对下一阶段颜色叠加做平滑过渡，新增可配置的 `transitionFraction` 和返回的过渡进度，避免 Canvas 昼夜色调在时间阶段边界突变。
 - 本轮仅修改 `public/pixel-map.js` 与 `docs/pixel-map.md`；不改服务端、居民行为 API 或其他文件。
 - 验证：`node --check public/pixel-map.js` 通过；昼夜时段边界/跨午夜采样和 `PixelMap.validate()` 检查通过；`npm test` 56/56 通过。
+
+## 第 31 轮 loop 记录（2026-12-25）
+
+- 先核对上一轮路径缓存提交、地图文档和 `server.js` 的 12 个地点 ID；保留既有 64×48 俯视地图、12 栋建筑、33 条路线、3 座桥、25 个交互点和开放式沙盒规则，不重复改动静态布局。
+- 为统一的 `sampleMotion` / `pathSampleAtTime` / `routeSampleAtTime` / `tileRouteSampleAtTime` 增加到达减速过渡元数据 `arriving`、`arrivalProgress`、`arrivalBlend`。位置仍按真实时间恒速线性插值，过渡只供渲染层把摆腿平滑收束到站立，抵达后继续返回 `moving:false` 与 `walkFrame:0`。
+- 本轮仅修改 `public/pixel-map.js` 和 `docs/pixel-map.md`；不改 `server.js`、居民行为 API、存档状态或其他模块。
+- 验证：`node --check public/pixel-map.js`、地图契约 smoke check 与 `npm test` 通过；检查中途走路帧、到达窗口和最终站立帧。
