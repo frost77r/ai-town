@@ -1414,6 +1414,23 @@
       aimZoom = zoom = 1; aimCamX = camX = 0; aimCamY = camY = 0;
       clampCamera(); draw(); scheduleFrame();
     }
+    function zoomBy(factor) {
+      aimZoom = clamp(aimZoom * factor, .75, 2.5);
+      if (reduceMotion) { zoom = aimZoom; camX = aimCamX; camY = aimCamY; }
+      clampCamera(); draw(); scheduleFrame();
+    }
+    function locateResident() {
+      const resident = (state?.residents || []).find(item => item.action !== 'sleep') || state?.residents?.[0];
+      if (!resident) return false;
+      const point = pos(resident.location);
+      followedResident = resident.id; selectedResident = resident.id; autoFollow = true; panInertia = null;
+      aimZoom = Math.max(aimZoom, 1.35);
+      const followScale = Math.min(width / (cols * tile), height / (rows * tile)) * aimZoom;
+      aimCamX = (cols * tile / 2 - point.x) * followScale;
+      aimCamY = (rows * tile / 2 - point.y) * followScale;
+      clampCamera(); draw(); scheduleFrame();
+      return true;
+    }
     const down = event => {
       if (event.target.closest?.('button')) return;
       autoFollow = false; panInertia = null;
@@ -1509,7 +1526,16 @@
     };
     canvas.addEventListener('pointerdown', down); canvas.addEventListener('pointermove', move); canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', cancel); canvas.addEventListener('lostpointercapture', lostCapture); window.addEventListener('blur', blur); canvas.addEventListener('click', click); canvas.addEventListener('wheel', wheel, { passive: false }); canvas.addEventListener('keydown', keydown);
     const resetButton = document.querySelector('#map-reset');
+    const zoomOutButton = document.querySelector('#map-zoom-out');
+    const locateButton = document.querySelector('#map-locate');
+    const zoomInButton = document.querySelector('#map-zoom-in');
     resetButton?.addEventListener('click', resetCamera);
+    const zoomOut = () => zoomBy(1 / 1.2);
+    const zoomIn = () => zoomBy(1.2);
+    const locate = locateResident;
+    zoomOutButton?.addEventListener('click', zoomOut);
+    zoomInButton?.addEventListener('click', zoomIn);
+    locateButton?.addEventListener('click', locate);
     const motionChanged = event => { reduceMotion = event.matches; if (reduceMotion) { walks.clear(); arrivals.clear(); } draw(); if (!reduceMotion) scheduleFrame(); };
     const refresh = () => { const current = getState?.(); if (current) state = current; draw(); scheduleFrame(); };
     const resizeObserver = typeof window.ResizeObserver === 'function' ? new window.ResizeObserver(resize) : null;
@@ -1519,7 +1545,7 @@
     if (reduceMotionQuery?.addEventListener) reduceMotionQuery.addEventListener('change', motionChanged);
     document.addEventListener('visibilitychange', resumeFrame);
     canvas.__pixelSceneRefresh = refresh;
-    const cleanup = () => { disposed = true; cancelAnimationFrame(raf); resizeObserver?.disconnect(); window.removeEventListener('resize', resize); document.removeEventListener('visibilitychange', resumeFrame); resetButton?.removeEventListener('click', resetCamera); if (reduceMotionQuery?.removeEventListener) reduceMotionQuery.removeEventListener('change', motionChanged); canvas.removeEventListener('pointerdown', down); canvas.removeEventListener('pointermove', move); canvas.removeEventListener('pointerup', up); canvas.removeEventListener('pointercancel', cancel); canvas.removeEventListener('lostpointercapture', lostCapture); window.removeEventListener('blur', blur); canvas.removeEventListener('click', click); canvas.removeEventListener('wheel', wheel); canvas.removeEventListener('keydown', keydown); delete canvas.__pixelSceneRefresh; if (canvas.__pixelSceneCleanup === cleanup) delete canvas.__pixelSceneCleanup; };
+    const cleanup = () => { disposed = true; cancelAnimationFrame(raf); resizeObserver?.disconnect(); window.removeEventListener('resize', resize); document.removeEventListener('visibilitychange', resumeFrame); resetButton?.removeEventListener('click', resetCamera); zoomOutButton?.removeEventListener('click', zoomOut); locateButton?.removeEventListener('click', locate); zoomInButton?.removeEventListener('click', zoomIn); if (reduceMotionQuery?.removeEventListener) reduceMotionQuery.removeEventListener('change', motionChanged); canvas.removeEventListener('pointerdown', down); canvas.removeEventListener('pointermove', move); canvas.removeEventListener('pointerup', up); canvas.removeEventListener('pointercancel', cancel); canvas.removeEventListener('lostpointercapture', lostCapture); window.removeEventListener('blur', blur); canvas.removeEventListener('click', click); canvas.removeEventListener('wheel', wheel); canvas.removeEventListener('keydown', keydown); delete canvas.__pixelSceneRefresh; if (canvas.__pixelSceneCleanup === cleanup) delete canvas.__pixelSceneCleanup; };
     canvas.__pixelSceneCleanup = cleanup;
     return cleanup;
   }
