@@ -2373,6 +2373,11 @@
         }
         for (let index = low; index < row.length && row[index].x < right; index += 1) visibleIds.add(row[index].pathId);
       }
+      if (visibleIds.size === 0) return [];
+      // A narrow viewport commonly touches just one route (for example while
+      // following a resident on a doorstep spur); skip scanning the full path
+      // directory when the sole ID already resolves directly.
+      if (visibleIds.size === 1) return [pathById[visibleIds.values().next().value]];
       // Paths are a compact canonical directory; restoring declaration order
       // here avoids sorting every visible tile when callers only need path IDs.
       return paths.filter((path) => visibleIds.has(path.id));
