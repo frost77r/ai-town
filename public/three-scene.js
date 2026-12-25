@@ -319,6 +319,18 @@ function addProps() {
   flowerStems.castShadow = flowerHeads.castShadow = flowerLeaves.castShadow = true;
   flowerBeds.receiveShadow = true;
   world.add(flowerBeds, flowerStems, flowerHeads, flowerLeaves);
+  const parkPath = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.27, 0.3, 0.045, 6), makeMaterial(0xb2a486), 5);
+  parkPath.name = 'park-entrance-pavers';
+  [[-13.15, 0.62, -0.08], [-12.5, 0.56, 0.06], [-11.85, 0.48, -0.04], [-11.2, 0.38, 0.08], [-10.55, 0.3, -0.06]].forEach(([x, z, rotation], index) => {
+    instanceTransform.position.set(x, 0.018, z);
+    instanceTransform.rotation.set(0, rotation, 0);
+    instanceTransform.scale.set(1.05 + (index % 2) * 0.12, 1, 0.82 + (index % 3) * 0.08);
+    instanceTransform.updateMatrix();
+    parkPath.setMatrixAt(index, instanceTransform.matrix);
+  });
+  parkPath.instanceMatrix.needsUpdate = true;
+  parkPath.receiveShadow = true;
+  world.add(parkPath);
   const wood = makeMaterial(0x805a39); const iron = makeMaterial(0x4a514d);
   const benchPositions = [[-12.2, 0.2], [-10.4, 1.0], [-1.4, 2.2]];
   const benchSeat = new THREE.InstancedMesh(new THREE.BoxGeometry(1.8, 0.16, 0.56), wood, benchPositions.length);
