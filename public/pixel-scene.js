@@ -880,8 +880,14 @@
       ctx.restore();
     }
     function tree(x, y, variant = 0) {
+      // A compact ground shadow anchors the trunk without changing its tile hitbox.
+      ctx.fillStyle = '#4b6841'; ctx.fillRect(x + 3, y + 12, 10, 2);
       ctx.fillStyle = '#554332'; ctx.fillRect(x + tile / 2 - 2, y + tile / 2, 4, 9);
+      ctx.fillStyle = '#806044'; ctx.fillRect(x + tile / 2 - 1, y + tile / 2 + 1, 1, 6);
       ctx.fillStyle = variant ? '#35633d' : '#427746'; ctx.fillRect(x + 2, y + 1, 12, 9);
+      // Dark lower foliage separates the crown from the trunk; the stepped top
+      // highlight gives a little canopy volume while keeping the sprite crisp.
+      ctx.fillStyle = variant ? '#2e5738' : '#385f3d'; ctx.fillRect(x + 3, y + 7, 10, 3);
       ctx.fillStyle = variant ? '#52874a' : '#61944e'; ctx.fillRect(x + 4, y - 2, 8, 7);
       ctx.fillStyle = '#82a958'; ctx.fillRect(x + 6, y, 3, 2);
     }
