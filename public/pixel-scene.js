@@ -311,6 +311,7 @@
     function beginMove(resident, from, to, startPoint, activeWalk, progress = 0) {
       arrivals.delete(resident.id);
       if (reduceMotion) { walks.delete(resident.id); return; }
+      travelKeys.set(resident.id, to);
       const points = startPoint && activeWalk
         ? continueRoute(activeWalk, progress, to)
         : startPoint ? [{ x: startPoint.x, y: startPoint.y }, ...route(from, to)] : route(from, to);
@@ -1566,7 +1567,13 @@
     canvas.addEventListener('pointerdown', down); canvas.addEventListener('pointermove', move); canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', cancel); canvas.addEventListener('lostpointercapture', lostCapture); window.addEventListener('blur', blur); canvas.addEventListener('click', click); canvas.addEventListener('wheel', wheel, { passive: false }); canvas.addEventListener('keydown', keydown);
     const resetButton = document.querySelector('#map-reset');
     resetButton?.addEventListener('click', resetCamera);
-    const motionChanged = event => { reduceMotion = event.matches; if (reduceMotion) { walks.clear(); arrivals.clear(); } draw(); if (!reduceMotion) scheduleFrame(); };
+    const motionChanged = event => {
+      reduceMotion = event.matches;
+      if (reduceMotion) { walks.clear(); arrivals.clear(); }
+      else travelKeys.clear();
+      draw();
+      if (!reduceMotion) scheduleFrame();
+    };
     const refresh = () => { const current = getState?.(); if (current) state = current; draw(); scheduleFrame(); };
     const resizeObserver = typeof window.ResizeObserver === 'function' ? new window.ResizeObserver(resize) : null;
     resizeObserver?.observe(canvas);
