@@ -87,6 +87,17 @@
   }
   for (const [x, y] of [[66, 5], [70, 9], [74, 9], [78, 10], [82, 5], [83, 9]]) put(x, y, 'T');
 
+  // A flower-rich apiary clearing gives the eastern wilderness a destination
+  // unlike the existing ponds, quarries, camps, and lookouts. The little spur
+  // stays on the established east trail; stone pads are visual hive bases, not
+  // new collision or server resource types.
+  patch(86, 11, 8, 6, 'G');
+  for (const [x, y] of [[86, 11], [93, 12], [86, 16]]) put(x, y, 'T');
+  for (const [x, y] of [[88, 12], [91, 12], [87, 14], [90, 14], [93, 16]]) put(x, y, 'f');
+  for (const [x, y] of [[89, 13], [92, 13]]) put(x, y, 'p');
+  road(89, 19, 89, 15, 2); road(89, 15, 92, 15, 2); road(92, 15, 92, 14, 1);
+  put(91, 14, 'f'); put(92, 14, 'r'); put(92, 15, 'r');
+
   // A small picnic clearing gives the northern meadow a low-pressure social
   // destination beyond the commercial buildings. The spur stays on the main
   // north lane so residents can wander there without crossing the flower beds.
@@ -338,6 +349,7 @@
     { id: 'south-spring-spur', nodes: [[75, 66], [78, 66], [78, 68], [79, 68], [79, 67]] },
     { id: 'south-lake-boardwalk', nodes: [[70, 60], [70, 56]] },
     { id: 'west-fern-hollow-spur', nodes: [[20, 60], [17, 60], [17, 59]] },
+    { id: 'east-apiary-spur', nodes: [[89, 19], [89, 15], [92, 15], [92, 14]] },
     { id: 'west-foothill-trail', nodes: [[7, 39], [7, 52], [14, 52], [20, 52], [21, 52], [26, 52], [26, 45]] },
     { id: 'west-pond-crossing', nodes: [[13, 50], [13, 52], [14, 52], [17, 52], [20, 52]] },
 
@@ -1167,7 +1179,7 @@
     { id: 'east-orchard', name: '河东果园', bounds: { x: 48, y: 8, w: 15, h: 34 }, tone: 'orchard', landmarks: ['homes', 'orchard-tree-a', 'orchard-tree-b', 'orchard-tree-c'] },
     { id: 'residential-quarter', name: '河东住宅区', bounds: { x: 48, y: 29, w: 13, h: 14 }, tone: 'residential', landmarks: ['homes', 'home-porch'] },
     { id: 'east-kitchen-garden', name: '河东共享菜园', bounds: { x: 62, y: 38, w: 7, h: 9 }, tone: 'cultivated', landmarks: ['east-garden-bed-north', 'east-garden-bed-middle', 'east-garden-bed-south'] },
-    { id: 'eastern-wilds', name: '东境林野', bounds: { x: 63, y: 10, w: 33, h: 45 }, tone: 'wilderness', landmarks: ['wild-pond-fishing', 'wild-quarry-east', 'wild-quarry-south', 'wild-meadow-herbs', 'north-ridge-overlook'] },
+    { id: 'eastern-wilds', name: '东境林野', bounds: { x: 63, y: 10, w: 33, h: 45 }, tone: 'wilderness', landmarks: ['wild-pond-fishing', 'wild-quarry-east', 'wild-quarry-south', 'wild-meadow-herbs', 'north-ridge-overlook', 'east-apiary'] },
     { id: 'west-foothills', name: '西麓林塘', bounds: { x: 0, y: 41, w: 29, h: 30 }, tone: 'wilderness', landmarks: ['west-pond-fishing', 'west-quarry', 'west-grove-wood', 'west-meadow-herbs', 'west-forest-campsite'] },
     { id: 'southern-grove', name: '南境林间湖', bounds: { x: 49, y: 53, w: 47, h: 19 }, tone: 'wilderness', landmarks: ['reed-lake-fishing', 'south-grove-wood', 'south-grove-herbs', 'south-spring', 'south-lake-boardwalk'] },
     { id: 'hidden-spring', name: '苔石泉', bounds: { x: 78, y: 64, w: 8, h: 7 }, tone: 'waterside', landmarks: ['south-spring'] },
@@ -1292,6 +1304,7 @@
     { id: 'south-grove-herbs', type: 'gathering', name: '南林野花', x: 74, y: 63, access: { x: 74, y: 64 }, location: 'park', actions: ['gather', 'plant'] },
     { id: 'west-forest-berries', type: 'gathering', name: '西林浆果丛', x: 11, y: 52, access: { x: 10, y: 52 }, location: 'park', actions: ['gather', 'inspect'] },
     { id: 'east-wild-flowers', type: 'gathering', name: '东境野花地', x: 88, y: 18, access: { x: 88, y: 19 }, location: 'park', actions: ['gather', 'observe'] },
+    { id: 'east-apiary', type: 'gathering', name: '东境花蜜园', x: 91, y: 14, access: { x: 92, y: 14 }, location: 'park', actions: ['gather', 'observe'] },
     { id: 'south-lake-reeds', type: 'gathering', name: '芦苇湖岸采集点', x: 54, y: 59, access: { x: 54, y: 60 }, location: 'river', actions: ['gather', 'inspect'] },
     { id: 'north-ridge-overlook', type: 'scenic', name: '北岭眺望台', x: 74, y: 6, access: { x: 74, y: 7 }, location: 'park', actions: ['observe', 'rest', 'talk'] },
     { id: 'west-forest-campsite', type: 'rest', name: '西麓林间营地', x: 2, y: 56, access: { x: 3, y: 56 }, location: 'park', actions: ['rest', 'talk', 'observe'] },
@@ -1342,6 +1355,7 @@
     'south-grove-herbs': 'south-clearing-loop',
     'west-forest-berries': 'west-forest-loop',
     'east-wild-flowers': 'east-wilds-trail',
+    'east-apiary': 'east-apiary-spur',
     'south-lake-reeds': 'south-wilds-trail',
     'north-ridge-overlook': 'east-north-ridge-loop',
     'west-forest-campsite': 'west-forest-campsite-loop',
@@ -1828,13 +1842,13 @@
     square: { mood: 'social', activities: ['talk', 'read', 'rest', 'event'], hours: [6, 23], interactables: ['town-noticeboard'] },
     cafe: { mood: 'cozy', activities: ['drink', 'talk', 'read', 'trade'], hours: [7, 22], interactables: ['cafe-patio'] },
     library: { mood: 'quiet', activities: ['read', 'research', 'observe'], hours: [8, 20], interactables: ['quarry-stone', 'library-bookdrop'] },
-    park: { mood: 'green', activities: ['forage', 'garden', 'rest', 'talk', 'explore'], hours: [6, 21], interactables: ['community-garden', 'garden-bed-north', 'garden-bed-middle', 'garden-bed-south', 'park-flowerbed', 'park-bench', 'wild-quarry-east', 'wild-quarry-south', 'wild-meadow-herbs', 'west-quarry', 'west-grove-wood', 'west-meadow-herbs', 'south-grove-wood', 'south-grove-herbs', 'north-meadow-picnic', 'west-fern-hollow'] },
+    park: { mood: 'green', activities: ['forage', 'garden', 'rest', 'talk', 'explore'], hours: [6, 21], interactables: ['community-garden', 'garden-bed-north', 'garden-bed-middle', 'garden-bed-south', 'park-flowerbed', 'park-bench', 'wild-quarry-east', 'wild-quarry-south', 'wild-meadow-herbs', 'west-quarry', 'west-grove-wood', 'west-meadow-herbs', 'south-grove-wood', 'south-grove-herbs', 'north-meadow-picnic', 'west-fern-hollow', 'east-apiary', 'west-forest-berries', 'east-wild-flowers', 'north-ridge-overlook', 'west-forest-campsite'] },
     market: { mood: 'busy', activities: ['trade', 'sell', 'buy', 'talk'], hours: [8, 18], interactables: ['market-counter', 'market-crates'] },
     bakery: { mood: 'warm', activities: ['bake', 'buy', 'trade', 'talk'], hours: [6, 20], interactables: ['bakery-counter'] },
     clinic: { mood: 'safe', activities: ['heal', 'talk', 'rest'], hours: [8, 18], interactables: ['clinic-entry'] },
     school: { mood: 'bright', activities: ['learn', 'teach', 'talk', 'event'], hours: [8, 16], interactables: ['school-yard'] },
     workshop: { mood: 'creative', activities: ['craft', 'repair', 'build', 'trade'], hours: [7, 21], interactables: ['workshop-bench'] },
-    river: { mood: 'flowing', activities: ['fish', 'forage', 'observe', 'rest'], hours: [5, 22], interactables: ['river-fishing-west', 'river-fishing-east', 'orchard-tree-b', 'orchard-tree-c', 'river-lookout', 'orchard-herbs', 'wild-pond-fishing', 'reed-lake-fishing'] },
+    river: { mood: 'flowing', activities: ['fish', 'forage', 'observe', 'rest'], hours: [5, 22], interactables: ['river-fishing-west', 'river-fishing-east', 'orchard-tree-b', 'orchard-tree-c', 'river-lookout', 'orchard-herbs', 'wild-pond-fishing', 'reed-lake-fishing', 'west-pond-fishing', 'south-lake-reeds', 'south-spring', 'south-lake-boardwalk'] },
     homes: { mood: 'home', activities: ['sleep', 'cook', 'craft', 'talk', 'rest'], hours: [0, 24], interactables: ['orchard-tree-a', 'home-porch'] },
     townhall: { mood: 'civic', activities: ['report', 'request', 'event', 'talk'], hours: [8, 18], interactables: ['townhall-board'] },
   };
