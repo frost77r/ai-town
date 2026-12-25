@@ -455,6 +455,7 @@
     }
     function beginMove(resident, from, to, startPoint, activeWalk, progress = 0) {
       arrivals.delete(resident.id);
+      turns.delete(resident.id);
       travelKeys.set(resident.id, to);
       if (!startPoint) {
         const prior = lastVisualPoints.get(resident.id);
