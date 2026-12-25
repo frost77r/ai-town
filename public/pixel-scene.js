@@ -1786,18 +1786,6 @@
           // the cached point remains valid across a 1x/2x/4x toggle.
           const at = orderedPoint || pointAt(walk, progress);
           point = at; direction = at.dir; walking = progress < 1;
-          if (!walking) {
-            arrivals.set(resident.id, {
-              start: elapsed,
-              duration: 220 / currentSpeed,
-              speed: currentSpeed,
-              direction,
-              from: { x: point.x, y: point.y },
-              to: stationFor(resident),
-              frame: Math.floor(((walk.distanceOffset || 0) + walk.length) / 5) % 4,
-            });
-            walks.delete(resident.id);
-          }
         }
         const arrival = sampledArrival || arrivals.get(resident.id);
         if (arrival) {
