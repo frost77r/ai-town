@@ -741,10 +741,15 @@
         let point = pos(resident.location), direction = facing.get(resident.id) || 'down', walking = false, settling = 1;
         const walk = walks.get(resident.id);
         if (walk) {
-          const at = pointAt(walk, clamp((elapsed - walk.start) / walk.duration, 0, 1));
-          point = at; direction = at.dir; walking = (elapsed - walk.start) < walk.duration;
+          const progress = clamp((elapsed - walk.start) / walk.duration, 0, 1);
+          const at = pointAt(walk, progress);
+          point = at; direction = at.dir; walking = progress < 1;
           if (!walking) {
-            arrivals.set(resident.id, { start: elapsed, direction });
+            arrivals.set(resident.id, {
+              start: elapsed,
+              direction,
+              frame: Math.floor(((walk.distanceOffset || 0) + walk.length) / 5) % 4,
+            });
             walks.delete(resident.id); point = pos(resident.location);
           }
         }
@@ -767,7 +772,15 @@
           turnProgress = clamp((elapsed - turn.start) / 110, 0, 1);
           if (turnProgress >= 1) turns.delete(resident.id);
         }
-        if (turn && turnProgress < 1) {
+        if (arrival && settling < 1) {
+          // Blend the last distance-synchronised gait pose into idle instead of
+          // snapping directly to frame zero when the resident reaches a stop.
+          ctx.save(); ctx.globalAlpha = 1 - settling;
+          drawResidentSprite(resident, spritePoint, direction, arrival.frame);
+          ctx.globalAlpha = settling;
+          drawResidentSprite(resident, spritePoint, direction, 0);
+          ctx.restore();
+        } else if (turn && turnProgress < 1) {
           ctx.save(); ctx.globalAlpha = 1 - turnProgress;
           drawResidentSprite(resident, spritePoint, turn.from, frame);
           ctx.globalAlpha = turnProgress;
