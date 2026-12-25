@@ -2784,6 +2784,23 @@
           ctx.fillRect(originX - 1, originY + 1, 2, 1);
         }
       }
+      // Timber crossings get a different contact cue from earth paths: a tiny
+      // warm plank glint appears under each landing foot, with no dust puff.
+      // Sampling the interpolated ground point keeps it attached through turns
+      // and prevents glints on nearby grass or water banks.
+      const tileX = Math.floor(point.x / tile), tileY = Math.floor(point.y / tile);
+      if (walking && !reduceMotion && canonicalTile(map.tiles?.[tileY]?.[tileX]) === 'B') {
+        const beat = ((gaitPhase % 2) + 2) % 2;
+        const impact = Math.max(0, 1 - Math.abs(beat - 0.08) / 0.22);
+        if (impact > 0) {
+          ctx.globalAlpha = impact * 0.52;
+          ctx.fillStyle = '#f5d99a';
+          ctx.fillRect(point.x + (direction === 'left' ? 2 : direction === 'right' ? -2 : 0) - 1, y - 1, 2, 1);
+          ctx.globalAlpha = impact * 0.25;
+          ctx.fillStyle = '#d6ad70';
+          ctx.fillRect(point.x - 2, y + 1, 4, 1);
+        }
+      }
       ctx.restore();
     }
     function draw(now = performance.now()) {
