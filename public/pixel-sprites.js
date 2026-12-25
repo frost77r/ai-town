@@ -712,6 +712,8 @@
     else if (/bean_seed|豆种/.test(item)) { kind = 'produce'; variant = 'beanSeed'; }
     else if (/香草|药草|herb|mint/.test(item)) { kind = 'produce'; variant = 'herb'; }
     else if (/种子|seed/.test(item)) { kind = 'produce'; variant = 'seed'; }
+    else if (/向日葵|sunflower/.test(item)) { kind = 'produce'; variant = 'sunflower'; }
+    else if (/郁金香|tulip/.test(item)) { kind = 'produce'; variant = 'tulip'; }
     else if (/花|flower|blossom/.test(item)) { kind = 'produce'; variant = 'flower'; }
     else if (/苹果|apple/.test(item)) { kind = 'produce'; variant = 'apple'; }
     else if (/胡萝卜|carrot/.test(item)) { kind = 'produce'; variant = 'carrot'; }
@@ -832,6 +834,14 @@
       } else if (variant === 'flower') {
         rect(x + 2, y + 1, 1, 3, '#5f8e4d'); rect(x + 1, y, 1, 1, '#e78b91');
         rect(x + 3, y, 1, 1, '#e78b91'); rect(x + 2, y - 1, 1, 1, '#f3d66b');
+      } else if (variant === 'sunflower') {
+        rect(x + 2, y + 1, 1, 4, '#5f8e4d'); rect(x, y, 2, 2, '#e8bf62');
+        rect(x + 3, y, 2, 2, '#e8bf62'); rect(x + 1, y - 1, 3, 1, '#f3d66b');
+        rect(x + 2, y, 1, 1, '#76513b');
+      } else if (variant === 'tulip') {
+        rect(x + 2, y + 1, 1, 4, '#5f8e4d'); rect(x + 1, y - 1, 3, 2, '#d97887');
+        rect(x, y, 2, 1, '#e78b91'); rect(x + 3, y, 2, 1, '#c96b7c');
+        rect(x + 1, y + 2, 1, 1, '#78a85e');
       } else if (variant === 'apple') {
         rect(x + 1, y + 1, 3, 3, '#d86d55'); rect(x + 2, y, 1, 1, '#6b4935'); rect(x + 3, y, 2, 1, '#78a85e');
       } else if (variant === 'carrot') {
