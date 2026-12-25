@@ -356,6 +356,99 @@
     }
     for (const to of Object.keys(anchors)) locationRouteIndex[from][to] = routes.get(to) || null;
   }
+  // Compose the named-location route graph into one canonical, continuously
+  // sampleable traversal. PixelScene can now move from a server location ID to
+  // another without stitching path endpoints on every animation frame.
+  const routeMotionByKey = Object.create(null);
+  const routeSlice = (pathId, from, to) => {
+    const steps = pathStepsById[pathId] || [];
+    const fromIndexes = steps.reduce((indexes, step, index) => {
+      if (step.x === from.x && step.y === from.y) indexes.push(index);
+      return indexes;
+    }, []);
+    const toIndexes = steps.reduce((indexes, step, index) => {
+      if (step.x === to.x && step.y === to.y) indexes.push(index);
+      return indexes;
+    }, []);
+    if (!fromIndexes.length || !toIndexes.length) return null;
+    let startIndex = fromIndexes[0];
+    let endIndex = toIndexes[0];
+    let bestDistance = Math.abs(startIndex - endIndex);
+    for (const candidateStart of fromIndexes) for (const candidateEnd of toIndexes) {
+      const distance = Math.abs(candidateStart - candidateEnd);
+      if (distance < bestDistance) {
+        startIndex = candidateStart;
+        endIndex = candidateEnd;
+        bestDistance = distance;
+      }
+    }
+    const slice = steps.slice(Math.min(startIndex, endIndex), Math.max(startIndex, endIndex) + 1);
+    return startIndex <= endIndex ? slice : slice.reverse();
+  };
+  const buildRouteSegments = (steps) => {
+    const segments = [];
+    for (let index = 0; index < steps.length - 1; index += 1) {
+      const current = steps[index];
+      const next = steps[index + 1];
+      const direction = next.x < current.x ? 'left' : next.x > current.x ? 'right' : next.y < current.y ? 'up' : 'down';
+      const previous = segments.at(-1);
+      if (previous && previous.direction === direction && previous.pathId === current.pathId && previous.endIndex === index) {
+        previous.endIndex += 1;
+        previous.to = { x: next.x, y: next.y };
+        previous.distance += 1;
+      } else {
+        segments.push({
+          index: segments.length,
+          pathId: current.pathId,
+          from: { x: current.x, y: current.y },
+          to: { x: next.x, y: next.y },
+          direction,
+          startIndex: index,
+          endIndex: index + 1,
+          distance: 1,
+        });
+      }
+    }
+    return segments;
+  };
+  for (const from of Object.keys(anchors)) for (const to of Object.keys(anchors)) {
+    if (from === to) continue;
+    const route = locationRouteIndex[from]?.[to];
+    if (!route) continue;
+    const steps = [];
+    let valid = true;
+    for (let index = 0; index < route.pathIds.length; index += 1) {
+      const pathId = route.pathIds[index];
+      const start = index === 0
+        ? anchors[from]
+        : { x: route.junctions[index - 1][0], y: route.junctions[index - 1][1] };
+      const end = index === route.pathIds.length - 1
+        ? anchors[to]
+        : { x: route.junctions[index][0], y: route.junctions[index][1] };
+      const slice = routeSlice(pathId, start, end);
+      if (!slice) {
+        valid = false;
+        break;
+      }
+      for (const step of slice) {
+        const point = { x: step.x, y: step.y, pathId, pathIndex: step.step };
+        if (!steps.length || steps.at(-1).x !== point.x || steps.at(-1).y !== point.y) steps.push(point);
+      }
+    }
+    if (valid && steps.length) {
+      routeMotionByKey[`${from}:${to}`] = {
+        id: `${from}:${to}`,
+        from,
+        to,
+        pathIds: route.pathIds.slice(),
+        junctions: route.junctions.slice(),
+        distance: Math.max(0, steps.length - 1),
+        steps,
+        segments: buildRouteSegments(steps),
+      };
+    }
+  }
+  const routeMotion = (from, to) => routeMotionByKey[`${from}:${to}`] || null;
   const crossings = [
     { id: 'north-wood-bridge', name: '北木桥', bounds: { x: 39, y: 11, w: 9, h: 3 }, west: { x: 38, y: 12 }, east: { x: 48, y: 12 }, path: 'river-crossing-north' },
     { id: 'village-wood-bridge', name: '村中木桥', bounds: { x: 39, y: 20, w: 9, h: 3 }, west: { x: 38, y: 21 }, east: { x: 48, y: 21 }, path: 'river-crossing-middle' },
@@ -1292,6 +1385,43 @@
         to,
       };
     },
+    routeMotion(from, to) { return routeMotion(from, to); },
+    routeSample(from, to, distance) {
+      const motion = routeMotion(from, to);
+      if (!motion || !motion.steps.length || !Number.isFinite(distance)) return null;
+      const clamped = Math.max(0, Math.min(motion.distance, distance));
+      const stepIndex = Math.min(Math.floor(clamped), motion.steps.length - 1);
+      const nextIndex = Math.min(stepIndex + 1, motion.steps.length - 1);
+      const current = motion.steps[stepIndex];
+      const next = motion.steps[nextIndex];
+      const fraction = nextIndex === stepIndex ? 0 : clamped - stepIndex;
+      const x = current.x + (next.x - current.x) * fraction;
+      const y = current.y + (next.y - current.y) * fraction;
+      const direction = nextIndex === stepIndex
+        ? (stepIndex > 0
+          ? (current.x < motion.steps[stepIndex - 1].x ? 'left' : current.x > motion.steps[stepIndex - 1].x ? 'right' : current.y < motion.steps[stepIndex - 1].y ? 'up' : 'down')
+          : null)
+        : (next.x < current.x ? 'left' : next.x > current.x ? 'right' : next.y < current.y ? 'up' : 'down');
+      return {
+        id: `${from}:${to}`,
+        from: motion.from,
+        to: motion.to,
+        distance: clamped,
+        totalDistance: motion.distance,
+        stepIndex,
+        nextIndex,
+        fraction,
+        x,
+        y,
+        pixelX: (x + 0.5) * 16,
+        pixelY: (y + 0.5) * 16,
+        direction,
+        current,
+        next,
+        pathId: current.pathId,
+        pathIds: motion.pathIds,
+      };
+    },
     waterAt(x, y) { return waterway.tileIndex[`${x},${y}`] || null; },
     shorelineAt(x, y) { return waterway.shorelineIndex[`${x},${y}`] || null; },
     interactablesAt(x, y, mode = 'target') {
@@ -1342,5 +1472,5 @@
     indexes: ['locationDirectory', 'pathTileIndex', 'pathStepIndex', 'interactableById', 'landmarkById', 'waterAt', 'shorelineAt', 'interactionCatalog'],
   };
 
-  window.PixelMap = { tile: 16, cols, rows, tiles, tileVariants, autotileGroups, autotileMasks, renderHints, mapMeta, mapContract, mapQueries, validate, tileLegend, locationOrder, buildings, buildingById, buildingTileIndex, buildingDoorIndex, buildingAccessIndex, anchors, locationAnchorIndex, paths, pathById, pathNodeIndex, pathTileIndex, pathTilesById, pathStepsById, pathStepIndex, pathDistanceById, pathSegmentsById, pathGraph, locationPathIndex, locationRouteIndex, crossings, interactables, landmarks, landmarkById, landmarksByTile, landmarksByKind, interactionRules, interactionResourceByType, resourceRules, interactableIndex, interactableAccessIndex, interactableById, interactablesByLocation, interactablesByAction, interactablesByType, interactablesByLocationAndAction, interactionCatalog, terrainRules, tileMetadata, decorations, decorationIndex, decorationsByType, spawnZones, districts, districtById, districtsByTile, districtsByLandmark, farmPlots, waterway, locationDirectory, locationProfiles, regions, sandbox, activityWindows, walkableTiles, walkableIndex, interactionTiles, interactionIndex };
+  window.PixelMap = { tile: 16, cols, rows, tiles, tileVariants, autotileGroups, autotileMasks, renderHints, mapMeta, mapContract, mapQueries, validate, tileLegend, locationOrder, buildings, buildingById, buildingTileIndex, buildingDoorIndex, buildingAccessIndex, anchors, locationAnchorIndex, paths, pathById, pathNodeIndex, pathTileIndex, pathTilesById, pathStepsById, pathStepIndex, pathDistanceById, pathSegmentsById, pathGraph, locationPathIndex, locationRouteIndex, routeMotionByKey, crossings, interactables, landmarks, landmarkById, landmarksByTile, landmarksByKind, interactionRules, interactionResourceByType, resourceRules, interactableIndex, interactableAccessIndex, interactableById, interactablesByLocation, interactablesByAction, interactablesByType, interactablesByLocationAndAction, interactionCatalog, terrainRules, tileMetadata, decorations, decorationIndex, decorationsByType, spawnZones, districts, districtById, districtsByTile, districtsByLandmark, farmPlots, waterway, locationDirectory, locationProfiles, regions, sandbox, activityWindows, walkableTiles, walkableIndex, interactionTiles, interactionIndex };
 })();
