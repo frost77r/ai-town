@@ -670,6 +670,8 @@ function updateResidents(delta = 1 / 60) {
         model.userData.moveSpeed = 0;
         model.userData.gaitBlend = 0;
         model.userData.facingYaw = undefined;
+        model.userData.moveDirectionX = undefined;
+        model.userData.moveDirectionZ = undefined;
       }
     }
     const dx = target.x - model.position.x, dz = target.z - model.position.z;
@@ -690,10 +692,27 @@ function updateResidents(delta = 1 / 60) {
       model.userData.moveSpeed = 0;
     } else model.userData.moveSpeed = (model.userData.moveSpeed || 0)
       + (desiredSpeed - (model.userData.moveSpeed || 0)) * (1 - Math.exp(-Math.min(delta, 0.05) * 14));
+    const turnStep = directPosition || paused ? 1 : 1 - Math.exp(-Math.min(delta, 0.05) * 16);
+    if (distance > 1e-5 && !directPosition && !paused) {
+      const desiredX = dx / distance;
+      const desiredZ = dz / distance;
+      const previousX = model.userData.moveDirectionX ?? desiredX;
+      const previousZ = model.userData.moveDirectionZ ?? desiredZ;
+      const nextX = previousX + (desiredX - previousX) * turnStep;
+      const nextZ = previousZ + (desiredZ - previousZ) * turnStep;
+      const directionLength = Math.hypot(nextX, nextZ) || 1;
+      model.userData.moveDirectionX = nextX / directionLength;
+      model.userData.moveDirectionZ = nextZ / directionLength;
+    } else if (distance > 1e-5) {
+      model.userData.moveDirectionX = dx / distance;
+      model.userData.moveDirectionZ = dz / distance;
+    }
+    const moveDirectionX = model.userData.moveDirectionX ?? (distance > 1e-5 ? dx / distance : 0);
+    const moveDirectionZ = model.userData.moveDirectionZ ?? (distance > 1e-5 ? dz / distance : 0);
     const travel = Math.min(distance, directPosition ? distance : paused ? 0 : settling ? 0 : (model.userData.moveSpeed || 0) * delta);
     if (distance > 1e-5 && travel > 0) {
-      model.position.x += dx / distance * travel;
-      model.position.z += dz / distance * travel;
+      model.position.x += moveDirectionX * travel;
+      model.position.z += moveDirectionZ * travel;
     }
     if (distance > 1e-5 && travel >= distance) {
       // Land exactly on the anchor so floating-point residue cannot keep the
@@ -704,7 +723,7 @@ function updateResidents(delta = 1 / 60) {
     }
     const walking = travel > 1e-5;
     if (walking) {
-      model.userData.facingYaw = Math.atan2(dx, dz);
+      model.userData.facingYaw = Math.atan2(moveDirectionX, moveDirectionZ);
       model.userData.walkDistance = (model.userData.walkDistance || 0) + travel;
     } else if (!directPosition && !paused && distance <= settleDistance) {
       const anchor = activityAnchors[def.location];
