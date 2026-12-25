@@ -1154,7 +1154,36 @@ test('bundled crop watering spends one watering-can durability per plot atomical
   assert.equal(town.executeSystemActivity('ning', 'water:plot-2,plot-3'), null, 'a stale bundle fails as a whole');
   assert.equal(plots[2].wateredDay, state.day - 1);
 });
-test('bundled tilling spends one hoe durability per plot atomically', () => {
+test('farming proficiency conserves hoe and watering-can durability for grouped plots', () => {
+  const state = town._getState();
+  const own = state.residents.ning;
+  own.location = 'park'; own.skills.farming = 50; own.inventoryCapacity = 24;
+  own.inventory = { hoe: 1, watering_can: 1 };
+  own.toolDurability = { hoe: 1, watering_can: 1 };
+  const plots = state.farmland.slice(0, 2);
+  for (const plot of plots) { plot.soil = 'untilled'; plot.cropId = null; plot.ready = false; plot.wateredDay = null; }
+
+  assert.equal(town.farmToolUsesFor(own, 0), 0);
+  assert.equal(town.farmToolUsesFor(own, 2), 1);
+  assert.equal(town.tillPlots('ning', plots.map((plot) => plot.id)), true);
+  assert.equal(own.toolDurability.hoe, 0);
+  assert.ok(plots.every((plot) => plot.soil === 'tilled'));
+
+  for (const [index, plot] of plots.entries()) {
+    plot.cropId = index === 0 ? 'turnip' : 'beans';
+    plot.wateredDay = state.day - 1;
+  }
+  own.skills.farming = 0;
+  assert.equal(town.waterPlots('ning', plots.map((plot) => plot.id)), false, 'broken tool rejects the complete watering batch');
+  assert.ok(plots.every((plot) => plot.wateredDay === state.day - 1));
+  own.toolDurability.hoe = 40;
+  own.toolDurability.watering_can = 1;
+  own.skills.farming = 100;
+  assert.equal(town.waterPlots('ning', plots.map((plot) => plot.id)), true);
+  assert.equal(own.toolDurability.watering_can, 0, 'a batch always consumes at least one durability');
+  assert.ok(plots.every((plot) => plot.wateredDay === state.day));
+});
+test('bundled tilling conserves hoe durability with farming proficiency', () => {
   const state = town._getState();
   const own = state.residents.ning;
   own.location = 'park'; own.inventory = { hoe: 1 }; own.toolDurability = { hoe: 1 }; own.inventoryCapacity = 24;
@@ -1166,7 +1195,8 @@ test('bundled tilling spends one hoe durability per plot atomically', () => {
   assert.ok(!decision.candidates.some((candidate) => candidate.activity === 'till:plot-1,plot-2'));
   assert.equal(town.executeSystemActivity('ning', 'till:plot-1,plot-2'), null);
   assert.equal(plots[0].soil, 'untilled');
-  own.toolDurability.hoe = 2;
+  own.skills.farming = 50;
+  assert.equal(town.fallbackDecision(def, own, context).candidates.some((candidate) => candidate.activity === 'till:plot-1,plot-2'), true);
   assert.equal(town.executeSystemActivity('ning', 'till:plot-1,plot-2').energyCost, 2);
   assert.equal(own.toolDurability.hoe, 0);
   assert.equal(plots[0].soil, 'tilled');
@@ -1175,6 +1205,7 @@ test('bundled tilling spends one hoe durability per plot atomically', () => {
   assert.equal(town.executeSystemActivity('ning', 'till:plot-2,plot-3'), null, 'stale mixed bundle fails atomically');
   assert.equal(plots[2].soil, 'untilled');
 });
+
 
 test('residents can choose and atomically settle bundled crop planting', () => {
   const state = town._getState();

@@ -96,6 +96,13 @@ function fishingRodUsesFor(own, fishCount) {
   // preserves the rod on larger batches, capped at one use for a perfect cast.
   return Math.max(1, Math.ceil(fishCount * (100 - gathering) / 100));
 }
+function farmToolUsesFor(own, plotCount) {
+  if (!Number.isInteger(plotCount) || plotCount < 1) return 0;
+  const farming = Math.max(0, Math.min(100, Number(own?.skills?.farming) || 0));
+  // Farm experience teaches residents to work several plots with less wear,
+  // while still spending at least one use for every non-empty batch.
+  return Math.max(1, Math.ceil(plotCount * (100 - farming) / 100));
+}
 function gatheringYieldFor(own, node, requested, available) {
   if (!node || !Number.isInteger(requested) || requested < 1 || !Number.isInteger(available) || available < requested) return 0;
   // Experienced gatherers find extra material in a work batch, but food and
@@ -800,10 +807,11 @@ function tillPlots(residentId, plotIds) {
   const own = state.residents[residentId];
   if (!own || !Array.isArray(plotIds) || !plotIds.length || new Set(plotIds).size !== plotIds.length) return false;
   const plots = plotIds.map((id) => state.farmland.find((entry) => entry.id === id));
-  if (plots.some((plot) => !plot || own.location !== plot.location || plot.soil !== 'untilled' || plot.cropId || plot.ready)
-    || !toolUsesAvailable(own, 'hoe', plots.length)) return false;
+  if (plots.some((plot) => !plot || own.location !== plot.location || plot.soil !== 'untilled' || plot.cropId || plot.ready)) return false;
+  const requiredUses = farmToolUsesFor(own, plots.length);
+  if (!toolUsesAvailable(own, 'hoe', requiredUses)) return false;
   for (const plot of plots) plot.soil = 'tilled';
-  for (let index = 0; index < plots.length; index += 1) consumeTool(own, 'hoe');
+  for (let index = 0; index < requiredUses; index += 1) consumeTool(own, 'hoe');
   return true;
 }
 function plantPlots(residentId, plotIds, cropId) {
@@ -821,10 +829,10 @@ function waterPlots(residentId, plotIds) {
   const own = state.residents[residentId];
   if (!own || !Array.isArray(plotIds) || !plotIds.length || new Set(plotIds).size !== plotIds.length) return false;
   const plots = plotIds.map((id) => state.farmland.find((entry) => entry.id === id));
-  if (plots.some((plot) => !plot || !plot.cropId || plot.ready || own.location !== plot.location || plot.wateredDay === state.day)) return false;
-  if (!toolUsesAvailable(own, 'watering_can', plots.length)) return false;
+  const requiredUses = farmToolUsesFor(own, plots.length);
+  if (!toolUsesAvailable(own, 'watering_can', requiredUses)) return false;
   for (const plot of plots) plot.wateredDay = state.day;
-  for (let index = 0; index < plots.length; index += 1) consumeTool(own, 'watering_can');
+  for (let index = 0; index < requiredUses; index += 1) consumeTool(own, 'watering_can');
   return true;
 }
 function waterPlot(residentId, plotId) { return waterPlots(residentId, [plotId]); }
@@ -1445,8 +1453,8 @@ function fallbackDecision(def, own, context = {}) {
       const quantity = ['water', 'till'].includes(match[1]) ? match[2].split(',').length
         : match[1] === 'gather' ? Math.max(1, Number(match[3]) || 1) : 1;
       if (energy < systemActionEnergyCost(own, match[1], match[2], match[3])) return;
-      if (match[1] === 'water' && !toolUsesAvailable(own, 'watering_can', quantity)) return;
-      if (match[1] === 'till' && !toolUsesAvailable(own, 'hoe', quantity)) return;
+      if (match[1] === 'water' && !toolUsesAvailable(own, 'watering_can', farmToolUsesFor(own, quantity))) return;
+      if (match[1] === 'till' && !toolUsesAvailable(own, 'hoe', farmToolUsesFor(own, quantity))) return;
     }
     add(action, location, activity, weight);
   };
@@ -2149,4 +2157,4 @@ if (require.main === module) {
   process.on('SIGINT', shutdown);
   process.on('SIGTERM', shutdown);
 }
-module.exports = { RESIDENTS, LOCATIONS, ITEMS, CROPS, RECIPES, RESOURCE_DEFINITIONS, resourceCapacityForSeason, resourceCapacityForWeather, resourceAvailableAmount, resourceAvailable, cropYieldFor, fishingRodUsesFor, gatheringYieldFor, recipeOutputFor, residentSellPrice, EXPLORATION_DEFINITIONS, explorationReward, seasonForDay, weatherForDay, giftRelationshipDelta, relationshipStage, activityCategory, activityLabel, activityNarrative, cleanNarrativeText, cleanNarrativeForContext, narrativeContextFits, addEvent, goalMatchesActivity, goalProgressFor, dialogueFor, schedulePhaseFor, activityDurationMinutes, skillAdjustedDuration, activityDescriptor, collectResource, exploreLocation, tillPlot, tillPlots, plantPlot, plantPlots, waterPlot, waterPlots, harvestPlot, harvestPlots, craftItem, sellItem, buyItem, giveGift, participateInEvent, advanceWorldDay, settleWorkWage, executeSystemActivity, fallbackDecision, createServer, requestDecision, runTick, snapshot, generateDailyReport, _getState() { return state; } };
+module.exports = { RESIDENTS, LOCATIONS, ITEMS, CROPS, RECIPES, RESOURCE_DEFINITIONS, resourceCapacityForSeason, resourceCapacityForWeather, resourceAvailableAmount, resourceAvailable, cropYieldFor, fishingRodUsesFor, farmToolUsesFor, gatheringYieldFor, recipeOutputFor, residentSellPrice, EXPLORATION_DEFINITIONS, explorationReward, seasonForDay, weatherForDay, giftRelationshipDelta, relationshipStage, activityCategory, activityLabel, activityNarrative, cleanNarrativeText, cleanNarrativeForContext, narrativeContextFits, addEvent, goalMatchesActivity, goalProgressFor, dialogueFor, schedulePhaseFor, activityDurationMinutes, skillAdjustedDuration, activityDescriptor, collectResource, exploreLocation, tillPlot, tillPlots, plantPlot, plantPlots, waterPlot, waterPlots, harvestPlot, harvestPlots, craftItem, sellItem, buyItem, giveGift, participateInEvent, advanceWorldDay, settleWorkWage, executeSystemActivity, fallbackDecision, createServer, requestDecision, runTick, snapshot, generateDailyReport, _getState() { return state; } };
