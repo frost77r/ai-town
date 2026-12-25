@@ -394,24 +394,27 @@
     // A full-cycle lift starts and ends at the same resting height. Reusing this
     // eased envelope for hand-held actions prevents the old integer phase from
     // jumping by several logical pixels at the 3 -> 0 wraparound.
-    const actionLift = (1 - Math.cos(cycle * Math.PI / 2)) * 1.5;
+    const rhythm = activityRhythms[p.walkStyle] || [0, 1, 1, 0];
+    const rhythmPhase = cycle * Math.PI / 2 + rhythm[0];
+    const actionLift = (1 - Math.cos(rhythmPhase)) * 1.5 * rhythm[2];
     // Keep the small tool/prop motions continuous when activityFrame is fed from
     // the same interpolated clock as the resident's gait. Sparkles and other
     // pixel accents still use the nearest logical frame below.
-    const swing = Math.sin(cycle * Math.PI / 2);
-    const drift = Math.sin(cycle * Math.PI) * 0.35;
+    const swing = Math.sin(rhythmPhase) * rhythm[1];
+    const drift = Math.sin(cycle * Math.PI + rhythm[0]) * 0.35;
     // Split the gait into two smooth half-waves.  Activity poses use these
     // envelopes instead of testing an integer frame, so a caller-supplied
     // fractional phase never makes an arm/tool teleport at a beat boundary.
     const leftBeat = Math.max(0, swing);
     const rightBeat = Math.max(0, -swing);
     const pulse = (swing + 1) / 2;
-    const breath = Math.sin(cycle * Math.PI / 2) * 0.5;
+    const breath = Math.sin(rhythmPhase) * 0.5;
     // Work tools use the same eased lift as hand-held props so every pose
     // returns to its resting height continuously at the cycle boundary.
     const toolLift = actionLift;
-    const hand = 8 + side * 5;
-    const far = 8 + side * 7;
+    const sideBias = rhythm[3] * 2.5;
+    const hand = 8 + side * 5 + sideBias;
+    const far = 8 + side * 7 + sideBias * 0.7;
     const prop = p.trim;
     const wood = '#76513b';
     const metal = '#c9d0b5';
@@ -487,8 +490,13 @@
       const waterArc = (1 - Math.cos(cycle * Math.PI / 2)) * 1.5;
       mark(far, 12, 2, 1, '#78c7db'); mark(far + side, 11 + waterArc, 1, 1, '#bfe8ee');
     } else if (activity === 'chopping') {
+      const brace = hand - side * (2 + rhythm[4] * 1.5);
       mark(hand, 6 - toolLift, 1, 9, wood); mark(hand - side, 5 - toolLift, 4, 2, metal);
       mark(hand + side * 3, 7 - toolLift, 1, 2, metal);
+      // The offhand grip follows the eased lift so each worker's brace remains
+      // readable without a pose pop at the activity-loop seam.
+      mark(brace, 11 - toolLift * 0.45, 2, 3, p.shirt);
+      mark(brace + side, 12 - toolLift * 0.45, 2, 1, p.skin);
     } else if (activity === 'cooking') {
       mark(5, 14, 6, 3, '#6c5142'); mark(4, 13, 8, 1, metal);
       mark(6, 12 - leftBeat * 1.2, 1, 1, '#f2d17b'); mark(9, 11 + rightBeat * 1.2, 1, 2, '#f2d17b');
@@ -496,8 +504,11 @@
       mark(4, 11, 4, 4, '#e7d7a4'); mark(8, 12, 4, 3, '#e7d7a4');
       mark(7, 12, 1, 3, '#735647'); mark(10, 13, 1, 1, '#735647');
     } else if (activity === 'mining') {
+      const brace = hand - side * (2 + rhythm[4] * 1.5);
       mark(hand, 8 - toolLift, 1, 8, wood); mark(hand - side, 7 - toolLift, 5, 2, metal);
       mark(hand + side * 3, 9 - toolLift, 2, 1, metal);
+      mark(brace, 12 - toolLift * 0.45, 2, 3, p.shirt);
+      mark(brace + side, 13 - toolLift * 0.45, 2, 1, p.skin);
     } else if (activity === 'building' || activity === 'crafting') {
       mark(hand, 10 - actionLift, 1, 7, wood); mark(hand - side, 9 - actionLift, 4, 2, prop);
       mark(hand + side * 2, 12, 2, 2, '#d7b475');
@@ -1368,6 +1379,20 @@
     bright: [0.14, 0.24], steady: [-0.08, 0.06], lively: [0.25, -0.22], wide: [-0.18, 0.16],
     light: [0.20, 0.10], brisk: [-0.12, -0.18], careful: [0.08, 0.04], formal: [-0.04, -0.12]
   };
+  // Residents breathe at subtly different idle tempos. Integer harmonics keep
+  // both position and velocity continuous when the caller's 0–4 idle phase wraps.
+  const breathingProfiles = {
+    soft: [1, 0.11, 0.15], measured: [1, 0.09, 0.62], floating: [2, 0.055, 0.28], grounded: [1, 0.14, 0.92],
+    bright: [2, 0.065, 0.48], steady: [1, 0.10, 1.14], lively: [2, 0.07, 0.76], wide: [1, 0.12, 0.34],
+    light: [2, 0.05, 1.32], brisk: [1, 0.085, 0.81], careful: [1, 0.095, 0.19], formal: [2, 0.06, 1.02]
+  };
+  // Activity gestures share the caller-owned phase while each resident keeps a
+  // subtle timing, weight, and hand-side signature for readable individuality.
+  const activityRhythms = {
+    soft: [0.08, 0.92, 0.94, -0.16, -0.35], measured: [0.42, 1.02, 1.04, 0.10, 0.2], floating: [0.72, 0.78, 0.82, 0.18, 0.5], grounded: [1.02, 1.08, 1.14, -0.12, -0.1],
+    bright: [1.34, 1.12, 1.08, 0.16, 0.4], steady: [1.66, 0.88, 0.96, -0.08, -0.45], lively: [1.92, 1.20, 1.16, 0.22, 0.55], wide: [2.18, 1.06, 1.10, -0.18, -0.2],
+    light: [2.46, 0.82, 0.86, 0.14, 0.3], brisk: [2.72, 1.10, 1.06, -0.10, -0.5], careful: [3.02, 0.84, 0.90, 0.06, 0.1], formal: [3.34, 0.94, 0.98, -0.06, -0.3]
+  };
 
   function drawResident(ctx, r, px, py, dir, frame, scale) {
     if (!ctx) return;
@@ -1424,6 +1449,7 @@
     // in motion without turning this renderer into a behavior system.
     const gaitProfile = gaitProfiles[p.walkStyle] || [1, 1, 1];
     const idleProfile = idleProfiles[p.walkStyle] || [0, 0];
+    const breathingProfile = breathingProfiles[p.walkStyle] || [1, 0.1, 0];
     const strideScale = gaitProfile[0], armScale = gaitProfile[1], bobScale = gaitProfile[2], leanScale = gaitProfile[3], footRollScale = gaitProfile[4];
     const gaitStep = gait * strideScale;
     const gaitBob = bob * bobScale;
@@ -1443,7 +1469,9 @@
     const d = transition
       ? (transition.blend >= 1 ? transition.to : transition.from)
       : normalizeDirection(dir);
-    const idleBreath = Math.sin(idlePhase * Math.PI / 2) * (1 - movementBlend) * (activity ? 0 : 0.12);
+    const idleBreath = Math.sin(idlePhase * Math.PI / 2) * (1 - movementBlend) * (activity ? 0 : breathingProfile[1]);
+    const idleSway = Math.sin((idlePhase * breathingProfile[0] * Math.PI / 2) + breathingProfile[2])
+      * (1 - movementBlend) * (activity ? 0 : 0.12);
     const actionPhase = activityPhaseFor(r, phase);
     const carriedItem = carriedItemFor(r);
     const mood = moodFor(r);
@@ -1888,13 +1916,13 @@
     // Keep the foot contact layer on the original anchor. Grounded work lowers
     // only the upper body below, rather than translating shoes away from the
     // contact shadow during the crouch.
-    ctx.translate(workLean + walkLean + idleLean, gaitBob + activityBob + toolImpact - idleBreath);
+    ctx.translate(workLean + walkLean + idleLean + idleSway * 0.14, gaitBob + activityBob + toolImpact - idleBreath);
     const rect = (x, y, w, h, color) => { ctx.fillStyle = color; ctx.fillRect(x - 8, y - 20, w, h); };
     const outlineColor = outlineFor(p);
     const outlineRect = (x, y, w, h) => rect(x, y, w, h, outlineColor);
     const leg = (gaitStep + activitySway) * movingLegFactor;
     const footLeg = leg + passStep;
-    const arm = (-gaitArm + workReach - activitySway * 0.5) * movingLegFactor + idleArmSettle;
+    const arm = (-gaitArm + workReach - activitySway * 0.5) * movingLegFactor + idleArmSettle + idleSway * 0.10;
     // Ground-work crouches lower the torso, head, arms and props as one unit,
     // while the shoes stay on the contact plane above. This keeps the oval
     // shadow attached to the feet and makes tending actions read as a bend.
