@@ -204,6 +204,32 @@ function addGround() {
   if (entryThresholds.instanceColor) entryThresholds.instanceColor.needsUpdate = true;
   entryThresholds.receiveShadow = true;
   world.add(entryThresholds);
+  const squarePavingMaterial = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.94, vertexColors: true });
+  const squarePavingTiles = new THREE.InstancedMesh(new THREE.BoxGeometry(0.34, 0.025, 0.16), squarePavingMaterial, 10);
+  squarePavingTiles.name = 'square-civic-paving-tiles';
+  const squareCenter = scenePoint('square');
+  const squarePavingColors = [0xb2c2b2, 0xc5c6a8, 0xa7bab0, 0xd0c6a5];
+  const pavingSlotStep = Math.PI * 2 / 12;
+  const civicApproachAngle = Math.atan2(activityAnchors.square[1], activityAnchors.square[0]);
+  const civicApproachSlot = Math.round((civicApproachAngle + Math.PI / 2) / pavingSlotStep) % 12;
+  const civicOppositeSlot = (civicApproachSlot + 6) % 12;
+  let squareTileIndex = 0;
+  for (let slot = 0; slot < 12; slot++) {
+    // Keep both road-facing sides open so the civic ring does not read as a barrier.
+    if (slot === civicApproachSlot || slot === civicOppositeSlot) continue;
+    const angle = -Math.PI / 2 + slot * pavingSlotStep;
+    instanceTransform.position.set(squareCenter.x + Math.cos(angle) * 1.06, 0.035, squareCenter.z + Math.sin(angle) * 1.06);
+    instanceTransform.rotation.set(0, angle + Math.PI / 2, 0);
+    instanceTransform.scale.set(0.92 + (slot % 3) * 0.08, 1, 0.9 + (slot % 2) * 0.08);
+    instanceTransform.updateMatrix();
+    squarePavingTiles.setMatrixAt(squareTileIndex, instanceTransform.matrix);
+    squarePavingTiles.setColorAt(squareTileIndex, new THREE.Color(squarePavingColors[slot % squarePavingColors.length]));
+    squareTileIndex++;
+  }
+  squarePavingTiles.instanceMatrix.needsUpdate = true;
+  if (squarePavingTiles.instanceColor) squarePavingTiles.instanceColor.needsUpdate = true;
+  squarePavingTiles.receiveShadow = true;
+  world.add(squarePavingTiles);
   // Trace the pixel map's west-bank bends and carry the channel to the eastern town edge.
   const riverGeometry = new THREE.BufferGeometry();
   const riverRows = [
