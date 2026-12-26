@@ -736,7 +736,7 @@
   };
   const routeStepsAt = (from, to, x, y) => {
     if (typeof from !== 'string' || typeof to !== 'string' || !from || !to || !mapQueries.inBounds(x, y)) return [];
-    return routeStepIndex[`${from}:${to}`]?.[`${x},${y}`] || [];
+    return (routeStepIndex[`${from}:${to}`]?.[`${x},${y}`] || []).slice();
   };
   const routeStepsAtPixel = (from, to, px, py) => {
     const hit = mapQueries.tileAtPixel(px, py);
@@ -838,7 +838,7 @@
   };
   const routeSegmentsAt = (from, to, x, y) => {
     if (typeof from !== 'string' || typeof to !== 'string' || !from || !to || !mapQueries.inBounds(x, y)) return [];
-    return routeSegmentIndex[`${from}:${to}`]?.[`${x},${y}`] || [];
+    return (routeSegmentIndex[`${from}:${to}`]?.[`${x},${y}`] || []).slice();
   };
   const routeSegmentsAtPixel = (from, to, px, py) => {
     const hit = mapQueries.tileAtPixel(px, py);
@@ -2899,7 +2899,7 @@
     // exploration regions. Use the prebuilt tile index for point queries and
     // preserve declaration order for stable UI/map overlays.
     districtsAt(x, y) {
-      return mapQueries.inBounds(x, y) ? (districtsByTile[`${x},${y}`] || []) : [];
+      return mapQueries.inBounds(x, y) ? (districtsByTile[`${x},${y}`] || []).slice() : [];
     },
     districtsInBounds(bounds) {
       if (!bounds || ![bounds.x, bounds.y, bounds.w, bounds.h].every(Number.isFinite) || bounds.w <= 0 || bounds.h <= 0) return [];
