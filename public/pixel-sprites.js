@@ -1498,6 +1498,12 @@
   };
   // Activity gestures share the caller-owned phase while each resident keeps a
   // subtle timing, weight, and hand-side signature for readable individuality.
+  const ornamentRhythms = {
+    soft: [0.18, 0.2], measured: [0.12, 1.1], floating: [0.24, 2.2], grounded: [0.10, 0.7],
+    bright: [0.21, 1.8], steady: [0.14, 2.8], lively: [0.26, 0.4], wide: [0.16, 2.4],
+    light: [0.20, 1.3], brisk: [0.23, 3.0], careful: [0.11, 1.5], formal: [0.13, 2.0]
+  };
+
   const activityRhythms = {
     soft: [0.08, 0.92, 0.94, -0.16, -0.35], measured: [0.42, 1.02, 1.04, 0.10, 0.2], floating: [0.72, 0.78, 0.82, 0.18, 0.5], grounded: [1.02, 1.08, 1.14, -0.12, -0.1],
     bright: [1.34, 1.12, 1.08, 0.16, 0.4], steady: [1.66, 0.88, 0.96, -0.08, -0.45], lively: [1.92, 1.20, 1.16, 0.22, 0.55], wide: [2.18, 1.06, 1.10, -0.18, -0.2],
@@ -2309,7 +2315,10 @@
     // Loose accessories share the movement envelope rather than staying pasted to
     // the torso. Keep the sway subtle so a walking bag/scarf follows the same
     // continuous gait without changing the resident's foot anchor.
-    const accessorySway = gait * 0.38 + (working ? workReach * 0.16 : 0);
+    const ornamentRhythm = ornamentRhythms[p.walkStyle] || [0.14, 0];
+    const idleAccessorySway = Math.sin(idlePhase * Math.PI / 2 * 2 + ornamentRhythm[1])
+      * ornamentRhythm[0] * (1 - movementBlend) * (activity ? 0 : 1);
+    const accessorySway = gait * 0.38 + (working ? workReach * 0.16 : 0) + idleAccessorySway;
     if (p.style === 'bob' || p.style === 'long') rect(2, 6 + hairDrift, 2, 5, p.hair);
     if (p.style === 'long') rect(12, 6 - hairDrift, 2, 5, p.hair);
     if (p.style === 'pony') rect(12, 4 + hairDrift, 2, 4, p.hair);
