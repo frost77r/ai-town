@@ -1503,6 +1503,13 @@
     bright: [0.21, 1.8], steady: [0.14, 2.8], lively: [0.26, 0.4], wide: [0.16, 2.4],
     light: [0.20, 1.3], brisk: [0.23, 3.0], careful: [0.11, 1.5], formal: [0.13, 2.0]
   };
+  // Tiny planted-foot fidgets make a long idle feel lived-in without turning it
+  // into a walk cycle. Each resident gets a different period offset and lift.
+  const idleFootRhythms = {
+    soft: [0.22, 0.10], measured: [0.34, 1.2], floating: [0.16, 2.4], grounded: [0.12, 0.6],
+    bright: [0.28, 1.7], steady: [0.18, 2.9], lively: [0.36, 0.3], wide: [0.20, 2.1],
+    light: [0.25, 1.0], brisk: [0.31, 3.0], careful: [0.14, 1.5], formal: [0.17, 2.5]
+  };
 
   const activityRhythms = {
     soft: [0.08, 0.92, 0.94, -0.16, -0.35], measured: [0.42, 1.02, 1.04, 0.10, 0.2], floating: [0.72, 0.78, 0.82, 0.18, 0.5], grounded: [1.02, 1.08, 1.14, -0.12, -0.1],
@@ -1656,6 +1663,11 @@
     // movement and seated/grounded poses so it never fights their planted feet.
     const idleLean = idleProfile[0] * (1 - movementBlend) * (1 - postureBlend);
     const idleArmSettle = idleProfile[1] * (1 - movementBlend) * (1 - postureBlend);
+    const idleFootRhythm = idleFootRhythms[p.walkStyle] || [0.18, 0];
+    // Shift one foot just a fraction, then return it to neutral with a smooth
+    // periodic envelope. Activity and gait masks keep the foot plant intact.
+    const idleFootShift = Math.sin(idlePhase * Math.PI / 2 + idleFootRhythm[1])
+      * idleFootRhythm[0] * (1 - movementBlend) * (1 - postureBlend) * (activity ? 0 : 1);
     // The middle beat is a passing pose rather than a duplicate standing pose.
     // Use a raised cosine instead of a half-cycle sine: it narrows the stance at
     // phase 2 while both position and velocity return to the same value at the
@@ -2038,7 +2050,7 @@
     const rect = (x, y, w, h, color) => { ctx.fillStyle = color; ctx.fillRect(x - 8, y - 20, w, h); };
     const outlineColor = outlineFor(p);
     const outlineRect = (x, y, w, h) => rect(x, y, w, h, outlineColor);
-    const leg = (gaitStep + activitySway) * movingLegFactor;
+    const leg = (gaitStep + activitySway) * movingLegFactor + idleFootShift;
     const footLeg = leg + passStep;
     const arm = (-gaitArm + workReach - activitySway * 0.5) * movingLegFactor + idleArmSettle + idleSway * 0.10;
     // Ground-work crouches lower the torso, head, arms and props as one unit,
