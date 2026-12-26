@@ -1542,6 +1542,37 @@
       }
       ctx.restore();
     }
+    function drawMeadowPollinators(now) {
+      if (reduceMotion || !flowerTiles.length) return;
+      const season = String(state?.season || 'spring').toLowerCase();
+      if (season !== 'spring' && season !== 'summer') return;
+      const daylight = 1 - tone(state?.gameTime, now).starAlpha;
+      if (daylight <= 0.08) return;
+      const seconds = now / 1000;
+      const blooms = flowerTiles.filter((_, index) => index % 4 === 1).slice(0, 7);
+      if (!blooms.length) return;
+      ctx.save();
+      for (let index = 0; index < blooms.length; index += 1) {
+        const bloom = blooms[index];
+        const phase = seconds * 1.1 + bloom.x * 0.73 + bloom.y * 1.17;
+        const orbit = phase * 0.8 + index * 1.9;
+        const x = Math.round(bloom.x * tile + 8 + Math.sin(orbit) * 4);
+        const y = Math.round(bloom.y * tile + 5 + Math.sin(phase * 1.37) * 3);
+        const flutter = Math.sin(phase * 7) > 0;
+        ctx.globalAlpha = daylight * (0.48 + (Math.sin(phase * 0.61) + 1) * 0.16);
+        ctx.fillStyle = '#e9c45f';
+        ctx.fillRect(x, y, 2, 2);
+        ctx.fillRect(x - 1, y + 1, 1, 1);
+        ctx.fillStyle = '#584a38';
+        ctx.fillRect(x + 1, y, 1, 2);
+        ctx.fillStyle = '#e8f0df';
+        if (flutter) {
+          ctx.fillRect(x - 2, y - 1, 1, 1);
+          ctx.fillRect(x + 2, y - 1, 1, 1);
+        }
+      }
+      ctx.restore();
+    }
     function drawCanopySeasonMotes(now) {
       if (reduceMotion || !canopySeeds.length) return;
       const season = String(state?.season || 'spring').toLowerCase();
@@ -3927,6 +3958,7 @@
       drawFarmAnimation(elapsed);
       drawFarmlandState();
       drawFlowerMotion(elapsed);
+      drawMeadowPollinators(now);
       drawMorningDew(now);
       drawGrassTufts(elapsed);
       drawMeadowSeedHeads(elapsed);
