@@ -2478,6 +2478,72 @@
       if (tiles[entry.access.y]?.[entry.access.x] !== 'r') add(`building access ${building.id} is not on a road`);
       if (!(pathTileIndex[coordKey(entry.access)] || []).some((candidate) => candidate.pathId === `${building.id}-doorstep`)) add(`building access ${building.id} has no doorstep path`);
     }
+    const indexedPathTileIds = Object.keys(pathTilesById);
+    if (indexedPathTileIds.length !== paths.length
+      || indexedPathTileIds.some((id, index) => id !== paths[index]?.id)) add('path tile ID index has unexpected entries or declaration order');
+    const expectedPathTilesById = new Map(paths.map((path) => [path.id, new Map()]));
+    for (const path of paths) {
+      const expectedTiles = expectedPathTilesById.get(path.id);
+      for (const step of pathStepsById[path.id] || []) expectedTiles.set(coordKey(step), step);
+    }
+    const expectedPathTilesByKey = new Map();
+    let expectedGlobalOrder = 0;
+    for (const path of paths) {
+      const indexedTiles = pathTilesById[path.id] || [];
+      const expectedTiles = expectedPathTilesById.get(path.id);
+      if (indexedTiles.length !== expectedTiles.size) add(`path ${path.id} tile index has incorrect coverage`);
+      const indexedKeys = new Set();
+      for (const entry of indexedTiles) {
+        const key = coordKey(entry);
+        if (indexedKeys.has(key) || !expectedTiles.has(key) || entry.path !== path || entry.pathId !== path.id
+          || entry.x !== expectedTiles.get(key)?.x || entry.y !== expectedTiles.get(key)?.y || entry.order !== expectedGlobalOrder) {
+          add(`path ${path.id} tile index has an invalid entry at ${key}`);
+        }
+        indexedKeys.add(key);
+        expectedGlobalOrder += 1;
+        if (!expectedPathTilesByKey.has(key)) expectedPathTilesByKey.set(key, []);
+        expectedPathTilesByKey.get(key).push(entry);
+      }
+      if (indexedKeys.size !== expectedTiles.size || [...expectedTiles.keys()].some((key) => !indexedKeys.has(key))) {
+        add(`path ${path.id} tile index is incomplete`);
+      }
+    }
+    const indexedPathTileKeys = Object.keys(pathTileIndex);
+    const expectedPathTileKeys = [...expectedPathTilesByKey.keys()];
+    if (indexedPathTileKeys.length !== expectedPathTileKeys.length
+      || indexedPathTileKeys.some((key, index) => key !== expectedPathTileKeys[index])) add('path tile index has unexpected keys or declaration order');
+    for (const key of new Set([...indexedPathTileKeys, ...expectedPathTileKeys])) {
+      const actual = pathTileIndex[key] || [];
+      const expected = expectedPathTilesByKey.get(key) || [];
+      if (actual.length !== expected.length || actual.some((entry, index) => entry !== expected[index])) {
+        add(`path tile index ${key} has incorrect membership or order`);
+      }
+    }
+    const expectedPathRows = Array.from({ length: rows }, () => []);
+    for (const path of paths) for (const entry of pathTilesById[path.id] || []) expectedPathRows[entry.y]?.push(entry);
+    for (const row of expectedPathRows) row.sort((a, b) => a.x - b.x || a.order - b.order);
+    if (pathTilesByRow.length !== rows || expectedPathRows.some((expected, y) => {
+      const actual = pathTilesByRow[y] || [];
+      return actual.length !== expected.length || actual.some((entry, index) => entry !== expected[index]);
+    })) add('path tile row index has incorrect membership or order');
+    const indexedPathIds = Object.keys(pathById);
+    const indexedPathOrderIds = Object.keys(pathOrderById);
+    if (indexedPathIds.length !== paths.length) add('path ID index has unexpected entries');
+    if (indexedPathIds.some((id, index) => id !== paths[index]?.id)) add('path ID index has incorrect declaration order');
+    if (indexedPathOrderIds.length !== paths.length) add('path order index has unexpected entries');
+    if (indexedPathOrderIds.some((id, index) => id !== paths[index]?.id)) add('path order index has incorrect declaration order');
+    for (let index = 0; index < paths.length; index += 1) {
+      const path = paths[index];
+      if (pathById[path.id] !== path) add(`path ${path.id} is missing from its ID index`);
+      if (pathOrderById[path.id] !== index) add(`path ${path.id} has an incorrect indexed order`);
+    }
+    const declaredPathIds = new Set(paths.map((path) => path.id));
+    for (const id of indexedPathIds) {
+      if (!declaredPathIds.has(id) || pathById[id]?.id !== id) add(`path ID index has unexpected key ${id}`);
+    }
+    for (const id of indexedPathOrderIds) {
+      if (!declaredPathIds.has(id) || !Number.isInteger(pathOrderById[id])) add(`path order index has unexpected key ${id}`);
+    }
     for (const path of paths) {
       if (path.nodes.length < 2) add(`path ${path.id} has fewer than two nodes`);
       for (let i = 0; i < path.nodes.length; i += 1) {
