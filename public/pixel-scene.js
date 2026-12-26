@@ -1795,6 +1795,12 @@
       if (park) {
         const x = park.x * tile, y = park.y * tile;
         ctx.fillStyle = '#73533c'; ctx.fillRect(x - 13, y + 8, 26, 2); ctx.fillRect(x - 11, y + 10, 2, 5); ctx.fillRect(x + 9, y + 10, 2, 5);
+        // A short slatted back and squared arm ends clarify the bench silhouette
+        // at town scale while staying inside the same decorative park footprint.
+        ctx.fillStyle = '#694a35'; ctx.fillRect(x - 11, y + 3, 22, 2);
+        ctx.fillRect(x - 13, y + 4, 2, 5); ctx.fillRect(x + 11, y + 4, 2, 5);
+        ctx.fillStyle = '#c19361'; ctx.fillRect(x - 9, y + 3, 7, 1); ctx.fillRect(x + 3, y + 3, 6, 1);
+        ctx.fillStyle = '#8b6242'; ctx.fillRect(x - 10, y + 6, 20, 1);
         // A restrained seat highlight and foot shadow make the park bench read
         // as a raised furnishing without spilling into its nearby path tiles.
         ctx.fillStyle = '#3f4d36'; ctx.globalAlpha = .32; ctx.fillRect(x - 12, y + 15, 24, 1); ctx.globalAlpha = 1;
