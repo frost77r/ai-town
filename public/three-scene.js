@@ -122,6 +122,36 @@ function setMapPoint(target, id) {
   const [x, y] = locationLayout[id] || [5, 5];
   return target.set((x - 5) * 3.1, 0.08, (y - 5) * 2.25);
 }
+const residentRouteCache = new Map();
+function residentRoute(from, to) {
+  if (!from || !to || from === to) return [];
+  const key = `${from}:${to}`;
+  if (residentRouteCache.has(key)) return residentRouteCache.get(key);
+  const queue = [from];
+  const previous = new Map([[from, null]]);
+  for (let head = 0; head < queue.length && !previous.has(to); head += 1) {
+    const current = queue[head];
+    for (const [edgeFrom, edgeTo] of edges) {
+      const next = edgeFrom === current ? edgeTo : edgeTo === current ? edgeFrom : null;
+      if (next && !previous.has(next)) {
+        previous.set(next, current);
+        queue.push(next);
+      }
+    }
+  }
+  if (!previous.has(to)) {
+    residentRouteCache.set(key, []);
+    return [];
+  }
+  const ids = [];
+  for (let id = to; id; id = previous.get(id)) ids.unshift(id);
+  // Keep only transit landmarks here. The final destination remains the
+  // arrival target below so its braking tail is preserved instead of treating
+  // the destination as a cruise waypoint.
+  const route = ids.slice(1, -1).map(id => scenePoint(id).setY(0.08));
+  residentRouteCache.set(key, route);
+  return route;
+}
 function phase(time) {
   const match = String(time || '').match(/(\d{2}):(\d{2})/);
   const minutes = Number(match?.[1] ?? 12) * 60 + Number(match?.[2] ?? 0);
@@ -1209,14 +1239,19 @@ function updateResidents(delta = 1 / 60, visualDelta = delta) {
   const speedMultiplier = residentSpeedMultipliers.includes(requestedSpeed) ? requestedSpeed : 1;
   const cruiseSpeed = 2.6 * speedMultiplier;
   const turnRateStep = Math.min(Math.max(visualDelta, 0), 0.25);
+  const routeTarget = new THREE.Vector3();
   for (const def of state?.residents || []) {
     const model = residents.get(def.id); if (!model) continue;
-    const target = setMapPoint(residentTarget, def.location);
+    const finalTarget = setMapPoint(residentTarget, def.location);
     const targetChanged = model.userData.targetLocation !== def.location;
     if (targetChanged) {
+      const previousLocation = model.userData.targetLocation;
       model.userData.targetLocation = def.location;
+      model.userData.routeWaypoints = directPosition || paused
+        ? [] : residentRoute(previousLocation, def.location);
+      model.userData.routeIndex = 0;
       if (directPosition || paused) {
-        model.position.copy(target);
+        model.position.copy(finalTarget);
         model.position.y = model.userData.baseY ?? 0.08;
         model.userData.moveSpeed = 0;
         model.userData.gaitBlend = 0;
@@ -1225,12 +1260,20 @@ function updateResidents(delta = 1 / 60, visualDelta = delta) {
         model.userData.moveDirectionZ = undefined;
       }
     }
-    const dx = target.x - model.position.x, dz = target.z - model.position.z;
+    const waypoints = model.userData.routeWaypoints || [];
+    let routeIndex = model.userData.routeIndex || 0;
+    while (routeIndex < waypoints.length
+      && Math.hypot(waypoints[routeIndex].x - model.position.x, waypoints[routeIndex].z - model.position.z) <= 0.006) routeIndex += 1;
+    model.userData.routeIndex = routeIndex;
+    const waypoint = waypoints[routeIndex];
+    const target = waypoint || finalTarget;
+    routeTarget.copy(target);
+    const dx = routeTarget.x - model.position.x, dz = routeTarget.z - model.position.z;
     const distance = Math.hypot(dx, dz);
-    const arrivalEaseTime = 0.34;
+    const arrivalEaseTime = waypoint ? 0 : 0.34;
     const brakingDistance = cruiseSpeed * arrivalEaseTime;
-    const arrivalRatio = THREE.MathUtils.clamp(distance / brakingDistance, 0, 1);
-    const desiredSpeed = cruiseSpeed * THREE.MathUtils.smoothstep(arrivalRatio, 0, 1);
+    const arrivalRatio = waypoint ? 1 : THREE.MathUtils.clamp(distance / brakingDistance, 0, 1);
+    const desiredSpeed = waypoint ? cruiseSpeed : cruiseSpeed * THREE.MathUtils.smoothstep(arrivalRatio, 0, 1);
     const settleDistance = 0.006;
     const settling = !directPosition && !paused && distance <= settleDistance;
     if (directPosition || paused) model.userData.moveSpeed = 0;
