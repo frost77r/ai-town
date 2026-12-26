@@ -4736,12 +4736,10 @@
         return;
       }
       if (drag.overview) {
-        const { left, top, mapWidth, mapHeight } = overviewBounds();
-        if (event.offsetX >= left - 5 && event.offsetX <= left + mapWidth + 5
-          && event.offsetY >= top - 5 && event.offsetY <= top + mapHeight + 19) {
-          drag.moved = true;
-          moveOverviewCamera(event.offsetX, event.offsetY);
-        }
+        // Pointer capture keeps the minimap drag alive beyond its frame. Clamp
+        // the target in moveOverviewCamera so users can keep steering at edges.
+        drag.moved = true;
+        moveOverviewCamera(event.offsetX, event.offsetY);
         return;
       }
       const now = performance.now(), dx = event.clientX - drag.x, dy = event.clientY - drag.y;
