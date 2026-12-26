@@ -166,7 +166,7 @@
       return [start, ...points.map(mapPoint), finish]
         .filter((point, index, all) => !index || point.x !== all[index - 1].x || point.y !== all[index - 1].y);
     };
-    const waterMarks = [], shoreMarks = [], bankPebbles = [], waterweedMarks = [], farmTiles = [], tilledTiles = [], cropTiles = [], flowerTiles = [], treeTiles = [], lampTiles = [], lampReflections = [], dewMarks = [], grassBreezeMarks = [], fireflyMarks = [], rainPuddleMarks = [], mistMarks = [], meadowShadeMarks = [], cloudShadeMarks = [], goldenHourMarks = [], seasonalGroundMarks = [];
+    const waterMarks = [], shoreMarks = [], bankPebbles = [], waterweedMarks = [], shoreReedMarks = [], farmTiles = [], tilledTiles = [], cropTiles = [], flowerTiles = [], treeTiles = [], lampTiles = [], lampReflections = [], dewMarks = [], grassBreezeMarks = [], fireflyMarks = [], rainPuddleMarks = [], mistMarks = [], meadowShadeMarks = [], cloudShadeMarks = [], goldenHourMarks = [], seasonalGroundMarks = [];
     for (let y = 0; y < rows; y += 1) for (let x = 0; x < cols; x += 1) {
       const rawCode = map.tiles?.[y]?.[x];
       const code = canonicalTile(rawCode);
@@ -248,6 +248,12 @@
         && [[-1, 0], [1, 0], [0, -1], [0, 1]].some(([dx, dy]) => canonicalTile(map.tiles?.[y + dy]?.[x + dx]) === 'W')
         && (x * 17 + y * 29) % 3 === 0) {
         mistMarks.push({ x, y, phase: (x * 13 + y * 7) % 19 });
+      }
+      if (['g', 'G'].includes(code) && !isHomeLand(x, y) && !nearBuilding(x, y)
+        && !nearAnchor(x, y) && !isRoad(x + .5, y + .5)
+        && [[-1, 0], [1, 0], [0, -1], [0, 1]].some(([dx, dy]) => canonicalTile(map.tiles?.[y + dy]?.[x + dx]) === 'W')
+        && (x * 19 + y * 31) % 4 === 0) {
+        shoreReedMarks.push({ x, y, seed: (x * 7 + y * 13) % 5 });
       }
       // A few clear meadow cells catch low-angle dawn/sunset light; keep these
       // fixed marks away from paths, landmarks, and building footprints.
@@ -985,6 +991,27 @@
         ctx.fillRect(stemX - 1 + breeze, bloomY, 3, 2);
         ctx.fillStyle = night ? '#e8d89c' : '#fff0c1';
         ctx.fillRect(stemX + breeze, bloomY, 1, 1);
+      }
+      ctx.restore();
+    }
+    function drawShoreReeds(now = elapsed) {
+      if (!shoreReedMarks.length) return;
+      const sway = reduceMotion ? 0 : Math.round(Math.sin(now / 780) * 1);
+      ctx.save();
+      for (const { x, y, seed } of shoreReedMarks) {
+        const left = x * tile, top = y * tile;
+        // Two short reed blades and a muted base tuft sit on open bank grass;
+        // their stable sparse placement stays clear of roads and all landmarks.
+        ctx.globalAlpha = .76;
+        ctx.fillStyle = '#557445';
+        ctx.fillRect(left + 5, top + 8, 1, 6);
+        ctx.fillRect(left + 9, top + 9, 1, 5);
+        ctx.fillStyle = '#789354';
+        ctx.fillRect(left + 4 + sway, top + 7 + seed % 2, 3, 1);
+        ctx.fillRect(left + 9 - sway, top + 8, 3, 1);
+        ctx.fillStyle = '#a5a866';
+        ctx.fillRect(left + 6 + sway, top + 6, 1, 1);
+        ctx.fillRect(left + 10 - sway, top + 7, 1, 1);
       }
       ctx.restore();
     }
@@ -2783,6 +2810,7 @@
       drawMeadowShade(elapsed);
       drawGrassBreeze(elapsed);
       drawFlowerLayer(elapsed);
+      drawShoreReeds(elapsed);
       drawFarmAnimation(elapsed);
       drawTreeMotion(elapsed);
       drawWindowGlow(state.gameTime, now);
