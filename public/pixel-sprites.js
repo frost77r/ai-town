@@ -2947,7 +2947,11 @@
     ctx.font = '10px sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    const maxWidth = 84;
+    const requestedTextWidth = finiteNumber(safeOption(opts, 'maxTextWidth'), 84);
+    // Bubble callers can reserve space around neighbors or near the viewport
+    // edge. Keep the default compact, but bound the requested wrap width so a
+    // stale layout value cannot create an unbounded canvas path or text run.
+    const maxWidth = Math.max(24, Math.min(480, requestedTextWidth));
     const bubbleText = cleanText(text, 21);
     const textUnitsForBubble = textUnits(bubbleText, 21);
     const wasLimited = textUnitsForBubble.length > 20;
