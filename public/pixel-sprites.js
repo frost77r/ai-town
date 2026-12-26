@@ -2847,12 +2847,13 @@
     ctx.beginPath();
     ctx.moveTo(x + 6, y + 2); ctx.lineTo(x + width - 6, y + 2);
     ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 1; ctx.stroke();
-    // A tiny resident-color stitch on the top edge adds an identity cue while
-    // retaining the high-contrast neutral balloon and keeping text untouched.
+    // A compact resident-color stitch on the top edge adds an identity cue while
+    // retaining the high-contrast neutral balloon. Fill pixels directly so the
+    // cue remains crisp instead of landing on a half-pixel Canvas stroke.
     if (accentColor) {
-      ctx.beginPath();
-      ctx.moveTo(x + 7, y + 1); ctx.lineTo(x + Math.max(7, width - 7), y + 1);
-      ctx.strokeStyle = accentColor; ctx.lineWidth = 1; ctx.stroke();
+      const stitchWidth = Math.min(12, width - 14);
+      ctx.fillStyle = accentColor;
+      ctx.fillRect(bubbleX - stitchWidth / 2, y + 1, stitchWidth, 1);
     }
     ctx.fillStyle = '#3b352e'; ctx.fillText(label, bubbleX, y + height / 2, width - 8);
     ctx.restore();
