@@ -1820,6 +1820,17 @@
         ctx.fillStyle = '#b85d4b'; ctx.fillRect(x + 5, y + 2, 4, 5); ctx.fillRect(x + w - 13, y + 2, 4, 5);
         ctx.fillStyle = '#9a6b43'; ctx.fillRect(x + 3, y + h - 8, 7, 5); ctx.fillRect(x + w - 10, y + h - 8, 7, 5);
         ctx.fillStyle = '#d8824c'; ctx.fillRect(x + 5, y + h - 7, 2, 2); ctx.fillStyle = '#8aae5c'; ctx.fillRect(x + w - 8, y + h - 7, 2, 2);
+        // Layer a few distinct produce colors above the existing market crates;
+        // keep the display in the stall frontage, clear of the central approach.
+        ctx.fillStyle = '#6f914f';
+        ctx.fillRect(x + 4, y + h - 9, 2, 2); ctx.fillRect(x + 9, y + h - 9, 2, 2);
+        ctx.fillRect(x + w - 11, y + h - 9, 2, 2); ctx.fillRect(x + w - 6, y + h - 9, 2, 2);
+        ctx.fillStyle = '#d7a24f';
+        ctx.fillRect(x + 6, y + h - 10, 2, 2); ctx.fillRect(x + w - 9, y + h - 10, 2, 2);
+        ctx.fillStyle = '#b85d4b';
+        ctx.fillRect(x + 9, y + h - 11, 2, 2); ctx.fillRect(x + w - 12, y + h - 11, 2, 2);
+        ctx.fillStyle = '#f0d27b';
+        ctx.fillRect(x + 7, y + h - 10, 1, 1); ctx.fillRect(x + w - 10, y + h - 10, 1, 1);
       } else if (id === 'clinic') {
         ctx.fillStyle = '#f3eee0'; ctx.fillRect(x + w / 2 - 5, y + 11, 10, 8);
         ctx.fillStyle = '#c45d5e'; ctx.fillRect(x + w / 2 - 2, y + 12, 4, 6); ctx.fillRect(x + w / 2 - 5, y + 14, 10, 2);
