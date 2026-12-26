@@ -1539,7 +1539,10 @@ function render() {
   // animation clock account for all visible time. Otherwise a single 200 ms
   // hitch makes water, idle breathing and weather drift run slow for the rest
   // of the scene instead of resuming at the correct phase.
-  const delta = Math.min(rawDelta, 0.05);
+  // Keep elapsed simulation time when rendering dips below 20 fps. The route
+  // consumer below can spend this catch-up budget across multiple road legs;
+  // dropping it here made 1x/4x residents visibly slow down on busy frames.
+  const delta = Math.min(rawDelta, 0.25);
   if (!state?.paused && !reduceMotion) visualTime += rawDelta;
   updateLighting(rawDelta); updateWeather(rawDelta); updateWaterRipples(); updateResidents(delta, rawDelta);
   const controlsDelta = Math.max(1 / 240, Math.min(rawDelta, 0.25));
