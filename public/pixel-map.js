@@ -729,14 +729,20 @@
     routeStepByKey[routeId] = entries;
     routeStepIndex[routeId] = byTile;
   }
+  const cloneTraversalEntry = (entry) => entry ? {
+    ...entry,
+    step: entry.step ? { ...entry.step } : entry.step,
+    previous: entry.previous ? { ...entry.previous } : entry.previous,
+    next: entry.next ? { ...entry.next } : entry.next,
+  } : null;
   const routeStepAt = (from, to, index) => {
     if (typeof from !== 'string' || typeof to !== 'string' || !from || !to || !Number.isInteger(index)) return null;
     const steps = routeStepByKey[`${from}:${to}`];
-    return steps && index >= 0 && index < steps.length ? steps[index] : null;
+    return steps && index >= 0 && index < steps.length ? cloneTraversalEntry(steps[index]) : null;
   };
   const routeStepsAt = (from, to, x, y) => {
     if (typeof from !== 'string' || typeof to !== 'string' || !from || !to || !mapQueries.inBounds(x, y)) return [];
-    return (routeStepIndex[`${from}:${to}`]?.[`${x},${y}`] || []).slice();
+    return (routeStepIndex[`${from}:${to}`]?.[`${x},${y}`] || []).map(cloneTraversalEntry);
   };
   const routeStepsAtPixel = (from, to, px, py) => {
     const hit = mapQueries.tileAtPixel(px, py);
@@ -746,7 +752,7 @@
     const hit = mapQueries.tileAtPixel(px, py);
     if (!hit || typeof pathId !== 'string' || !pathId) return null;
     const candidates = pathStepIndex[`${hit.x},${hit.y}`] || [];
-    return candidates.find((entry) => entry.pathId === pathId) || null;
+    return cloneTraversalEntry(candidates.find((entry) => entry.pathId === pathId) || null);
   };
   const pathSegmentRecordsById = Object.create(null);
   const pathSegmentIndex = Object.create(null);
@@ -2591,8 +2597,8 @@
       if (!mapQueries.inBounds(x, y)) return [];
       const steps = pathStepIndex[`${x},${y}`] || [];
       return typeof pathId === 'string' && pathId
-        ? steps.filter((entry) => entry.pathId === pathId)
-        : steps.slice();
+        ? steps.filter((entry) => entry.pathId === pathId).map(cloneTraversalEntry)
+        : steps.map(cloneTraversalEntry);
     },
     pathStepsAtPixel(px, py, pathId) {
       const hit = mapQueries.tileAtPixel(px, py);
@@ -2605,8 +2611,8 @@
       const steps = pathStepsById[pathId];
       if (!steps || index < 0 || index >= steps.length) return null;
       const step = steps[index];
-      return (pathStepIndex[`${step.x},${step.y}`] || [])
-        .find((entry) => entry.pathId === pathId && entry.index === index) || null;
+      return cloneTraversalEntry((pathStepIndex[`${step.x},${step.y}`] || [])
+        .find((entry) => entry.pathId === pathId && entry.index === index) || null);
     },
     // Resolve a pixel into the canonical step for one path. The half-open
     // 16px tile rule is shared with every other pixel query.
@@ -3118,7 +3124,7 @@
         .sort((a, b) => a.distance - b.distance || a.item.id.localeCompare(b.item.id));
     },
     route(from, to) { return locationRouteIndex[from]?.[to] ?? null; },
-    routeSteps(from, to) { return (routeStepByKey[`${from}:${to}`] || []).slice(); },
+    routeSteps(from, to) { return (routeStepByKey[`${from}:${to}`] || []).map(cloneTraversalEntry); },
     routeStepAt(from, to, index) { return routeStepAt(from, to, index); },
     routeStepsAt(from, to, x, y) { return routeStepsAt(from, to, x, y); },
     routeStepsAtPixel(from, to, px, py) { return routeStepsAtPixel(from, to, px, py); },
@@ -3131,7 +3137,7 @@
     routeSegmentsInPixelBounds(from, to, px, py, width, height, scale = 1) {
       return routeSegmentsInPixelBounds(from, to, px, py, width, height, scale);
     },
-    pathSteps(id) { return (pathStepsById[id] || []).slice(); },
+    pathSteps(id) { return (pathStepsById[id] || []).map((step) => ({ ...step })); },
     pathMotion(id) { return pathMotionById[id] ? cloneMotionValue(pathMotionById[id]) : null; },
     pathSample(id, distance) {
       const motion = pathMotionById[id];
