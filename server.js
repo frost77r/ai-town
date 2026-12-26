@@ -1185,8 +1185,16 @@ function sleepActivity(def, day, tick) {
 }
 function routineNarrative(def, own, action, activity, seed = state.tick) {
   const lines = action === 'sleep'
-    ? ['夜深了，安心休息。', '今天的热闹暂告一段落，先睡个好觉。', '屋里安静下来，正好养足精神。']
-    : ['天亮了，慢慢开始新的一天。', '醒来后先整理思绪，再决定今天的安排。', '新一天开始了，看看小镇有什么新变化。'];
+    ? [
+      '夜深了，安心休息。', '今天的热闹暂告一段落，先睡个好觉。', '屋里安静下来，正好养足精神。',
+      '把今天的疲惫放下，明早再继续忙碌。', '窗外渐渐静了，今晚好好睡一觉。', '一天结束了，闭上眼歇息片刻。',
+      '回到熟悉的住处，慢慢进入梦乡。', '夜色渐浓，先让身体恢复精神。',
+    ]
+    : [
+      '天亮了，慢慢开始新的一天。', '醒来后先整理思绪，再决定今天的安排。', '新一天开始了，看看小镇有什么新变化。',
+      '伸个懒腰，准备迎接今天的小镇生活。', '睡意散去，今天也有许多事情可以选择。', '醒来先缓一缓，再想想接下来做什么。',
+      '晨光照进屋里，是时候开始新一天了。', '精神恢复了一些，今天按自己的节奏来吧。',
+    ];
   for (let offset = 0; offset < lines.length; offset += 1) {
     const line = lines[(hash(`routine:${def.id}:${state.day}:${seed}`) + offset) % lines.length];
     if (narrativeIsFresh(line, own)) return line;
