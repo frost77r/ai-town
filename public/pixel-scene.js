@@ -1162,15 +1162,38 @@
         const sprout = Math.max(2, Math.round(3 + growth * 7));
         const cropColor = plot.ready ? '#edc45f' : growth > .55 ? '#87b95e' : '#65954c';
         ctx.fillStyle = cropColor;
-        for (let row = 0; row < 3; row += 1) {
-          const x = left + 4 + row * 4;
-          ctx.fillRect(x, top + 12 - sprout, 2, sprout);
-          ctx.fillRect(x - 2, top + 12 - sprout + 2, 2, 2);
-        }
-        if (plot.ready) {
-          ctx.fillStyle = '#f5dc82';
-          ctx.fillRect(left + 5, top + 3, 2, 2);
-          ctx.fillRect(left + 10, top + 5, 2, 2);
+        if (plot.cropId === 'beans') {
+          // Beans climb broad leafy supports; the silhouette distinguishes this
+          // crop from low turnip tops even when both are still immature.
+          for (let row = 0; row < 3; row += 1) {
+            const x = left + 4 + row * 4;
+            const height = Math.max(3, sprout - (row === 1 ? 0 : 2));
+            ctx.fillRect(x, top + 12 - height, 2, height);
+            ctx.fillRect(x - 2, top + 12 - height + 2, 3, 2);
+            ctx.fillRect(x + 1, top + 12 - Math.max(3, height - 3), 3, 2);
+          }
+          ctx.fillStyle = '#9b7547';
+          ctx.fillRect(left + 3, top + 4, 1, 7); ctx.fillRect(left + 8, top + 3, 1, 8); ctx.fillRect(left + 13, top + 4, 1, 7);
+          if (plot.ready) {
+            ctx.fillStyle = '#d8b95d';
+            ctx.fillRect(left + 5, top + 6, 1, 3); ctx.fillRect(left + 10, top + 8, 1, 3);
+          }
+        } else {
+          // Turnips stay close to the soil and form a rounded root with a small
+          // fan of leaves, unlike the taller climbing bean rows.
+          for (let row = 0; row < 3; row += 1) {
+            const x = left + 4 + row * 4;
+            const height = Math.max(2, sprout - 2);
+            ctx.fillRect(x, top + 12 - height, 2, height);
+            ctx.fillRect(x - 1, top + 12 - height + 1, 2, 2);
+            ctx.fillRect(x + 1, top + 12 - height + 3, 2, 2);
+          }
+          ctx.fillStyle = '#d9c18c';
+          ctx.fillRect(left + 4, top + 10, 2, 2); ctx.fillRect(left + 8, top + 11, 2, 2); ctx.fillRect(left + 12, top + 10, 2, 2);
+          if (plot.ready) {
+            ctx.fillStyle = '#f5dc82';
+            ctx.fillRect(left + 5, top + 4, 2, 2); ctx.fillRect(left + 10, top + 6, 2, 2);
+          }
         }
         if (plot.wateredDay === state.day) {
           ctx.fillStyle = '#9ed8dd';
