@@ -2805,13 +2805,19 @@
     }
     for (const [locationId, profile] of Object.entries(locationProfiles)) {
       const ids = profile.interactables || [];
+      const expectedItems = expectedInteractablesByLocation[locationId] || [];
+      if (!Array.isArray(ids) || Object.keys(ids).length !== ids.length
+        || ids.some((id) => typeof id !== 'string' || !id.trim())) {
+        add(`location profile ${locationId} has invalid interactable IDs`);
+      }
       if (new Set(ids).size !== ids.length) add(`location profile ${locationId} contains duplicate interactables`);
+      const profileInteractableIds = new Set(ids);
+      for (const item of expectedItems) {
+        if (!profileInteractableIds.has(item.id)) add(`location profile ${locationId} is missing interactable ${item.id}`);
+      }
       for (const id of ids) {
         const item = interactableById[id];
         if (!item || item.location !== locationId) add(`location profile ${locationId} references invalid interactable ${id}`);
-      }
-      for (const item of interactables.filter((candidate) => candidate.location === locationId)) {
-        if (!ids.includes(item.id)) add(`location profile ${locationId} is missing interactable ${item.id}`);
       }
     }
     const districtIds = new Set();
