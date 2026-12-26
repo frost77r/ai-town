@@ -1931,7 +1931,7 @@
     function scheduleFrame() {
       if (!raf && !document.hidden && !reduceMotion && (!state?.paused || cameraMoving() || hasLiveBubbles())) {
         // Camera easing remains interactive while the simulation is paused.
-        last = performance.now();
+        last = Math.max(visualElapsed, performance.now());
         raf = requestAnimationFrame(frame);
       }
     }
