@@ -1119,11 +1119,12 @@ function narrativeIsFresh(text, own) {
   return !previous.includes(text);
 }
 function freshActivityNarrative(def, own, action, activity, weather = state.weather, day = state.day, tick = state.tick) {
-  for (let offset = 0; offset < 4; offset += 1) {
-    const line = activityNarrative(def, own, action, activity, weather, day, tick + offset);
+  const variants = activityNarrativeVariants(def, own, action, activity, weather, day, tick);
+  for (let offset = 0; offset < variants.length; offset += 1) {
+    const line = variants[(hash(`narrative-order:${def?.id || 'resident'}:${day}:${tick}:${action}:${activity}`) + offset) % variants.length];
     if (narrativeIsFresh(line, own)) return line;
   }
-  return activityNarrative(def, own, action, activity, weather, day, tick);
+  return variants[hash(`narrative-final:${def?.id || 'resident'}:${day}:${tick}:${action}:${activity}`) % variants.length];
 }
 function speechForSettledDecision(def, decision, own) {
   if (decision.action !== 'talk' || !RESIDENT_IDS.has(decision.target_resident)) return '';
@@ -1290,7 +1291,7 @@ function activityLabel(activity, action = '') {
   if (kind === 'eat') return '吃点东西';
   return ({ harvest: '收获作物', water: '浇灌农田', till: '整理农田', plant: '播种' })[kind] || activity;
 }
-function activityNarrative(def, own, action, activity, weather = state.weather, day = state.day, tick = state.tick) {
+function activityNarrativeVariants(def, own, action, activity, weather = state.weather, day = state.day, tick = state.tick) {
   const label = activityLabel(activity, action);
   const category = activityCategory(action, activity);
   const hour = ((state.gameMinutes % 1440) + 1440) / 60 % 24;
@@ -1308,7 +1309,23 @@ function activityNarrative(def, own, action, activity, weather = state.weather, 
     work: [`${label}，把今天的进度稳稳推进。`, `${time}专心做${label}，暂时不想别的。`, `手头的${label}还没结束，继续加把劲。`],
     rest: [`先${label}，恢复精神再出发。`, `${weatherText}里放慢一点，正好歇口气。`, `${time}留点空闲给自己。`],
   };
-  const lines = pools[category] || [`${label}，今天也按自己的节奏来。`, `${time}先把${label}完成。`, `${weatherText}让这件小事别有一番味道。`];
+  const baseLines = pools[category] || [`${label}，今天也按自己的节奏来。`, `${time}先把${label}完成。`, `${weatherText}让这件小事别有一番味道。`];
+  const variedLines = [
+    `这会儿先专注${label}，其他事情稍后再想。`,
+    `把${label}安排进今天的节奏，慢慢来就好。`,
+    `现在手边最合适的事就是${label}。`,
+    `留些心思给${label}，一步一步处理。`,
+    `${weatherText}也不妨碍我认真${label}。`,
+    `先把注意力放在${label}上，按自己的步调完成。`,
+    `今天有空处理${label}，正好把事情理顺。`,
+    `做着${label}的时候，也能发现新的小细节。`,
+    `不急着赶进度，${label}做好就很不错。`,
+    `眼下安稳地完成${label}，接下来再看情况。`,
+  ];
+  return [...baseLines, ...variedLines];
+}
+function activityNarrative(def, own, action, activity, weather = state.weather, day = state.day, tick = state.tick) {
+  const lines = activityNarrativeVariants(def, own, action, activity, weather, day, tick);
   return lines[hash(`narrative:${def?.id || 'resident'}:${day}:${tick}:${action}:${activity}:${weather}`) % lines.length];
 }
 function activityNarrativeForDecision(def, own, decision, context = {}) {

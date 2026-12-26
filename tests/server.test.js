@@ -1160,6 +1160,28 @@ test('后备内心文案避开居民最近已经看过的同一句', () => {
   assert.notEqual(next, first);
 });
 
+test('后备内心文案跨近期记忆窗口轮换且持续贴合已结算活动', () => {
+  const state = town._getState();
+  const def = town.RESIDENTS.find((resident) => resident.id === 'mei');
+  const own = state.residents.mei;
+  own.action = 'work';
+  own.activity = '整理摊位';
+  own.location = 'market';
+  own.memory = [];
+  own.thought = '';
+  const seen = new Set();
+  for (let tick = 0; tick < 36; tick += 1) {
+    const line = town.freshActivityNarrative(def, own, own.action, own.activity, '晴', state.day, tick);
+    assert.ok(!own.memory.some((entry) => entry?.type === 'thought' && entry.text === line), 'fresh fallback avoids recent memory');
+    assert.ok(town.narrativeFitsSettledAction(line, own.action, own.activity), 'fallback matches the settled action');
+    assert.ok(town.narrativeFitsSettledLocation(line, own.location), 'fallback does not contradict the resident location');
+    seen.add(line);
+    own.thought = line;
+    own.memory.push({ type: 'thought', text: line });
+    own.memory = own.memory.slice(-8);
+  }
+  assert.ok(seen.size >= 8, 'activity fallback has a broad rotation pool');
+});
 test('模型内心文案也避开居民最近已经看过的同一句', async () => {
   await closeServer();
   server = town.createServer({ dataDir: tempDir, budget: 100000, useModelDecisions: true, fetch: async () => responseFor({
@@ -1204,7 +1226,6 @@ test('resident narrative naming a different place falls back to the settled acti
   assert.equal(latestThought.text, resident.thought, 'memory should record the settled, filtered narrative rather than raw model text');
   assert.doesNotMatch(latestThought.text, /学校/);
 });
-
 test('settled resident thoughts cannot claim a different action category', async () => {
   await closeServer();
   server = town.createServer({ dataDir: tempDir, budget: 100000, useModelDecisions: true, fetch: async () => responseFor({
