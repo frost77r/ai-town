@@ -2652,6 +2652,8 @@
       building: buildingTileIndex[key] || null,
       paths: (pathTileIndex[key] || []).slice(),
       landmarks: (landmarksByTile[key] || []).slice(),
+      interactables: (interactableIndex[key] || []).slice(),
+      interactionAccess: (interactableAccessIndex[key] || []).slice(),
     };
   };
   const mapQueries = {

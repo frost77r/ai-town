@@ -1,3 +1,11 @@
+## 第 21 轮 loop（2026-12-26）：单格信息包含交互点位
+
+- 阅读上一轮地图记录、近期提交与实现，并从 `server.js` 复核 12 个地点 ID：`square`、`cafe`、`library`、`park`、`market`、`bakery`、`clinic`、`school`、`workshop`、`river`、`homes`、`townhall`。沿用 96×72 地图、12 个建筑/anchors、54 条路径和现有农田、活动区及交互目录，不重复地图建设。
+- Canvas 的 `tileInfo(x, y)` 已聚合地形、路径、地标和建筑，但没有直接给出该格的交互目标/居民站位接驳点；单格 hover、点击与交互高亮因此仍需额外查询、合并。现在单格信息同时返回 `interactables`（目标格项）和 `interactionAccess`（可站立接驳格项），都浅拷贝索引桶，保留原顺序/规范交互对象，调用方改数组不会污染后续查询；既有字段和越界 `null` 语义不变。
+- 仅修改 `public/pixel-map.js` 和本文档。验证 JS 语法、目标/接驳点查询一致性与数组隔离、`PixelMap.validate()`、`git diff --check` 和全量 `npm test`；不启动常驻服务、不 push、不改 `data/`。
+
+---
+
 ## 第 20 轮 loop（2026-12-26）：隔离 tileInfo 的空间索引桶
 
 - 阅读上一轮记录、近期提交与地图实现，从 `server.js` 复核 12 个地点 ID：`square`、`cafe`、`library`、`park`、`market`、`bakery`、`clinic`、`school`、`workshop`、`river`、`homes`、`townhall`；沿用 96×72 地图、12 个建筑/anchors、54 条路径和既有交互/活动区，不重复地图建设。
