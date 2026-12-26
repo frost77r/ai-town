@@ -1192,6 +1192,8 @@ function updateResidents(delta = 1 / 60, visualDelta = delta) {
   const now = visualTime;
   const paused = state?.paused === true;
   const directPosition = reduceMotion;
+  const speedMultiplier = [1, 2, 4].includes(Number(state?.speed)) ? Number(state.speed) : 1;
+  const cruiseSpeed = 2.6 * speedMultiplier;
   const turnRateStep = Math.min(Math.max(visualDelta, 0), 0.25);
   for (const def of state?.residents || []) {
     const model = residents.get(def.id); if (!model) continue;
@@ -1211,8 +1213,6 @@ function updateResidents(delta = 1 / 60, visualDelta = delta) {
     }
     const dx = target.x - model.position.x, dz = target.z - model.position.z;
     const distance = Math.hypot(dx, dz);
-    const speedMultiplier = [1, 2, 4].includes(Number(state?.speed)) ? Number(state.speed) : 1;
-    const cruiseSpeed = 2.6 * speedMultiplier;
     const arrivalEaseTime = 0.34;
     const brakingDistance = cruiseSpeed * arrivalEaseTime;
     const arrivalRatio = THREE.MathUtils.clamp(distance / brakingDistance, 0, 1);
