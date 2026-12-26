@@ -2964,7 +2964,10 @@
     // CJK case stays at three rows, while rare wide symbols can add a row.
     const labelLines = lines.length ? lines : [fitText(ctx, bubbleText, maxWidth, 20)];
     const measuredWidth = Math.ceil(Math.max(...labelLines.map((part) => measureTextSafe(ctx, part))) + 12);
-    const width = Math.max(24, Math.min(96, Math.ceil(measuredWidth / 2) * 2));
+    // Keep measured wide glyphs at their natural Canvas size. A short grapheme
+    // budget bounds ordinary input; the hard ceiling only protects the world
+    // renderer from pathological font metrics supplied by a host environment.
+    const width = Math.max(24, Math.min(512, Math.ceil(measuredWidth / 2) * 2));
     const height = 20 + (labelLines.length - 1) * 10;
     const anchorX = finiteNumber(px, 0), anchorY = finiteNumber(py, 0);
     // Snap the balloon shell and pointer to device-space pixels. Fractional
