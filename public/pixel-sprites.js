@@ -2782,15 +2782,20 @@
     const s = spriteScale(scale);
     const phase = loopPhase(frame);
     const bob = Math.sin(phase * Math.PI / 2) * 0.7;
-    const x = Math.round(finiteNumber(px, 0));
-    const y = Math.round(finiteNumber(py, 0) + bob * s);
+    // Keep the world anchor fractional so a carried/placed item glides with the
+    // same interpolated camera and resident positions as the rest of the scene.
+    // Only the item layer bobs; its contact shadow stays planted on the terrain.
+    const anchorX = finiteNumber(px, 0);
+    const anchorY = finiteNumber(py, 0);
     ctx.save();
-    ctx.translate(x, y);
+    ctx.translate(anchorX, anchorY);
     ctx.scale(s, s);
     ctx.fillStyle = 'rgba(38,46,34,.22)';
     if (typeof ctx.ellipse === 'function') ctx.ellipse(0, 5, 6, 2, 0, 0, Math.PI * 2);
     else ctx.fillRect(-5, 4, 10, 2);
     ctx.fill();
+    ctx.save();
+    ctx.translate(0, bob);
     // A restrained dark outline and a one-pixel highlight keep dropped loot
     // readable against grass, dirt, and water without borrowing sprite assets.
     const pixel = (dx, dy, w, h, color) => { ctx.fillStyle = color; ctx.fillRect(dx, dy, w, h); };
@@ -2860,6 +2865,7 @@
       pixel(-5, -3, 10, 8, ink); pixel(-4, -2, 8, 6, '#a97849');
       pixel(-3, -4, 6, 2, '#d1a56a'); pixel(-2, 0, 1, 3, '#e5d29d');
     }
+    ctx.restore();
     ctx.restore();
   }
 
