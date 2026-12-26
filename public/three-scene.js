@@ -1330,27 +1330,53 @@ function updateResidents(delta = 1 / 60, visualDelta = delta) {
     }
     const moveDirectionX = model.userData.moveDirectionX ?? headingX;
     const moveDirectionZ = model.userData.moveDirectionZ ?? headingZ;
-    const travel = Math.min(distance, directPosition ? distance : paused ? 0 : settling ? 0 : (model.userData.moveSpeed || 0) * delta);
+    let travel = directPosition ? distance
+      : paused || settling ? 0
+        : waypoint ? (model.userData.moveSpeed || 0) * delta
+          : Math.min(distance, (model.userData.moveSpeed || 0) * delta);
+    if (distance > 1e-5 && travel > 0) {
+      // Spend leftover frame time on consecutive short road legs. Without this,
+      // a frame that reaches a waypoint discards its remaining distance and
+      // slows residents on routes made of many small segments.
+      let budget = travel;
+      const budgetStart = budget;
+      let cursorX = model.position.x;
+      let cursorZ = model.position.z;
+      let cursorIndex = routeIndex;
+      while (budget > 1e-6) {
+        const next = waypoints[cursorIndex] || finalTarget;
+        const stepX = next.x - cursorX, stepZ = next.z - cursorZ;
+        const stepDistance = Math.hypot(stepX, stepZ);
+        if (stepDistance <= 1e-6) {
+          if (cursorIndex < waypoints.length) {
+            cursorIndex += 1;
+            continue;
+          }
+          break;
+        }
+        const step = Math.min(stepDistance, budget);
+        cursorX += stepX / stepDistance * step;
+        cursorZ += stepZ / stepDistance * step;
+        budget -= step;
+        if (step >= stepDistance - 1e-6 && cursorIndex < waypoints.length) {
+          cursorX = next.x;
+          cursorZ = next.z;
+          cursorIndex += 1;
+          continue;
+        }
+        break;
+      }
+      model.position.x = cursorX;
+      model.position.z = cursorZ;
+      model.userData.routeIndex = cursorIndex;
+      travel = budgetStart - budget;
+    }
     const actualSpeed = directPosition || paused || delta <= 1e-5 ? 0 : travel / delta;
     model.userData.actualMoveSpeed = actualSpeed;
-    if (distance > 1e-5 && travel > 0) {
-      // Position follows the current road leg; moveDirection is reserved for
-      // the smoothed body heading and walk-facing animation.
-      model.position.x += desiredX * travel;
-      model.position.z += desiredZ * travel;
-    }
-    if (distance > 1e-5 && travel >= distance) {
-      // Land exactly on the anchor so floating-point residue cannot keep the
-      // arrival tail or overlay projections microscopically alive.
+    if (distance > 1e-5 && travel >= distance && !waypoint) {
       model.position.x = target.x;
       model.position.z = target.z;
-      if (waypoint) {
-        // Consume the reached corner immediately. Waiting for the next frame
-        // leaves a visible one-frame stop on short legs at 4x speed.
-        model.userData.routeIndex = routeIndex + 1;
-      } else {
-        model.userData.moveSpeed = 0;
-      }
+      model.userData.moveSpeed = 0;
     }
     const walking = travel > 1e-5;
     if (distance > 1e-5) {
