@@ -3540,6 +3540,7 @@
         if (hovered || selected) {
           const placeName = String(map.buildingById?.[id]?.name || placeNames[id] || id).slice(0, 12);
           const occupancy = (state?.residents || []).filter(resident => {
+            if (resident.location !== id) return false;
             const walk = walks.get(resident.id);
             if (walk && elapsed - walk.start < walk.duration) return false;
             const position = walk ? pointAt(walk, 1) : pos(resident.location);
