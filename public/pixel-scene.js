@@ -590,6 +590,39 @@
           ctx.fillRect(x * tile + 10, y * tile + 10 - seed, 1, 1);
         }
       }
+      // A short, worn threshold ties packed-earth paths into marked bridges.
+      // Keep it on the road tile and on the side that touches the deck, so it
+      // clarifies the crossing entrance without covering the bridge or widening
+      // the walkable route / interaction footprint.
+      if (code === 'D') {
+        const left = x * tile, top = y * tile;
+        const touchesBridge = [
+          ['left', canonicalTile(map.tiles?.[y]?.[x - 1])],
+          ['right', canonicalTile(map.tiles?.[y]?.[x + 1])],
+          ['top', canonicalTile(map.tiles?.[y - 1]?.[x])],
+          ['bottom', canonicalTile(map.tiles?.[y + 1]?.[x])],
+        ].filter(([, neighbor]) => neighbor === 'B').map(([side]) => side);
+        if (touchesBridge.length) {
+          ctx.save();
+          ctx.globalAlpha = .62;
+          ctx.fillStyle = '#72583b';
+          for (const side of touchesBridge) {
+            if (side === 'left') ctx.fillRect(left + 1, top + 5, 2, 6);
+            else if (side === 'right') ctx.fillRect(left + tile - 3, top + 5, 2, 6);
+            else if (side === 'top') ctx.fillRect(left + 5, top + 1, 6, 2);
+            else ctx.fillRect(left + 5, top + tile - 3, 6, 2);
+          }
+          ctx.globalAlpha = .42;
+          ctx.fillStyle = '#c49a61';
+          for (const side of touchesBridge) {
+            if (side === 'left') ctx.fillRect(left + 1, top + 6, 1, 4);
+            else if (side === 'right') ctx.fillRect(left + tile - 2, top + 6, 1, 4);
+            else if (side === 'top') ctx.fillRect(left + 6, top + 1, 4, 1);
+            else ctx.fillRect(left + 6, top + tile - 2, 4, 1);
+          }
+          ctx.restore();
+        }
+      }
       // A broken, inset verge line marks where packed earth meets meadow. Only
       // draw on road edges facing ordinary grass; bridge, building, and landmark
       // silhouettes stay untouched and the road tile remains fully walkable.
