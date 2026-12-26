@@ -3477,6 +3477,58 @@
       ctx.fillStyle = '#f8e8b2'; ctx.fillRect(left + 11, top + 9, 5, 5);
       ctx.fillStyle = '#fff7d8'; ctx.fillText(message, left + 23, top + 12, barWidth - 29);
       ctx.restore();
+      drawOverviewMap();
+    }
+    function drawOverviewMap() {
+      if (!modernLegend) return;
+      const mapWidth = Math.min(120, Math.max(76, width * 0.28));
+      const mapHeight = mapWidth * rows / cols;
+      const left = 12, top = height - mapHeight - 34;
+      const cellW = mapWidth / cols, cellH = mapHeight / rows;
+      ctx.save();
+      ctx.fillStyle = '#26392de8';
+      ctx.fillRect(left - 5, top - 5, mapWidth + 10, mapHeight + 24);
+      ctx.fillStyle = '#f8e8b2';
+      ctx.font = '9px sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+      ctx.fillText('小镇全景 · 点击跳转', left, top + mapHeight + 5);
+      for (let y = 0; y < rows; y += 1) {
+        for (let x = 0; x < cols; x += 1) {
+          const code = canonicalTile(map.tiles?.[y]?.[x]);
+          const color = code === 'W' ? '#4f9297' : code === 'B' ? '#a8794c'
+            : code === 'D' ? '#b58c5f' : code === 'H' ? '#b67856'
+              : code === 'T' ? '#386d48' : code === 'Q' ? '#896744'
+                : code === 'A' || code === 'C' ? '#80573c' : code === 'S' ? '#939582' : '#78a85e';
+          ctx.fillStyle = color;
+          ctx.fillRect(left + x * cellW, top + y * cellH, Math.ceil(cellW), Math.ceil(cellH));
+        }
+      }
+      for (const building of map.buildings || []) {
+        ctx.fillStyle = building.roof || '#d5b978';
+        ctx.fillRect(left + building.x * cellW, top + building.y * cellH,
+          Math.max(1, building.w * cellW), Math.max(1, building.h * cellH));
+      }
+      const scale = Math.min(width / (cols * tile), height / (rows * tile)) * zoom;
+      const viewLeft = cols * tile / 2 - camX / scale - width / (2 * scale);
+      const viewTop = rows * tile / 2 - camY / scale - height / (2 * scale);
+      const viewWidth = width / scale, viewHeight = height / scale;
+      ctx.strokeStyle = '#fff1a8'; ctx.lineWidth = 1.5;
+      ctx.strokeRect(left + viewLeft / tile * cellW, top + viewTop / tile * cellH,
+        Math.max(2, viewWidth / tile * cellW), Math.max(2, viewHeight / tile * cellH));
+      ctx.restore();
+    }
+    function overviewTarget(clientX, clientY) {
+      const mapWidth = Math.min(120, Math.max(76, width * 0.28));
+      const mapHeight = mapWidth * rows / cols;
+      const left = 12, top = height - mapHeight - 34;
+      if (clientX < left - 5 || clientX > left + mapWidth + 5 || clientY < top - 5 || clientY > top + mapHeight + 19) return false;
+      const worldX = clamp((clientX - left) / mapWidth, 0, 1) * cols * tile;
+      const worldY = clamp((clientY - top) / mapHeight, 0, 1) * rows * tile;
+      autoFollow = false; followedResident = null; panInertia = null;
+      const scale = Math.min(width / (cols * tile), height / (rows * tile)) * aimZoom;
+      aimCamX = (cols * tile / 2 - worldX) * scale;
+      aimCamY = (rows * tile / 2 - worldY) * scale;
+      clampCamera(); scheduleFrame();
+      return true;
     }
     function drawClotheslines(now) {
       if (!clotheslines.length) return;
@@ -4591,6 +4643,10 @@
     }
     const down = event => {
       if (event.target.closest?.('button')) return;
+      const overviewWidth = Math.min(120, Math.max(76, width * 0.28));
+      const overviewHeight = overviewWidth * rows / cols;
+      if (event.offsetX >= 7 && event.offsetX <= 17 + overviewWidth
+        && event.offsetY >= height - overviewHeight - 39 && event.offsetY <= height - 10) return;
       autoFollow = false; panInertia = null;
       drag = { x: event.clientX, y: event.clientY, cx: camX, cy: camY, id: event.pointerId, moved: false, lastX: event.clientX, lastY: event.clientY, lastTime: performance.now(), vx: 0, vy: 0 };
       canvas.setPointerCapture?.(event.pointerId);
@@ -4630,6 +4686,7 @@
     };
     const click = event => {
       if (performance.now() < suppressClickUntil || event.target.closest?.('button')) return;
+      if (overviewTarget(event.offsetX, event.offsetY)) return;
       const scale = Math.min(width / (cols * tile), height / (rows * tile)) * zoom;
       const worldX = (event.offsetX - width / 2 - camX) / scale + cols * tile / 2, worldY = (event.offsetY - height / 2 - camY) / scale + rows * tile / 2;
       let nearestResident = null, nearestDistance = Infinity, nearestDepth = -Infinity;
