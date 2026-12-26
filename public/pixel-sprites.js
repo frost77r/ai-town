@@ -2763,13 +2763,16 @@
     let kind = '';
     if (/鱼|fish/.test(key)) kind = 'fish';
     else if (/种子|seed/.test(key)) kind = 'seed';
-    else if (/花|果|菜|莓|蘑菇|作物|apple|berry|mushroom|carrot|tomato|produce|flower|crop/.test(key)) kind = 'produce';
+    else if (/鸡蛋|鸭蛋|蛋|egg/.test(key)) kind = 'egg';
+    else if (/纤维|韧草|fiber/.test(key)) kind = 'fiber';
+    else if (/金币|硬币|coin|gold/.test(key)) kind = 'coin';
+    else if (/花|果|菜|莓|蘑菇|作物|apple|berry|mushroom|carrot|tomato|produce|flower|crop|corn|pumpkin|grape|peach|onion|lettuce|eggplant|cucumber|pepper|lemon|potato|wheat/.test(key)) kind = 'produce';
     else if (/木|柴|wood|log|plank/.test(key)) kind = 'wood';
     else if (/矿|石|煤|铜|宝石|ore|stone|coal|copper|gem/.test(key)) kind = 'stone';
     else if (/工具|斧|镐|锄|铲|鱼竿|tool|axe|pick|hoe|shovel|rod/.test(key)) kind = 'tool';
     else if (/书|信|book|note/.test(key)) kind = 'book';
     else if (/食物|面包|餐|food|bread|meal/.test(key)) kind = 'food';
-    else if (/瓶|水|药|drink|potion/.test(key)) kind = 'bottle';
+    else if (/瓶|水|药|奶|milk|drink|potion/.test(key)) kind = 'bottle';
     else if (/篮|筐|basket/.test(key)) kind = 'basket';
     else return;
 
@@ -2789,7 +2792,18 @@
     // readable against grass, dirt, and water without borrowing sprite assets.
     const pixel = (dx, dy, w, h, color) => { ctx.fillStyle = color; ctx.fillRect(dx, dy, w, h); };
     const ink = '#493d32';
-    if (kind === 'fish') {
+    if (kind === 'egg') {
+      pixel(-4, -4, 8, 8, ink); pixel(-3, -3, 6, 6, '#f2e5c3');
+      pixel(-2, -2, 3, 2, '#fff8e4'); pixel(2, 1, 2, 2, '#dccb9f');
+    } else if (kind === 'fiber') {
+      pixel(-5, 0, 10, 5, ink); pixel(-4, 1, 8, 3, '#6b9858');
+      pixel(-4, -3, 2, 5, '#94b86a'); pixel(-1, -5, 2, 7, '#b1c879');
+      pixel(2, -4, 2, 6, '#7fa75e'); pixel(4, -2, 2, 5, '#d4bd78');
+    } else if (kind === 'coin') {
+      pixel(-4, -4, 8, 8, ink); pixel(-3, -3, 6, 6, '#d09b42');
+      pixel(-2, -2, 4, 4, '#f0d36d'); pixel(-1, -2, 2, 1, '#fff0a3');
+      pixel(-1, 0, 2, 2, '#bb7832');
+    } else if (kind === 'fish') {
       pixel(-5, -2, 9, 5, ink); pixel(-7, -1, 2, 3, ink);
       pixel(-4, -1, 7, 3, '#78c7db'); pixel(3, -1, 2, 2, '#5c9fb2');
       pixel(-2, 0, 3, 1, '#f0d89b'); pixel(1, -1, 1, 1, '#fff4cf');
