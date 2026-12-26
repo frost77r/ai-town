@@ -942,6 +942,39 @@ test('状态文案与实际行动地点保持一致', async () => {
   assert.notEqual(resident.currentLocation, '市场');
 });
 
+test('public repair replaces narrative that describes a rejected workplace action', () => {
+  const state = town._getState();
+  const qing = state.residents.qing;
+  qing.location = 'market';
+  qing.action = 'rest';
+  qing.activity = '休息';
+  qing.thought = '我正在学校给孩子上课。';
+  qing.lastAction = { day: state.day, tick: state.tick, action: 'work', activity: '上课', location: 'school', durationMinutes: 30, energyCost: 4, category: 'work' };
+
+  const resident = town.snapshot().residents.find((entry) => entry.id === 'qing');
+  assert.equal(resident.currentLocation, '市场');
+  assert.equal(resident.action, 'rest');
+  assert.equal(resident.activity, '休息');
+  assert.equal(resident.lastAction.action, 'rest');
+  assert.doesNotMatch(resident.thought, /学校|上课/);
+  assert.match(resident.thought, /歇口气|放松|休息/);
+});
+
+test('public narrative is refreshed when only the last action is repaired', () => {
+  const state = town._getState();
+  const qing = state.residents.qing;
+  qing.location = 'market';
+  qing.action = 'rest';
+  qing.activity = '休息';
+  qing.thought = '我正在学校给孩子上课。';
+  qing.lastAction = { day: state.day, tick: state.tick, action: 'work', activity: '上课', location: 'school', durationMinutes: 30, energyCost: 4, category: 'work' };
+
+  const resident = town.snapshot().residents.find((entry) => entry.id === 'qing');
+  assert.equal(resident.action, 'rest');
+  assert.equal(resident.lastAction.action, 'rest');
+  assert.doesNotMatch(resident.thought, /学校|上课/);
+});
+
 test('动作地点与职业目标不一致时拒绝冒称工作或上课', () => {
   const state = town._getState();
   const qing = state.residents.qing;
