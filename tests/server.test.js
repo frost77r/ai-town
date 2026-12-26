@@ -205,6 +205,27 @@ test('Responses API 的 output content JSON 可被解析', async () => {
   assert.equal(result.usage, 9);
   assert.equal(result.modelError, null);
 });
+test('wake and sleep routine thoughts vary and avoid immediate repetition', () => {
+  const state = town._getState();
+  const resident = town.RESIDENTS.find((entry) => entry.id === 'mei');
+  const own = state.residents[resident.id];
+  const sleepLines = new Set();
+  const wakeLines = new Set();
+  own.thought = '夜深了，安心休息。';
+  own.memory = [{ type: 'thought', text: own.thought }];
+  for (let seed = 0; seed < 12; seed += 1) {
+    const sleep = town.routineNarrative(resident, own, 'sleep', '深睡', seed);
+    const wake = town.routineNarrative(resident, own, 'wake', '醒来', seed);
+    assert.notEqual(sleep, own.thought, 'sleep thought avoids the current thought');
+    assert.ok(town.narrativeContextFits(sleep, state.weather, 2 * 60), 'sleep routine text is valid overnight');
+    assert.ok(town.narrativeContextFits(wake, state.weather, 8 * 60), 'wake routine text is valid in the morning');
+    sleepLines.add(sleep);
+    wakeLines.add(wake);
+  }
+  assert.ok(sleepLines.size >= 2, 'sleep routine has multiple templates');
+  assert.ok(wakeLines.size >= 2, 'wake routine has multiple templates');
+});
+
 test('tick 推进半小时，进入夜间时居民回家睡觉', async () => {
   const state = town._getState();
   state.gameMinutes = 21 * 60 + 30;
@@ -220,7 +241,6 @@ test('tick 推进半小时，进入夜间时居民回家睡觉', async () => {
   assert.equal(updated.residents.find((r) => r.id === resident.id).energy, 32);
   assert.equal(updated.residents.find((r) => r.id === resident.id).hunger, hungerBeforeSleep + 1);
 });
-
 test('模型上下文包含服务端候选行动与可见世界状态', async () => {
   const resident = town.RESIDENTS.find((item) => item.id === 'ning');
   let requestBody;
