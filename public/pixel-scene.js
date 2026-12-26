@@ -186,6 +186,13 @@
     const orchardBirds = isModernMap ? [
       { x: 56, y: 10, phase: .4 }, { x: 59, y: 15, phase: 2.3 }, { x: 58, y: 27, phase: 4.1 },
     ] : [];
+    const orchardGroundFruit = isModernMap ? (map.interactables || [])
+      .filter(item => item?.type === 'tree' && String(item.id || '').startsWith('orchard-tree-'))
+      .flatMap((tree, index) => [[tree.x - 1, tree.y + 1], [tree.x + 1, tree.y + 1]]
+        .filter(([x, y]) => ['G', 'f', 'g'].includes(canonicalTile(map.tiles?.[y]?.[x]))
+          && !isRoad(x + .5, y + .5) && !nearAnchor(x + .5, y + .5)
+          && !nearBuilding(x + .5, y + .5))
+        .map(([x, y], fruitIndex) => ({ x, y, phase: (index * 2.1 + fruitIndex * 2.8) % (Math.PI * 2) }))) : [];
     const clotheslines = [];
     const gardenBeds = [];
     const yardSpinners = [];
@@ -1873,6 +1880,38 @@
         ctx.fillRect(x + 2, y + 1, 2, 1);
         ctx.fillStyle = '#f1d9a0';
         ctx.fillRect(x - 1, y + 1, 1, 1);
+      }
+      ctx.restore();
+    }
+    function drawOrchardGroundFruit(now) {
+      if (!orchardGroundFruit.length) return;
+      const season = String(state?.season || 'spring').toLowerCase();
+      const daylight = 1 - tone(state?.gameTime, now).starAlpha;
+      const weather = String(state?.weather || '晴');
+      const visibility = daylight * (weather === '雾' ? .58 : weather === '雨' || weather === '雪' ? .72 : 1);
+      if (visibility < .06 || season === 'winter' || season === 'snow') return;
+      const seconds = reduceMotion ? 0 : now / 1000;
+      ctx.save();
+      for (const fruit of orchardGroundFruit) {
+        // Fallen fruit appears only on grass beneath orchard trees. A gentle
+        // firefly-like glint is deliberately restrained so the fruit remains a
+        // static, readable gathering hint rather than another particle effect.
+        const ripe = season === 'autumn' || season === 'fall';
+        const color = ripe ? '#c75b46' : '#d99b4f';
+        const px = Math.round((fruit.x + .5) * tile);
+        const py = Math.round((fruit.y + .55) * tile);
+        const glint = reduceMotion ? .35 : .22 + (Math.sin(seconds * 1.1 + fruit.phase) + 1) * .2;
+        ctx.globalAlpha = visibility * .82;
+        ctx.fillStyle = '#73513b';
+        ctx.fillRect(px - 2, py + 2, 5, 1);
+        ctx.fillStyle = color;
+        ctx.fillRect(px - 2, py - 1, 3, 3);
+        ctx.fillRect(px + 1, py, 2, 2);
+        ctx.fillStyle = '#63814b';
+        ctx.fillRect(px, py - 2, 2, 1);
+        ctx.fillStyle = '#fff0b0';
+        ctx.globalAlpha = visibility * glint;
+        ctx.fillRect(px - 1, py - 1, 1, 1);
       }
       ctx.restore();
     }
@@ -4112,6 +4151,7 @@
       drawMeadowSeedHeads(elapsed);
       drawTreeMotion(elapsed);
       drawOrchardBirds(now);
+      drawOrchardGroundFruit(now);
       drawWindowGlow(state.gameTime, now);
       drawAmbient(elapsed);
       drawDaytimeBirds(now);
