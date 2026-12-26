@@ -2694,6 +2694,7 @@
     }
     const activityZoneIndexIds = Object.keys(activityZoneById);
     if (activityZoneIndexIds.length !== activityZones.length) add('activity zone ID index has unexpected entries');
+    if (activityZoneIndexIds.some((id, index) => id !== activityZones[index]?.id)) add('activity zone ID index has incorrect declaration order');
     for (const id of activityZoneIndexIds) {
       if (!activityZoneIds.has(id) || activityZoneById[id]?.id !== id) add(`activity zone ID index has unexpected key ${id}`);
     }
