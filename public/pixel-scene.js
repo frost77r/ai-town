@@ -1935,9 +1935,15 @@
         raf = requestAnimationFrame(frame);
       }
     }
-    function frame(now) {
+    function frame(rawNow) {
       raf = 0;
       const current = getState?.(); if (current) state = current;
+      // Keep the RAF path subject to the same finite, monotonic wall-clock
+      // guard as direct redraws. A malformed timestamp must not poison the
+      // visual phase or make the next simulation delta become NaN.
+      const now = Number.isFinite(rawNow)
+        ? Math.max(visualElapsed, rawNow)
+        : Math.max(visualElapsed, performance.now());
       visualElapsed = now;
       // Keep a stalled frame from moving a resident by more than about one and
       // a half tiles, including at 4x. The wider slice lets ordinary 30fps
