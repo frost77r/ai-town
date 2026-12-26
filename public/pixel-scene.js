@@ -1812,6 +1812,12 @@
         ctx.fillStyle = '#735038'; for (let tooth = 3; tooth < w - 2; tooth += 8) ctx.fillRect(x + tooth, y - 2, 4, 4);
         ctx.fillStyle = '#a97a4d'; ctx.fillRect(x + 5, y + 20, 12, 2); ctx.fillRect(x + w - 17, y + 19, 8, 3);
         ctx.fillStyle = '#c5a05e'; ctx.fillRect(x + 8, y + 18, 2, 4);
+        // Fresh-cut plank ends and a few curled shavings add a readable craft
+        // cue to the workbench, contained on the facade and clear of windows.
+        ctx.fillStyle = '#704b35'; ctx.fillRect(x + w - 16, y + 18, 6, 1);
+        ctx.fillStyle = '#e0b878'; ctx.fillRect(x + w - 15, y + 19, 1, 2); ctx.fillRect(x + w - 12, y + 19, 1, 2); ctx.fillRect(x + w - 10, y + 19, 1, 2);
+        ctx.fillStyle = '#d8b66f'; ctx.fillRect(x + 20, y + 23, 2, 1); ctx.fillRect(x + 24, y + 22, 3, 1); ctx.fillRect(x + 29, y + 24, 2, 1);
+        ctx.fillStyle = '#f0d395'; ctx.fillRect(x + 22, y + 21, 1, 1); ctx.fillRect(x + 28, y + 22, 1, 1);
       } else if (id === 'townhall') {
         // A compact civic clock makes the town hall readable at a glance. Keep
         // the face on the upper façade, clear of the entrance and hit footprint.
