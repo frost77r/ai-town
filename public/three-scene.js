@@ -923,7 +923,9 @@ function updateResidentShadowSlot(id, model, scale = 1) {
   }
   const x = model.position.x;
   const z = model.position.z;
-  if (residentShadowXs[slot] === x && residentShadowZs[slot] === z && residentShadowScales[slot] === scale) return;
+  if (Math.abs(residentShadowXs[slot] - x) < 1e-4
+    && Math.abs(residentShadowZs[slot] - z) < 1e-4
+    && Math.abs(residentShadowScales[slot] - scale) < 1e-4) return;
   residentShadowXs[slot] = x;
   residentShadowZs[slot] = z;
   residentShadowScales[slot] = scale;
