@@ -1,5 +1,13 @@
 # 2D 像素居民精灵
 
+### 第 129 轮：可选姓名标签支持多人错位
+
+上一轮补齐了姓名标签跟随缩放与淡出。本轮给 `drawName` 增加可选 `options.offsetX` / `options.offsetY`，支持场景在多人聚集时错开姓名，避免标签互相压住；有限偏移限制在 ±128px，默认偏移为零，文字仍锚定对应居民并保留原来的缩放、透明度、截断和隐藏黑条策略。Canvas 状态仍由 `save/restore` 隔离，不引入内部布局时钟或行为状态。仅修改 `public/pixel-sprites.js` 与本文档。
+
+#### 验证
+
+`node --check public/pixel-sprites.js`、`npm test` 与 `git diff --check`。
+
 ### 第 128 轮：姓名标签跟随精灵缩放并支持淡出
 
 上一轮强化了脚下身份色阴影。本轮补齐可选 `drawName` 的场景适配：新增可选 `options.scale` 与 `options.alpha`，使标签在居民缩放或离场淡出时能同步变换；默认仍是 1 倍、不透明，文字位置仍位于脚锚点上方 50px，黑底保持隐藏。兼容原有 `accent` 缝线与截断逻辑，Canvas 状态由 `save/restore` 隔离；不引入内部时钟、素材或居民行为状态。仅修改 `public/pixel-sprites.js` 与本文档。

@@ -3050,8 +3050,8 @@
     if (!label) { ctx.restore(); return; }
     const w = Math.min(maxWidth + 8, measureTextSafe(ctx, label) + 8);
     const anchorX = finiteNumber(px, 0), anchorY = finiteNumber(py, 0);
-    const labelX = anchorX;
-    const labelY = anchorY - 50 * labelScale;
+    const labelX = anchorX + Math.max(-128, Math.min(128, finiteNumber(safeOption(opts, 'offsetX'), 0)));
+    const labelY = anchorY - 50 * labelScale + Math.max(-128, Math.min(128, finiteNumber(safeOption(opts, 'offsetY'), 0)));
     // Keep the optional name label as text only; the former dark pill competed
     // with speech bubbles and visually reduced the sprite to a name bar.
     if (accentColor) {
