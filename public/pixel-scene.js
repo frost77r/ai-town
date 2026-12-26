@@ -1565,6 +1565,20 @@
         ctx.globalAlpha = .16;
       }
       ctx.restore();
+      // Slim corner pilasters add a readable façade frame to broad wall planes.
+      // Keep both strips inside the building footprint and away from windows,
+      // door approaches, roads, and the location-specific silhouettes below.
+      ctx.save();
+      ctx.globalAlpha = .2;
+      ctx.fillStyle = '#6f543f';
+      for (const edgeX of [x + 4, x + w - 6]) {
+        ctx.fillRect(edgeX, y + 14, 2, Math.max(0, h - 22));
+      }
+      ctx.globalAlpha = .19;
+      ctx.fillStyle = '#f1d69a';
+      ctx.fillRect(x + 6, y + 15, 1, Math.max(0, h - 24));
+      ctx.fillRect(x + w - 5, y + 15, 1, Math.max(0, h - 24));
+      ctx.restore();
       // A two-pixel doorstep catches the light at the entry without spilling
       // into the adjacent route or changing the metadata-defined door position.
       const stepX = doorData ? doorData.x * tile : x + w / 2 - 4;
