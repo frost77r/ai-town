@@ -1262,8 +1262,10 @@ function updateResidents(delta = 1 / 60, visualDelta = delta) {
     }
     const waypoints = model.userData.routeWaypoints || [];
     let routeIndex = model.userData.routeIndex || 0;
+    // Switch to the next road segment shortly before the landmark so the
+    // smoothed heading can turn while the resident is still approaching it.
     while (routeIndex < waypoints.length
-      && Math.hypot(waypoints[routeIndex].x - model.position.x, waypoints[routeIndex].z - model.position.z) <= 0.006) routeIndex += 1;
+      && Math.hypot(waypoints[routeIndex].x - model.position.x, waypoints[routeIndex].z - model.position.z) <= 0.18) routeIndex += 1;
     model.userData.routeIndex = routeIndex;
     const waypoint = waypoints[routeIndex];
     const target = waypoint || finalTarget;
