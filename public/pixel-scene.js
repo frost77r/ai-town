@@ -1869,6 +1869,20 @@
           ctx.fillRect(Math.round(x + drift + cycle * 4), Math.round(y - cycle * 12 - puff * 2), 2 + (puff % 2), 2);
         }
       }
+      // The school flag gets a restrained two-pixel flutter at its existing
+      // pole. Keep the cloth within its authored roof ornament and freeze it
+      // when reduced motion is requested; no hitbox or scene geometry changes.
+      const school = (map.buildings || []).find(item => String(item.id) === 'school');
+      if (school) {
+        const x = school.x * tile + school.w * tile / 2 + 5;
+        const y = school.y * tile - 8;
+        const wave = reduceMotion ? 0 : Math.round(Math.sin(seconds * 1.35 + school.x) * 1);
+        ctx.globalAlpha = .9;
+        ctx.fillStyle = wave ? '#d7a45d' : '#b9574d';
+        ctx.fillRect(x, y + wave, 5, 2);
+        ctx.fillStyle = '#f0d27b';
+        ctx.fillRect(x + 1, y + wave, 2, 1);
+      }
       ctx.restore();
     }
     function drawMarketAwning(now = elapsed) {
