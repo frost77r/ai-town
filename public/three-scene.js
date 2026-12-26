@@ -57,6 +57,7 @@ let lastCompassAngle = NaN;
 let resizeObserver = null;
 let residentShadowMesh = null;
 let residentShadowsDirty = false;
+const residentShadowActiveIds = new Set();
 let lastCanvasWidth = 0;
 let lastCanvasHeight = 0;
 let lastRendererPixelRatio = 0;
@@ -961,11 +962,13 @@ function addResidentShadows() {
 }
 function updateResidentShadows(visualDelta = 1 / 60) {
   if (!residentShadowMesh) return;
+  residentShadowActiveIds.clear();
   // Keep the ground footprint in step with visible pose transitions after a
   // delayed frame, while bounding a single-frame catch-up for stability.
   const shadowBlendStep = reduceMotion || state?.paused ? 1
     : 1 - Math.exp(-Math.min(Math.max(visualDelta, 0), 0.25) * 10);
   for (const def of state?.residents || []) {
+    residentShadowActiveIds.add(def.id);
     const model = residents.get(def.id);
     if (!model) continue;
     const gaitBlend = THREE.MathUtils.clamp(model.userData.gaitBlend || 0, 0, 1);
@@ -992,7 +995,7 @@ function flushResidentShadows() {
 function hideUnusedResidentShadows() {
   if (!residentShadowMesh) return;
   for (const [id, slot] of residentShadowSlots) {
-    if (!state?.residents?.some((resident) => resident.id === id)) {
+    if (!residentShadowActiveIds.has(id)) {
       residentShadowSlots.delete(id);
       residentShadowFreeSlots.push(slot);
       hideResidentShadowSlot(slot);
