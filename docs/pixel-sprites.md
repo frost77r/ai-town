@@ -1,5 +1,21 @@
 # 2D 像素居民精灵
 
+### 第 129 轮：可选姓名标签支持多人错位
+
+上一轮补齐了姓名标签跟随缩放与淡出。本轮给 `drawName` 增加可选 `options.offsetX` / `options.offsetY`，支持场景在多人聚集时错开姓名，避免标签互相压住；有限偏移限制在 ±128px，默认偏移为零，文字仍锚定对应居民并保留原来的缩放、透明度、截断和隐藏黑条策略。Canvas 状态仍由 `save/restore` 隔离，不引入内部布局时钟或行为状态。仅修改 `public/pixel-sprites.js` 与本文档。
+
+#### 验证
+
+`node --check public/pixel-sprites.js`、`npm test` 与 `git diff --check`。
+
+### 第 128 轮：姓名标签跟随精灵缩放并支持淡出
+
+上一轮强化了脚下身份色阴影。本轮补齐可选 `drawName` 的场景适配：新增可选 `options.scale` 与 `options.alpha`，使标签在居民缩放或离场淡出时能同步变换；默认仍是 1 倍、不透明，文字位置仍位于脚锚点上方 50px，黑底保持隐藏。兼容原有 `accent` 缝线与截断逻辑，Canvas 状态由 `save/restore` 隔离；不引入内部时钟、素材或居民行为状态。仅修改 `public/pixel-sprites.js` 与本文档。
+
+#### 验证
+
+`node --check public/pixel-sprites.js`、`npm test` 与 `git diff --check`。
+
 ### 第 127 轮：居民接触阴影加入身份色反光
 
 上一轮为地面堆叠物品增加了数量牌。本轮不再扩展掉落物，而是给居民脚下的椭圆接触阴影加一层极淡的个人强调色：颜色来自该居民既有调色板的 `accent`，被限制在阴影范围内，并复用现有步态/姿态动态阴影尺寸与透明度。缩小视角或人物相邻时，脚下轮廓更容易区分身份；身体配色、阴影锚点、移动插值、活动姿态及公开 API 均不变。无 `ellipse()` 的 Canvas 继续使用像素矩形兜底；不引入状态、计时器、素材或行为逻辑。仅修改 `public/pixel-sprites.js` 与本文档。
