@@ -1688,7 +1688,9 @@
     }
 
     function draw(now = performance.now()) {
-      visualElapsed = now;
+      // RAF and direct interaction redraws share this wall-clock phase. Keep it
+      // monotonic if an older queued RAF timestamp arrives after a fresh redraw.
+      visualElapsed = Math.max(visualElapsed, now);
       state = getState?.() || state; if (!state) return; syncResidentState(); refreshStationAssignments(); updateBubbles(); assignResidentSprites();
       syncResidentWalks();
       for (const resident of state.residents || []) ensureTravelWalk(resident);
