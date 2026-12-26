@@ -2899,7 +2899,7 @@
     // exploration regions. Use the prebuilt tile index for point queries and
     // preserve declaration order for stable UI/map overlays.
     districtsAt(x, y) {
-      return mapQueries.inBounds(x, y) ? (districtsByTile[`${x},${y}`] || []) : [];
+      return mapQueries.inBounds(x, y) ? (districtsByTile[`${x},${y}`] || []).slice() : [];
     },
     districtsInBounds(bounds) {
       if (!bounds || ![bounds.x, bounds.y, bounds.w, bounds.h].every(Number.isFinite) || bounds.w <= 0 || bounds.h <= 0) return [];
