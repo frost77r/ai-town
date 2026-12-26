@@ -1898,7 +1898,48 @@ test('local decisions omit system actions whose workload exceeds current energy'
   assert.equal(own.inventory.wood || 0, 0, 'candidate generation remains read-only');
 });
 
- test('legacy resident skills migrate with job specialization and state exposes them', async () => {
+
+
+test('legacy saves migrate social cooldown and settled conversations update both residents', async () => {
+  const state = town._getState();
+  const savePath = path.join(tempDir, 'state.json');
+  delete state.residents.mei.lastTalkTick;
+  state.residents.jun.lastTalkTick = Number.MAX_SAFE_INTEGER;
+  fs.writeFileSync(savePath, JSON.stringify(state));
+  const closed = once(server, 'close'); server.close(); await closed;
+  server = town.createServer({ dataDir: tempDir, budget: 0 });
+  server.listen(0, '127.0.0.1'); await once(server, 'listening');
+  const restored = town._getState();
+  assert.equal(restored.residents.mei.lastTalkTick, null);
+  assert.equal(restored.residents.jun.lastTalkTick, null);
+
+  const decision = town.fallbackDecision(town.RESIDENTS.find((resident) => resident.id === 'mei'), restored.residents.mei, {
+    gameMinutes: 12 * 60, day: restored.day, tick: restored.tick,
+    weather: restored.weather, seed: 'migrated-cooldown', world: restored,
+    residents: town.RESIDENTS, snapshot: structuredClone(restored.residents),
+  });
+  assert.ok(Array.isArray(decision.candidates));
+  assert.equal(restored.residents.mei.lastTalkTick, null, 'migration does not invent a conversation');
+});
+
+test('same-tick social cooldown keeps local candidates from immediately reselecting talk', () => {
+  const state = town._getState();
+  const def = town.RESIDENTS.find((resident) => resident.id === 'mei');
+  const own = state.residents.mei;
+  const peer = state.residents.jun;
+  own.location = peer.location = 'square';
+  own.social = 100;
+  own.lastTalkTick = state.tick;
+  const snapshot = structuredClone(state.residents);
+  const decision = town.fallbackDecision(def, own, {
+    gameMinutes: 12 * 60, day: state.day, tick: state.tick,
+    weather: '晴', seed: 'cooldown-candidate', world: state,
+    residents: town.RESIDENTS, snapshot,
+  });
+  assert.equal(decision.candidates.some((candidate) => candidate.activity === '找人聊天:jun'), false);
+});
+
+test('legacy resident skills migrate with job specialization and state exposes them', async () => {
   const state = town._getState();
   const savePath = path.join(tempDir, 'state.json');
   delete state.residents.jun.skills;

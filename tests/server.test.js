@@ -631,6 +631,8 @@ test('对话互动会推进双方关系等级并写入双方记忆', async () =>
   await town.runTick(async () => responseFor({ action: 'talk', target_location: 'square', target_resident: 'jun', say: '最近过得怎么样？' }));
   const updated = town._getState();
   assert.equal(updated.residents[mei.id].relationshipScores[jun.id], meiBefore + 4, 'the initiating resident applies their social proficiency');
+  assert.equal(updated.residents[mei.id].lastTalkTick, updated.tick, 'the speaker records the settled conversation tick');
+  assert.equal(updated.residents[jun.id].lastTalkTick, updated.tick, 'the listener records the settled conversation tick');
   assert.equal(updated.residents[mei.id].relationships[jun.id], '好友');
   assert.equal(updated.residents[jun.id].relationshipScores[mei.id], junBefore + 3, 'the listener also applies their own social proficiency');
   assert.equal(updated.residents[mei.id].mood, 63.7, 'maximum social mastery makes the settled conversation restorative');
