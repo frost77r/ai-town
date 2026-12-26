@@ -1847,6 +1847,22 @@
       ctx.fillRect(x + 6, y + 15, 1, Math.max(0, h - 24));
       ctx.fillRect(x + w - 5, y + 15, 1, Math.max(0, h - 24));
       ctx.restore();
+      // A narrow rainwater downpipe carries the roof edge to the foundation.
+      // Keep it inset against the outer wall, outside window/door apertures, so
+      // it adds a practical façade detail without changing the footprint or hits.
+      const drainX = x + w - 3;
+      const drainTop = y + 12;
+      const drainBottom = y + h - 6;
+      if (drainBottom > drainTop + 4) {
+        ctx.fillStyle = '#6f5943';
+        ctx.fillRect(drainX, drainTop, 2, drainBottom - drainTop);
+        ctx.fillStyle = '#c6a875';
+        ctx.fillRect(drainX, drainTop + 1, 1, drainBottom - drainTop - 2);
+        ctx.fillStyle = '#8c6949';
+        ctx.fillRect(drainX - 1, drainTop + 3, 4, 1);
+        ctx.fillRect(drainX - 1, drainBottom - 2, 4, 1);
+        ctx.fillRect(drainX - 2, drainBottom, 3, 1);
+      }
       // A two-pixel doorstep catches the light at the entry without spilling
       // into the adjacent route or changing the metadata-defined door position.
       const stepX = doorData ? doorData.x * tile : x + w / 2 - 4;
