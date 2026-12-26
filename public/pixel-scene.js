@@ -1701,11 +1701,16 @@
     }
 
     function draw(rawNow = performanceNow()) {
+      if (disposed) return;
       // RAF and direct interaction redraws share this wall-clock phase. Keep it
       // monotonic if an older queued RAF timestamp arrives after a fresh redraw.
       visualElapsed = acceptVisualTime(rawNow);
       const now = visualElapsed;
-      state = getState?.() || state; if (!state) return; syncResidentState(); refreshStationAssignments(); updateBubbles(); assignResidentSprites();
+      state = getState?.() || state;
+      // State providers may synchronously unmount the scene; direct redraws from
+      // interactions must honor the same lifecycle boundary as queued RAF frames.
+      if (disposed) return;
+      if (!state) return; syncResidentState(); refreshStationAssignments(); updateBubbles(); assignResidentSprites();
       syncResidentWalks();
       for (const resident of state.residents || []) ensureTravelWalk(resident);
       const base = Math.min(width / (cols * tile), height / (rows * tile)), scale = base * zoom;
