@@ -68,6 +68,10 @@
         return visualElapsed;
       }
     };
+    const acceptVisualTime = rawNow => {
+      const candidate = Number.isFinite(rawNow) ? rawNow : performanceNow();
+      return Math.max(visualElapsed, candidate);
+    };
     let panInertia = null;
     let visualClock = null, visualClockTarget = null, visualClockStart = 0, visualClockChangedAt = 0;
     let staticCanvas = null, staticCtx = null, staticDirty = true;
@@ -1698,10 +1702,8 @@
     function draw(rawNow = performanceNow()) {
       // RAF and direct interaction redraws share this wall-clock phase. Keep it
       // monotonic if an older queued RAF timestamp arrives after a fresh redraw.
-      const now = Number.isFinite(rawNow)
-        ? Math.max(visualElapsed, rawNow)
-        : Math.max(visualElapsed, performanceNow());
-      visualElapsed = now;
+      visualElapsed = acceptVisualTime(rawNow);
+      const now = visualElapsed;
       state = getState?.() || state; if (!state) return; syncResidentState(); refreshStationAssignments(); updateBubbles(); assignResidentSprites();
       syncResidentWalks();
       for (const resident of state.residents || []) ensureTravelWalk(resident);
@@ -1949,9 +1951,7 @@
       // Keep the RAF path subject to the same finite, monotonic wall-clock
       // guard as direct redraws. A malformed timestamp must not poison the
       // visual phase or make the next simulation delta become NaN.
-      const now = Number.isFinite(rawNow)
-        ? Math.max(visualElapsed, rawNow)
-        : Math.max(visualElapsed, performanceNow());
+      const now = acceptVisualTime(rawNow);
       visualElapsed = now;
       // Keep a stalled frame from moving a resident by more than about one and
       // a half tiles, including at 4x. The wider slice lets ordinary 30fps
