@@ -4715,7 +4715,7 @@
       if (insideOverview) {
         const resident = overviewResidentAt(event.offsetX, event.offsetY);
         if (resident) {
-          drag = { overview: true, id: event.pointerId, moved: false };
+          drag = { overview: true, id: event.pointerId, moved: false, residentId: resident.id, startX: event.offsetX, startY: event.offsetY };
           canvas.setPointerCapture?.(event.pointerId);
           return;
         }
@@ -4736,9 +4736,14 @@
         return;
       }
       if (drag.overview) {
-        // Pointer capture keeps the minimap drag alive beyond its frame. Clamp
-        // the target in moveOverviewCamera so users can keep steering at edges.
-        drag.moved = true;
+        // A resident marker is a tap target until the pointer actually moves;
+        // after a small threshold it becomes a normal minimap drag instead.
+        if (drag.residentId && !drag.moved) {
+          if (Math.hypot(event.offsetX - drag.startX, event.offsetY - drag.startY) <= 4) return;
+          drag.moved = true;
+        } else {
+          drag.moved = true;
+        }
         moveOverviewCamera(event.offsetX, event.offsetY);
         return;
       }
