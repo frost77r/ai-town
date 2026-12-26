@@ -560,6 +560,21 @@ test('generated dialogue uses relevant time and weather and translates internal 
 });
 
 
+test('model conversation speech cannot claim an unrelated settled action', async () => {
+  const state = town._getState();
+  state.gameMinutes = 12 * 60;
+  state.weather = '晴';
+  state.residents.mei.location = 'square';
+  state.residents.jun.location = 'square';
+
+  const line = town.speechForSettledDecision(
+    town.RESIDENTS.find((resident) => resident.id === 'mei'),
+    { action: 'talk', target_resident: 'jun', activity: '找人聊天', say: '我刚买了豆种，今天还卖出几条鱼。' },
+    state.residents.mei,
+  );
+  assert.equal(line, '', 'contradictory generated speech is discarded for the safe dialogue fallback');
+});
+
 test('model narrative is filtered against the actual clock and weather before publication', async () => {
   assert.equal(town.cleanNarrativeForContext('清晨听着雨声开始一天。', 160, '晴', 12 * 60), '');
   assert.equal(town.cleanNarrativeForContext('下午看着飘雪的街道。', 160, '晴', 12 * 60), '');
@@ -585,7 +600,6 @@ test('model narrative is filtered against the actual clock and weather before pu
   assert.doesNotMatch(own.thought, /夕阳|下雨/);
   assert.doesNotMatch(own.recentSpeech.at(-1) || '', /清晨|雨声/);
 });
-
 test('同一句台词不会在小镇近期对话中重复', async () => {
   await closeServer();
   server = town.createServer({ dataDir: tempDir, budget: 100, useModelDecisions: false });
@@ -986,6 +1000,21 @@ test('public narrative is refreshed when saved text conflicts with settled actio
   const resident = town.snapshot().residents.find((entry) => entry.id === 'qing');
   assert.doesNotMatch(resident.thought, /买种子|交易/);
   assert.match(resident.thought, /歇口气|放松|休息/);
+});
+
+test('public narrative rejects conversational purchase and sale claims during unrelated actions', () => {
+  const state = town._getState();
+  const qing = state.residents.qing;
+  qing.location = 'market';
+  qing.action = 'rest';
+  qing.activity = '休息';
+
+  for (const thought of ['我想买点种子，之后再歇会儿。', '刚卖出几条鱼，正好休息一下。', '今天先买入一些材料再说。']) {
+    qing.thought = thought;
+    const resident = town.snapshot().residents.find((entry) => entry.id === 'qing');
+    assert.notEqual(resident.thought, thought, `conflicting narrative should be replaced: ${thought}`);
+    assert.doesNotMatch(resident.thought, /买点种子|卖出几条鱼|买入一些材料/);
+  }
 });
 
 test('public narrative is refreshed when saved text conflicts with current weather, time, or location', () => {
