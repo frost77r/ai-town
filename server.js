@@ -1821,13 +1821,13 @@ function fallbackDecision(def, own, context = {}) {
     add('move', spot.location, '前往探索', 0.3 * locationPreference * (own.mood < 45 ? 1.35 : 1));
   }
 
+  const carriedFood = Object.entries(inventory).reduce((total, [itemId, amount]) => total + (ITEMS[itemId]?.category === 'food' ? amount : 0), 0);
   if (own.location === 'market') {
     for (const [itemId, count] of Object.entries(inventory)) {
       if (count < 1 || ITEMS[itemId]?.category === 'tool') continue;
       const amounts = [...new Set([1, Math.ceil(count / 2), count])];
       for (const amount of amounts) {
-        const protectsLastFood = ITEMS[itemId]?.category === 'food' && amount >= count;
-        if (protectsLastFood) continue;
+        if (ITEMS[itemId]?.category === 'food' && carriedFood - amount < 1) continue;
         const keepRatio = amount < count ? 1.2 : 0.9;
         const price = residentSellPrice(own, itemId, world.market);
         const proceedsValue = Math.log1p(price * amount) / 4;
@@ -1835,15 +1835,15 @@ function fallbackDecision(def, own, context = {}) {
       }
     }
     const season = seasonForDay(day);
-    const carriedFood = Object.entries(inventory).some(([itemId, amount]) => amount > 0 && ITEMS[itemId]?.category === 'food');
+    const hasCarriedFood = carriedFood > 0;
     const desiredItems = [
       ...(!hasSnapshotUsableTool(own, 'hoe') ? ['hoe'] : []),
       ...(!hasSnapshotUsableTool(own, 'watering_can') && (hasSnapshotUsableTool(own, 'hoe') || inventory.turnip_seed || inventory.bean_seed || (world.market?.inventory?.turnip_seed || 0) > 0 || (world.market?.inventory?.bean_seed || 0) > 0) ? ['watering_can'] : []),
       ...(!hasSnapshotUsableTool(own, 'wooden_rod') ? ['wooden_rod'] : []),
       ...(season === 'spring' || season === 'autumn' ? ['turnip_seed'] : []),
       ...(season === 'spring' || season === 'summer' ? ['bean_seed'] : []),
-      ...(hungerNeed && !carriedFood ? ['meal', 'berry'] : []),
-    ];
+      ...(hungerNeed && !hasCarriedFood ? ['meal', 'berry'] : []),
+    ];;
     for (const itemId of new Set(desiredItems)) {
       const price = residentBuyPrice(own, itemId, world.market);
       const stock = world.market?.inventory?.[itemId] || 0;

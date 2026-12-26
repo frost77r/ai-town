@@ -1054,6 +1054,13 @@ test('market sale candidates preserve the resident’s last food even when hunge
   });
   assert.ok(surplus.candidates.some((candidate) => candidate.activity === 'sell:berry:1'), 'partial sales remain available while retaining one food');
   assert.ok(!surplus.candidates.some((candidate) => candidate.activity === 'sell:berry:2'));
+  own.inventory = { berry: 1, meal: 2 };
+  const multipleFoodStacks = town.fallbackDecision(def, own, {
+    gameMinutes: 12 * 60, day: state.day, weather: '晴', seed: 'sell-other-food-stack',
+    world: state, residents: town.RESIDENTS, snapshot: state.residents,
+  });
+  assert.ok(multipleFoodStacks.candidates.some((candidate) => candidate.activity === 'sell:meal:2'), 'a whole food stack can be sold when another food remains');
+  assert.ok(multipleFoodStacks.candidates.some((candidate) => candidate.activity === 'sell:berry:1'), 'a whole food stack can be sold when another food remains');
 });
 
 test('market candidates include affordable food when hungry and daily restock restores food supply', () => {
