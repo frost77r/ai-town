@@ -1344,7 +1344,13 @@ function updateResidents(delta = 1 / 60, visualDelta = delta) {
       // arrival tail or overlay projections microscopically alive.
       model.position.x = target.x;
       model.position.z = target.z;
-      model.userData.moveSpeed = 0;
+      if (waypoint) {
+        // Consume the reached corner immediately. Waiting for the next frame
+        // leaves a visible one-frame stop on short legs at 4x speed.
+        model.userData.routeIndex = routeIndex + 1;
+      } else {
+        model.userData.moveSpeed = 0;
+      }
     }
     const walking = travel > 1e-5;
     if (distance > 1e-5) {
