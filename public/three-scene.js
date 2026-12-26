@@ -1211,7 +1211,8 @@ function updateResidents(delta = 1 / 60, visualDelta = delta) {
     }
     const dx = target.x - model.position.x, dz = target.z - model.position.z;
     const distance = Math.hypot(dx, dz);
-    const cruiseSpeed = 2.6;
+    const speedMultiplier = [1, 2, 4].includes(Number(state?.speed)) ? Number(state.speed) : 1;
+    const cruiseSpeed = 2.6 * speedMultiplier;
     const arrivalEaseTime = 0.34;
     const brakingDistance = cruiseSpeed * arrivalEaseTime;
     const arrivalRatio = THREE.MathUtils.clamp(distance / brakingDistance, 0, 1);
