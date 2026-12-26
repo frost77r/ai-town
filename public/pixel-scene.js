@@ -1975,7 +1975,11 @@
       const accumulatedFrameDelta = pendingFrameDelta + frameDelta;
       pendingFrameDelta = Number.isFinite(accumulatedFrameDelta) ? accumulatedFrameDelta : 0;
       const delta = Math.min(pendingFrameDelta, maxFrameDelta);
-      pendingFrameDelta -= delta;
+      const remainingFrameDelta = pendingFrameDelta - delta;
+      // At extreme finite magnitudes, subtracting a normal frame slice can
+      // round back to the unchanged backlog (for example 1e308 - 100). Drop
+      // that unprocessable discontinuity instead of replaying forever.
+      pendingFrameDelta = remainingFrameDelta < pendingFrameDelta ? remainingFrameDelta : 0;
       if (!state?.paused && !document.hidden && !reduceMotion) {
         elapsed += delta;
         activityElapsed += delta * speed;
