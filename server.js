@@ -312,7 +312,7 @@ function residentBuyPrice(own, itemId, market = state?.market) {
   const skill = Math.max(0, Math.min(100, Number(own?.skills?.trading) || 0));
   return Math.max(1, Math.ceil(basePrice * (1 - Math.floor(skill / 50) * 0.05)));
 }
-const DEFAULT_STATE = () => ({ version: 1, tick: 0, gameMinutes: 8 * 60, day: 1, paused: false, speed: 1, updatedAt: new Date().toISOString(), weather: '晴', season: 'spring', resources: defaultResources(), farmland: emptyFarmland(), market: { inventory: { ...MARKET_DAILY_STOCK }, prices: marketPricesForDay(1), priceDay: 1, resetDay: 1 }, exploration: [], residents: Object.fromEntries(RESIDENTS.map((r) => [r.id, { location: r.home, action: 'sleep', activity: '休息', thought: '', memory: [], summary: '', relationships: { ...r.relations }, relationshipProgress: {}, relationshipScores: {}, mood: 60, energy: 75, hunger: 25, social: 35, status: '平稳', goal: '', goalActivity: '', goalProgress: 0, activeEvent: null, recentActivities: [], recentSpeech: [], speechHistory: [], lastMoveEventTick: null, relationshipHistory: [], activityEvidence: {}, activityLog: [], lastAction: null, schedule: null, inventory: { meal: 1 }, toolDurability: {}, coins: 20, inventoryCapacity: 24, giftsToday: {}, workUnitsToday: 0, workCoinsToday: 0, workDay: 1, skills: defaultSkills(r) }])), events: [], recentDialogue: [], daily: { date: new Date().toISOString().slice(0, 10), tokens: 0, calls: 0, pausedByBudget: false }, reports: [] });
+const DEFAULT_STATE = () => ({ version: 1, tick: 0, gameMinutes: 8 * 60, day: 1, paused: false, speed: 1, updatedAt: new Date().toISOString(), weather: '晴', season: 'spring', resources: defaultResources(), farmland: emptyFarmland(), market: { inventory: { ...MARKET_DAILY_STOCK }, prices: marketPricesForDay(1), priceDay: 1, resetDay: 1 }, exploration: [], residents: Object.fromEntries(RESIDENTS.map((r) => [r.id, { location: r.home, action: 'sleep', activity: '休息', thought: '', memory: [], summary: '', relationships: { ...r.relations }, relationshipProgress: {}, relationshipScores: {}, mood: 60, energy: 75, hunger: 25, social: 35, status: '平稳', goal: '', goalActivity: '', goalProgress: 0, activeEvent: null, recentActivities: [], recentSpeech: [], speechHistory: [], lastMoveEventTick: null, lastTalkTick: null, relationshipHistory: [], activityEvidence: {}, activityLog: [], lastAction: null, schedule: null, inventory: { meal: 1 }, toolDurability: {}, coins: 20, inventoryCapacity: 24, giftsToday: {}, workUnitsToday: 0, workCoinsToday: 0, workDay: 1, skills: defaultSkills(r) }])), events: [], recentDialogue: [], daily: { date: new Date().toISOString().slice(0, 10), tokens: 0, calls: 0, pausedByBudget: false }, reports: [] });
 let state;
 let ticking = false;
 let timer;
@@ -345,6 +345,8 @@ function loadState() {
       own.relationshipScores = own.relationshipScores && typeof own.relationshipScores === 'object' && !Array.isArray(own.relationshipScores) ? own.relationshipScores : {};
       own.activityEvidence = normalizeActivityEvidence(own.activityEvidence);
       own.activityLog = normalizeActivityLog(own.activityLog, Number.isSafeInteger(saved.day) && saved.day >= 1 ? saved.day : defaults.day, Number.isSafeInteger(saved.tick) && saved.tick >= 0 ? saved.tick : defaults.tick);
+      own.lastTalkTick = Number.isSafeInteger(own.lastTalkTick) && own.lastTalkTick >= 0 && own.lastTalkTick <= (Number.isSafeInteger(saved.tick) && saved.tick >= 0 ? saved.tick : defaults.tick)
+        ? own.lastTalkTick : null;
       own.lastAction = normalizeLastAction(own.lastAction, Number.isSafeInteger(saved.day) && saved.day >= 1 ? saved.day : defaults.day, Number.isSafeInteger(saved.tick) && saved.tick >= 0 ? saved.tick : defaults.tick);
       own.schedule = normalizeSchedule(own.schedule, Number.isSafeInteger(saved.day) && saved.day >= 1 ? saved.day : defaults.day);
       own.skills = normalizeSkills(own.skills, base.skills);
@@ -1911,7 +1913,7 @@ function fallbackDecision(def, own, context = {}) {
         // another resident's bond must not boost this candidate indirectly.
         const relationshipFactor = 0.2 + (relationScore(own, companion.id) / 100) * 3;
         const varietyFactor = recentConversationFactor(own, companion.id, day);
-        add('talk', location, `找人聊天:${companion.id}`, (socialNeed / 13) * profile.social * relationshipFactor * varietyFactor * 1.8);
+        add('talk', location, `找人聊天:${companion.id}`, (socialNeed / 13) * profile.social * relationshipFactor * varietyFactor * 1.98);
       }
     }
   }
@@ -2284,6 +2286,8 @@ async function runTick(fetchImpl = global.fetch) {
         own.relationshipProgress[d.target_resident] = clamp((own.relationshipProgress[d.target_resident] || 0) + 1);
         other.relationshipProgress ||= {};
         other.relationshipProgress[def.id] = clamp((other.relationshipProgress[def.id] || 0) + 1);
+        own.lastTalkTick = state.tick;
+        other.lastTalkTick = state.tick;
         const interaction = { day: state.day, tick: state.tick, resident: d.target_resident, type: 'conversation', delta: speakerDelta };
         own.relationshipHistory ||= [];
         own.relationshipHistory.push(interaction);
@@ -2321,6 +2325,8 @@ async function runTick(fetchImpl = global.fetch) {
       listenerOwn.relationshipProgress ||= {};
       listenerOwn.relationshipProgress[speaker.id] = clamp((listenerOwn.relationshipProgress[speaker.id] || 0) + 1);
       if (line) addEvent('conversation', `${speaker.name}对${listener.name}说：「${line}」`, [speaker.id, listener.id], place.id, { relationshipProgress: speakerOwn.relationshipProgress[listener.id] });
+      speakerOwn.lastTalkTick = state.tick;
+      listenerOwn.lastTalkTick = state.tick;
     }
     if (state.day > previousDay) {
       const report = generateDailyReport(previousDay);
