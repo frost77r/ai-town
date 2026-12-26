@@ -1321,7 +1321,7 @@ function updateResidents(delta = 1 / 60, visualDelta = delta) {
       const currentYaw = Math.atan2(currentX, currentZ);
       const desiredYaw = Math.atan2(headingX, headingZ);
       const yawDelta = Math.atan2(Math.sin(desiredYaw - currentYaw), Math.cos(desiredYaw - currentYaw));
-      const maxTravelTurn = 8 * Math.min(Math.max(visualDelta, 0), 0.25);
+      const maxTravelTurn = 8 * turnRateStep;
       const travelYaw = currentYaw + THREE.MathUtils.clamp(yawDelta, -maxTravelTurn, maxTravelTurn);
       model.userData.moveDirectionX = Math.sin(travelYaw);
       model.userData.moveDirectionZ = Math.cos(travelYaw);
