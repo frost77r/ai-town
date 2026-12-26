@@ -2761,7 +2761,11 @@
     if (!label) return;
     const key = label.toLowerCase().trim();
     let kind = '';
-    if (/鱼|fish/.test(key)) kind = 'fish';
+    // Check named tools before broad fish/material words. Composite drop IDs such
+    // as `fishing_rod`, `stone_pickaxe`, and `wooden_axe` must keep their tool
+    // silhouette instead of being swallowed by the fish, stone, or wood branch.
+    if (/鱼竿|钓竿|渔竿|水壶|喷壶|提灯|fishing[_\s]*rod|wooden[_\s]*rod|watering[_\s]*can|lantern|\brod\b|axe|pick|hoe|shovel|工具|tool/.test(key)) kind = 'tool';
+    else if (/鱼|fish/.test(key)) kind = 'fish';
     else if (/种子|seed/.test(key)) kind = 'seed';
     else if (/鸡蛋|鸭蛋|蛋|egg/.test(key)) kind = 'egg';
     else if (/纤维|韧草|fiber/.test(key)) kind = 'fiber';
@@ -2769,7 +2773,6 @@
     else if (/花|果|菜|莓|蘑菇|作物|apple|berry|mushroom|carrot|tomato|produce|flower|crop|corn|pumpkin|grape|peach|onion|lettuce|eggplant|cucumber|pepper|lemon|potato|wheat/.test(key)) kind = 'produce';
     else if (/木|柴|wood|log|plank/.test(key)) kind = 'wood';
     else if (/矿|石|煤|铜|宝石|ore|stone|coal|copper|gem/.test(key)) kind = 'stone';
-    else if (/工具|斧|镐|锄|铲|鱼竿|tool|axe|pick|hoe|shovel|rod/.test(key)) kind = 'tool';
     else if (/书|信|book|note/.test(key)) kind = 'book';
     else if (/食物|面包|餐|food|bread|meal/.test(key)) kind = 'food';
     else if (/瓶|水|药|奶|milk|drink|potion/.test(key)) kind = 'bottle';

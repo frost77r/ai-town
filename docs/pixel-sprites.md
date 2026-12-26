@@ -1,5 +1,13 @@
 # 2D 像素居民精灵
 
+### 第 123 轮：地面工具优先识别复合物品 ID
+
+上一轮补齐了蛋、纤维、金币与常见作物的地面掉落剪影。本轮修正物品分类优先级：`fishing_rod`、`watering_can`、`lantern`、`stone_pickaxe`、`wooden_axe` 等复合 ID 现在先命中工具分支，不会被 `fish`、`stone` 或 `wood` 的宽泛关键词截走而显示成错误轮廓；普通鱼、矿石、木材和其它掉落物仍沿用原有分类。绘制继续纯 Canvas、只读物品文本并复用调用方 `frame` 浮动，不改库存、行为状态或公开接口，仅修改 `public/pixel-sprites.js` 与本文档。
+
+#### 验证
+
+`node --check public/pixel-sprites.js`、`npm test` 与 `git diff --check`。
+
 ### 第 122 轮：补齐常见资源掉落物的独立剪影
 
 上一轮新增了独立地面物品绘制器，但蛋类、纤维与货币仍可能被归入泛化类别或直接忽略，实际采集物在地面上不够直观。本轮为鸡蛋/鸭蛋、纤维/韧草和金币/硬币加入独立像素轮廓与专属配色，并将牛奶纳入瓶装物分类；同时扩展常见农作物英文 key 的识别，避免 corn、pumpkin、grape 等掉落物落入未知分支。绘制仍纯 Canvas、使用调用方 frame 做轻微浮动且不写库存状态；居民、活动与气泡行为不变，仅修改 `public/pixel-sprites.js` 与本文档。
