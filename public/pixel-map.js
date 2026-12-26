@@ -896,6 +896,15 @@
       segments: routeSegmentsAt(from, to, hit.x, hit.y),
     };
   };
+  const cloneMotionValue = (value) => {
+    if (Array.isArray(value)) return value.map(cloneMotionValue);
+    if (value && typeof value === 'object') {
+      const copy = {};
+      for (const [key, nested] of Object.entries(value)) copy[key] = cloneMotionValue(nested);
+      return copy;
+    }
+    return value;
+  };
   const routeMotion = (from, to) => routeMotionByKey[`${from}:${to}`] || null;
   // Sample either a single path or a composed location route with the same
   // contract. Besides position and heading, expose the local turn so a scene
@@ -3121,14 +3130,17 @@
       return routeSegmentsInPixelBounds(from, to, px, py, width, height, scale);
     },
     pathSteps(id) { return (pathStepsById[id] || []).slice(); },
-    pathMotion(id) { return pathMotionById[id] || null; },
+    pathMotion(id) { return pathMotionById[id] ? cloneMotionValue(pathMotionById[id]) : null; },
     pathSample(id, distance) {
       const motion = pathMotionById[id];
       const sample = sampleMotion(motion, id, distance);
       if (!sample) return null;
       return { ...sample, pathId: id };
     },
-    routeMotion(from, to) { return routeMotion(from, to); },
+    routeMotion(from, to) {
+      const motion = routeMotion(from, to);
+      return motion ? cloneMotionValue(motion) : null;
+    },
     routeSample(from, to, distance) { return sampleRoute(from, to, distance); },
     tileRouteMotion(from, to, options = {}) { return tileRouteMotion(from, to, options); },
     tileRouteHit(from, to, x, y, options = {}) { return tileRouteHit(from, to, x, y, options); },
