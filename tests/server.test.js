@@ -988,6 +988,21 @@ test('public narrative is refreshed when saved text conflicts with settled actio
   assert.match(resident.thought, /歇口气|放松|休息/);
 });
 
+test('public narrative rejects conversational purchase and sale claims during unrelated actions', () => {
+  const state = town._getState();
+  const qing = state.residents.qing;
+  qing.location = 'market';
+  qing.action = 'rest';
+  qing.activity = '休息';
+
+  for (const thought of ['我想买点种子，之后再歇会儿。', '刚卖出几条鱼，正好休息一下。', '今天先买入一些材料再说。']) {
+    qing.thought = thought;
+    const resident = town.snapshot().residents.find((entry) => entry.id === 'qing');
+    assert.notEqual(resident.thought, thought, `conflicting narrative should be replaced: ${thought}`);
+    assert.doesNotMatch(resident.thought, /买点种子|卖出几条鱼|买入一些材料/);
+  }
+});
+
 test('public narrative is refreshed when saved text conflicts with current weather, time, or location', () => {
   const state = town._getState();
   const qing = state.residents.qing;
