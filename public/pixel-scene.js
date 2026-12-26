@@ -194,6 +194,9 @@
           && !isRoad(x + .5, y + .5) && !nearAnchor(x + .5, y + .5)
           && !nearBuilding(x + .5, y + .5))
         .map(([x, y], fruitIndex) => ({ x, y, phase: (index * 2.1 + fruitIndex * 2.8) % (Math.PI * 2) }))) : [];
+    const orchardSquirrels = isModernMap ? (map.interactables || [])
+      .filter(item => item?.type === 'tree' && String(item.id || '').startsWith('orchard-tree-'))
+      .map((tree, index) => ({ x: tree.x + .5, y: tree.y + 1.1, phase: index * 2.2 + .6 })) : [];
     const clotheslines = [];
     const gardenBeds = [];
     const yardSpinners = [];
@@ -1910,6 +1913,40 @@
         ctx.fillRect(x + 2, y + 1, 2, 1);
         ctx.fillStyle = '#f1d9a0';
         ctx.fillRect(x - 1, y + 1, 1, 1);
+      }
+      ctx.restore();
+    }
+    function drawOrchardSquirrels(now) {
+      if (!orchardSquirrels.length) return;
+      const season = String(state?.season || 'spring').toLowerCase();
+      if (season === 'winter' || season === 'snow') return;
+      const daylight = 1 - tone(state?.gameTime, now).starAlpha;
+      const weather = String(state?.weather || '晴');
+      const visibility = daylight * (weather === '雾' ? .38 : weather === '雨' || weather === '雪' ? .5 : 1);
+      if (visibility < .08) return;
+      const seconds = now / 1000;
+      ctx.save();
+      for (const squirrel of orchardSquirrels) {
+        // Each tiny visitor alternates a canopy pause with a short, smooth trunk
+        // descent and return; its fixed phase keeps the loop stable across polls.
+        const cycle = (seconds * .085 + squirrel.phase / (Math.PI * 2)) % 1;
+        const descent = cycle < .28 ? Math.sin((cycle / .28) * Math.PI) : 0;
+        const pause = cycle >= .28 && cycle < .72 ? 1 : 0;
+        const x = Math.round(squirrel.x * tile + Math.sin(seconds * .17 + squirrel.phase) * 2);
+        const y = Math.round(squirrel.y * tile + 2 + descent * 12 + pause * Math.sin(seconds * 1.8 + squirrel.phase) * 1.2);
+        ctx.globalAlpha = visibility * .8;
+        ctx.fillStyle = '#624936';
+        ctx.fillRect(x - 3, y + 1, 2, 4); ctx.fillRect(x - 5, y + 3, 2, 2);
+        ctx.fillStyle = '#b97848';
+        ctx.fillRect(x - 1, y, 5, 4); ctx.fillRect(x, y - 2, 3, 3);
+        ctx.fillStyle = '#d79a5c';
+        ctx.fillRect(x + 1, y - 3, 2, 2); ctx.fillRect(x + 3, y - 1, 2, 1);
+        ctx.fillStyle = '#302d29';
+        ctx.fillRect(x + 2, y - 1, 1, 1);
+        if (pause && Math.sin(seconds * 2.7 + squirrel.phase) > .96) {
+          ctx.fillStyle = '#e6c875';
+          ctx.fillRect(x + 5, y - 5, 1, 1); ctx.fillRect(x + 7, y - 7, 1, 1);
+        }
       }
       ctx.restore();
     }
@@ -4181,6 +4218,7 @@
       drawMeadowSeedHeads(elapsed);
       drawTreeMotion(elapsed);
       drawOrchardBirds(now);
+      drawOrchardSquirrels(now);
       drawOrchardGroundFruit(now);
       drawWindowGlow(state.gameTime, now);
       drawAmbient(elapsed);
