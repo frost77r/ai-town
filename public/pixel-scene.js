@@ -412,6 +412,7 @@
         }))
       : [];
     const meadowFireflies = [];
+    const meadowSeedFluffs = [];
     if (isModernMap) {
       // A few town-meadow lights complement the forest-edge fireflies without
       // reusing their clearing: deterministic open cells keep roads and doors clear.
@@ -421,6 +422,18 @@
           || nearAnchor(x + .5, y + .5) || nearBuilding(x + .5, y + .5)
           || treeTiles.some(tree => Math.hypot(tree.x - x, tree.y - y) < 1.25)) continue;
         meadowFireflies.push({ x: x + .5, y: y + .5, phase: (x * 1.7 + y * 2.3) % (Math.PI * 2) });
+      }
+      // Seed fluff is sparse and limited to clear meadow cells, separate from
+      // the tree-canopy motes; fixed seeds avoid runtime randomness or state churn.
+      for (let y = 2; y < rows - 2 && meadowSeedFluffs.length < 18; y += 1) {
+        for (let x = 2; x < cols - 2 && meadowSeedFluffs.length < 18; x += 1) {
+          const code = canonicalTile(map.tiles?.[y]?.[x]);
+          if (!['G', 'f'].includes(code) || (x * 19 + y * 31) % 47 !== 0
+            || isRoad(x + .5, y + .5) || nearAnchor(x + .5, y + .5)
+            || nearBuilding(x + .5, y + .5)
+            || treeTiles.some(tree => Math.hypot(tree.x - x, tree.y - y) < 2)) continue;
+          meadowSeedFluffs.push({ x: x + .5, y: y + .5, phase: (x * 2.17 + y * 1.31) % (Math.PI * 2) });
+        }
       }
     }
     for (const home of map.buildings || []) {
@@ -1599,6 +1612,27 @@
         ctx.fillStyle = color[seed.color];
         ctx.fillRect(Math.round(x), Math.round(y), flutter ? 2 : 1, 1);
         if (flutter) ctx.fillRect(Math.round(x + (Math.cos(phase) > 0 ? 1 : 0)), Math.round(y - 1), 1, 1);
+      }
+      ctx.restore();
+    }
+    function drawMeadowSeedFluffs(now) {
+      const season = String(state?.season || 'spring').toLowerCase();
+      if (reduceMotion || !meadowSeedFluffs.length || (season !== 'spring' && season !== 'summer')) return;
+      const wind = String(state?.weather || '') === '风' ? 1.65 : 1;
+      const seconds = now / 1000;
+      ctx.save();
+      for (const seed of meadowSeedFluffs) {
+        const phase = seconds * .24 + seed.phase;
+        const lift = (seconds * (2.1 + (seed.phase % 1)) + seed.phase * 9) % 19;
+        const x = Math.round(seed.x * tile + Math.sin(phase) * (4 + wind * 2));
+        const y = Math.round(seed.y * tile - lift);
+        const fade = Math.min(1, lift / 3, (19 - lift) / 5);
+        ctx.globalAlpha = Math.max(0, fade) * .62;
+        ctx.fillStyle = (Math.floor(seed.phase * 3) % 2) ? '#f7f0d4' : '#f4e2b7';
+        // A tiny tuft and two drifting seed pixels stay readable at native scale.
+        ctx.fillRect(Math.round(seed.x * tile), Math.round(seed.y * tile + 4), 1, 4);
+        ctx.fillRect(x, y, 1, 2);
+        ctx.fillRect(x + (Math.sin(phase * 1.7) > 0 ? 1 : -1), y + 2, 1, 1);
       }
       ctx.restore();
     }
@@ -4010,6 +4044,7 @@
       drawMeadowPollinators(now);
       drawMorningDew(now);
       drawGrassTufts(elapsed);
+      drawMeadowSeedFluffs(elapsed);
       drawMeadowSeedHeads(elapsed);
       drawTreeMotion(elapsed);
       drawWindowGlow(state.gameTime, now);
