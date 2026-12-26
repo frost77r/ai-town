@@ -2037,6 +2037,54 @@
       ctx.restore();
     }
 
+    function drawResidentActivityBadge(resident, point, walking) {
+      if (walking || !resident || resident.action === 'move') return;
+      const activity = activityKey(resident.activity || resident.action);
+      if (!activity || activity === 'observe' || activity === 'idle') return;
+      const text = `${activityText(resident.activity || resident.action) || ''}`.toLowerCase();
+      const kind = /fish|钓|捕鱼|渔/.test(text) ? 'fish'
+        : /mine|采矿|挖矿|ore/.test(text) ? 'mine'
+          : /plant|water|harvest|种|浇|收获|耕|田/.test(text) ? 'farm'
+            : /craft|build|repair|制作|合成|建造|修理/.test(text) ? 'craft'
+              : /cook|烘焙|做饭|烹饪|咖啡/.test(text) ? 'cook'
+                : /gather|forage|采集|采摘/.test(text) ? 'gather'
+                  : /talk|conversation|聊天|交谈|社交/.test(text) ? 'talk'
+                    : /sleep|睡/.test(text) ? 'sleep'
+                      : /rest|休|sit|坐/.test(text) ? 'rest' : 'work';
+      // Keep the badge to the side of the resident: the activity prop and the
+      // name/goal chip can remain readable, while the small marker still makes
+      // sandbox actions legible at the default overview zoom.
+      const bob = reduceMotion ? 0 : Math.sin(elapsed / 420 + residentPhase(resident.id) * Math.PI * 2) * .7;
+      const x = Math.round(point.x + 10), y = Math.round(point.y - 22 + bob);
+      const colorsByKind = { fish: '#6c9fa8', mine: '#8a7a64', farm: '#709b57', craft: '#b4774d', cook: '#c88954', gather: '#9a6b55', talk: '#b487b1', sleep: '#7588ae', rest: '#8b9c78', work: '#b28b50' };
+      ctx.save();
+      ctx.fillStyle = '#283b2e'; ctx.fillRect(x - 1, y - 1, 11, 11);
+      ctx.fillStyle = colorsByKind[kind] || '#8b9a72'; ctx.fillRect(x, y, 9, 9);
+      ctx.fillStyle = '#fff0b4';
+      if (kind === 'fish') {
+        ctx.fillRect(x + 2, y + 4, 4, 2); ctx.fillRect(x + 5, y + 3, 2, 4); ctx.fillRect(x + 1, y + 3, 1, 2);
+      } else if (kind === 'mine') {
+        ctx.fillRect(x + 2, y + 5, 5, 1); ctx.fillRect(x + 4, y + 2, 1, 6); ctx.fillRect(x + 2, y + 3, 2, 1);
+      } else if (kind === 'farm') {
+        ctx.fillRect(x + 4, y + 3, 1, 5); ctx.fillRect(x + 2, y + 3, 3, 1); ctx.fillRect(x + 5, y + 5, 3, 1);
+      } else if (kind === 'craft') {
+        ctx.fillRect(x + 2, y + 2, 2, 5); ctx.fillRect(x + 4, y + 5, 4, 2); ctx.fillRect(x + 6, y + 2, 1, 4);
+      } else if (kind === 'cook') {
+        ctx.fillRect(x + 2, y + 5, 5, 2); ctx.fillRect(x + 3, y + 3, 3, 2); ctx.fillRect(x + 4, y + 1, 1, 2);
+      } else if (kind === 'gather') {
+        ctx.fillRect(x + 2, y + 4, 5, 3); ctx.fillRect(x + 4, y + 2, 1, 3); ctx.fillRect(x + 6, y + 2, 2, 1);
+      } else if (kind === 'talk') {
+        ctx.fillRect(x + 2, y + 2, 5, 4); ctx.fillRect(x + 3, y + 6, 2, 1); ctx.fillRect(x + 6, y + 6, 1, 1);
+      } else if (kind === 'sleep') {
+        ctx.fillRect(x + 2, y + 3, 5, 1); ctx.fillRect(x + 4, y + 5, 3, 1); ctx.fillRect(x + 3, y + 7, 4, 1);
+      } else if (kind === 'rest') {
+        ctx.fillRect(x + 2, y + 3, 5, 1); ctx.fillRect(x + 3, y + 4, 1, 4); ctx.fillRect(x + 6, y + 4, 1, 4);
+      } else {
+        ctx.fillRect(x + 2, y + 4, 5, 1); ctx.fillRect(x + 5, y + 2, 2, 5); ctx.fillRect(x + 2, y + 6, 2, 1);
+      }
+      ctx.restore();
+    }
+
     function drawResidentFocus(resident, point, walking) {
       const selected = selectedResident === resident.id;
       const event = resident.activeEvent && resident.activeEvent.day === state?.day ? resident.activeEvent : null;
@@ -3988,6 +4036,7 @@
         if (activityProgress >= 1 && transition.from !== transition.target) {
           transition.from = transition.target;
         }
+        drawResidentActivityBadge(resident, spritePoint, walking);
         drawResidentFocus(resident, spritePoint, walking);
         drawResidentStatus(resident, spritePoint);
         actors.push({ resident, point: spritePoint });
