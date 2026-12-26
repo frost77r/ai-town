@@ -1,3 +1,11 @@
+## 第 46 轮 loop（2026-12-26）：地点交互清单成员校验
+
+- 阅读第 45 轮记录与近期提交，并从 `server.js` 复核 12 个地点 ID：`square`、`cafe`、`library`、`park`、`market`、`bakery`、`clinic`、`school`、`workshop`、`river`、`homes`、`townhall`；沿用现有 96×72 地图、建筑、anchors、路网和交互点，不重复地图建设。
+- 地点 profile 的交互点 ID 校验已拒绝稀疏和重复数组，也检查引用有效且属于正确地点，但未保证清单与该地点的规范交互点集合完全一致，额外 ID 可通过当前逐项引用检查。本轮增加成员集合/数量核对，避免漏项或多项；保留 profile 原有独立展示顺序，不改变地图内容和查询行为。
+- 仅修改 `public/pixel-map.js` 和本文档。验证额外/缺失成员拒绝、JavaScript 语法、`git diff --check` 与全量 `npm test`；不启动常驻服务、不 push、不改 `data/`。
+
+---
+
 ## 第 45 轮 loop（2026-12-26）：地点活动与营业时段数组密度校验
 
 - 阅读第 44 轮记录和近期提交，并复核 `server.js` 的 12 个地点 ID；地图继续沿用 96×72 及既有地点、建筑、anchors、路网和交互点，不重复地图内容建设。

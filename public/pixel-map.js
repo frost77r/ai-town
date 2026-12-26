@@ -2814,6 +2814,10 @@
       }
       if (new Set(ids).size !== ids.length) add(`location profile ${locationId} contains duplicate interactables`);
       const profileInteractableIds = new Set(ids);
+      if (profileInteractableIds.size !== expectedItems.length
+        || expectedItems.some((item) => !profileInteractableIds.has(item.id))) {
+        add(`location profile ${locationId} has incorrect interactable membership`);
+      }
       for (const item of expectedItems) {
         if (!profileInteractableIds.has(item.id)) add(`location profile ${locationId} is missing interactable ${item.id}`);
       }
