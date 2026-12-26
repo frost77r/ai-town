@@ -3537,11 +3537,14 @@
         Math.max(2, viewWidth / tile * cellW), Math.max(2, viewHeight / tile * cellH));
       ctx.restore();
     }
-    const overviewResidentAt = (clientX, clientY) => {
-      if (!modernLegend) return null;
+    const overviewBounds = () => {
       const mapWidth = Math.min(120, Math.max(76, width * 0.28));
       const mapHeight = mapWidth * rows / cols;
-      const left = 12, top = height - mapHeight - 34;
+      return { left: 12, top: height - mapHeight - 34, mapWidth, mapHeight };
+    };
+    const overviewResidentAt = (clientX, clientY) => {
+      if (!modernLegend) return null;
+      const { left, top, mapWidth, mapHeight } = overviewBounds();
       if (clientX < left - 5 || clientX > left + mapWidth + 5 || clientY < top - 5 || clientY > top + mapHeight + 19) return null;
       let nearest = null, nearestDistance = 16;
       for (const resident of state?.residents || []) {
@@ -3554,10 +3557,21 @@
       }
       return nearest;
     };
+    const moveOverviewCamera = (clientX, clientY) => {
+      const { left, top, mapWidth, mapHeight } = overviewBounds();
+      const worldX = clamp((clientX - left) / mapWidth, 0, 1) * cols * tile;
+      const worldY = clamp((clientY - top) / mapHeight, 0, 1) * rows * tile;
+      autoFollow = false; followedResident = null; panInertia = null;
+      const scale = Math.min(width / (cols * tile), height / (rows * tile)) * aimZoom;
+      aimCamX = (cols * tile / 2 - worldX) * scale;
+      aimCamY = (rows * tile / 2 - worldY) * scale;
+      if (reduceMotion) { camX = aimCamX; camY = aimCamY; }
+      clampCamera();
+      draw();
+      scheduleFrame();
+    };
     function overviewTarget(clientX, clientY) {
-      const mapWidth = Math.min(120, Math.max(76, width * 0.28));
-      const mapHeight = mapWidth * rows / cols;
-      const left = 12, top = height - mapHeight - 34;
+      const { left, top, mapWidth, mapHeight } = overviewBounds();
       if (clientX < left - 5 || clientX > left + mapWidth + 5 || clientY < top - 5 || clientY > top + mapHeight + 19) return false;
       const resident = overviewResidentAt(clientX, clientY);
       if (resident) {
@@ -4695,10 +4709,21 @@
     }
     const down = event => {
       if (event.target.closest?.('button')) return;
-      const overviewWidth = Math.min(120, Math.max(76, width * 0.28));
-      const overviewHeight = overviewWidth * rows / cols;
-      if (event.offsetX >= 7 && event.offsetX <= 17 + overviewWidth
-        && event.offsetY >= height - overviewHeight - 39 && event.offsetY <= height - 10) return;
+      const { left, top, mapWidth, mapHeight } = overviewBounds();
+      const insideOverview = modernLegend && event.offsetX >= left - 5 && event.offsetX <= left + mapWidth + 5
+        && event.offsetY >= top - 5 && event.offsetY <= top + mapHeight + 19;
+      if (insideOverview) {
+        const resident = overviewResidentAt(event.offsetX, event.offsetY);
+        if (resident) {
+          drag = { overview: true, id: event.pointerId, moved: false };
+          canvas.setPointerCapture?.(event.pointerId);
+          return;
+        }
+        moveOverviewCamera(event.offsetX, event.offsetY);
+        drag = { overview: true, id: event.pointerId, moved: true };
+        canvas.setPointerCapture?.(event.pointerId);
+        return;
+      }
       autoFollow = false; panInertia = null;
       drag = { x: event.clientX, y: event.clientY, cx: camX, cy: camY, id: event.pointerId, moved: false, lastX: event.clientX, lastY: event.clientY, lastTime: performance.now(), vx: 0, vy: 0 };
       canvas.setPointerCapture?.(event.pointerId);
@@ -4708,6 +4733,15 @@
         const resident = overviewResidentAt(event.offsetX, event.offsetY);
         const nextHover = resident?.id || null;
         if (overviewHover !== nextHover) { overviewHover = nextHover; draw(); }
+        return;
+      }
+      if (drag.overview) {
+        const { left, top, mapWidth, mapHeight } = overviewBounds();
+        if (event.offsetX >= left - 5 && event.offsetX <= left + mapWidth + 5
+          && event.offsetY >= top - 5 && event.offsetY <= top + mapHeight + 19) {
+          drag.moved = true;
+          moveOverviewCamera(event.offsetX, event.offsetY);
+        }
         return;
       }
       const now = performance.now(), dx = event.clientX - drag.x, dy = event.clientY - drag.y;
@@ -4723,8 +4757,8 @@
     };
     const up = event => {
       if (drag?.id !== event.pointerId) return;
-      if (drag.moved) {
-        suppressClickUntil = performance.now() + 100;
+      if (drag.moved) suppressClickUntil = performance.now() + 100;
+      if (!drag.overview && drag.moved) {
         const speed = Math.hypot(drag.vx, drag.vy);
         if (!reduceMotion && speed > .12) panInertia = { vx: drag.vx, vy: drag.vy };
       }
