@@ -1674,6 +1674,12 @@
     // 0/4 loop seam. This avoids a tiny foot-speed reversal when a distance
     // phase wraps from 3.99 back to 0.
     const passStep = (1 - Math.cos(phase * Math.PI / 2)) * movementBlend * 0.325 * strideScale * movingLegFactor;
+    // A resident-specific idle breath reaches the contact shadow as a barely
+    // perceptible pressure change. It stays centered on the foot anchor, follows
+    // the existing idle harmonic, and disappears as soon as walking or work wins.
+    const idleShadowPulse = !activity && stopped
+      ? Math.sin(idlePhase * breathingProfile[0] * Math.PI / 2 + breathingProfile[2]) * breathingProfile[1] * 0.55
+      : 0;
     // Let the contact shadow breathe with the stride instead of leaving a
     // perfectly static oval under a moving body. The small range keeps feet
     // grounded while making the gait read continuously between logical frames.
@@ -1682,8 +1688,8 @@
     // oval broaden and flatten slightly as a resident bends, and let heavy tool
     // impacts add a tiny compression pulse; both remain centered on the foot
     // anchor, so the shadow never drifts with the upper-body pose.
-    const shadowWidth = 8 + stride * 0.45 + postureBlend * 0.7 + toolImpact * 0.45;
-    const shadowDepth = 2 - stride * 0.12 - postureBlend * 0.22 - toolImpact * 0.12;
+    const shadowWidth = 8 + stride * 0.45 + postureBlend * 0.7 + toolImpact * 0.45 + idleShadowPulse;
+    const shadowDepth = 2 - stride * 0.12 - postureBlend * 0.22 - toolImpact * 0.12 - idleShadowPulse * 0.06;
     const highlightWidth = 6 + stride * 0.25 + postureBlend * 0.35;
     const highlightDepth = 1 - stride * 0.04 - postureBlend * 0.08;
     ctx.save();
