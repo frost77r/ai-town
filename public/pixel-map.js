@@ -2514,21 +2514,30 @@
         add(`building ${building?.id || '(unknown)'} has invalid door or access coordinates`);
         continue;
       }
+      const footprintShapeValid = Number.isInteger(building.x) && Number.isInteger(building.y)
+        && Number.isInteger(building.w) && Number.isInteger(building.h) && building.w > 0 && building.h > 0;
+      if (!footprintShapeValid) {
+        add(`building ${building.id} has invalid footprint dimensions`);
+        continue;
+      }
       const footprintValid = inBounds(building.x, building.y) && inBounds(building.x + building.w - 1, building.y + building.h - 1);
-      if (!footprintValid) add(`building ${building.id} footprint is out of bounds`);
+      if (!footprintValid) {
+        add(`building ${building.id} footprint is out of bounds`);
+        continue;
+      }
       for (let y = building.y; y < building.y + building.h; y += 1) for (let x = building.x; x < building.x + building.w; x += 1) {
         if (tiles[y]?.[x] !== 'h') add(`building ${building.id} footprint is not solid at ${x},${y}`);
       }
       if (!inBounds(door.x, door.y) || door.x < building.x || door.x >= building.x + building.w || door.y < building.y || door.y >= building.y + building.h) add(`building door ${building.id} is outside its footprint`);
       if (tiles[door.y]?.[door.x] !== 'h') add(`building door ${building.id} is not solid`);
-      if (!inBounds(entry.access.x, entry.access.y)) add(`building access ${building.id} is out of bounds`);
-      if (Math.abs(door.x - entry.access.x) + Math.abs(door.y - entry.access.y) !== 1) add(`building access ${building.id} is not adjacent to its door`);
-      const expectedFacing = Math.abs(entry.access.x - door.x) > Math.abs(entry.access.y - door.y)
-        ? (entry.access.x < door.x ? 'left' : 'right')
-        : (entry.access.y < door.y ? 'up' : 'down');
+      if (!inBounds(access.x, access.y)) add(`building access ${building.id} is out of bounds`);
+      if (Math.abs(door.x - access.x) + Math.abs(door.y - access.y) !== 1) add(`building access ${building.id} is not adjacent to its door`);
+      const expectedFacing = Math.abs(access.x - door.x) > Math.abs(access.y - door.y)
+        ? (access.x < door.x ? 'left' : 'right')
+        : (access.y < door.y ? 'up' : 'down');
       if (entry.facing !== expectedFacing) add(`building ${building.id} entry facing does not point outward`);
-      if (tiles[entry.access.y]?.[entry.access.x] !== 'r') add(`building access ${building.id} is not on a road`);
-      if (!(pathTileIndex[coordKey(entry.access)] || []).some((candidate) => candidate.pathId === `${building.id}-doorstep`)) add(`building access ${building.id} has no doorstep path`);
+      if (tiles[access.y]?.[access.x] !== 'r') add(`building access ${building.id} is not on a road`);
+      if (!(pathTileIndex[coordKey(access)] || []).some((candidate) => candidate.pathId === `${building.id}-doorstep`)) add(`building access ${building.id} has no doorstep path`);
     }
     const indexedPathTileIds = Object.keys(pathTilesById);
     if (indexedPathTileIds.length !== paths.length
