@@ -1871,6 +1871,29 @@
         ctx.fillStyle = '#7eaa62'; ctx.fillRect(x - 27, y - 8, 2, 7); ctx.fillRect(x - 25, y - 10, 2, 9);
       }
     }
+    function drawParkPetals(now = elapsed) {
+      const season = String(state?.season || '').toLowerCase();
+      if (!['spring', '春'].includes(season)) return;
+      const park = anchors.park;
+      if (!park) return;
+      const seconds = reduceMotion ? 0 : now / 1000;
+      ctx.save();
+      // Sparse blossom petals drift only through the open park clearing. Their
+      // small fixed orbit keeps them decorative: no collision, hit target, or
+      // resident route is added, and reduced-motion users get a still accent.
+      for (let i = 0; i < 7; i += 1) {
+        const seed = i * 7.31;
+        const x = park.x * tile + Math.sin(seed + seconds * .32) * 23 + Math.sin(seed * .7) * 5;
+        const y = (park.y + 1) * tile + Math.cos(seed * 1.3 + seconds * .24) * 15;
+        const alpha = .34 + (Math.sin(seed + seconds * .8) + 1) * .12;
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = i % 3 === 0 ? '#f4d2c6' : '#f1c3bf';
+        ctx.fillRect(Math.round(x), Math.round(y), 2, 1);
+        ctx.fillStyle = '#fff0d5';
+        ctx.fillRect(Math.round(x) + 1, Math.round(y), 1, 1);
+      }
+      ctx.restore();
+    }
     function drawBuildingMotion(now) {
       const seconds = reduceMotion ? 0 : now / 1000;
       ctx.save();
@@ -2647,6 +2670,7 @@
       drawAmbient(elapsed);
       drawStreetLights(state.gameTime, now);
       drawBuildingMotion(elapsed);
+      drawParkPetals(elapsed);
       drawMarketAwning(elapsed);
       drawTownEvents(elapsed);
       const actors = [];
