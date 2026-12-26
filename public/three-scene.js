@@ -1303,7 +1303,7 @@ function updateResidents(delta = 1 / 60, visualDelta = delta) {
       const nextDx = nextTarget.x - waypoint.x, nextDz = nextTarget.z - waypoint.z;
       const nextLength = Math.hypot(nextDx, nextDz);
       const anticipation = Math.min(Math.max(0.12, cruiseSpeed * 0.16), Math.max(0.04, nextLength * 0.45));
-      const turnBlend = THREE.MathUtils.clamp(1 - distance / anticipation, 0, 1);
+      const turnBlend = THREE.MathUtils.smoothstep(1 - distance / anticipation, 0, 1);
       if (nextLength > 1e-5 && turnBlend > 0) {
         headingX = desiredX * (1 - turnBlend) + (nextDx / nextLength) * turnBlend;
         headingZ = desiredZ * (1 - turnBlend) + (nextDz / nextLength) * turnBlend;
