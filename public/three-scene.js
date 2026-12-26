@@ -35,7 +35,7 @@ const residentSlots = {
 };
 
 let state = null;
-let scene, camera, renderer, controls, world, clock, raf = 0;
+let scene, camera, renderer, controls, world, clock, raf = null;
 let visualTime = 0;
 const cameraDampingAt60Hz = 0.05;
 let ready = false;
@@ -1411,7 +1411,8 @@ function resolveClick(event) {
   const element = document.querySelector(`[data-${target.kind === 'resident' ? 'resident' : 'location'}="${CSS.escape(target.id)}"]`); element?.click();
 }
 function render() {
-  if (!renderer || !scene || document.hidden) { raf = 0; return; }
+  raf = null;
+  if (!renderer || !scene || document.hidden) return;
   const rawDelta = Math.max(clock.getDelta(), 0);
   // Keep physical movement bounded after a long frame, but let the shared
   // animation clock account for all visible time. Otherwise a single 200 ms
@@ -1428,7 +1429,7 @@ function render() {
   // damping and direct input can still request another frame when needed.
   raf = state && !state.paused && !reduceMotion
     ? requestAnimationFrame(render)
-    : (controlsChanged ? requestAnimationFrame(render) : 0);
+    : (controlsChanged ? requestAnimationFrame(render) : null);
 }
 function resetCamera() {
   if (!camera || !controls) return;
@@ -1437,7 +1438,7 @@ function resetCamera() {
   onControlChange();
 }
 function onControlChange() {
-  if (ready && !raf && !document.hidden) raf = requestAnimationFrame(render);
+  if (ready && raf === null && !document.hidden) raf = requestAnimationFrame(render);
 }
 function onPointerDown(event) {
   pointerSequence++;
@@ -1513,7 +1514,7 @@ async function loadStateAssets() {
 function onMotionPreferenceChange(event) {
   reduceMotion = event.matches;
   if (reduceMotion && state && !state.paused) updateResidents();
-  if (ready && !raf && !document.hidden) render();
+  if (ready && raf === null && !document.hidden) render();
 }
 function resize() {
   if (!renderer || !camera) return;
@@ -1541,17 +1542,17 @@ function resize() {
   );
   camera.updateProjectionMatrix();
   if (sizeChanged) renderer.setSize(width, height, false);
-  if (!raf && !document.hidden) { projectOverlays(); renderer.render(scene, camera); }
+  if (raf === null && !document.hidden) { projectOverlays(); renderer.render(scene, camera); }
 }
 function onVisibilityChange() {
-  if (document.hidden) { if (raf) cancelAnimationFrame(raf); raf = 0; return; }
+  if (document.hidden) { if (raf !== null) cancelAnimationFrame(raf); raf = null; return; }
   // Discard time spent in a background tab so the capped next frame cannot jump.
   clock?.getDelta();
-  if (ready && !raf) render();
+  if (ready && raf === null) render();
 }
 document.addEventListener('visibilitychange', onVisibilityChange);
-window.addEventListener('pagehide', () => { if (raf) cancelAnimationFrame(raf); raf = 0; });
+window.addEventListener('pagehide', () => { if (raf !== null) cancelAnimationFrame(raf); raf = null; });
 window.addEventListener('pageshow', onVisibilityChange);
-window.TownScene = { update(nextState) { if (state?.paused && !nextState?.paused) clock?.getDelta(); state = nextState; if (ready) { loadStateAssets(); if (!state.paused && !raf && !document.hidden) render(); else if (state.paused && raf) { cancelAnimationFrame(raf); raf = 0; render(); } } }, init };
+window.TownScene = { update(nextState) { if (state?.paused && !nextState?.paused) clock?.getDelta(); state = nextState; if (ready) { loadStateAssets(); if (!state.paused && raf === null && !document.hidden) render(); else if (state.paused && raf !== null) { cancelAnimationFrame(raf); raf = null; render(); } } }, init };
 window.addEventListener('town-state', (event) => window.TownScene.update(event.detail));
 init();
