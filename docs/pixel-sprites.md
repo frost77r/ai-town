@@ -1,5 +1,21 @@
 # 2D 像素居民精灵
 
+### 第 135 轮：宽台词不被 Canvas 横向压扁
+
+上一轮为气泡换行增加了场景可控宽度。本轮补上宽字形的最后一道可读性保护：气泡文字不再把 `fillText` 的 `maxWidth` 设成外壳宽度，避免在浏览器字体度量异常、外壳触及 512px 安全上限时，Canvas 进一步横向压缩已保留的 grapheme。常规台词仍按测量宽度换行并完整落在气泡内；截断预算、气泡宽度安全上限、圆角白底尾巴、身份色、淡出及旧调用签名不变。仅修改 `public/pixel-sprites.js` 与本文档。
+
+#### 验证
+
+`node --check public/pixel-sprites.js`、`npm test` 与 `git diff --check`。
+
+### 第 134 轮：对话气泡支持按场景收窄换行宽度
+
+上一轮处理了极宽字形被 Canvas 横向压缩的问题。本轮补上场景布局需要的另一侧控制：`drawBubble` 的可选参数新增 `maxTextWidth`，可让多人错位或靠近画布边缘的气泡主动收窄换行；默认仍为 84px，传入值限制在 24–480px，缺省/非数值继续走默认值。仍先按最多 20 个 grapheme 截断并保留已接受文字，实际气泡继续按行宽自然扩展（上限 512px）；尾巴锚点、淡出、身份色和旧调用签名不变。仅修改 `public/pixel-sprites.js` 与本文档。
+
+#### 验证
+
+`node --check public/pixel-sprites.js`、`npm test` 与 `git diff --check`。
+
 ### 第 133 轮：地面物品阴影不污染外部路径
 
 上一轮聚焦宽字形气泡。本轮修正独立 `drawItem` 的椭圆接触阴影：Canvas 的当前路径不属于 `save/restore`，旧实现未先 `beginPath()`，调用方若在物品绘制前留下未完成路径，阴影的 `fill()` 可能把那条外部路径一并填充；没有 `ellipse()` 的降级 Canvas 也会无意义地调用 `fill()`。现在阴影从干净路径开始，并只在椭圆分支填充，像素物件、数量牌、浮动相位与公开接口不变。仅修改 `public/pixel-sprites.js` 与本文档。

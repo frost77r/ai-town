@@ -2947,7 +2947,11 @@
     ctx.font = '10px sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    const maxWidth = 84;
+    const requestedTextWidth = finiteNumber(safeOption(opts, 'maxTextWidth'), 84);
+    // Bubble callers can reserve space around neighbors or near the viewport
+    // edge. Keep the default compact, but bound the requested wrap width so a
+    // stale layout value cannot create an unbounded canvas path or text run.
+    const maxWidth = Math.max(24, Math.min(480, requestedTextWidth));
     const bubbleText = cleanText(text, 21);
     const textUnitsForBubble = textUnits(bubbleText, 21);
     const wasLimited = textUnitsForBubble.length > 20;
@@ -3050,7 +3054,11 @@
     const lineSpacing = 10;
     const firstLineY = y + height / 2 - ((labelLines.length - 1) * lineSpacing) / 2;
     labelLines.forEach((part, index) => {
-      ctx.fillText(part, bubbleX, firstLineY + index * lineSpacing, width - 8);
+      // The measured shell normally fits each line. For exceptional glyph metrics
+      // beyond the 512px shell safety ceiling, do not ask Canvas to horizontally
+      // squeeze the speech text: preserving legibility is better than clipping it
+      // to an artificial width.
+      ctx.fillText(part, bubbleX, firstLineY + index * lineSpacing);
     });
     ctx.restore();
   }
