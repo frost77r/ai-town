@@ -1498,6 +1498,19 @@
   };
   // Activity gestures share the caller-owned phase while each resident keeps a
   // subtle timing, weight, and hand-side signature for readable individuality.
+  const ornamentRhythms = {
+    soft: [0.18, 0.2], measured: [0.12, 1.1], floating: [0.24, 2.2], grounded: [0.10, 0.7],
+    bright: [0.21, 1.8], steady: [0.14, 2.8], lively: [0.26, 0.4], wide: [0.16, 2.4],
+    light: [0.20, 1.3], brisk: [0.23, 3.0], careful: [0.11, 1.5], formal: [0.13, 2.0]
+  };
+  // Tiny planted-foot fidgets make a long idle feel lived-in without turning it
+  // into a walk cycle. Each resident gets a different period offset and lift.
+  const idleFootRhythms = {
+    soft: [0.22, 0.10], measured: [0.34, 1.2], floating: [0.16, 2.4], grounded: [0.12, 0.6],
+    bright: [0.28, 1.7], steady: [0.18, 2.9], lively: [0.36, 0.3], wide: [0.20, 2.1],
+    light: [0.25, 1.0], brisk: [0.31, 3.0], careful: [0.14, 1.5], formal: [0.17, 2.5]
+  };
+
   const activityRhythms = {
     soft: [0.08, 0.92, 0.94, -0.16, -0.35], measured: [0.42, 1.02, 1.04, 0.10, 0.2], floating: [0.72, 0.78, 0.82, 0.18, 0.5], grounded: [1.02, 1.08, 1.14, -0.12, -0.1],
     bright: [1.34, 1.12, 1.08, 0.16, 0.4], steady: [1.66, 0.88, 0.96, -0.08, -0.45], lively: [1.92, 1.20, 1.16, 0.22, 0.55], wide: [2.18, 1.06, 1.10, -0.18, -0.2],
@@ -1650,12 +1663,23 @@
     // movement and seated/grounded poses so it never fights their planted feet.
     const idleLean = idleProfile[0] * (1 - movementBlend) * (1 - postureBlend);
     const idleArmSettle = idleProfile[1] * (1 - movementBlend) * (1 - postureBlend);
+    const idleFootRhythm = idleFootRhythms[p.walkStyle] || [0.18, 0];
+    // Shift one foot just a fraction, then return it to neutral with a smooth
+    // periodic envelope. Activity and gait masks keep the foot plant intact.
+    const idleFootShift = Math.sin(idlePhase * Math.PI / 2 + idleFootRhythm[1])
+      * idleFootRhythm[0] * (1 - movementBlend) * (1 - postureBlend) * (activity ? 0 : 1);
     // The middle beat is a passing pose rather than a duplicate standing pose.
     // Use a raised cosine instead of a half-cycle sine: it narrows the stance at
     // phase 2 while both position and velocity return to the same value at the
     // 0/4 loop seam. This avoids a tiny foot-speed reversal when a distance
     // phase wraps from 3.99 back to 0.
     const passStep = (1 - Math.cos(phase * Math.PI / 2)) * movementBlend * 0.325 * strideScale * movingLegFactor;
+    // A resident-specific idle breath reaches the contact shadow as a barely
+    // perceptible pressure change. It stays centered on the foot anchor, follows
+    // the existing idle harmonic, and disappears as soon as walking or work wins.
+    const idleShadowPulse = !activity && stopped
+      ? Math.sin(idlePhase * breathingProfile[0] * Math.PI / 2 + breathingProfile[2]) * breathingProfile[1] * 0.55
+      : 0;
     // Let the contact shadow breathe with the stride instead of leaving a
     // perfectly static oval under a moving body. The small range keeps feet
     // grounded while making the gait read continuously between logical frames.
@@ -1664,8 +1688,8 @@
     // oval broaden and flatten slightly as a resident bends, and let heavy tool
     // impacts add a tiny compression pulse; both remain centered on the foot
     // anchor, so the shadow never drifts with the upper-body pose.
-    const shadowWidth = 8 + stride * 0.45 + postureBlend * 0.7 + toolImpact * 0.45;
-    const shadowDepth = 2 - stride * 0.12 - postureBlend * 0.22 - toolImpact * 0.12;
+    const shadowWidth = 8 + stride * 0.45 + postureBlend * 0.7 + toolImpact * 0.45 + idleShadowPulse;
+    const shadowDepth = 2 - stride * 0.12 - postureBlend * 0.22 - toolImpact * 0.12 - idleShadowPulse * 0.06;
     const highlightWidth = 6 + stride * 0.25 + postureBlend * 0.35;
     const highlightDepth = 1 - stride * 0.04 - postureBlend * 0.08;
     ctx.save();
@@ -2032,7 +2056,7 @@
     const rect = (x, y, w, h, color) => { ctx.fillStyle = color; ctx.fillRect(x - 8, y - 20, w, h); };
     const outlineColor = outlineFor(p);
     const outlineRect = (x, y, w, h) => rect(x, y, w, h, outlineColor);
-    const leg = (gaitStep + activitySway) * movingLegFactor;
+    const leg = (gaitStep + activitySway) * movingLegFactor + idleFootShift;
     const footLeg = leg + passStep;
     const arm = (-gaitArm + workReach - activitySway * 0.5) * movingLegFactor + idleArmSettle + idleSway * 0.10;
     // Ground-work crouches lower the torso, head, arms and props as one unit,
@@ -2309,7 +2333,10 @@
     // Loose accessories share the movement envelope rather than staying pasted to
     // the torso. Keep the sway subtle so a walking bag/scarf follows the same
     // continuous gait without changing the resident's foot anchor.
-    const accessorySway = gait * 0.38 + (working ? workReach * 0.16 : 0);
+    const ornamentRhythm = ornamentRhythms[p.walkStyle] || [0.14, 0];
+    const idleAccessorySway = Math.sin(idlePhase * Math.PI / 2 * 2 + ornamentRhythm[1])
+      * ornamentRhythm[0] * (1 - movementBlend) * (activity ? 0 : 1);
+    const accessorySway = gait * 0.38 + (working ? workReach * 0.16 : 0) + idleAccessorySway;
     if (p.style === 'bob' || p.style === 'long') rect(2, 6 + hairDrift, 2, 5, p.hair);
     if (p.style === 'long') rect(12, 6 - hairDrift, 2, 5, p.hair);
     if (p.style === 'pony') rect(12, 4 + hairDrift, 2, 4, p.hair);
