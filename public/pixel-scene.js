@@ -1849,6 +1849,13 @@
         ctx.fillStyle = '#8a6245'; ctx.fillRect(wx - 2, wy + 7, tile - 2, 2);
         ctx.fillStyle = '#e8d28d'; ctx.fillRect(wx, wy, tile - 6, 6);
         ctx.fillStyle = '#fff0b1'; ctx.fillRect(wx + 1, wy + 1, 2, 2);
+        // A fine wooden crossbar gives the broad panes a hand-built sash and
+        // keeps each window legible against its warm wall at town-view scale.
+        // It remains entirely within the existing pane and does not affect hits.
+        ctx.fillStyle = '#98734e'; ctx.globalAlpha = .72;
+        ctx.fillRect(wx + Math.floor((tile - 6) / 2), wy, 1, 6);
+        ctx.fillRect(wx, wy + 3, tile - 6, 1);
+        ctx.globalAlpha = 1;
         if ((facadeSeed + windowIndex) % 2 === 0) {
           ctx.fillStyle = '#92704e';
           ctx.fillRect(wx - 2, wy + 2, 2, 3);
