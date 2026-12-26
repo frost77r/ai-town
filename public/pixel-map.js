@@ -823,8 +823,8 @@
         segment,
         from: motion.steps[segment.startIndex],
         to: motion.steps[segment.endIndex],
-        previous: motion.segments[index - 1] || null,
-        next: motion.segments[index + 1] || null,
+        previous: entries[index - 1] || null,
+        next: null,
       };
       entries.push(entry);
       for (let stepIndex = segment.startIndex; stepIndex <= segment.endIndex; stepIndex += 1) {
@@ -833,6 +833,10 @@
         if (!byTile[key]) byTile[key] = [];
         byTile[key].push(entry);
       }
+    }
+    for (const entry of entries) {
+      entry.previous = entries[entry.index - 1] || null;
+      entry.next = entries[entry.index + 1] || null;
     }
     routeSegmentByKey[routeId] = entries;
     routeSegmentIndex[routeId] = byTile;
@@ -2338,6 +2342,20 @@
       }
     }
     let routeSegmentIndexEntries = 0;
+    const expectedRouteIds = new Set();
+    for (const from of locationIds) for (const to of locationIds) {
+      if (from === to) continue;
+      expectedRouteIds.add(`${from}:${to}`);
+    }
+    for (const routeId of Object.keys(routeMotionByKey)) {
+      if (!expectedRouteIds.has(routeId)) add(`location route ${routeId} has an unexpected motion directory`);
+    }
+    for (const routeId of Object.keys(routeSegmentByKey)) {
+      if (!expectedRouteIds.has(routeId)) add(`location route ${routeId} has an unexpected segment directory`);
+    }
+    for (const routeId of Object.keys(routeSegmentIndex)) {
+      if (!expectedRouteIds.has(routeId)) add(`location route ${routeId} has an unexpected segment tile index`);
+    }
     for (const from of locationIds) for (const to of locationIds) {
       if (from === to) continue;
       const routeId = `${from}:${to}`;
@@ -2632,8 +2650,8 @@
       autotileMask: autotileMasks[y][x],
       decoration: decorationIndex[key] || null,
       building: buildingTileIndex[key] || null,
-      paths: pathTileIndex[key] || [],
-      landmarks: landmarksByTile[key] || [],
+      paths: (pathTileIndex[key] || []).slice(),
+      landmarks: (landmarksByTile[key] || []).slice(),
     };
   };
   const mapQueries = {
