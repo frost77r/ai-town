@@ -3529,6 +3529,37 @@
           ctx.fillRect(left + x * cellW, top + y * cellH, Math.ceil(cellW), Math.ceil(cellH));
         }
       }
+      // Compact resource silhouettes make the overview communicate what each
+      // outdoor district is for: woodland canopy, cultivated beds, and quarry
+      // stones. Keep marks inside their source tile so roads and residents stay
+      // legible at every responsive minimap size.
+      const resourcePixel = Math.max(1, Math.min(3, Math.round(Math.min(cellW, cellH) * 0.72)));
+      for (const tree of treeTiles) {
+        const x = left + (tree.x + 0.5) * cellW, y = top + (tree.y + 0.5) * cellH;
+        ctx.fillStyle = '#294d35';
+        ctx.fillRect(Math.round(x - resourcePixel), Math.round(y - resourcePixel), resourcePixel * 2, resourcePixel * 2);
+        ctx.fillStyle = '#76a85a';
+        ctx.fillRect(Math.round(x - resourcePixel / 2), Math.round(y - resourcePixel / 2), resourcePixel, resourcePixel);
+      }
+      for (const bed of farmTiles) {
+        const x = left + bed.x * cellW, y = top + bed.y * cellH;
+        ctx.fillStyle = '#76523b';
+        ctx.fillRect(Math.floor(x), Math.floor(y), Math.max(1, Math.ceil(cellW)), Math.max(1, Math.ceil(cellH)));
+        ctx.fillStyle = '#c49a62';
+        ctx.fillRect(Math.floor(x), Math.floor(y + cellH * 0.38), Math.max(1, Math.ceil(cellW)), 1);
+      }
+      for (const crop of cropTiles) {
+        const x = left + (crop.x + 0.5) * cellW, y = top + (crop.y + 0.5) * cellH;
+        ctx.fillStyle = '#9fc36d';
+        ctx.fillRect(Math.round(x), Math.round(y - 1), Math.max(1, resourcePixel), Math.max(1, resourcePixel));
+      }
+      for (const mineral of mineralTiles) {
+        const x = left + (mineral.x + 0.5) * cellW, y = top + (mineral.y + 0.5) * cellH;
+        ctx.fillStyle = '#c5b5a0';
+        ctx.fillRect(Math.round(x - 1), Math.round(y - 1), 3, 3);
+        ctx.fillStyle = '#e8ddc8';
+        ctx.fillRect(Math.round(x), Math.round(y - 1), 1, 1);
+      }
       // Roads remain readable in the overview instead of disappearing beneath
       // the terrain colors; use the same route graph as resident navigation.
       ctx.strokeStyle = '#d7bd8b';
