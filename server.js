@@ -1095,11 +1095,11 @@ function narrativeFitsSettledAction(text, action, activity) {
   const category = activityCategory(action, activity);
   const claims = [
     { category: 'gather', pattern: /采集|砍树|挖矿|钓鱼|捡拾|摘.*(?:果|莓)/ },
-    { category: 'farming', pattern: /翻地|耕地|播种|浇水|照料.*田|收获作物/ },
+    { category: 'farming', pattern: /翻地|耕地|播种|浇水|照料.*田|收获(?:作物|了|到|一批)|收成/ },
     { category: 'craft', pattern: /制作|修理工具|合成/ },
     { category: 'trade', pattern: /购买|买(?:了|下|些|点|入)?|出售|卖(?:出|掉|了)?|交易|摆摊/ },
+    { category: 'gift', pattern: /送(?:给|了|出)(?:了)?|赠(?:给|送)|把.*礼物.*(?:给|送)|给(?:了)?[^，。！？]{0,12}(?:一份|一个|一件)?礼物/ },
     { category: 'explore', pattern: /探索|寻路|发现.*(?:小径|遗迹|线索)/ },
-    { category: 'social', pattern: /聊天|交谈|送给.*礼物|和.*(?:聊|说话)/ },
     { category: 'needs', pattern: /吃点东西|进食|吃了(?:一|些|点)/ },
     { category: 'work', pattern: /上课|授课|诊疗|备课|工作进度|专心工作/ },
     { category: 'rest', pattern: /休息|歇口气|放松|恢复精神/ },

@@ -567,12 +567,26 @@ test('model conversation speech cannot claim an unrelated settled action', async
   state.residents.mei.location = 'square';
   state.residents.jun.location = 'square';
 
-  const line = town.speechForSettledDecision(
-    town.RESIDENTS.find((resident) => resident.id === 'mei'),
-    { action: 'talk', target_resident: 'jun', activity: '找人聊天', say: '我刚买了豆种，今天还卖出几条鱼。' },
-    state.residents.mei,
-  );
-  assert.equal(line, '', 'contradictory generated speech is discarded for the safe dialogue fallback');
+  const mei = town.RESIDENTS.find((resident) => resident.id === 'mei');
+  const own = state.residents.mei;
+  const rejectedClaims = [
+    '我刚买了豆种，今天还卖出几条鱼。',
+    '我已经把田里的作物收获了，收成真不错。',
+    '刚才我把一份礼物送给了邻居。',
+    '我给了邻居一份礼物，大家都很开心。',
+  ];
+  for (const say of rejectedClaims) {
+    assert.equal(town.speechForSettledDecision(
+      mei,
+      { action: 'talk', target_resident: 'jun', activity: '找人聊天', say },
+      own,
+    ), '', `contradictory generated speech should be discarded: ${say}`);
+  }
+  assert.equal(town.speechForSettledDecision(
+    mei,
+    { action: 'talk', target_resident: 'jun', activity: '找人聊天', say: '以后想添些豆种。' },
+    own,
+  ), '以后想添些豆种。', 'non-claiming plans remain valid conversation topics');
 });
 
 test('model narrative is filtered against the actual clock and weather before publication', async () => {
