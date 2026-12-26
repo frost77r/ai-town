@@ -2708,17 +2708,30 @@
         if (i > 0 && Math.abs(step.x - steps[i - 1].x) + Math.abs(step.y - steps[i - 1].y) !== 1) add(`path ${path.id} has a non-adjacent traversal step`);
       }
     }
-    const expectedCrossingIds = ['north-wood-bridge', 'village-wood-bridge', 'south-wood-bridge'];
+    const expectedCrossings = [
+      { id: 'north-wood-bridge', name: '北木桥', bounds: { x: 39, y: 11, w: 9, h: 3 }, west: { x: 38, y: 12 }, east: { x: 48, y: 12 }, path: 'river-crossing-north' },
+      { id: 'village-wood-bridge', name: '村中木桥', bounds: { x: 39, y: 20, w: 9, h: 3 }, west: { x: 38, y: 21 }, east: { x: 48, y: 21 }, path: 'river-crossing-middle' },
+      { id: 'south-wood-bridge', name: '南木桥', bounds: { x: 39, y: 34, w: 9, h: 3 }, west: { x: 38, y: 35 }, east: { x: 48, y: 35 }, path: 'river-crossing-south' },
+    ];
+    const expectedCrossingIds = expectedCrossings.map((crossing) => crossing.id);
     if (crossings.length !== expectedCrossingIds.length
       || crossings.some((crossing, index) => crossing?.id !== expectedCrossingIds[index])) {
       add('crossing IDs do not match the canonical bridge order');
     }
     const crossingIds = new Set();
-    for (const crossing of crossings) {
+    for (const [crossingIndex, crossing] of crossings.entries()) {
+      const expected = expectedCrossings[crossingIndex];
       const crossingId = typeof crossing?.id === 'string' && crossing.id ? crossing.id : '(unknown)';
       if (crossingIds.has(crossingId)) add(`crossing ${crossingId} has a duplicate ID`);
       crossingIds.add(crossingId);
       if (typeof crossing?.name !== 'string' || !crossing.name.trim()) add(`crossing ${crossingId} has no name`);
+      if (expected && (crossing?.name !== expected.name || crossing?.path !== expected.path
+        || crossing?.bounds?.x !== expected.bounds.x || crossing?.bounds?.y !== expected.bounds.y
+        || crossing?.bounds?.w !== expected.bounds.w || crossing?.bounds?.h !== expected.bounds.h
+        || crossing?.west?.x !== expected.west.x || crossing?.west?.y !== expected.west.y
+        || crossing?.east?.x !== expected.east.x || crossing?.east?.y !== expected.east.y)) {
+        add(`crossing ${crossingId} does not match its canonical bridge definition`);
+      }
       const bounds = crossing?.bounds;
       const west = crossing?.west;
       const east = crossing?.east;
