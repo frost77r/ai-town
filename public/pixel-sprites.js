@@ -2852,8 +2852,14 @@
     // cue remains crisp instead of landing on a half-pixel Canvas stroke.
     if (accentColor) {
       const stitchWidth = Math.min(12, width - 14);
+      const stitchX = bubbleX - stitchWidth / 2;
+      // Give the identity cue a two-pixel embroidered edge rather than a
+      // hairline: at normal zoom the resident color stays visible, and both
+      // rows remain integer-aligned when the camera interpolates.
       ctx.fillStyle = accentColor;
-      ctx.fillRect(bubbleX - stitchWidth / 2, y + 1, stitchWidth, 1);
+      ctx.fillRect(stitchX, y + 1, stitchWidth, 2);
+      ctx.fillStyle = 'rgba(255,255,255,.42)';
+      ctx.fillRect(stitchX + 1, y + 1, Math.max(1, stitchWidth - 2), 1);
     }
     ctx.fillStyle = '#3b352e'; ctx.fillText(label, bubbleX, y + height / 2, width - 8);
     ctx.restore();
