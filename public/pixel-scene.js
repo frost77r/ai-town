@@ -1796,6 +1796,16 @@
         ctx.fillStyle = '#52704d'; ctx.fillRect(x + 5, y + 12, 7, 7); ctx.fillRect(x + w - 12, y + 12, 7, 7);
         ctx.fillStyle = '#d4a65b'; ctx.fillRect(x + 7, y + 13, 1, 5); ctx.fillRect(x + 10, y + 13, 1, 5);
         ctx.fillRect(x + w - 10, y + 13, 1, 5); ctx.fillRect(x + w - 7, y + 13, 1, 5);
+        // A few uneven book spines make the lower library bays read as shelves,
+        // while staying inside the existing façade panels and away from the door.
+        ctx.fillStyle = '#3f5b45';
+        ctx.fillRect(x + 6, y + 18, 5, 1); ctx.fillRect(x + w - 11, y + 18, 5, 1);
+        ctx.fillStyle = '#d48a62';
+        ctx.fillRect(x + 6, y + 14, 1, 4); ctx.fillRect(x + 9, y + 15, 1, 3);
+        ctx.fillStyle = '#e2c06a';
+        ctx.fillRect(x + 8, y + 14, 1, 4); ctx.fillRect(x + w - 10, y + 15, 1, 3);
+        ctx.fillStyle = '#8eb38a';
+        ctx.fillRect(x + w - 8, y + 14, 1, 4); ctx.fillRect(x + w - 6, y + 13, 1, 5);
       } else if (id === 'market') {
         ctx.fillStyle = '#e1bc62'; ctx.fillRect(x + 1, y + 2, 16, 5); ctx.fillRect(x + w - 17, y + 2, 16, 5);
         ctx.fillStyle = '#b85d4b'; ctx.fillRect(x + 5, y + 2, 4, 5); ctx.fillRect(x + w - 13, y + 2, 4, 5);
