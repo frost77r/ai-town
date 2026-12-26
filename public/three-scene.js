@@ -176,9 +176,16 @@ function activityValue(value, depth = 0) {
 function activityKey(value) {
   return String(activityValue(value) ?? '').toLowerCase().trim();
 }
+const ACTIVITY_WORK_NAMES = ['work', 'working'];
+const ACTIVITY_TALK_NAMES = ['talk', 'talking', 'chat', 'conversation'];
+const ACTIVITY_REST_NAMES = ['rest', 'resting'];
+const ACTIVITY_SLEEP_NAMES = ['sleep', 'sleeping'];
 function activityMatches(value, names) {
   const key = activityKey(value);
-  return names.includes(key) || names.some((name) => key.startsWith(`${name}:`) || key.startsWith(`${name}-`) || key.startsWith(`${name} `));
+  for (const name of names) {
+    if (key === name || key.startsWith(`${name}:`) || key.startsWith(`${name}-`) || key.startsWith(`${name} `)) return true;
+  }
+  return false;
 }
 function makeMaterial(color, roughness = 0.9) { return new THREE.MeshStandardMaterial({ color, roughness, metalness: 0.02 }); }
 function addGround() {
@@ -1426,10 +1433,10 @@ function updateResidents(delta = 1 / 60, visualDelta = delta) {
     const parts = model.userData.parts || {};
     const activity = def.activity;
     const action = def.action;
-    const working = activityMatches(activity, ['work', 'working']) || activityMatches(action, ['work', 'working']);
-    const talking = activityMatches(activity, ['talk', 'talking', 'chat', 'conversation']) || activityMatches(action, ['talk', 'talking', 'chat', 'conversation']);
-    const resting = activityMatches(activity, ['rest', 'resting']) || activityMatches(action, ['rest', 'resting']);
-    const sleeping = activityMatches(activity, ['sleep', 'sleeping']) || activityMatches(action, ['sleep', 'sleeping']);
+    const working = activityMatches(activity, ACTIVITY_WORK_NAMES) || activityMatches(action, ACTIVITY_WORK_NAMES);
+    const talking = activityMatches(activity, ACTIVITY_TALK_NAMES) || activityMatches(action, ACTIVITY_TALK_NAMES);
+    const resting = activityMatches(activity, ACTIVITY_REST_NAMES) || activityMatches(action, ACTIVITY_REST_NAMES);
+    const sleeping = activityMatches(activity, ACTIVITY_SLEEP_NAMES) || activityMatches(action, ACTIVITY_SLEEP_NAMES);
     const activityBlendStep = directPosition || paused ? 1 : 1 - Math.exp(-turnRateStep * 9);
     const workBlend = (model.userData.workBlend || 0)
       + ((working ? 1 : 0) - (model.userData.workBlend || 0)) * activityBlendStep;
