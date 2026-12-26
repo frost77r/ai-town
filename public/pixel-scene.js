@@ -3634,14 +3634,22 @@
           ctx.beginPath(); ctx.arc(px, py, hovered ? 6 : 5, 0, Math.PI * 2); ctx.stroke();
         }
         if (hovered) {
-          const label = String(resident.name || resident.id || '居民').slice(0, 10);
+          const name = String(resident.name || resident.id || '居民').slice(0, 10);
+          const moving = !!walk && elapsed - walk.start < walk.duration;
+          const action = activityText(resident.activity || resident.action || '') || (moving ? '正在路上' : '观察小镇');
+          const actionKey = String(action).toLowerCase();
+          const destination = walk?.destination;
+          const destinationName = map.buildingById?.[destination]?.name || placeNames[destination] || resident.currentLocation || destination || '';
+          const actionLabel = moving || actionKey === 'move' ? `前往${destinationName}`
+            : ({ talk: '正在聊天', work: '正在工作', rest: '正在休息', sleep: '正在睡觉', wake: '刚刚醒来' }[actionKey] || String(action)).slice(0, 14);
+          const label = `${name} · ${actionLabel}`;
           ctx.font = '9px sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-          const labelWidth = Math.ceil(ctx.measureText(label).width) + 8;
+          const labelWidth = Math.ceil(ctx.measureText(label).width) + 10;
           const labelX = clamp(px + 6, left + 2, left + mapWidth - labelWidth - 2);
-          const labelY = clamp(py - 7, top + 7, top + mapHeight - 7);
-          ctx.fillStyle = '#26392df2'; ctx.fillRect(labelX, labelY - 7, labelWidth, 14);
-          ctx.strokeStyle = '#f8e8b2'; ctx.lineWidth = 1; ctx.strokeRect(labelX + .5, labelY - 6.5, labelWidth - 1, 13);
-          ctx.fillStyle = '#fff7d8'; ctx.fillText(label, labelX + 4, labelY, labelWidth - 8);
+          const labelY = clamp(py - 11, top + 12, top + mapHeight - 2);
+          ctx.fillStyle = '#26392df2'; ctx.fillRect(labelX, labelY - 8, labelWidth, 16);
+          ctx.strokeStyle = '#f8e8b2'; ctx.lineWidth = 1; ctx.strokeRect(labelX + .5, labelY - 7.5, labelWidth - 1, 15);
+          ctx.fillStyle = '#fff7d8'; ctx.fillText(label, labelX + 5, labelY, labelWidth - 10);
         }
       }
       const scale = Math.min(width / (cols * tile), height / (rows * tile)) * zoom;
