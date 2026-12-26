@@ -2791,16 +2791,31 @@
     const pointerX = Math.max(x + 6, Math.min(x + width - 6, tailX));
     ctx.fillStyle = '#fffdf4'; ctx.strokeStyle = '#564b3d'; ctx.lineWidth = 1;
     ctx.beginPath();
-    if (typeof ctx.roundRect === 'function') ctx.roundRect(x, y, width, height, 5);
-    else {
-      // Keep the bubble rounded on older Canvas implementations too.
-      const radius = Math.min(5, width / 2, height / 2);
-      ctx.moveTo(x + radius, y);
-      ctx.lineTo(x + width - radius, y); ctx.quadraticCurveTo(x + width, y, x + width, y + radius);
-      ctx.lineTo(x + width, y + height - radius); ctx.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
-      ctx.lineTo(x + radius, y + height); ctx.quadraticCurveTo(x, y + height, x, y + height - radius);
-      ctx.lineTo(x, y + radius); ctx.quadraticCurveTo(x, y, x + radius, y);
-    }
+    // Use stepped pixel corners instead of Canvas roundRect's antialiased arc.
+    // Integer-sized ledges keep the balloon crisp at the town's pixel scale,
+    // while the four-pixel corner radius still reads as a soft speech bubble.
+    const radius = Math.min(5, Math.floor(width / 4), Math.floor(height / 4));
+    ctx.moveTo(x + radius, y);
+    ctx.lineTo(x + width - radius, y);
+    ctx.lineTo(x + width - radius + 1, y + 1);
+    ctx.lineTo(x + width - 2, y + 1);
+    ctx.lineTo(x + width - 2, y + radius - 1);
+    ctx.lineTo(x + width - 1, y + radius);
+    ctx.lineTo(x + width - 1, y + height - radius);
+    ctx.lineTo(x + width - 2, y + height - radius + 1);
+    ctx.lineTo(x + width - 2, y + height - 2);
+    ctx.lineTo(x + width - radius, y + height - 2);
+    ctx.lineTo(x + width - radius - 1, y + height - 1);
+    ctx.lineTo(x + radius, y + height - 1);
+    ctx.lineTo(x + radius - 1, y + height - 2);
+    ctx.lineTo(x + 2, y + height - 2);
+    ctx.lineTo(x + 2, y + height - radius);
+    ctx.lineTo(x + 1, y + height - radius - 1);
+    ctx.lineTo(x + 1, y + radius);
+    ctx.lineTo(x + 2, y + radius - 1);
+    ctx.lineTo(x + 2, y + 1);
+    ctx.lineTo(x + radius, y);
+    ctx.closePath();
     // A restrained outer keyline separates the light balloon from bright
     // terrain; draw it first so the crisp inner border remains one pixel.
     ctx.strokeStyle = 'rgba(49,42,35,.42)'; ctx.lineWidth = 3; ctx.stroke();
