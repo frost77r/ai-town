@@ -2350,6 +2350,9 @@
       }
       if (entries.length !== motion.segments.length) add(`location route ${routeId} segment count does not match motion`);
       const expectedByTile = new Map();
+      const expectedMembershipByTile = new Map();
+      const indexedMembershipByTile = new Map(Object.entries(indexed).map(([key, bucket]) => [key, new Set(Array.isArray(bucket) ? bucket : [])]));
+      const entrySet = new Set(entries);
       for (let index = 0; index < entries.length; index += 1) {
         const entry = entries[index];
         const segment = motion.segments[index];
@@ -2363,10 +2366,14 @@
           const step = motion.steps[stepIndex];
           if (!step) continue;
           const key = `${step.x},${step.y}`;
-          if (!expectedByTile.has(key)) expectedByTile.set(key, []);
+          if (!expectedByTile.has(key)) {
+            expectedByTile.set(key, []);
+            expectedMembershipByTile.set(key, new Set());
+          }
           expectedByTile.get(key).push(entry);
-          const bucket = indexed[key] || [];
-          if (!bucket.includes(entry)) add(`location route ${routeId} segment ${index} is missing tile index ${step.x},${step.y}`);
+          expectedMembershipByTile.get(key).add(entry);
+          const indexedMembership = indexedMembershipByTile.get(key);
+          if (!indexedMembership?.has(entry)) add(`location route ${routeId} segment ${index} is missing tile index ${step.x},${step.y}`);
         }
       }
       for (const [key, bucket] of Object.entries(indexed)) {
@@ -2377,11 +2384,12 @@
         }
         routeSegmentIndexEntries += bucket.length;
         const expected = expectedByTile.get(key) || [];
+        const expectedMembership = expectedMembershipByTile.get(key);
         if (bucket.length !== expected.length || bucket.some((entry, index) => entry !== expected[index])) {
           add(`location route ${routeId} segment tile index ${key} has incorrect membership or order`);
         }
         for (const entry of bucket) {
-          if (!entries.includes(entry) || !expected.includes(entry)) {
+          if (!entrySet.has(entry) || !expectedMembership?.has(entry)) {
             add(`location route ${routeId} has an unexpected segment tile index ${key}`);
           }
         }
