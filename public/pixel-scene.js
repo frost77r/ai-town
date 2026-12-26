@@ -3481,9 +3481,7 @@
     }
     function drawOverviewMap() {
       if (!modernLegend) return;
-      const mapWidth = Math.min(120, Math.max(76, width * 0.28));
-      const mapHeight = mapWidth * rows / cols;
-      const left = 12, top = height - mapHeight - 34;
+      const { left, top, mapWidth, mapHeight } = overviewBounds();
       const cellW = mapWidth / cols, cellH = mapHeight / rows;
       ctx.save();
       ctx.fillStyle = '#26392de8';
@@ -3553,9 +3551,14 @@
       ctx.restore();
     }
     const overviewBounds = () => {
-      const mapWidth = Math.min(120, Math.max(76, width * 0.28));
+      const availableWidth = Math.max(1, width - 24);
+      const availableHeight = Math.max(1, height - 42);
+      const maxMapWidth = Math.min(availableWidth, availableHeight * cols / rows);
+      const mapWidth = Math.min(maxMapWidth, Math.max(Math.min(76, maxMapWidth), width * 0.28));
       const mapHeight = mapWidth * rows / cols;
-      return { left: 12, top: height - mapHeight - 34, mapWidth, mapHeight };
+      // Keep the minimap and its label inside short or narrow canvases.
+      const top = Math.max(4, height - mapHeight - 34);
+      return { left: Math.min(12, Math.max(0, width - mapWidth)), top, mapWidth, mapHeight };
     };
     const overviewResidentAt = (clientX, clientY) => {
       if (!modernLegend) return null;
