@@ -1618,6 +1618,12 @@
     const seatedBlend = seatedActivity ? activityBlend : 0;
     const groundWorkBlend = groundWorkActivity ? activityBlend : 0;
     const postureBlend = Math.max(seatedBlend, groundWorkBlend);
+    const shoulderCounterLean = -gaitLean * movementBlend * (1 - postureBlend) * 0.18;
+    // A working arm's reach is balanced by a barely visible shoulder settle.
+    // Reuse the caller-owned activity cycle so the counter-motion eases in/out
+    // with the pose and returns with matching velocity at the four-beat seam.
+    const activityShoulderSettle = -Math.sin(actionCycle * Math.PI * 2) * 0.084
+      * activityBlend * (1 - seatedBlend) * (1 - movementBlend * 0.75);
     const movingLegFactor = 1 - postureBlend;
     // Walking feet ease into a planted work/seated pose instead of switching
     // off at the final frame of an activity transition.
@@ -2052,7 +2058,7 @@
     // Keep the foot contact layer on the original anchor. Grounded work lowers
     // only the upper body below, rather than translating shoes away from the
     // contact shadow during the crouch.
-    ctx.translate(workLean + walkLean + idleLean + idleSway * 0.14, gaitBob + activityBob + toolImpact - idleBreath);
+    ctx.translate(workLean + walkLean + idleLean + shoulderCounterLean + activityShoulderSettle + idleSway * 0.14, gaitBob + activityBob + toolImpact - idleBreath);
     const rect = (x, y, w, h, color) => { ctx.fillStyle = color; ctx.fillRect(x - 8, y - 20, w, h); };
     const outlineColor = outlineFor(p);
     const outlineRect = (x, y, w, h) => rect(x, y, w, h, outlineColor);
