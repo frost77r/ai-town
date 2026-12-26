@@ -59,7 +59,7 @@
     const tile = map.tile || 16, cols = map.cols || 40, rows = map.rows || 28;
     let width = 1, height = 1, dpr = 1, zoom = 1, camX = 0, camY = 0;
     let aimZoom = 1, aimCamX = 0, aimCamY = 0;
-    let drag = null, suppressClickUntil = 0, raf = 0, last = null, elapsed = 0, visualElapsed = 0, activityElapsed = 0, pendingFrameDelta = 0, state;
+    let drag = null, suppressClickUntil = 0, raf = null, last = null, elapsed = 0, visualElapsed = 0, activityElapsed = 0, pendingFrameDelta = 0, state;
     const performanceNow = () => {
       try {
         const now = globalThis.performance?.now?.();
@@ -1939,14 +1939,14 @@
       return bubbles.size > 0;
     }
     function scheduleFrame() {
-      if (!raf && !document.hidden && !reduceMotion && (!state?.paused || cameraMoving() || hasLiveBubbles())) {
+      if (raf === null && !document.hidden && !reduceMotion && (!state?.paused || cameraMoving() || hasLiveBubbles())) {
         // Camera easing remains interactive while the simulation is paused.
         last = Math.max(visualElapsed, performanceNow());
         raf = requestAnimationFrame(frame);
       }
     }
     function frame(rawNow) {
-      raf = 0;
+      raf = null;
       const current = getState?.(); if (current) state = current;
       // Keep the RAF path subject to the same finite, monotonic wall-clock
       // guard as direct redraws. A malformed timestamp must not poison the
@@ -2024,9 +2024,9 @@
       if (!document.hidden && !reduceMotion && (!state?.paused || cameraMoving() || hasBubbles)) raf = requestAnimationFrame(frame);
     }
     const resumeFrame = () => {
+      if (raf !== null && (document.hidden || reduceMotion)) cancelAnimationFrame(raf);
       if (document.hidden || reduceMotion) {
-        if (raf) cancelAnimationFrame(raf);
-        raf = 0;
+        raf = null;
         // A queued hitch backlog predates the suspension; replaying it after a
         // long hidden-tab interval would make the first visible frames sprint.
         // The simulation clock is intentionally frozen while no RAF is running.
@@ -2150,7 +2150,7 @@
     document.addEventListener('visibilitychange', resumeFrame);
     canvas.__pixelSceneRefresh = refresh;
     canvas.__pixelSceneFollow = follow;
-    const cleanup = () => { disposed = true; cancelAnimationFrame(raf); resizeObserver?.disconnect(); window.removeEventListener('resize', resize); document.removeEventListener('visibilitychange', resumeFrame); resetButton?.removeEventListener('click', resetCamera); if (reduceMotionQuery?.removeEventListener) reduceMotionQuery.removeEventListener('change', motionChanged); canvas.removeEventListener('pointerdown', down); canvas.removeEventListener('pointermove', move); canvas.removeEventListener('pointerup', up); canvas.removeEventListener('pointercancel', cancel); canvas.removeEventListener('lostpointercapture', lostCapture); window.removeEventListener('blur', blur); canvas.removeEventListener('click', click); canvas.removeEventListener('wheel', wheel); canvas.removeEventListener('keydown', keydown); delete canvas.__pixelSceneRefresh; delete canvas.__pixelSceneFollow; if (canvas.__pixelSceneCleanup === cleanup) delete canvas.__pixelSceneCleanup; };
+    const cleanup = () => { disposed = true; if (raf !== null) cancelAnimationFrame(raf); resizeObserver?.disconnect(); window.removeEventListener('resize', resize); document.removeEventListener('visibilitychange', resumeFrame); resetButton?.removeEventListener('click', resetCamera); if (reduceMotionQuery?.removeEventListener) reduceMotionQuery.removeEventListener('change', motionChanged); canvas.removeEventListener('pointerdown', down); canvas.removeEventListener('pointermove', move); canvas.removeEventListener('pointerup', up); canvas.removeEventListener('pointercancel', cancel); canvas.removeEventListener('lostpointercapture', lostCapture); window.removeEventListener('blur', blur); canvas.removeEventListener('click', click); canvas.removeEventListener('wheel', wheel); canvas.removeEventListener('keydown', keydown); delete canvas.__pixelSceneRefresh; delete canvas.__pixelSceneFollow; if (canvas.__pixelSceneCleanup === cleanup) delete canvas.__pixelSceneCleanup; };
     canvas.__pixelSceneCleanup = cleanup;
     return cleanup;
   }
