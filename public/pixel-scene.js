@@ -1749,7 +1749,12 @@
         ctx.fillStyle = '#f0d17b'; ctx.fillRect(x + 2, y + 9, w - 4, 3);
         ctx.fillStyle = '#b55e50'; for (let stripe = 4; stripe < w - 3; stripe += 8) ctx.fillRect(x + stripe, y + 9, 4, 3);
         ctx.fillStyle = '#795238'; ctx.fillRect(x + 5, y + h - 5, 2, 3); ctx.fillRect(x + 13, y + h - 5, 2, 3);
-        ctx.fillRect(x + 4, y + h - 6, 10, 1);
+        ctx.fillRect(x + 4, y + h - 6, 12, 1);
+        // Tiny cup and saucer highlights make the outdoor café table legible at
+        // town scale. Keep every pixel within the existing table footprint.
+        ctx.fillStyle = '#d8bd83'; ctx.fillRect(x + 7, y + h - 7, 5, 1);
+        ctx.fillStyle = '#f1e2b8'; ctx.fillRect(x + 8, y + h - 9, 3, 2);
+        ctx.fillStyle = '#a75f4b'; ctx.fillRect(x + 9, y + h - 9, 1, 1);
       } else if (id === 'library') {
         ctx.fillStyle = '#52704d'; ctx.fillRect(x + 5, y + 12, 7, 7); ctx.fillRect(x + w - 12, y + 12, 7, 7);
         ctx.fillStyle = '#d4a65b'; ctx.fillRect(x + 7, y + 13, 1, 5); ctx.fillRect(x + 10, y + 13, 1, 5);
