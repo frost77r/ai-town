@@ -2826,17 +2826,32 @@
     ctx.beginPath();
     ctx.moveTo(x + 6, y + 2); ctx.lineTo(x + width - 6, y + 2);
     ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 1; ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(pointerX - 3, y + height - 1); ctx.lineTo(pointerX, y + height + 4); ctx.lineTo(pointerX + 3, y + height - 1);
-    // Match the balloon's subtle outer keyline on the pointer too; a dark
-    // one-pixel tail alone can disappear against grass or pale path tiles.
-    ctx.strokeStyle = 'rgba(49,42,35,.42)'; ctx.lineWidth = 4; ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(pointerX - 3, y + height - 1); ctx.lineTo(pointerX, y + height + 4); ctx.lineTo(pointerX + 3, y + height - 1);
-    ctx.fillStyle = '#fffdf4'; ctx.fill();
-    // Stroke only the two tail edges, then mask the bubble's bottom border at
-    // the join so the pointer reads as one clean speech balloon, not a diamond.
-    ctx.beginPath(); ctx.moveTo(pointerX - 3, y + height - 1); ctx.lineTo(pointerX, y + height + 4); ctx.lineTo(pointerX + 3, y + height - 1);
-    ctx.strokeStyle = '#564b3d'; ctx.lineWidth = 1; ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(pointerX - 2, y + height - 1); ctx.lineTo(pointerX + 2, y + height - 1);
+    // Build the pointer from one-pixel steps too; diagonal edges softened the
+    // otherwise crisp balloon at high zoom and could leave a dark seam at its join.
+    const tailTop = y + height - 1;
+    const tailBottom = y + height + 4;
+    const tailPath = () => {
+      ctx.beginPath();
+      ctx.moveTo(pointerX - 4, tailTop);
+      ctx.lineTo(pointerX - 3, tailTop + 1);
+      ctx.lineTo(pointerX - 2, tailTop + 2);
+      ctx.lineTo(pointerX - 1, tailTop + 3);
+      ctx.lineTo(pointerX, tailBottom);
+      ctx.lineTo(pointerX + 1, tailTop + 3);
+      ctx.lineTo(pointerX + 2, tailTop + 2);
+      ctx.lineTo(pointerX + 3, tailTop + 1);
+      ctx.lineTo(pointerX + 4, tailTop);
+      ctx.closePath();
+    };
+    // Match the balloon's subtle outer keyline on the pointer too; draw its
+    // stepped silhouette before the fill, then restore the shared outline.
+    tailPath();
+    ctx.strokeStyle = 'rgba(49,42,35,.42)'; ctx.lineWidth = 3; ctx.stroke();
+    tailPath();
+    ctx.fillStyle = '#fffdf4'; ctx.strokeStyle = '#564b3d'; ctx.lineWidth = 1;
+    ctx.fill(); ctx.stroke();
+    // Hide the tail's top stroke and the body's bottom border where they meet.
+    ctx.beginPath(); ctx.moveTo(pointerX - 3, tailTop); ctx.lineTo(pointerX + 3, tailTop);
     ctx.strokeStyle = '#fffdf4'; ctx.lineWidth = 2; ctx.stroke();
     ctx.fillStyle = '#3b352e'; ctx.fillText(label, bubbleX, y + height / 2 + .5, width - 8);
     ctx.restore();
