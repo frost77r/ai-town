@@ -2478,7 +2478,14 @@
       if (tiles[entry.access.y]?.[entry.access.x] !== 'r') add(`building access ${building.id} is not on a road`);
       if (!(pathTileIndex[coordKey(entry.access)] || []).some((candidate) => candidate.pathId === `${building.id}-doorstep`)) add(`building access ${building.id} has no doorstep path`);
     }
+    const indexedPathIds = Object.keys(pathById);
+    if (indexedPathIds.length !== paths.length) add('path ID index has unexpected entries');
+    if (indexedPathIds.some((id, index) => id !== paths[index]?.id)) add('path ID index has incorrect declaration order');
+    for (const id of indexedPathIds) {
+      if (!paths.some((path) => path.id === id) || pathById[id]?.id !== id) add(`path ID index has unexpected key ${id}`);
+    }
     for (const path of paths) {
+      if (pathById[path.id] !== path) add(`path ${path.id} is missing from its ID index`);
       if (path.nodes.length < 2) add(`path ${path.id} has fewer than two nodes`);
       for (let i = 0; i < path.nodes.length; i += 1) {
         const [x, y] = path.nodes[i];

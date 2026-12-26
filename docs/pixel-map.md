@@ -1,3 +1,11 @@
+## 第 34 轮 loop（2026-12-26）：路径 ID 索引完整性
+
+- 阅读第 33 轮记录与近期提交，并从 `server.js` 复核 12 个地点 ID 顺序仍为 `square`、`cafe`、`library`、`park`、`market`、`bakery`、`clinic`、`school`、`workshop`、`river`、`homes`、`townhall`；沿用当前 96×72 地图及既有地点/建筑/anchors、路网、交互点和空间索引，不重复地图建设。
+- 建筑、交互点、分区、探索区域和活动区的 ID 索引均已有完整性/顺序检查；路径 `pathById` 仍只在按路径遍历时被动命中检查，若索引多出条目或声明顺序漂移，没有专门校验。本轮补齐路径 ID 索引的数量、顺序、规范对象对应与漏项检查，不改变路径定义或查询行为。
+- 仅修改 `public/pixel-map.js` 和本文档。验证 JavaScript 语法、地图契约、`git diff --check` 与全量 `npm test`；不启动常驻服务、不 push、不改 `data/`。
+
+---
+
 ## 第 33 轮 loop（2026-12-26）：建筑 ID 索引完整性
 
 - 阅读第 32 轮记录与最新提交，并从 `server.js` 复核 12 个地点 ID 顺序仍为 `square`、`cafe`、`library`、`park`、`market`、`bakery`、`clinic`、`school`、`workshop`、`river`、`homes`、`townhall`；沿用当前 96×72 地图与既有地点/建筑/anchors、路网、交互点和空间索引，不重复地图建设。
