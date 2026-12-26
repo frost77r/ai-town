@@ -1365,7 +1365,12 @@ function updateResidents(delta = 1 / 60, visualDelta = delta) {
         // the speed measured only at the start of the hitch.
         const segmentTime = cursorIndex < waypoints.length
           ? remainingTime
-          : Math.min(remainingTime, 1 / 60);
+          : stepDistance > brakingDistance
+            // Cruise is constant outside the arrival envelope. Advance directly
+            // to its boundary instead of spending one 60 Hz sample per frame
+            // of a long foreground hitch; keep fine resampling only while braking.
+            ? Math.min(remainingTime, (stepDistance - brakingDistance) / cruiseSpeed)
+            : Math.min(remainingTime, 1 / 60);
         const step = Math.min(stepDistance, segmentSpeed * segmentTime);
         cursorX += stepX / stepDistance * step;
         cursorZ += stepZ / stepDistance * step;
