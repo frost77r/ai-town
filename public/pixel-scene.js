@@ -3075,6 +3075,38 @@
         }
       }
     }
+    function drawMarketNotice(now) {
+      const inventory = state?.market?.inventory;
+      if (!inventory || typeof inventory !== 'object' || !anchors.market) return;
+      const available = Object.values(inventory).reduce((total, count) => {
+        const amount = Number(count);
+        return total + (Number.isFinite(amount) ? Math.max(0, amount) : 0);
+      }, 0);
+      const market = anchors.market;
+      const centerX = market.x * tile;
+      const centerY = market.y * tile + 24;
+      const ratio = clamp(available / 80, 0, 1);
+      const pulse = reduceMotion ? 0 : Math.sin(now / 1100 + 0.7) * 0.5 + 0.5;
+      const width = 72, height = 15;
+      ctx.save();
+      ctx.globalAlpha = 0.78 + pulse * 0.18;
+      ctx.fillStyle = '#3b382ee8';
+      ctx.fillRect(centerX - width / 2, centerY, width, height);
+      ctx.fillStyle = '#e8d6a0';
+      ctx.fillRect(centerX - width / 2 + 3, centerY + 3, 7, 7);
+      ctx.fillStyle = '#58764c';
+      ctx.fillRect(centerX - width / 2 + 5, centerY + 4, 3, 4);
+      ctx.fillStyle = '#f5edcf';
+      ctx.font = '8px sans-serif';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(`集市余货 ${available}`, centerX - width / 2 + 13, centerY + 7.5, width - 16);
+      ctx.fillStyle = '#18261d';
+      ctx.fillRect(centerX - width / 2 + 3, centerY + height - 2, width - 6, 1);
+      ctx.fillStyle = ratio > 0.25 ? '#8ebc71' : '#e2a45f';
+      ctx.fillRect(centerX - width / 2 + 3, centerY + height - 2, Math.round((width - 6) * ratio), 1);
+      ctx.restore();
+    }
     function drawResourceBadges() {
       const resources = state?.resources;
       if (!resources || typeof resources !== 'object') return;
@@ -4073,6 +4105,7 @@
       drawBuildingMotion(elapsed);
       drawTownClock(elapsed);
       drawTownEvents(elapsed);
+      drawMarketNotice(now);
       drawResourceBadges();
       const actors = [];
       // Start any newly observed route before the depth/shadow pass. Previously
