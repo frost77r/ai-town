@@ -2337,6 +2337,59 @@
         }
       }
     }
+    let routeSegmentIndexEntries = 0;
+    for (const from of locationIds) for (const to of locationIds) {
+      if (from === to) continue;
+      const routeId = `${from}:${to}`;
+      const motion = routeMotionByKey[routeId];
+      const entries = routeSegmentByKey[routeId];
+      const indexed = routeSegmentIndex[routeId];
+      if (!motion || !Array.isArray(entries) || !indexed) {
+        add(`location route ${routeId} has an incomplete segment index`);
+        continue;
+      }
+      if (entries.length !== motion.segments.length) add(`location route ${routeId} segment count does not match motion`);
+      const expectedByTile = new Map();
+      for (let index = 0; index < entries.length; index += 1) {
+        const entry = entries[index];
+        const segment = motion.segments[index];
+        if (!entry || entry.routeId !== routeId || entry.index !== index || entry.segment !== segment
+          || entry.from !== motion.steps[segment?.startIndex] || entry.to !== motion.steps[segment?.endIndex]
+          || entry.previous !== (entries[index - 1] || null) || entry.next !== (entries[index + 1] || null)) {
+          add(`location route ${routeId} segment ${index} has inconsistent canonical links`);
+        }
+        if (!segment) continue;
+        for (let stepIndex = segment.startIndex; stepIndex <= segment.endIndex; stepIndex += 1) {
+          const step = motion.steps[stepIndex];
+          if (!step) continue;
+          const key = `${step.x},${step.y}`;
+          if (!expectedByTile.has(key)) expectedByTile.set(key, []);
+          expectedByTile.get(key).push(entry);
+          const bucket = indexed[key] || [];
+          if (!bucket.includes(entry)) add(`location route ${routeId} segment ${index} is missing tile index ${step.x},${step.y}`);
+        }
+      }
+      for (const [key, bucket] of Object.entries(indexed)) {
+        const [x, y] = key.split(',').map(Number);
+        if (!inBounds(x, y) || !Array.isArray(bucket)) {
+          add(`location route ${routeId} has an invalid segment tile index ${key}`);
+          continue;
+        }
+        routeSegmentIndexEntries += bucket.length;
+        const expected = expectedByTile.get(key) || [];
+        if (bucket.length !== expected.length || bucket.some((entry, index) => entry !== expected[index])) {
+          add(`location route ${routeId} segment tile index ${key} has incorrect membership or order`);
+        }
+        for (const entry of bucket) {
+          if (!entries.includes(entry) || !expected.includes(entry)) {
+            add(`location route ${routeId} has an unexpected segment tile index ${key}`);
+          }
+        }
+      }
+      for (const key of expectedByTile.keys()) {
+        if (!Object.hasOwn(indexed, key)) add(`location route ${routeId} is missing segment tile index ${key}`);
+      }
+    }
     for (const building of buildings) {
       const { door, entry } = building;
       const footprintValid = inBounds(building.x, building.y) && inBounds(building.x + building.w - 1, building.y + building.h - 1);
@@ -2556,7 +2609,7 @@
         add(`activity zone tile index ${key} has incorrect declaration order or membership`);
       }
     }
-    return { ok: errors.length === 0, errors, checked: { locations: locationIds.length, buildings: buildings.length, paths: paths.length, crossings: crossings.length, farmPlots: farmPlots.length, interactables: interactables.length, regions: regions.length, activityZones: activityZones.length, activityZoneIndexEntries } };
+    return { ok: errors.length === 0, errors, checked: { locations: locationIds.length, buildings: buildings.length, paths: paths.length, crossings: crossings.length, farmPlots: farmPlots.length, interactables: interactables.length, regions: regions.length, activityZones: activityZones.length, activityZoneIndexEntries, routeSegmentIndexEntries } };
   };
   const tileInfoAt = (x, y) => {
     const tile = tiles[y][x];
