@@ -796,6 +796,7 @@
       }
     }
     function resize() {
+      if (disposed) return;
       const rect = canvas.getBoundingClientRect();
       const raw = window.devicePixelRatio || 1;
       dpr = Math.min(2, Math.max(1, raw));
@@ -1939,7 +1940,7 @@
       return bubbles.size > 0;
     }
     function scheduleFrame() {
-      if (raf === null && !document.hidden && !reduceMotion && (!state?.paused || cameraMoving() || hasLiveBubbles())) {
+      if (!disposed && raf === null && !document.hidden && !reduceMotion && (!state?.paused || cameraMoving() || hasLiveBubbles())) {
         // Camera easing remains interactive while the simulation is paused.
         last = Math.max(visualElapsed, performanceNow());
         raf = requestAnimationFrame(frame);
@@ -1947,6 +1948,7 @@
     }
     function frame(rawNow) {
       raf = null;
+      if (disposed) return;
       const current = getState?.(); if (current) state = current;
       // Keep the RAF path subject to the same finite, monotonic wall-clock
       // guard as direct redraws. A malformed timestamp must not poison the
