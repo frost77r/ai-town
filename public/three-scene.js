@@ -1427,9 +1427,14 @@ function render() {
   projectOverlays(); renderer.render(scene, camera);
   // Do not keep a 60fps loop alive while the API state is still loading; camera
   // damping and direct input can still request another frame when needed.
-  raf = state && !state.paused && !reduceMotion
-    ? requestAnimationFrame(render)
-    : (controlsChanged ? requestAnimationFrame(render) : null);
+  // Do not enqueue a second frame when OrbitControls emitted `change` during
+  // this render's damping update. The listener may already have scheduled the
+  // next frame while `raf` was temporarily cleared at the callback entrance.
+  if (raf === null) {
+    raf = state && !state.paused && !reduceMotion
+      ? requestAnimationFrame(render)
+      : (controlsChanged ? requestAnimationFrame(render) : null);
+  }
 }
 function resetCamera() {
   if (!camera || !controls) return;
