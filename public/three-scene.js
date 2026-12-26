@@ -37,6 +37,7 @@ const residentSlots = {
 let state = null;
 let scene, camera, renderer, controls, world, clock, raf = null;
 let visualTime = 0;
+let residentVisualTime = 0;
 const residentSpeedMultipliers = Object.freeze([1, 2, 4]);
 const cameraDampingAt60Hz = 0.05;
 let ready = false;
@@ -1232,7 +1233,7 @@ function updateLighting(delta = 1 / 60) {
   }
 }
 function updateResidents(delta = 1 / 60, visualDelta = delta) {
-  const now = visualTime;
+  const now = residentVisualTime;
   const paused = state?.paused === true;
   const directPosition = reduceMotion;
   const requestedSpeed = Number(state?.speed);
@@ -1543,7 +1544,10 @@ function render() {
   // consumer below can spend this catch-up budget across multiple road legs;
   // dropping it here made 1x/4x residents visibly slow down on busy frames.
   const delta = Math.min(rawDelta, 0.25);
-  if (!state?.paused && !reduceMotion) visualTime += rawDelta;
+  if (!state?.paused && !reduceMotion) {
+    visualTime += rawDelta;
+    residentVisualTime += delta;
+  }
   updateLighting(rawDelta); updateWeather(rawDelta); updateWaterRipples(); updateResidents(delta, rawDelta);
   const controlsDelta = Math.max(1 / 240, Math.min(rawDelta, 0.25));
   if (controls) controls.dampingFactor = 1 - (1 - cameraDampingAt60Hz) ** (controlsDelta * 60);
