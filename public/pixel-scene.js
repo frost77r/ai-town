@@ -401,6 +401,18 @@
       ? waterMarks.filter((mark, index) => (mark.x * 13 + mark.y * 5 + index) % 11 === 0).slice(0, 12)
         .map((mark, index) => ({ x: mark.x + 0.5, y: mark.y + 0.5, phase: (index * 2.37 + mark.x * 0.31) % (Math.PI * 2) }))
       : [];
+    const meadowFireflies = [];
+    if (isModernMap) {
+      // A few town-meadow lights complement the forest-edge fireflies without
+      // reusing their clearing: deterministic open cells keep roads and doors clear.
+      for (const [x, y] of [[18, 5], [26, 14], [39, 10], [45, 27], [22, 35], [54, 39]]) {
+        const code = canonicalTile(map.tiles?.[y]?.[x]);
+        if (!['G', 'f', 'g'].includes(code) || isRoad(x + .5, y + .5)
+          || nearAnchor(x + .5, y + .5) || nearBuilding(x + .5, y + .5)
+          || treeTiles.some(tree => Math.hypot(tree.x - x, tree.y - y) < 1.25)) continue;
+        meadowFireflies.push({ x: x + .5, y: y + .5, phase: (x * 1.7 + y * 2.3) % (Math.PI * 2) });
+      }
+    }
     for (const home of map.buildings || []) {
       if (String(home.id) !== 'homes') continue;
       const y = home.y + home.h + 1;
@@ -1483,6 +1495,29 @@
         ctx.globalAlpha = night * (0.42 + pulse * 0.58);
         ctx.fillStyle = '#fff6c7';
         ctx.fillRect(px, py, 1, 1);
+      }
+      ctx.restore();
+    }
+    function drawMeadowFireflies(now) {
+      if (!meadowFireflies.length) return;
+      const night = tone(state?.gameTime, now).starAlpha;
+      if (night <= 0.015) return;
+      const seconds = reduceMotion ? 0 : now / 1000;
+      ctx.save();
+      for (const mote of meadowFireflies) {
+        const pulse = reduceMotion ? .42 : (Math.sin(seconds * 1.05 + mote.phase) + 1) * .5;
+        const driftX = reduceMotion ? 0 : Math.sin(seconds * .31 + mote.phase) * 2.2;
+        const driftY = reduceMotion ? 0 : Math.cos(seconds * .43 + mote.phase * 1.4) * 1.5;
+        const x = Math.round(mote.x * tile + driftX);
+        const y = Math.round(mote.y * tile + driftY);
+        // Keep the low-key halo tiny: it reads as a meadow glimmer at night,
+        // without competing with residents, street lamps, or resource markers.
+        ctx.globalAlpha = night * (.1 + pulse * .16);
+        ctx.fillStyle = '#d7ed9e';
+        ctx.fillRect(x - 2, y - 2, 5, 5);
+        ctx.globalAlpha = night * (.25 + pulse * .5);
+        ctx.fillStyle = '#f5f2b0';
+        ctx.fillRect(x, y, 1, 1);
       }
       ctx.restore();
     }
@@ -3910,6 +3945,7 @@
       drawWoodlandTrailMarkers();
       drawWoodlandSunflecks(elapsed);
       drawWoodlandFireflies(now);
+      drawMeadowFireflies(now);
       drawWoodlandButterflies(now);
       drawStreetLights(state.gameTime, now);
       drawLampMoths(now);
