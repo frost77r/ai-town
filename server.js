@@ -1183,6 +1183,16 @@ function sleepActivity(def, day, tick) {
   const activities = ['深睡', '做梦', '翻身休息', '浅睡'];
   return activities[(hash(`sleep:${def.id}:${day}`) + tick) % activities.length];
 }
+function routineNarrative(def, own, action, activity, seed = state.tick) {
+  const lines = action === 'sleep'
+    ? ['夜深了，安心休息。', '今天的热闹暂告一段落，先睡个好觉。', '屋里安静下来，正好养足精神。']
+    : ['天亮了，慢慢开始新的一天。', '醒来后先整理思绪，再决定今天的安排。', '新一天开始了，看看小镇有什么新变化。'];
+  for (let offset = 0; offset < lines.length; offset += 1) {
+    const line = lines[(hash(`routine:${def.id}:${state.day}:${seed}`) + offset) % lines.length];
+    if (narrativeIsFresh(line, own)) return line;
+  }
+  return lines[hash(`routine:${def.id}:${state.day}:${seed}:final`) % lines.length];
+}
 
 function visitActivity(def, location, weather, seed) {
   const profile = RESIDENT_PROFILES[def.id] || { favoriteActivities: [] };
@@ -2124,13 +2134,13 @@ async function runTick(fetchImpl = global.fetch) {
         own.energy = needClamp((own.energy ?? 75) + 12, needCeiling(def.id));
         own.hunger = needClamp((own.hunger ?? 25) + 1, needCeiling(def.id));
         own.status = updateStatus(own, 'sleep');
-        own.thought = '夜深了，回家休息。';
+        own.thought = routineNarrative(def, own, 'sleep', own.activity, state.tick);
       }
     } else {
       for (const def of RESIDENTS) {
         const own = state.residents[def.id];
         if (own.action === 'sleep') {
-          own.action = 'wake'; own.thought = '天亮了，新的一天开始了。';
+          own.action = 'wake'; own.thought = routineNarrative(def, own, 'wake', '醒来', state.tick);
           addMemory(def.id, { type: 'thought', text: own.thought, source: 'routine' });
         }
       }
@@ -2450,4 +2460,4 @@ if (require.main === module) {
   process.on('SIGINT', shutdown);
   process.on('SIGTERM', shutdown);
 }
-module.exports = { RESIDENTS, LOCATIONS, ITEMS, CROPS, RECIPES, RESOURCE_DEFINITIONS, resourceCapacityForSeason, resourceCapacityForWeather, resourceAvailableAmount, resourceAvailable, cropYieldFor, fishingRodUsesFor, farmToolUsesFor, gatheringYieldFor, recipeOutputFor, skillForActivity, skillExperienceFor, awardSkill, residentSellPrice, residentBuyPrice, EXPLORATION_DEFINITIONS, explorationReward, seasonForDay, weatherForDay, giftRelationshipDelta, relationshipStage, recentConversationFactor, activityCategory, activityLabel, activityNarrative, freshActivityNarrative, cleanNarrativeText, cleanNarrativeForContext, narrativeContextFits, narrativeFitsSettledLocation, narrativeFitsSettledAction, speechForSettledDecision, addEvent, goalMatchesActivity, goalProgressFor, goalProgressGain, goalPriorityMultiplier, conversationSocialNeedCost, conversationMoodGain, workMoodDeltaFor, workHungerCostFor, advanceDailyGoal, dialogueFor, schedulePhaseFor, activityDurationMinutes, skillAdjustedDuration, activityDescriptor, collectResource, exploreLocation, tillPlot, tillPlots, plantPlot, plantPlots, waterPlot, waterPlots, harvestPlot, harvestPlots, craftItem, sellItem, buyItem, giveGift, participateInEvent, advanceWorldDay, settleWorkWage, workEnergyCostFor, executeSystemActivity, fallbackDecision, createServer, requestDecision, runTick, snapshot, generateDailyReport, _getState() { return state; } };
+module.exports = { RESIDENTS, LOCATIONS, ITEMS, CROPS, RECIPES, RESOURCE_DEFINITIONS, resourceCapacityForSeason, resourceCapacityForWeather, resourceAvailableAmount, resourceAvailable, cropYieldFor, fishingRodUsesFor, farmToolUsesFor, gatheringYieldFor, recipeOutputFor, skillForActivity, skillExperienceFor, awardSkill, residentSellPrice, residentBuyPrice, EXPLORATION_DEFINITIONS, explorationReward, seasonForDay, weatherForDay, giftRelationshipDelta, relationshipStage, recentConversationFactor, activityCategory, activityLabel, activityNarrative, freshActivityNarrative, routineNarrative, cleanNarrativeText, cleanNarrativeForContext, narrativeContextFits, narrativeFitsSettledLocation, narrativeFitsSettledAction, speechForSettledDecision, addEvent, goalMatchesActivity, goalProgressFor, goalProgressGain, goalPriorityMultiplier, conversationSocialNeedCost, conversationMoodGain, workMoodDeltaFor, workHungerCostFor, advanceDailyGoal, dialogueFor, schedulePhaseFor, activityDurationMinutes, skillAdjustedDuration, activityDescriptor, collectResource, exploreLocation, tillPlot, tillPlots, plantPlot, plantPlots, waterPlot, waterPlots, harvestPlot, harvestPlots, craftItem, sellItem, buyItem, giveGift, participateInEvent, advanceWorldDay, settleWorkWage, workEnergyCostFor, executeSystemActivity, fallbackDecision, createServer, requestDecision, runTick, snapshot, generateDailyReport, _getState() { return state; } };
