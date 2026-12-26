@@ -1,5 +1,13 @@
 # 2D 像素居民精灵
 
+### 第 117 轮：可选名字标签加入居民身份缝线
+
+上一轮让对话气泡顶部的身份色缝线在默认视角更显眼；本轮把这一视觉语言扩展到可选名字标签，`drawName` 现在可接收第四个参数 `{ accent }`，在文字上方绘制短小的像素色缝线与浅色高光。省略选项或传入非短字符串时保持原有纯文字标签；不增加底条、不改标签位置/截断，也不改变默认隐藏策略。仅修改 `public/pixel-sprites.js` 与本文档。
+
+#### 验证
+
+`node --check public/pixel-sprites.js`、`npm test` 与 `git diff --check`。
+
 ### 第 116 轮：让气泡身份色在常规视角更易辨认
 
 上一轮把居民身份色缩成清晰的一像素短缝，但在默认缩放下容易细到不显眼。本轮将可选身份缝线加厚为两行整数像素，并用一行半透明白色高光营造织线层次；仍限制在气泡顶部内沿，不覆盖台词，也不改变白底轮廓、20 字素截断、错位尾巴、淡出参数或公开调用接口。无效/缺省身份色仍走原样式，不新增状态、素材或计时器。仅修改 `public/pixel-sprites.js` 与本文档。
@@ -716,7 +724,7 @@
 PixelSprites.drawResident(ctx, resident, px, py, dir, frame, scale);
 PixelSprites.drawActivity(ctx, activity, px, py, scale, frame); // 可选的头顶活动图标
 PixelSprites.drawBubble(ctx, text, px, py);
-PixelSprites.drawName(ctx, name, px, py); // 可选
+PixelSprites.drawName(ctx, name, px, py, { accent: '#d46a52' }); // 可选；默认省略
 PixelSprites.residentPalette;
 ```
 
