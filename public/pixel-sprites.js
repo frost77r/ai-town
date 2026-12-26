@@ -2942,12 +2942,32 @@
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     const maxWidth = 84;
-    const label = fitText(ctx, content, maxWidth, 20);
-    // Use an even shell width so its center, text anchor and resident pointer
-    // all land on the same integer pixel after snapping.
-    const measuredWidth = Math.ceil(measureTextSafe(ctx, label) + 12);
+    const bubbleText = cleanText(text, 21);
+    const textUnitsForBubble = textUnits(bubbleText, 21);
+    const wasLimited = textUnitsForBubble.length > 20;
+    const visibleUnits = wasLimited ? textUnitsForBubble.slice(0, 19) : textUnitsForBubble.slice(0, 20);
+    if (wasLimited) visibleUnits.push('…');
+    const lines = [];
+    let line = '';
+    for (const unit of visibleUnits) {
+      const candidate = line + unit;
+      if (line && measureTextSafe(ctx, candidate) > maxWidth) {
+        lines.push(line);
+        line = unit;
+      } else {
+        line = candidate;
+      }
+    }
+    if (line) lines.push(line);
+    while (lines.length > 3) {
+      // The public bubble contract caps speech at 20 graphemes; three compact
+      // rows cover even wide CJK glyphs without hiding any of the kept text.
+      lines.pop();
+    }
+    const labelLines = lines.length ? lines : [fitText(ctx, bubbleText, maxWidth, 20)];
+    const measuredWidth = Math.ceil(Math.max(...labelLines.map((part) => measureTextSafe(ctx, part))) + 12);
     const width = Math.max(24, Math.min(96, Math.ceil(measuredWidth / 2) * 2));
-    const height = 20;
+    const height = 20 + (labelLines.length - 1) * 10;
     const anchorX = finiteNumber(px, 0), anchorY = finiteNumber(py, 0);
     // Snap the balloon shell and pointer to device-space pixels. Fractional
     // camera interpolation otherwise makes the stepped outline shimmer even
@@ -3019,7 +3039,12 @@
       ctx.fillStyle = 'rgba(255,255,255,.42)';
       ctx.fillRect(stitchX + 1, y + 1, Math.max(1, stitchWidth - 2), 1);
     }
-    ctx.fillStyle = '#3b352e'; ctx.fillText(label, bubbleX, y + height / 2, width - 8);
+    ctx.fillStyle = '#3b352e';
+    const lineSpacing = 10;
+    const firstLineY = y + height / 2 - ((labelLines.length - 1) * lineSpacing) / 2;
+    labelLines.forEach((part, index) => {
+      ctx.fillText(part, bubbleX, firstLineY + index * lineSpacing, width - 8);
+    });
     ctx.restore();
   }
 
