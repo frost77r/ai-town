@@ -57,6 +57,7 @@
   const residentActivityFields = ['activity', 'subActivity', 'currentActivity', 'action', 'activityState', 'currentAction', 'task'];
   const directActivityFrameFields = ['activityFrame', 'actionFrame', 'animationFrame'];
   const carriedItemFields = ['carriedItem', 'heldItem', 'currentItem', 'holding', 'carrying', 'held', 'holdingItem', 'carryingItem', 'heldObject', 'inventoryItem', 'item'];
+  const activityIdentityWrapperFields = ['resident', 'speaker', 'actor', 'owner', 'residentRecord', 'residentInfo', 'person'];
 
   function finiteNumber(value, fallback) {
     try {
@@ -2918,6 +2919,26 @@
     gifting: ['#e8bf62', '#e87570', 'gift'], playing: ['#d7b475', '#76513b', 'instrument'], resting: ['#b7a9d2', '#645b7a', 'zzz'], sleeping: ['#b7a9d2', '#645b7a', 'zzz']
   };
 
+  function activityIdentityFor(value, seen) {
+    if (!value || typeof value !== 'object') return null;
+    const visited = seen || new Set();
+    if (visited.has(value)) return null;
+    visited.add(value);
+    for (const field of residentIdentityFields) {
+      const id = residentKey(safeOption(value, field));
+      if (!id) continue;
+      if (Object.prototype.hasOwnProperty.call(residentPalette, id)) return residentPalette[id];
+      if (Object.prototype.hasOwnProperty.call(byName, id) && residentPalette[byName[id]]) return residentPalette[byName[id]];
+    }
+    for (const field of activityIdentityWrapperFields) {
+      const nested = safeOption(value, field);
+      if (!nested || typeof nested !== 'object') continue;
+      const palette = activityIdentityFor(nested, visited);
+      if (palette) return palette;
+    }
+    return null;
+  }
+
   function drawActivity(ctx, activity, px, py, scale, frame) {
     if (!ctx || !activity) return;
     // Use the same resident-side adapter for structured snapshots so a standalone
@@ -2964,28 +2985,12 @@
     ctx.fillRect(-5, -6, 10, 1); ctx.fillRect(-6, -5, 12, 7);
     ctx.fillRect(-5, 2, 4, 1); ctx.fillRect(2, 2, 3, 1);
     ctx.fillRect(-4, 3, 3, 1); ctx.fillRect(2, 3, 2, 1);
-    // Structured resident snapshots already carry an identity. Reuse it for a
-    // tiny badge stitch so activities remain attributable without changing the
-    // long-standing string-only badge call.
-    if (activity && typeof activity === 'object') {
-      let identityPalette = null;
-      for (const field of residentIdentityFields) {
-        const id = residentKey(safeOption(activity, field));
-        if (Object.prototype.hasOwnProperty.call(residentPalette, id)) {
-          identityPalette = residentPalette[id];
-          break;
-        }
-        if (Object.prototype.hasOwnProperty.call(byName, id)) {
-          identityPalette = residentPalette[byName[id]];
-          break;
-        }
-      }
-      if (identityPalette) {
-        ctx.fillStyle = identityPalette.accent;
-        ctx.fillRect(-4, -5, 8, 1);
-        ctx.fillStyle = 'rgba(255,255,255,.62)';
-        ctx.fillRect(-3, -5, 6, 1);
-      }
+    const identityPalette = activity && typeof activity === 'object' ? activityIdentityFor(activity) : null;
+    if (identityPalette) {
+      ctx.fillStyle = identityPalette.accent;
+      ctx.fillRect(-4, -5, 8, 1);
+      ctx.fillStyle = 'rgba(255,255,255,.62)';
+      ctx.fillRect(-3, -5, 6, 1);
     }
     ctx.save();
     // Let living and hand-worked symbols breathe on the same caller-owned
