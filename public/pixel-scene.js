@@ -3539,7 +3539,12 @@
         ctx.fillRect(Math.round(px) - pinSize + 1, Math.round(py) - pinSize + 1, pinSize * 2 - 2, pinSize * 2 - 2);
         if (hovered || selected) {
           const placeName = String(map.buildingById?.[id]?.name || placeNames[id] || id).slice(0, 12);
-          const occupancy = (state?.residents || []).filter(resident => resident.location === id).length;
+          const occupancy = (state?.residents || []).filter(resident => {
+            const walk = walks.get(resident.id);
+            if (walk && elapsed - walk.start < walk.duration) return false;
+            const position = walk ? pointAt(walk, 1) : pos(resident.location);
+            return Math.hypot(position.x - point.x, position.y - point.y) <= tile * 1.25;
+          }).length;
           const label = `${placeName} · ${occupancy}位`;
           ctx.font = '9px sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
           const labelWidth = Math.ceil(ctx.measureText(label).width) + 8;
