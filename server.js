@@ -1823,7 +1823,7 @@ function fallbackDecision(def, own, context = {}) {
       if (count < 1 || ITEMS[itemId]?.category === 'tool') continue;
       const amounts = [...new Set([1, Math.ceil(count / 2), count])];
       for (const amount of amounts) {
-        const protectsLastFood = hunger > 50 && ITEMS[itemId]?.category === 'food' && amount >= count;
+        const protectsLastFood = ITEMS[itemId]?.category === 'food' && amount >= count;
         if (protectsLastFood) continue;
         const keepRatio = amount < count ? 1.2 : 0.9;
         const price = residentSellPrice(own, itemId, world.market);

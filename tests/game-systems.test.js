@@ -902,7 +902,7 @@ test('market candidates include partial sale choices and settle only the selecte
   });
   assert.ok(decision.candidates.some((candidate) => candidate.activity === 'sell:berry:1'));
   assert.ok(decision.candidates.some((candidate) => candidate.activity === 'sell:berry:3'));
-  assert.ok(decision.candidates.some((candidate) => candidate.activity === 'sell:berry:5'));
+  assert.ok(!decision.candidates.some((candidate) => candidate.activity === 'sell:berry:5'), 'full sale must retain one emergency food');
   assert.ok(town.executeSystemActivity('mei', 'sell:berry:3'));
   assert.equal(own.inventory.berry, 2);
   assert.equal(own.coins, 15);
@@ -1036,6 +1036,26 @@ test('market purchase candidates require the full current buy price', () => {
   decision = town.fallbackDecision(def, own, { gameMinutes: 12 * 60, day: state.day, weather: '晴', seed: 'price-available', world: state, residents: town.RESIDENTS, snapshot: state.residents });
   assert.ok(decision.candidates.some((candidate) => candidate.activity === 'buy:meal:1'));
 });
+test('market sale candidates preserve the resident’s last food even when hunger is low', () => {
+  const state = town._getState();
+  const def = town.RESIDENTS.find((resident) => resident.id === 'mei');
+  const own = state.residents.mei;
+  own.location = 'market'; own.inventory = { berry: 1, wood: 3 }; own.coins = 20; own.hunger = 10;
+  const decision = town.fallbackDecision(def, own, {
+    gameMinutes: 12 * 60, day: state.day, weather: '晴', seed: 'protect-last-food',
+    world: state, residents: town.RESIDENTS, snapshot: state.residents,
+  });
+  assert.ok(!decision.candidates.some((candidate) => candidate.activity === 'sell:berry:1'), 'selling all food must not remove the emergency meal reserve');
+  assert.ok(decision.candidates.some((candidate) => candidate.activity === 'sell:wood:3'), 'non-food surplus remains eligible for sale');
+  own.inventory = { berry: 2 };
+  const surplus = town.fallbackDecision(def, own, {
+    gameMinutes: 12 * 60, day: state.day, weather: '晴', seed: 'sell-food-surplus',
+    world: state, residents: town.RESIDENTS, snapshot: state.residents,
+  });
+  assert.ok(surplus.candidates.some((candidate) => candidate.activity === 'sell:berry:1'), 'partial sales remain available while retaining one food');
+  assert.ok(!surplus.candidates.some((candidate) => candidate.activity === 'sell:berry:2'));
+});
+
 test('market candidates include affordable food when hungry and daily restock restores food supply', () => {
   const state = town._getState();
   const def = town.RESIDENTS.find((resident) => resident.id === 'mei');
