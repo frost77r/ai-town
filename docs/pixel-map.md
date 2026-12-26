@@ -1,3 +1,11 @@
+## 第 20 轮 loop（2026-12-26）：隔离 tileInfo 的空间索引桶
+
+- 阅读上一轮记录、近期提交与地图实现，从 `server.js` 复核 12 个地点 ID：`square`、`cafe`、`library`、`park`、`market`、`bakery`、`clinic`、`school`、`workshop`、`river`、`homes`、`townhall`；沿用 96×72 地图、12 个建筑/anchors、54 条路径和既有交互/活动区，不重复地图建设。
+- 检查 Canvas 单格聚合入口 `mapQueries.tileInfo(x, y)` 时发现，它虽然新建 tile 信息外壳，但 `paths` 与 `landmarks` 仍直接引用两个内部空间索引桶。调用方改动这两个数组会污染之后的逐格查询和地图契约校验。本轮让 tileInfo 对这两个桶返回浅拷贝，保留元素对象、声明顺序及字段不变，并保持越界结果仍为 `null`。
+- 仅修改 `public/pixel-map.js` 和本文档。验证 JS 语法、tileInfo 数组隔离及元素/顺序一致、`PixelMap.validate()`、`git diff --check` 和全量 `npm test`；不启动常驻服务、不 push、不改 `data/`。
+
+---
+
 ## 第 19 轮 loop（2026-12-26）：拒绝额外合成路线目录
 
 - 阅读第 18 轮记录、最新提交及地图实现；从 `server.js` 复核 12 个地点 ID：`square`、`cafe`、`library`、`park`、`market`、`bakery`、`clinic`、`school`、`workshop`、`river`、`homes`、`townhall`。沿用 96×72 地图、12 个建筑/anchors、54 条路径和既有交互/活动区，不重复地图内容。

@@ -2650,8 +2650,8 @@
       autotileMask: autotileMasks[y][x],
       decoration: decorationIndex[key] || null,
       building: buildingTileIndex[key] || null,
-      paths: pathTileIndex[key] || [],
-      landmarks: landmarksByTile[key] || [],
+      paths: (pathTileIndex[key] || []).slice(),
+      landmarks: (landmarksByTile[key] || []).slice(),
     };
   };
   const mapQueries = {
