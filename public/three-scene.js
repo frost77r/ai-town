@@ -1415,7 +1415,7 @@ function updateResidents(delta = 1 / 60, visualDelta = delta) {
     const talking = activityMatches(activity, ['talk', 'talking', 'chat', 'conversation']) || activityMatches(action, ['talk', 'talking', 'chat', 'conversation']);
     const resting = activityMatches(activity, ['rest', 'resting']) || activityMatches(action, ['rest', 'resting']);
     const sleeping = activityMatches(activity, ['sleep', 'sleeping']) || activityMatches(action, ['sleep', 'sleeping']);
-    const activityBlendStep = directPosition || paused ? 1 : 1 - Math.exp(-Math.max(visualDelta, 0) * 9);
+    const activityBlendStep = directPosition || paused ? 1 : 1 - Math.exp(-turnRateStep * 9);
     const workBlend = (model.userData.workBlend || 0)
       + ((working ? 1 : 0) - (model.userData.workBlend || 0)) * activityBlendStep;
     const talkBlend = (model.userData.talkBlend || 0)
@@ -1442,7 +1442,7 @@ function updateResidents(delta = 1 / 60, visualDelta = delta) {
       : THREE.MathUtils.clamp(actualSpeed / cruiseSpeed, 0, 1);
     const gaitBlendRate = gaitTarget > (model.userData.gaitBlend || 0) ? 18 : 7;
     const gaitBlend = directPosition || paused ? 0
-      : (model.userData.gaitBlend || 0) + (gaitTarget - (model.userData.gaitBlend || 0)) * (1 - Math.exp(-Math.max(visualDelta, 0) * gaitBlendRate));
+      : (model.userData.gaitBlend || 0) + (gaitTarget - (model.userData.gaitBlend || 0)) * (1 - Math.exp(-turnRateStep * gaitBlendRate));
     model.userData.gaitBlend = gaitBlend;
     const idlePhase = model.userData.idlePhase || 0;
     const walkWave = Math.sin((model.userData.walkDistance || 0) * 9 + idlePhase);
