@@ -2708,7 +2708,17 @@
         if (i > 0 && Math.abs(step.x - steps[i - 1].x) + Math.abs(step.y - steps[i - 1].y) !== 1) add(`path ${path.id} has a non-adjacent traversal step`);
       }
     }
+    const expectedCrossingIds = ['north-wood-bridge', 'village-wood-bridge', 'south-wood-bridge'];
+    if (crossings.length !== expectedCrossingIds.length
+      || crossings.some((crossing, index) => crossing?.id !== expectedCrossingIds[index])) {
+      add('crossing IDs do not match the canonical bridge order');
+    }
+    const crossingIds = new Set();
     for (const crossing of crossings) {
+      const crossingId = typeof crossing?.id === 'string' && crossing.id ? crossing.id : '(unknown)';
+      if (crossingIds.has(crossingId)) add(`crossing ${crossingId} has a duplicate ID`);
+      crossingIds.add(crossingId);
+      if (typeof crossing?.name !== 'string' || !crossing.name.trim()) add(`crossing ${crossingId} has no name`);
       const bounds = crossing?.bounds;
       const west = crossing?.west;
       const east = crossing?.east;
