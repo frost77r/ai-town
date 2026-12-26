@@ -1,4 +1,13 @@
-## 第 38 轮 loop（2026-12-26）：路径运动派生索引完整性
+## 第 39 轮 loop（2026-12-26）：地点路线索引声明顺序
+
+- 阅读第 38 轮记录与最新提交，并从 `server.js` 复核 12 个地点 ID；沿用已扩至 96×72 的地图、地点/建筑/anchors 与既有路网，不重复做地图内容。
+- 第 38 轮已校验单路径运动索引。本轮继续检查地点对合成路线：`routeMotionByKey`、`routeSegmentByKey`、`routeSegmentIndex` 虽检查未知 ID 和逐条内容，但没有明确保证三个顶层目录与 132 个合法有向地点对一一对应、声明顺序一致。补充数量与顺序检查，保留已有成员/内容校验和查询行为。
+- 仅修改 `public/pixel-map.js` 和本文档。验证 JS 语法、地图契约及全量 `npm test`、`git diff --check`；不启动常驻服务、不 push、不改 `data/`。
+
+---
+
+
+
 
 - 阅读第 37 轮记录与最新提交，并从 `server.js` 复核 12 个地点 ID：`square`、`cafe`、`library`、`park`、`market`、`bakery`、`clinic`、`school`、`workshop`、`river`、`homes`、`townhall`。保留已有 96×72 地图及现有路线，不重复地图建设。
 - 第 37 轮已验证路径遍历步与反向索引；本轮补足其下游的 `pathDistanceById`、`pathSegmentsById` 和 `pathMotionById` 契约：校验 ID 覆盖/顺序、距离、按步序重建后的方向分段几何及运动对象对规范数组的引用，避免索引缺项或错配仍被平滑移动查询消费。只增强 `PixelMap.validate()`，不改变地图和查询行为。

@@ -2386,19 +2386,25 @@
       }
     }
     let routeSegmentIndexEntries = 0;
-    const expectedRouteIds = new Set();
+    const expectedRouteIds = [];
     for (const from of locationIds) for (const to of locationIds) {
-      if (from === to) continue;
-      expectedRouteIds.add(`${from}:${to}`);
+      if (from !== to) expectedRouteIds.push(`${from}:${to}`);
+    }
+    const expectedRouteIdSet = new Set(expectedRouteIds);
+    for (const [name, index] of [['motion', routeMotionByKey], ['segment', routeSegmentByKey], ['segment tile', routeSegmentIndex]]) {
+      const actualIds = Object.keys(index);
+      if (actualIds.length !== expectedRouteIds.length || actualIds.some((id, index) => id !== expectedRouteIds[index])) {
+        add(`location route ${name} index has unexpected entries or declaration order`);
+      }
     }
     for (const routeId of Object.keys(routeMotionByKey)) {
-      if (!expectedRouteIds.has(routeId)) add(`location route ${routeId} has an unexpected motion directory`);
+      if (!expectedRouteIdSet.has(routeId)) add(`location route ${routeId} has an unexpected motion directory`);
     }
     for (const routeId of Object.keys(routeSegmentByKey)) {
-      if (!expectedRouteIds.has(routeId)) add(`location route ${routeId} has an unexpected segment directory`);
+      if (!expectedRouteIdSet.has(routeId)) add(`location route ${routeId} has an unexpected segment directory`);
     }
     for (const routeId of Object.keys(routeSegmentIndex)) {
-      if (!expectedRouteIds.has(routeId)) add(`location route ${routeId} has an unexpected segment tile index`);
+      if (!expectedRouteIdSet.has(routeId)) add(`location route ${routeId} has an unexpected segment tile index`);
     }
     for (const from of locationIds) for (const to of locationIds) {
       if (from === to) continue;
