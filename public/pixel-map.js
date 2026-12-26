@@ -2783,10 +2783,12 @@
       const profile = locationProfiles[id];
       if (!profile || typeof profile.mood !== 'string' || !profile.mood.trim()
         || !Array.isArray(profile.activities) || !profile.activities.length
+        || Object.keys(profile.activities).length !== profile.activities.length
         || profile.activities.some((activity) => typeof activity !== 'string' || !activity.trim())
         || new Set(profile.activities).size !== profile.activities.length
         || !Array.isArray(profile.interactables)
         || !Array.isArray(profile.hours) || profile.hours.length !== 2
+        || Object.keys(profile.hours).length !== profile.hours.length
         || !profile.hours.every(Number.isFinite)
         || profile.hours[0] < 0 || profile.hours[0] > 24
         || profile.hours[1] < 0 || profile.hours[1] > 24
