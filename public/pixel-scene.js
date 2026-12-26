@@ -1611,6 +1611,14 @@
       } else {
         ctx.fillRect(x + w / 2 - 4, y + h - 11, 8, 11);
       }
+      // A compact wall sconce marks the entry without changing the door
+      // footprint or projecting into its approach; its warm glow is night-only.
+      const doorY = doorData ? doorData.y * tile : y + h - 11;
+      const sconceX = stepX - 5;
+      ctx.fillStyle = '#71513a';
+      ctx.fillRect(sconceX, doorY + 1, 2, 5);
+      ctx.fillStyle = '#8d6a43';
+      ctx.fillRect(sconceX - 1, doorY, 4, 2);
       // Short foundation blocks and a tiny door glint give each façade a grounded
       // masonry rhythm. Keep them inside the existing footprint and leave the
       // metadata-defined entrance visually clear; these pixels do not affect hits.
@@ -2109,6 +2117,17 @@
       ctx.fillStyle = '#f0c778';
       ctx.globalAlpha = night * .09;
       for (const buildingData of map.buildings || []) {
+        const doorData = buildingData.door && typeof buildingData.door === 'object' ? buildingData.door : null;
+        const doorX = doorData ? Number(doorData.x) * tile : (Number(buildingData.x) + Number(buildingData.w) / 2) * tile - 4;
+        const doorY = doorData ? Number(doorData.y) * tile : (Number(buildingData.y) + Number(buildingData.h)) * tile - 11;
+        // A tiny amber pixel bloom ties the façade sconce to the established
+        // night-lighting pass; it stays on the wall and never expands hit areas.
+        ctx.fillStyle = '#ffd277';
+        ctx.globalAlpha = night * .2;
+        ctx.fillRect(doorX - 7, doorY + 2, 3, 3);
+        ctx.globalAlpha = night * .07;
+        ctx.fillRect(doorX - 9, doorY + 1, 7, 5);
+        ctx.globalAlpha = night * .09;
         const windows = Array.isArray(buildingData.windows) && buildingData.windows.length
           ? buildingData.windows
           : [{ x: buildingData.x + 1, y: buildingData.y + 1 }, { x: buildingData.x + buildingData.w - 2, y: buildingData.y + 1 }];
