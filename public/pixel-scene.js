@@ -1688,6 +1688,7 @@
     }
 
     function draw(now = performance.now()) {
+      visualElapsed = now;
       state = getState?.() || state; if (!state) return; syncResidentState(); refreshStationAssignments(); updateBubbles(); assignResidentSprites();
       syncResidentWalks();
       for (const resident of state.residents || []) ensureTravelWalk(resident);
