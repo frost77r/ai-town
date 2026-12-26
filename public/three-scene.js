@@ -70,6 +70,7 @@ const compassNorth = new THREE.Vector3(0, 0, -1);
 const cameraRight = new THREE.Vector3();
 const cameraUp = new THREE.Vector3();
 const residentTarget = new THREE.Vector3();
+const residentRouteTarget = new THREE.Vector3();
 const instanceTransform = new THREE.Object3D();
 const residentShadowSlots = new Map();
 const residentShadowXs = new Float32Array(12);
@@ -1240,7 +1241,7 @@ function updateResidents(delta = 1 / 60, visualDelta = delta) {
   const speedMultiplier = residentSpeedMultipliers.includes(requestedSpeed) ? requestedSpeed : 1;
   const cruiseSpeed = 2.6 * speedMultiplier;
   const turnRateStep = Math.min(Math.max(visualDelta, 0), 0.25);
-  const routeTarget = new THREE.Vector3();
+  const routeTarget = residentRouteTarget;
   for (const def of state?.residents || []) {
     const model = residents.get(def.id); if (!model) continue;
     const finalTarget = setMapPoint(residentTarget, def.location);
