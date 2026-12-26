@@ -3726,7 +3726,7 @@
       if (clientX < left - 7 || clientX > left + mapWidth + 7 || clientY < top - 7 || clientY > top + mapHeight + 19) return false;
       const resident = overviewResidentAt(clientX, clientY);
       if (resident) {
-        followedResident = resident.id; selectedResident = resident.id; overviewLocationHover = null; autoFollow = true; panInertia = null;
+        followedResident = resident.id; selectedResident = resident.id; selectedLocation = null; overviewLocationHover = null; autoFollow = true; panInertia = null;
         if (aimZoom < 1.35) aimZoom = 1.35;
         const walk = walks.get(resident.id);
         const point = walk ? pointAt(walk, clamp((elapsed - walk.start) / walk.duration, 0, 1)) : pos(resident.location);
@@ -3752,7 +3752,7 @@
         scheduleFrame();
         return true;
       }
-      selectedLocation = null;
+      selectedLocation = null; selectedResident = null;
       const worldX = clamp((clientX - left) / mapWidth, 0, 1) * cols * tile;
       const worldY = clamp((clientY - top) / mapHeight, 0, 1) * rows * tile;
       autoFollow = false; followedResident = null; panInertia = null;
