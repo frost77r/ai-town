@@ -2541,6 +2541,18 @@
           || !Number.isInteger(capability.motion.frames) || capability.motion.frames < 2) add(`interactable ${item.id} action ${capability.action} has invalid motion`);
       }
     }
+    const interactableIds = new Set();
+    for (const item of interactables) {
+      if (interactableIds.has(item.id)) add(`duplicate interactable ${item.id}`);
+      interactableIds.add(item.id);
+      if (interactableById[item.id] !== item) add(`interactable ${item.id} is missing from its ID index`);
+    }
+    const indexedInteractableIds = Object.keys(interactableById);
+    if (indexedInteractableIds.length !== interactables.length) add('interactable ID index has unexpected entries');
+    if (indexedInteractableIds.some((id, index) => id !== interactables[index]?.id)) add('interactable ID index has incorrect declaration order');
+    for (const id of indexedInteractableIds) {
+      if (!interactableIds.has(id) || interactableById[id]?.id !== id) add(`interactable ID index has unexpected key ${id}`);
+    }
     for (const [locationId, profile] of Object.entries(locationProfiles)) {
       const ids = profile.interactables || [];
       if (new Set(ids).size !== ids.length) add(`location profile ${locationId} contains duplicate interactables`);
