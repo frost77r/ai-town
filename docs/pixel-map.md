@@ -1,3 +1,11 @@
+## 第 22 轮 loop（2026-12-26）：单格信息补齐环境交互对象
+
+- 查看第 21 轮地图记录与近期提交，并从 `server.js` 复核地点 ID：`square`、`cafe`、`library`、`park`、`market`、`bakery`、`clinic`、`school`、`workshop`、`river`、`homes`、`townhall`。沿用 96×72 地图、12 个建筑/anchors、54 条路径及既有探索/交互内容，不重复已完成的扩图和地图建设。
+- 继续完善单格 hover/click 可用的数据：`mapQueries.tileInfo(x, y)` 除地形、建筑、路径、地标与交互目标/接驳点外，现在也返回覆盖该格的 `crossings`、`farmPlots`，以及该格的 `water`、`shoreline` 命中对象。数组是新建的筛选结果，不泄漏空间索引；水与岸线未命中为 `null`。渲染器和交互层因此可在一次 tileInfo 查询中识别木桥、农田行、水面与河岸，无需重复扫描全局目录。
+- 仅修改 `public/pixel-map.js` 和本文档。验证 JS 语法、地图契约、全图 tileInfo 与桥/农田/水/岸线目录对照、数组隔离、`git diff --check` 和全量 `npm test`；不启动常驻服务、不 push、不改 `data/`。
+
+---
+
 ## 第 21 轮 loop（2026-12-26）：单格信息包含交互点位
 
 - 阅读上一轮地图记录、近期提交与实现，并从 `server.js` 复核 12 个地点 ID：`square`、`cafe`、`library`、`park`、`market`、`bakery`、`clinic`、`school`、`workshop`、`river`、`homes`、`townhall`。沿用 96×72 地图、12 个建筑/anchors、54 条路径和现有农田、活动区及交互目录，不重复地图建设。

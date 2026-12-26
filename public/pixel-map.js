@@ -2654,6 +2654,12 @@
       landmarks: (landmarksByTile[key] || []).slice(),
       interactables: (interactableIndex[key] || []).slice(),
       interactionAccess: (interactableAccessIndex[key] || []).slice(),
+      crossings: crossings.filter((crossing) => x >= crossing.bounds.x && y >= crossing.bounds.y
+        && x < crossing.bounds.x + crossing.bounds.w && y < crossing.bounds.y + crossing.bounds.h),
+      farmPlots: farmPlots.filter((plot) => x >= plot.bounds.x && y >= plot.bounds.y
+        && x < plot.bounds.x + plot.bounds.w && y < plot.bounds.y + plot.bounds.h),
+      water: waterway.tileIndex[key] || null,
+      shoreline: waterway.shorelineIndex[key] || null,
     };
   };
   const mapQueries = {
