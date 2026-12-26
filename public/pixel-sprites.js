@@ -2959,11 +2959,9 @@
       }
     }
     if (line) lines.push(line);
-    while (lines.length > 3) {
-      // The public bubble contract caps speech at 20 graphemes; three compact
-      // rows cover even wide CJK glyphs without hiding any of the kept text.
-      lines.pop();
-    }
+    // The public bubble contract caps speech at 20 graphemes; retain every kept
+    // grapheme even when a font reports unusually wide glyphs. The ordinary
+    // CJK case stays at three rows, while rare wide symbols can add a row.
     const labelLines = lines.length ? lines : [fitText(ctx, bubbleText, maxWidth, 20)];
     const measuredWidth = Math.ceil(Math.max(...labelLines.map((part) => measureTextSafe(ctx, part))) + 12);
     const width = Math.max(24, Math.min(96, Math.ceil(measuredWidth / 2) * 2));
