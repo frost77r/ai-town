@@ -1849,6 +1849,19 @@
         ctx.fillStyle = '#537c76'; ctx.fillRect(mailboxX, mailboxY, 6, 5);
         ctx.fillStyle = '#8eb5a1'; ctx.fillRect(mailboxX + 1, mailboxY + 1, 4, 1);
         ctx.fillStyle = '#e3c87d'; ctx.fillRect(mailboxX + 4, mailboxY + 2, 1, 1);
+      } else if (id === 'river') {
+        // A folded fishing net and two buoys hang on the waterside wall. The
+        // accents stay within the authored façade, away from the door and its
+        // access lane, so they add a readable trade cue without new geometry.
+        const netX = x + w - 21;
+        const netY = y + h - 20;
+        ctx.fillStyle = '#604a38'; ctx.fillRect(netX, netY, 1, 11); ctx.fillRect(netX + 10, netY, 1, 11);
+        ctx.fillStyle = '#c5b477';
+        ctx.fillRect(netX + 2, netY + 2, 7, 1); ctx.fillRect(netX + 1, netY + 5, 9, 1); ctx.fillRect(netX + 3, netY + 8, 5, 1);
+        ctx.fillStyle = '#8d7651';
+        ctx.fillRect(netX + 3, netY + 3, 1, 2); ctx.fillRect(netX + 7, netY + 3, 1, 2);
+        ctx.fillStyle = '#d77659'; ctx.fillRect(x + w - 8, y + h - 17, 3, 3);
+        ctx.fillStyle = '#f0c26e'; ctx.fillRect(x + w - 5, y + h - 13, 3, 3);
       }
       ctx.fillStyle = '#fff0bb'; ctx.font = '10px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(buildingData.name, x + w / 2, y + h + 11);
     }
