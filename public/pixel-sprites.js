@@ -2817,9 +2817,15 @@
     ctx.translate(anchorX, anchorY);
     ctx.scale(s, s);
     ctx.fillStyle = 'rgba(38,46,34,.22)';
-    if (typeof ctx.ellipse === 'function') ctx.ellipse(0, 5, 6, 2, 0, 0, Math.PI * 2);
+    if (typeof ctx.ellipse === 'function') {
+      // The Canvas current path is not part of save()/restore(). Start a fresh
+      // path so a caller's pending shape cannot be refilled together with the
+      // item's contact shadow on the next paint.
+      ctx.beginPath();
+      ctx.ellipse(0, 5, 6, 2, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
     else ctx.fillRect(-5, 4, 10, 2);
-    ctx.fill();
     ctx.save();
     ctx.translate(0, bob);
     // A restrained dark outline and a one-pixel highlight keep dropped loot
@@ -2964,7 +2970,10 @@
     // CJK case stays at three rows, while rare wide symbols can add a row.
     const labelLines = lines.length ? lines : [fitText(ctx, bubbleText, maxWidth, 20)];
     const measuredWidth = Math.ceil(Math.max(...labelLines.map((part) => measureTextSafe(ctx, part))) + 12);
-    const width = Math.max(24, Math.min(96, Math.ceil(measuredWidth / 2) * 2));
+    // Keep measured wide glyphs at their natural Canvas size. A short grapheme
+    // budget bounds ordinary input; the hard ceiling only protects the world
+    // renderer from pathological font metrics supplied by a host environment.
+    const width = Math.max(24, Math.min(512, Math.ceil(measuredWidth / 2) * 2));
     const height = 20 + (labelLines.length - 1) * 10;
     const anchorX = finiteNumber(px, 0), anchorY = finiteNumber(py, 0);
     // Snap the balloon shell and pointer to device-space pixels. Fractional
