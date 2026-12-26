@@ -2336,6 +2336,10 @@
       const progress = goalProgress(resident);
       const goalTextLine = goal ? `目标 ${goal.slice(0, 12)}${progress === null ? '' : ` ${Math.round(progress)}%`}` : '';
       const coins = Number(resident?.coins);
+      const schedule = resident?.schedule && Number(resident.schedule.day) === Number(state?.day) ? resident.schedule : null;
+      const scheduleReason = String(schedule?.reason || '').slice(0, 10);
+      const actionLine = eventText ? `${actionText} · 事件 ${eventText}` : actionText;
+      const actionEvidence = scheduleReason ? `${actionLine} · 因${scheduleReason}` : actionLine;
       const boxWidth = 184, boxHeight = 48;
       // Clamp against the visible world-space viewport, not just the map bounds:
       // at close zoom the selected resident can be near an edge while most of
@@ -2369,13 +2373,15 @@
       meter(95, '饱', hunger, '#d5bd70');
       meter(139, '社', social, '#8ab7c2');
       ctx.fillStyle = '#f5e8bb';
-      const actionLine = eventText ? `${actionText} · 事件 ${eventText}` : actionText;
-      ctx.fillText(actionLine, left + 7, top + 21, width - 12);
+      ctx.fillText(actionEvidence, left + 7, top + 21, boxWidth - 12);
       ctx.fillStyle = '#d8e7b0';
-      ctx.fillText(`包 ${itemNames.length ? itemNames.join(' · ') : '暂空'}（${bagCount}）`, left + 7, top + 33, width - 12);
+      ctx.fillText(`包 ${itemNames.length ? itemNames.join(' · ') : '暂空'}（${bagCount}）`, left + 7, top + 33, boxWidth - 12);
       ctx.fillStyle = '#f0d58d';
-      const economyLine = [goalTextLine, Number.isFinite(coins) ? `金 ${Math.max(0, Math.round(coins))}` : ''].filter(Boolean).join(' · ');
-      ctx.fillText(economyLine || '自由行动中', left + 7, top + 44, width - 12);
+      const skillEntries = Object.entries(resident?.skills || {}).filter(([, value]) => Number.isFinite(Number(value)))
+        .sort((a, b) => Number(b[1]) - Number(a[1]) || String(a[0]).localeCompare(String(b[0]))).slice(0, 2);
+      const skillLine = skillEntries.length ? `技 ${skillEntries.map(([key, value]) => `${String(key).slice(0, 4)}${Math.round(Number(value))}`).join(' · ')}` : '';
+      const economyLine = [goalTextLine, skillLine, Number.isFinite(coins) ? `金 ${Math.max(0, Math.round(coins))}` : ''].filter(Boolean).join(' · ');
+      ctx.fillText(economyLine || '自由行动中', left + 7, top + 44, boxWidth - 12);
       ctx.restore();
     }
 
