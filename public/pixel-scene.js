@@ -1687,10 +1687,13 @@
       ctx.restore();
     }
 
-    function draw(now = performance.now()) {
+    function draw(rawNow = performance.now()) {
       // RAF and direct interaction redraws share this wall-clock phase. Keep it
       // monotonic if an older queued RAF timestamp arrives after a fresh redraw.
-      visualElapsed = Math.max(visualElapsed, now);
+      const now = Number.isFinite(rawNow)
+        ? Math.max(visualElapsed, rawNow)
+        : Math.max(visualElapsed, performance.now());
+      visualElapsed = now;
       state = getState?.() || state; if (!state) return; syncResidentState(); refreshStationAssignments(); updateBubbles(); assignResidentSprites();
       syncResidentWalks();
       for (const resident of state.residents || []) ensureTravelWalk(resident);
