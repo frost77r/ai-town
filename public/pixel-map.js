@@ -3005,20 +3005,23 @@
       return regions.filter((region) => {
         const bounds = region.bounds;
         return x >= bounds.x && x < bounds.x + bounds.w && y >= bounds.y && y < bounds.y + bounds.h;
-      });
+      }).map(cloneMotionValue);
     },
     regionsInBounds(bounds) {
       if (!bounds || ![bounds.x, bounds.y, bounds.w, bounds.h].every(Number.isFinite) || bounds.w <= 0 || bounds.h <= 0) return [];
       return regions.filter((region) => region.bounds.x < bounds.x + bounds.w
         && region.bounds.x + region.bounds.w > bounds.x
         && region.bounds.y < bounds.y + bounds.h
-        && region.bounds.y + region.bounds.h > bounds.y);
+        && region.bounds.y + region.bounds.h > bounds.y).map(cloneMotionValue);
     },
     region(id) {
-      return regions.find((region) => region.id === id) || null;
+      const region = regions.find((candidate) => candidate.id === id);
+      return region ? cloneMotionValue(region) : null;
     },
     activityZonesAt(x, y) {
-      return mapQueries.inBounds(x, y) ? (activityZonesByTile[`${x},${y}`] || []).slice() : [];
+      return mapQueries.inBounds(x, y)
+        ? (activityZonesByTile[`${x},${y}`] || []).map(cloneMotionValue)
+        : [];
     },
     activityZonesAtPixel(px, py) {
       const hit = mapQueries.tileAtPixel(px, py);
@@ -3035,7 +3038,7 @@
       return activityZones.filter((zone) => zone.bounds.x < right
         && zone.bounds.x + zone.bounds.w > left
         && zone.bounds.y < bottom
-        && zone.bounds.y + zone.bounds.h > top);
+        && zone.bounds.y + zone.bounds.h > top).map(cloneMotionValue);
     },
     activityZonesInPixelBounds(px, py, width, height, scale = 1) {
       if (![px, py, width, height, scale].every(Number.isFinite) || width <= 0 || height <= 0 || scale <= 0) return [];
@@ -3043,13 +3046,16 @@
       return mapQueries.activityZonesInBounds({ x: px / tileSize, y: py / tileSize, w: width / tileSize, h: height / tileSize });
     },
     activityZone(id) {
-      return typeof id === 'string' ? activityZoneById[id] || null : null;
+      const zone = typeof id === 'string' ? activityZoneById[id] : null;
+      return zone ? cloneMotionValue(zone) : null;
     },
     // Districts are broader authored map zones and may overlap, just like
     // exploration regions. Use the prebuilt tile index for point queries and
     // preserve declaration order for stable UI/map overlays.
     districtsAt(x, y) {
-      return mapQueries.inBounds(x, y) ? (districtsByTile[`${x},${y}`] || []).slice() : [];
+      return mapQueries.inBounds(x, y)
+        ? (districtsByTile[`${x},${y}`] || []).map(cloneMotionValue)
+        : [];
     },
     districtsInBounds(bounds) {
       if (!bounds || ![bounds.x, bounds.y, bounds.w, bounds.h].every(Number.isFinite) || bounds.w <= 0 || bounds.h <= 0) return [];
@@ -3063,17 +3069,20 @@
       return districts.filter((district) => district.bounds.x < right
         && district.bounds.x + district.bounds.w > left
         && district.bounds.y < bottom
-        && district.bounds.y + district.bounds.h > top);
+        && district.bounds.y + district.bounds.h > top).map(cloneMotionValue);
     },
     district(id) {
-      return typeof id === 'string' ? districtById[id] || null : null;
+      const district = typeof id === 'string' ? districtById[id] : null;
+      return district ? cloneMotionValue(district) : null;
     },
     districtsForLandmark(landmarkId) {
-      return typeof landmarkId === 'string' ? (districtsByLandmark[landmarkId] || []).slice() : [];
+      return typeof landmarkId === 'string'
+        ? (districtsByLandmark[landmarkId] || []).map(cloneMotionValue)
+        : [];
     },
     districtsForLocation(locationId) {
       return typeof locationId === 'string' && buildingById[locationId]
-        ? (districtsByLandmark[locationId] || []).slice()
+        ? (districtsByLandmark[locationId] || []).map(cloneMotionValue)
         : [];
     },
     crossingsInBounds(bounds) {

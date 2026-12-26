@@ -1,3 +1,11 @@
+## 第 26 轮 loop（2026-12-26）：隔离区域与分区查询快照
+
+- 查看第 25 轮记录与近期提交，并从 `server.js` 确认地点 ID 仍为 `square`、`cafe`、`library`、`park`、`market`、`bakery`、`clinic`、`school`、`workshop`、`river`、`homes`、`townhall`；沿用 96×72 地图与既有区域/分区，不重复地图建设。
+- 审查地图查询出口，发现 `regionsAt`、`regionsInBounds`、`region`、活动区查询以及 `districtsAt`、`districtsInBounds`、`district`、地点/地标分区反查虽返回了独立数组或外壳，但仍共享 bounds、交互 ID 列表等嵌套定义。现在这些出口返回递归快照，调用方可安全标注或临时改写结果，不会污染规范索引和后续查询；匹配顺序、过滤/裁剪规则、未知 ID 的 `null`/空数组语义保持不变。
+- 仅修改 `public/pixel-map.js` 和本文档。验证语法、区域/分区结果深层隔离与目录对照、`PixelMap.validate()`、`git diff --check` 和全量 `npm test`；不启动常驻服务、不 push、不改 `data/`。
+
+---
+
 ## 第 25 轮 loop（2026-12-26）：隔离地点目录查询快照
 
 - 阅读第 24 轮记录和近期提交，并从 `server.js` 确认 12 个地点 ID 仍对应 `square`、`cafe`、`library`、`park`、`market`、`bakery`、`clinic`、`school`、`workshop`、`river`、`homes`、`townhall`。沿用 96×72 地图、12 个建筑/anchors、54 条路径、3 座桥、6 块菜畦和现有交互，不重复扩图或增设地点。
