@@ -2201,6 +2201,16 @@
     };
     const skinShade = skinTone(p.skin, -16);
     const skinLight = skinTone(p.skin, 14);
+    // The head has a tiny, damped follow-through of the existing body weight
+    // shift. Keeping it in a local transform lets the neck read as a connected
+    // joint rather than a rigid stack, while feet, shadow, outfit marks and all
+    // caller-owned phases remain anchored exactly as before.
+    const headFollowX = (-walkLean * 0.16 + activitySway * 0.12 + workReach * 0.08
+      + reachCounterLean * 0.22) * (1 - seatedBlend * 0.45);
+    const headFollowY = (-gaitBob * 0.12 + (activityBob + toolImpact) * 0.10
+      - idleBreath * 0.18) * (1 - groundWorkBlend * 0.35);
+    ctx.save();
+    ctx.translate(headFollowX, headFollowY);
     if (d === 'down' || d === 'up') {
       if (d === 'down') {
         rect(3, 2, 10, 8, p.hair); rect(4, 3, 8, 7, p.skin);
@@ -2293,8 +2303,20 @@
       rect(4, 11, 8, 1, p.trim);
       rect(4, 2, 9, 8, p.hair); rect(5, 3, 7, 7, p.skin); rect(4, 2, 8, 2, p.hair); rect(4, 4, 2, 4, p.hair);
       const profileBlink = blink;
-      if (profileBlink) rect(10, 6, 2, 1, dark);
-      else rect(10, 6, 1, 1, p.eye || dark);
+      if (profileBlink) {
+        if (walkBlink) {
+          rect(10, 6, 2, 1, dark);
+        } else {
+          // Match the front-facing eyelid crossfade so profile blinks remain
+          // smooth when idlePhase is fractional instead of switching abruptly.
+          const eyeAlpha = Number.isFinite(ctx.globalAlpha) ? ctx.globalAlpha : 1;
+          ctx.globalAlpha = eyeAlpha * (1 - idleBlinkAmount);
+          rect(10, 6, 1, 1, p.eye || dark);
+          ctx.globalAlpha = eyeAlpha * idleBlinkAmount;
+          rect(10, 6, 2, 1, dark);
+          ctx.globalAlpha = eyeAlpha;
+        }
+      } else rect(10, 6, 1, 1, p.eye || dark);
       // Side-facing residents now share the conversation's caller-owned phase:
       // a tiny lower-face mouth opens and closes in sync with the alternating
       // gesture, then fades away with activityBlend instead of popping on/off.
@@ -2318,6 +2340,8 @@
       if (p.style === 'cap') rect(3, 2, 10, 2, p.trim);
       ctx.restore();
     }
+
+    ctx.restore();
 
     ctx.save();
     if (d === 'left') ctx.scale(-1, 1);
