@@ -1474,6 +1474,7 @@
   const groundWorkActivities = new Set(['planting', 'digging', 'watering', 'harvesting', 'gathering', 'collecting', 'animalCare']);
   const expressiveActivities = new Set(['dancing', 'exercising', 'swimming', 'playing']);
   const workingActivities = new Set(['fishing', 'planting', 'digging', 'watering', 'chopping', 'mining', 'cooking', 'building', 'crafting', 'harvesting', 'gathering', 'collecting', 'repairing', 'cleaning', 'sewing', 'animalCare']);
+  const reachActivities = new Set(['fishing', 'planting', 'watering', 'chopping', 'cooking', 'reading', 'mining', 'building', 'crafting', 'harvesting', 'gathering', 'collecting', 'repairing', 'cleaning', 'sewing', 'writing', 'painting']);
 
   const gaitProfiles = {
     soft: [0.78, 0.72, 0.55, -0.10, 0.18], measured: [0.92, 0.88, 0.82, 0.02, -0.08], floating: [0.68, 0.62, 0.36, 0.12, 0.12],
@@ -1619,11 +1620,17 @@
     const groundWorkBlend = groundWorkActivity ? activityBlend : 0;
     const postureBlend = Math.max(seatedBlend, groundWorkBlend);
     const shoulderCounterLean = -gaitLean * movementBlend * (1 - postureBlend) * 0.18;
-    // A working arm's reach is balanced by a barely visible shoulder settle.
-    // Reuse the caller-owned activity cycle so the counter-motion eases in/out
-    // with the pose and returns with matching velocity at the four-beat seam.
-    const activityShoulderSettle = -Math.sin(actionCycle * Math.PI * 2) * 0.084
-      * activityBlend * (1 - postureBlend) * (1 - movementBlend * 0.75);
+    // Asymmetric hand work carries a little of its weight into the shoulder on
+    // the reaching side, mirrored with facing and masked out of crouched poses.
+    const reachSide = actionSideFor(normalizeDirection(dir));
+    const reachCounterLean = reachActivities.has(activity)
+      ? -reachSide * Math.sin(actionCycle * Math.PI * 2 + (activityRhythms[p.walkStyle] || [0])[0])
+        * 0.11 * activityBlend * (1 - postureBlend) * (1 - movementBlend * 0.75)
+      : 0;
+    // Keep the subtle general shoulder settle for non-reaching stationary
+    // actions; reaching work now gets its directional counterweight above.
+    const activityShoulderSettle = (reachActivities.has(activity) ? 0
+      : -Math.sin(actionCycle * Math.PI * 2) * 0.084) * activityBlend * (1 - postureBlend) * (1 - movementBlend * 0.75);
     const movingLegFactor = 1 - postureBlend;
     // Walking feet ease into a planted work/seated pose instead of switching
     // off at the final frame of an activity transition.
@@ -2058,7 +2065,7 @@
     // Keep the foot contact layer on the original anchor. Grounded work lowers
     // only the upper body below, rather than translating shoes away from the
     // contact shadow during the crouch.
-    ctx.translate(workLean + walkLean + idleLean + shoulderCounterLean + activityShoulderSettle + idleSway * 0.14, gaitBob + activityBob + toolImpact - idleBreath);
+    ctx.translate(workLean + walkLean + idleLean + shoulderCounterLean + reachCounterLean + activityShoulderSettle + idleSway * 0.14, gaitBob + activityBob + toolImpact - idleBreath);
     const rect = (x, y, w, h, color) => { ctx.fillStyle = color; ctx.fillRect(x - 8, y - 20, w, h); };
     const outlineColor = outlineFor(p);
     const outlineRect = (x, y, w, h) => rect(x, y, w, h, outlineColor);
