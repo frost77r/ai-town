@@ -2916,9 +2916,17 @@
     ctx.fillRect(-5, -6, 10, 1); ctx.fillRect(-6, -5, 12, 7);
     ctx.fillRect(-5, 2, 4, 1); ctx.fillRect(2, 2, 3, 1);
     ctx.fillRect(-4, 3, 3, 1); ctx.fillRect(2, 3, 2, 1);
+    ctx.save();
+    // Let living and hand-worked symbols breathe on the same caller-owned
+    // activity clock as the resident pose; no private timer or frame stepping.
+    const iconBob = Math.sin(phase * Math.PI / 2) * 0.45;
+    ctx.translate(0, iconBob);
     ctx.fillStyle = icon[0];
-    if (icon[2] === 'fish') { ctx.fillRect(-4, -2, 7, 4); ctx.fillRect(3, -1, 2, 2); ctx.fillStyle = '#5a4b39'; ctx.fillRect(-2, -1, 1, 1); }
-    else if (icon[2] === 'sprout' || icon[2] === 'crop') { ctx.fillRect(-1, -3, 2, 6); ctx.fillRect(-4, -3, 3, 2); ctx.fillRect(1, -5, 3, 2); ctx.fillStyle = icon[1]; ctx.fillRect(-4, 2, 8, 2); }
+    if (icon[2] === 'fish') {
+      const tailWag = Math.sin(phase * Math.PI / 2) > 0 ? 1 : 0;
+      ctx.fillRect(-4, -2, 7, 4); ctx.fillRect(3, -1 - tailWag, 2, 2 + tailWag); ctx.fillStyle = '#5a4b39'; ctx.fillRect(-2, -1, 1, 1);
+    }
+    else if (icon[2] === 'sprout' || icon[2] === 'crop') { const leafLift = Math.sin(phase * Math.PI / 2) > 0 ? 1 : 0; ctx.fillRect(-1, -3, 2, 6); ctx.fillRect(-4, -3 - leafLift, 3, 2); ctx.fillRect(1, -5 + leafLift, 3, 2); ctx.fillStyle = icon[1]; ctx.fillRect(-4, 2, 8, 2); }
     else if (icon[2] === 'drop') { ctx.fillRect(-1, -4, 2, 2); ctx.fillRect(-3, -2, 6, 4); ctx.fillRect(-2, 2, 4, 1); }
     else if (icon[2] === 'axe' || icon[2] === 'pick' || icon[2] === 'hammer') { ctx.fillStyle = icon[1]; ctx.fillRect(-1, -4, 2, 8); ctx.fillStyle = icon[0]; ctx.fillRect(0, -4, 4, 2); ctx.fillRect(-4, -4, 4, 2); }
     else if (icon[2] === 'pot') { ctx.fillRect(-4, -1, 8, 5); ctx.fillStyle = icon[1]; ctx.fillRect(-3, -3, 6, 2); ctx.fillRect(-2, 4, 1, 1); ctx.fillRect(1, 4, 1, 1); }
@@ -2942,6 +2950,7 @@
     else if (icon[2] === 'swim') { ctx.fillRect(-5, -1, 10, 2); ctx.fillRect(-3, -3, 6, 2); ctx.fillRect(-3, 2, 6, 2); ctx.fillStyle = icon[1]; ctx.fillRect(-5, 4, 3, 1); ctx.fillRect(2, 4, 3, 1); }
     else if (icon[2] === 'zzz') { ctx.fillRect(-4, -3, 6, 1); ctx.fillRect(0, -2, 2, 1); ctx.fillRect(-3, -1, 5, 1); ctx.fillRect(0, 1, 5, 1); ctx.fillRect(-1, 2, 2, 1); ctx.fillRect(-2, 3, 6, 1); }
     else { ctx.fillRect(-4, -3, 3, 7); ctx.fillStyle = icon[1]; ctx.fillRect(-1, -3, 5, 7); ctx.fillRect(-1, -2, 1, 5); }
+    ctx.restore();
     ctx.restore();
   }
 
