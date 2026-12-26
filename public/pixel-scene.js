@@ -3525,6 +3525,35 @@
           ctx.fillRect(bx + bw / 2 - 1, by + bh - Math.max(2, Math.min(4, bh * .28)), 2, Math.max(2, Math.min(4, bh * .28)));
         }
       }
+      // Give each destination a compact, distinct landmark silhouette. The
+      // overview is too small for facade details, so these high-contrast
+      // pixel glyphs preserve functional identity without obscuring resident dots.
+      const iconSize = Math.max(3, Math.min(7, Math.floor(Math.min(cellW, cellH) * 4.2)));
+      const iconHalf = Math.floor(iconSize / 2);
+      for (const building of map.buildings || []) {
+        const cx = left + (building.x + building.w / 2) * cellW;
+        const cy = top + (building.y + building.h / 2) * cellH;
+        const x = Math.round(cx) - iconHalf, y = Math.round(cy) - iconHalf;
+        const p = iconSize >= 6 ? 2 : 1;
+        const glyphs = {
+          square: [[0, 0, 1, 1], [iconHalf, 0, 1, 1], [0, iconHalf, 1, 1], [iconHalf, iconHalf, 1, 1]],
+          cafe: [[p, 0, p, p], [0, p, iconSize - p, p], [0, p * 2, iconSize - p, 1], [p, p * 2 + 1, 1, p]],
+          library: [[0, 0, p, iconSize], [p, 0, p, iconSize], [p * 2, 0, p, iconSize], [p * 3, 0, p, iconSize]],
+          park: [[iconHalf, 0, p, p], [p, p, iconSize - p * 2, p], [p * 2, p * 2, iconSize - p * 4, p], [iconHalf, p * 3, p, p]],
+          market: [[0, 0, iconSize, p], [p, p, p, p], [iconSize - p * 2, p, p, p], [0, p * 2, iconSize, p]],
+          bakery: [[p, 0, iconSize - p * 2, p], [0, p, iconSize, p], [p, p * 2, iconSize - p * 2, p]],
+          clinic: [[iconHalf, 0, p, iconSize], [0, iconHalf, iconSize, p]],
+          school: [[0, 0, iconSize, p], [p, p, p, iconSize - p], [iconSize - p * 2, p, p, iconSize - p]],
+          workshop: [[0, 0, p, iconSize], [p, iconSize - p, iconSize - p, p], [iconSize - p, 0, p, iconSize]],
+          river: [[0, p, p, p], [p * 2, 0, p, p], [p * 3, p, p, p], [p, p * 2, p, p]],
+          homes: [[0, p, iconHalf, p], [iconHalf, 0, iconHalf, p], [iconSize - p, p, p, iconSize - p]],
+          townhall: [[0, p, iconSize, p], [iconHalf, 0, p, iconSize], [p, iconSize - p, iconSize - p * 2, p]],
+        }[building.id] || [[0, 0, iconSize, p], [0, iconSize - p, iconSize, p], [0, 0, p, iconSize], [iconSize - p, 0, p, iconSize]];
+        ctx.fillStyle = '#26392de8';
+        ctx.fillRect(x - 1, y - 1, iconSize + 2, iconSize + 2);
+        ctx.fillStyle = building.signColor || '#fff1a8';
+        for (const [dx, dy, w, h] of glyphs) ctx.fillRect(x + dx, y + dy, w, h);
+      }
       // Landmark anchors are subtle warm pins, separate from the animated
       // resident dots rendered below, so destinations remain discoverable.
       for (const [id, point] of Object.entries(anchors)) {
