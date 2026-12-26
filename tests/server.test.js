@@ -975,6 +975,19 @@ test('public narrative is refreshed when only the last action is repaired', () =
   assert.doesNotMatch(resident.thought, /学校|上课/);
 });
 
+test('public narrative is refreshed when saved text conflicts with settled action category', () => {
+  const state = town._getState();
+  const qing = state.residents.qing;
+  qing.location = 'market';
+  qing.action = 'rest';
+  qing.activity = '休息';
+  qing.thought = '我正在市场买种子，今天要把交易办好。';
+
+  const resident = town.snapshot().residents.find((entry) => entry.id === 'qing');
+  assert.doesNotMatch(resident.thought, /买种子|交易/);
+  assert.match(resident.thought, /歇口气|放松|休息/);
+});
+
 test('public narrative is refreshed when saved text conflicts with current weather, time, or location', () => {
   const state = town._getState();
   const qing = state.residents.qing;
