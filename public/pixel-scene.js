@@ -550,6 +550,25 @@
         ctx.fillStyle = '#4c392c'; ctx.fillRect(left + 1, top + tile - 3, tile - 2, 2);
         ctx.fillStyle = '#d1a16a'; ctx.fillRect(left + 4, top + tile - 4, 2, 4); ctx.fillRect(left + 11, top + tile - 4, 2, 4);
       }
+      // Dark end-caps and tiny iron nail heads make each timber crossing read as
+      // a built bridge rather than a flat brown band. Only exposed bridge edges
+      // receive the marks; they stay inside the authored deck and do not alter
+      // collision, route, or landmark hit geometry.
+      const leftBridge = canonicalTile(map.tiles?.[y]?.[x - 1]) === 'B';
+      const rightBridge = canonicalTile(map.tiles?.[y]?.[x + 1]) === 'B';
+      if (!leftBridge) {
+        ctx.fillStyle = '#4a3628'; ctx.fillRect(left + 1, top + 4, 2, tile - 8);
+        ctx.fillStyle = '#d1a16a'; ctx.fillRect(left + 3, top + 5, 1, 2); ctx.fillRect(left + 3, top + 10, 1, 2);
+      }
+      if (!rightBridge) {
+        ctx.fillStyle = '#4a3628'; ctx.fillRect(left + tile - 3, top + 4, 2, tile - 8);
+        ctx.fillStyle = '#d1a16a'; ctx.fillRect(left + tile - 4, top + 5, 1, 2); ctx.fillRect(left + tile - 4, top + 10, 1, 2);
+      }
+      // Two restrained nail heads vary by tile coordinate so the deck keeps a
+      // hand-built rhythm without becoming a noisy checkerboard.
+      ctx.fillStyle = '#e0b575';
+      if ((x + y) % 3 !== 1) ctx.fillRect(left + 5 + (x % 2), top + 6, 1, 1);
+      if ((x * 3 + y) % 4 === 0) ctx.fillRect(left + 10, top + 11, 1, 1);
     }
     function drawTile(code, x, y) {
       code = canonicalTile(code);
