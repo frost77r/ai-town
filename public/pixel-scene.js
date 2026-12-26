@@ -1811,7 +1811,8 @@
       }
       const followedEntry = followedResident && drawOrder.find(entry => entry.resident.id === followedResident);
       followPoint = followedEntry?.point || null;
-      drawOrder.sort((a, b) => a.depth - b.depth || a.idKey.localeCompare(b.idKey));
+      drawOrder.sort((a, b) => a.depth - b.depth
+        || (a.idKey < b.idKey ? -1 : a.idKey > b.idKey ? 1 : 0));
       for (const { resident, point: orderedPoint, walkProgress = 1, arrival: sampledArrival, settling: sampledSettling, arrivalSample: sampledLanding } of drawOrder) {
         const old = previous.get(resident.id);
         previous.set(resident.id, resident.location);
