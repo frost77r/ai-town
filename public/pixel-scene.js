@@ -166,7 +166,7 @@
       return [start, ...points.map(mapPoint), finish]
         .filter((point, index, all) => !index || point.x !== all[index - 1].x || point.y !== all[index - 1].y);
     };
-    const waterMarks = [], shoreMarks = [], bankPebbles = [], waterweedMarks = [], shoreReedMarks = [], farmTiles = [], tilledTiles = [], cropTiles = [], flowerTiles = [], treeTiles = [], lampTiles = [], lampReflections = [], dewMarks = [], grassBreezeMarks = [], fireflyMarks = [], rainPuddleMarks = [], mistMarks = [], meadowShadeMarks = [], cloudShadeMarks = [], goldenHourMarks = [], seasonalGroundMarks = [];
+    const waterMarks = [], shoreMarks = [], bankPebbles = [], waterweedMarks = [], bridgeWakeMarks = [], shoreReedMarks = [], farmTiles = [], tilledTiles = [], cropTiles = [], flowerTiles = [], treeTiles = [], lampTiles = [], lampReflections = [], dewMarks = [], grassBreezeMarks = [], fireflyMarks = [], rainPuddleMarks = [], mistMarks = [], meadowShadeMarks = [], cloudShadeMarks = [], goldenHourMarks = [], seasonalGroundMarks = [];
     for (let y = 0; y < rows; y += 1) for (let x = 0; x < cols; x += 1) {
       const rawCode = map.tiles?.[y]?.[x];
       const code = canonicalTile(rawCode);
@@ -198,6 +198,16 @@
         const hasBridgeNeighbor = [[-1, 0], [1, 0], [0, -1], [0, 1]]
           .some(([dx, dy]) => canonicalTile(map.tiles?.[y + dy]?.[x + dx]) === 'B');
         if (!hasBridgeNeighbor) waterweedMarks.push({ x, y, bend: (x * 3 + y) % 3 });
+      }
+      // A few water cells beside a bridge carry short downstream wake marks.
+      // They are deterministic and stay inset from the bank, adding a sense of
+      // current without covering the bridge deck or changing its walkable tiles.
+      if (code === 'W' && !isHomeLand(x, y)) {
+        const bridgeSides = [[-1, 0, 'left'], [1, 0, 'right'], [0, -1, 'top'], [0, 1, 'bottom']]
+          .filter(([dx, dy]) => canonicalTile(map.tiles?.[y + dy]?.[x + dx]) === 'B');
+        if (bridgeSides.length && (x * 13 + y * 19) % 3 === 0) {
+          bridgeWakeMarks.push({ x, y, side: bridgeSides[0][2], phase: (x * 5 + y * 7) % 11 });
+        }
       }
       if (code === 'W' && !isHomeLand(x, y)) {
         const edges = [[-1, 0, 'left'], [1, 0, 'right'], [0, -1, 'top'], [0, 1, 'bottom']];
@@ -809,6 +819,27 @@
         ctx.fillRect(left + 6 + sway, top + 8, 2, 1);
         ctx.fillRect(left + 9 - sway, top + 5, 1, 5);
         ctx.fillRect(left + 8 - sway, top + 6, 2, 1);
+      }
+      // Short wakes gather beside bridge abutments where the current narrows.
+      // Drift is phase-locked per cell so the marks feel alive without flicker.
+      for (const mark of bridgeWakeMarks) {
+        const left = mark.x * tile, top = mark.y * tile;
+        const drift = reduceMotion ? 0 : Math.floor((now / 420 + mark.phase) % 4);
+        ctx.globalAlpha = .18 + (reduceMotion ? .05 : .08 * (1 + Math.sin(now / 620 + mark.phase)));
+        ctx.fillStyle = '#c3e6d2';
+        if (mark.side === 'top') {
+          ctx.fillRect(left + 3 + drift, top + 2, 4, 1);
+          ctx.fillRect(left + 8 - drift % 2, top + 5, 3, 1);
+        } else if (mark.side === 'bottom') {
+          ctx.fillRect(left + 4 + drift, top + tile - 3, 4, 1);
+          ctx.fillRect(left + 8 - drift % 2, top + tile - 6, 3, 1);
+        } else if (mark.side === 'left') {
+          ctx.fillRect(left + 2, top + 3 + drift, 1, 4);
+          ctx.fillRect(left + 5, top + 8 - drift % 2, 1, 3);
+        } else {
+          ctx.fillRect(left + tile - 3, top + 4 + drift, 1, 4);
+          ctx.fillRect(left + tile - 6, top + 8 - drift % 2, 1, 3);
+        }
       }
       if (warmGlow > .01) {
         ctx.fillStyle = '#e8a968';
