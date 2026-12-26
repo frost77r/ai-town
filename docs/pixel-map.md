@@ -1,13 +1,13 @@
-## 第 40 轮 loop（2026-12-26）：建筑空间索引完整性
+## 第 41 轮 loop（2026-12-26）：地点目录与交互点归属
 
-- 阅读第 39 轮记录与最新提交，并从 `server.js` 复核地点 ID 顺序：`square`、`cafe`、`library`、`park`、`market`、`bakery`、`clinic`、`school`、`workshop`、`river`、`homes`、`townhall`；沿用已扩至 96×72 的地图、12 栋建筑/anchors、既有路网及交互点，不重复地图建设。
-- 之前已验证建筑 ID 目录，但 Canvas 按格建筑命中、门口绘制与接驳仍依赖 `buildingTileIndex`、`buildingDoorIndex`、`buildingAccessIndex`；校验没有独立比较这三份空间索引。现在由规范建筑定义重建预期占地/门/接驳目录，逐键校验成员及声明顺序，并拒绝占地、门口或接驳格重叠，避免索引漏项、多项、错序或交叉覆盖静默通过。地图内容与查询行为不变。
-- 仅修改 `public/pixel-map.js` 和本文档。验证 JS 语法、全量 `npm test`（156 项通过）及 `git diff --check`；不启动常驻服务、不 push、不改 `data/`。
+- 阅读第 40 轮记录与最新提交，并从 `server.js` 复核 12 个地点 ID 顺序；保持已完成的 96×72 地图、建筑、道路、交互点与空间查询实现不变。
+- 上轮补齐建筑占地/门/接驳空间索引后，发现 `locationDirectory` 是按地点 ID 提供锚点、建筑和交互点集合的对外目录，但校验仅间接检查锚点/建筑与 profile，未保证目录键集合/顺序、引用对象身份或交互点成员顺序。本轮从规范 anchors、buildings 和 interactables 重建目录预期，校验 12 个目录条目的完整性及逐地点交互点归属和声明顺序，防止目录缺项、错绑或漏挂交互点。
+- 仅修改 `public/pixel-map.js` 和本文档。验证 JS 语法、全量 `npm test`、`git diff --check`；不启动常驻服务、不 push、不改 `data/`。
 
 ---
 
 
-- 阅读第 38 轮记录与最新提交，并从 `server.js` 复核 12 个地点 ID；沿用已扩至 96×72 的地图、地点/建筑/anchors 与既有路网，不重复做地图内容。
+- 阅读第 39 轮记录与最新提交，并从 `server.js` 复核地点 ID 顺序：`square`、`cafe`、`library`、`park`、`market`、`bakery`、`clinic`、`school`、`workshop`、`river`、`homes`、`townhall`；沿用已扩至 96×72 的地图、12 栋建筑/anchors、既有路网及交互点，不重复地图建设。
 - 第 38 轮已校验单路径运动索引。本轮继续检查地点对合成路线：`routeMotionByKey`、`routeSegmentByKey`、`routeSegmentIndex` 虽检查未知 ID 和逐条内容，但没有明确保证三个顶层目录与 132 个合法有向地点对一一对应、声明顺序一致。补充数量与顺序检查，保留已有成员/内容校验和查询行为。
 - 仅修改 `public/pixel-map.js` 和本文档。验证 JS 语法、地图契约及全量 `npm test`、`git diff --check`；不启动常驻服务、不 push、不改 `data/`。
 
