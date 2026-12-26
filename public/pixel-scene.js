@@ -1688,6 +1688,31 @@
           ctx.fillRect(wx + tile - 6, wy + 2, 2, 3);
         }
       }
+      // Small window boxes give the café and clinic a lived-in foreground detail.
+      // Keep the planters inside the authored wall band, under existing windows,
+      // and away from doors so they never alter collision, access, or hit geometry.
+      if (['cafe', 'clinic'].includes(id)) {
+        const flowerColor = id === 'cafe' ? '#d98b78' : '#e2c477';
+        const leafColor = id === 'cafe' ? '#719957' : '#638d5d';
+        for (const windowTile of windowTiles) {
+          const wx = Number(windowTile.x) * tile + 3;
+          const wy = Number(windowTile.y) * tile + 4;
+          const boxY = wy + 9;
+          if (boxY + 3 > y + h) continue;
+          ctx.fillStyle = '#694b39';
+          ctx.fillRect(wx - 1, boxY, tile - 4, 2);
+          ctx.fillStyle = '#b27a4f';
+          ctx.fillRect(wx, boxY + 2, tile - 6, 1);
+          ctx.fillStyle = leafColor;
+          ctx.fillRect(wx + 2, boxY - 2, 2, 2);
+          ctx.fillRect(wx + 7, boxY - 2, 2, 2);
+          ctx.fillStyle = flowerColor;
+          ctx.fillRect(wx + 1, boxY - 3, 2, 2);
+          ctx.fillRect(wx + 7, boxY - 3, 2, 2);
+          ctx.fillStyle = '#f6e5ad';
+          ctx.fillRect(wx + 2, boxY - 3, 1, 1);
+        }
+      }
       ctx.fillStyle = doorData?.color || (typeof buildingData.door === 'string' ? buildingData.door : '#644b35');
       if (doorData) {
         ctx.fillRect(doorData.x * tile, doorData.y * tile, tile, tile);
