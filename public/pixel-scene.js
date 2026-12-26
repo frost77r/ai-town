@@ -1864,6 +1864,13 @@
         ctx.fillRect(x + 9, y + h - 11, 2, 2); ctx.fillRect(x + w - 12, y + h - 11, 2, 2);
         ctx.fillStyle = '#f0d27b';
         ctx.fillRect(x + 7, y + h - 10, 1, 1); ctx.fillRect(x + w - 10, y + h - 10, 1, 1);
+        // Small chalk price boards hang beneath the awnings, giving each stall
+        // a distinct shopfront cue without spilling into the central approach.
+        ctx.fillStyle = '#5b4935';
+        ctx.fillRect(x + 5, y + 8, 7, 5); ctx.fillRect(x + w - 12, y + 8, 7, 5);
+        ctx.fillStyle = '#d9c78f';
+        ctx.fillRect(x + 7, y + 9, 3, 1); ctx.fillRect(x + 8, y + 11, 2, 1);
+        ctx.fillRect(x + w - 10, y + 9, 3, 1); ctx.fillRect(x + w - 9, y + 11, 2, 1);
       } else if (id === 'clinic') {
         ctx.fillStyle = '#f3eee0'; ctx.fillRect(x + w / 2 - 5, y + 11, 10, 8);
         ctx.fillStyle = '#c45d5e'; ctx.fillRect(x + w / 2 - 2, y + 12, 4, 6); ctx.fillRect(x + w / 2 - 5, y + 14, 10, 2);
