@@ -1278,7 +1278,7 @@ function updateResidents(delta = 1 / 60, visualDelta = delta) {
     const arrivalRatio = waypoint ? 1 : THREE.MathUtils.clamp(distance / brakingDistance, 0, 1);
     const desiredSpeed = waypoint ? cruiseSpeed : cruiseSpeed * THREE.MathUtils.smoothstep(arrivalRatio, 0, 1);
     const settleDistance = 0.006;
-    const settling = !directPosition && !paused && distance <= settleDistance;
+    const settling = !waypoint && !directPosition && !paused && distance <= settleDistance;
     if (directPosition || paused) model.userData.moveSpeed = 0;
     else if (settling) {
       // Close the final small gap instead of zeroing speed before travel;
@@ -1330,20 +1330,20 @@ function updateResidents(delta = 1 / 60, visualDelta = delta) {
     }
     const moveDirectionX = model.userData.moveDirectionX ?? headingX;
     const moveDirectionZ = model.userData.moveDirectionZ ?? headingZ;
-    let travel = directPosition ? distance
-      : paused || settling ? 0
-        : waypoint ? (model.userData.moveSpeed || 0) * delta
-          : Math.min(distance, (model.userData.moveSpeed || 0) * delta);
-    if (distance > 1e-5 && travel > 0) {
-      // Spend leftover frame time on consecutive short road legs. Without this,
-      // a frame that reaches a waypoint discards its remaining distance and
-      // slows residents on routes made of many small segments.
-      let budget = travel;
-      const budgetStart = budget;
+    let travel = 0;
+    if (distance > 1e-5 && directPosition) {
+      model.position.x = target.x;
+      model.position.z = target.z;
+      travel = distance;
+    } else if (distance > 1e-5 && !paused && !settling) {
+      // Spend frame time, rather than only distance, on consecutive road legs.
+      // Re-evaluate the final leg after every corner so a low-frame-rate tick
+      // cannot enter the arrival tail at the previous cruise speed.
+      let remainingTime = Math.max(delta, 0);
       let cursorX = model.position.x;
       let cursorZ = model.position.z;
       let cursorIndex = routeIndex;
-      while (budget > 1e-6) {
+      while (remainingTime > 1e-6) {
         const next = waypoints[cursorIndex] || finalTarget;
         const stepX = next.x - cursorX, stepZ = next.z - cursorZ;
         const stepDistance = Math.hypot(stepX, stepZ);
@@ -1352,28 +1352,39 @@ function updateResidents(delta = 1 / 60, visualDelta = delta) {
             cursorIndex += 1;
             continue;
           }
+          model.userData.moveSpeed = 0;
           break;
         }
-        const step = Math.min(stepDistance, budget);
+        const segmentSpeed = cursorIndex < waypoints.length
+          ? cruiseSpeed
+          : cruiseSpeed * THREE.MathUtils.smoothstep(stepDistance / brakingDistance, 0, 1);
+        if (segmentSpeed <= 1e-5) break;
+        const step = Math.min(stepDistance, segmentSpeed * remainingTime);
         cursorX += stepX / stepDistance * step;
         cursorZ += stepZ / stepDistance * step;
-        budget -= step;
-        if (step >= stepDistance - 1e-6 && cursorIndex < waypoints.length) {
+        remainingTime -= step / segmentSpeed;
+        travel += step;
+        if (step >= stepDistance - 1e-6) {
           cursorX = next.x;
           cursorZ = next.z;
-          cursorIndex += 1;
-          continue;
+          if (cursorIndex < waypoints.length) {
+            cursorIndex += 1;
+            continue;
+          }
+          model.userData.moveSpeed = 0;
+          break;
         }
         break;
       }
       model.position.x = cursorX;
       model.position.z = cursorZ;
       model.userData.routeIndex = cursorIndex;
-      travel = budgetStart - budget;
     }
     const actualSpeed = directPosition || paused || delta <= 1e-5 ? 0 : travel / delta;
     model.userData.actualMoveSpeed = actualSpeed;
     if (distance > 1e-5 && travel >= distance && !waypoint) {
+      // Land exactly on the anchor so floating-point residue cannot keep the
+      // arrival tail or overlay projections microscopically alive.
       model.position.x = target.x;
       model.position.z = target.z;
       model.userData.moveSpeed = 0;
