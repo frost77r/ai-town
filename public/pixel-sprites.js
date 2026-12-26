@@ -2781,7 +2781,10 @@
     ctx.textBaseline = 'middle';
     const maxWidth = 84;
     const label = fitText(ctx, content, maxWidth, 20);
-    const width = Math.max(24, Math.min(96, Math.ceil(measureTextSafe(ctx, label) + 12)));
+    // Use an even shell width so its center, text anchor and resident pointer
+    // all land on the same integer pixel after snapping.
+    const measuredWidth = Math.ceil(measureTextSafe(ctx, label) + 12);
+    const width = Math.max(24, Math.min(96, Math.ceil(measuredWidth / 2) * 2));
     const height = 20;
     const anchorX = finiteNumber(px, 0), anchorY = finiteNumber(py, 0);
     // Snap the balloon shell and pointer to device-space pixels. Fractional
