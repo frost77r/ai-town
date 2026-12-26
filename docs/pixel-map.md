@@ -1,4 +1,11 @@
-## 第 35 轮 loop（2026-12-26）：路径顺序索引完整性
+## 第 36 轮 loop（2026-12-26）：路径瓦片空间索引完整性
+
+- 阅读第 35 轮记录及最近提交，并从 `server.js` 复核 `square`、`cafe`、`library`、`park`、`market`、`bakery`、`clinic`、`school`、`workshop`、`river`、`homes`、`townhall` 12 个地点 ID；保留现有 96×72 地图及路径定义，不重复已完成的地图建设。
+- 路径 ID 与顺序索引已有显式检查，但 Canvas 点查/视口绘制使用的 `pathTilesById`、`pathTileIndex` 和按行索引仍缺少彼此一致性验证。现在按规范路径步序检查逐路径覆盖、路径瓦片键集合与成员顺序、全局插入序号，以及按行索引的成员/顺序；只增强 `PixelMap.validate()`，不改变地图、路径或查询行为。
+- 仅修改 `public/pixel-map.js` 和本文档。验证语法、地图契约与全量 `npm test`、`git diff --check`；不启动常驻服务、不 push、不改 `data/`。
+
+---
+
 
 - 阅读第 34 轮记录与最新提交，并从 `server.js` 复核 12 个地点 ID 顺序仍为 `square`、`cafe`、`library`、`park`、`market`、`bakery`、`clinic`、`school`、`workshop`、`river`、`homes`、`townhall`；沿用现有 96×72 地图和路径定义，不重复地图建设。
 - 上轮补齐了 `pathById` 的键集合与声明顺序检查，但同一批路径遍历构建的 `pathOrderById` 仍未被契约校验；若序号错配，依赖它稳定排序的路径查询可能悄然变化。本轮增加路径顺序索引的完整性、声明顺序、每条规范路径序号及额外键校验，不改变路径或查询实现。
