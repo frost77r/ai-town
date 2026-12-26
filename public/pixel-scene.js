@@ -59,7 +59,7 @@
     const tile = map.tile || 16, cols = map.cols || 40, rows = map.rows || 28;
     let width = 1, height = 1, dpr = 1, zoom = 1, camX = 0, camY = 0;
     let aimZoom = 1, aimCamX = 0, aimCamY = 0;
-    let drag = null, suppressClickUntil = 0, raf = 0, last = 0, elapsed = 0, visualElapsed = 0, activityElapsed = 0, pendingFrameDelta = 0, state;
+    let drag = null, suppressClickUntil = 0, raf = 0, last = null, elapsed = 0, visualElapsed = 0, activityElapsed = 0, pendingFrameDelta = 0, state;
     const performanceNow = () => {
       try {
         const now = globalThis.performance?.now?.();
@@ -1959,7 +1959,7 @@
       // endless backlog; longer hitches are still replayed in bounded slices.
       const speed = simulationSpeed(state);
       const maxFrameDelta = Math.min(100, (tile * 1.5) / (0.09 * speed));
-      const rawDelta = last ? Math.max(0, now - last) : 0; last = now;
+      const rawDelta = last === null ? 0 : Math.max(0, now - last); last = now;
       // Two individually finite clock readings can still overflow when
       // subtracting opposite extremes. Treat that discontinuity as a fresh
       // baseline rather than letting an infinite backlog keep the RAF alive.
