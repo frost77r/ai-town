@@ -560,6 +560,21 @@ test('generated dialogue uses relevant time and weather and translates internal 
 });
 
 
+test('model conversation speech cannot claim an unrelated settled action', async () => {
+  const state = town._getState();
+  state.gameMinutes = 12 * 60;
+  state.weather = '晴';
+  state.residents.mei.location = 'square';
+  state.residents.jun.location = 'square';
+
+  const line = town.speechForSettledDecision(
+    town.RESIDENTS.find((resident) => resident.id === 'mei'),
+    { action: 'talk', target_resident: 'jun', activity: '找人聊天', say: '我刚买了豆种，今天还卖出几条鱼。' },
+    state.residents.mei,
+  );
+  assert.equal(line, '', 'contradictory generated speech is discarded for the safe dialogue fallback');
+});
+
 test('model narrative is filtered against the actual clock and weather before publication', async () => {
   assert.equal(town.cleanNarrativeForContext('清晨听着雨声开始一天。', 160, '晴', 12 * 60), '');
   assert.equal(town.cleanNarrativeForContext('下午看着飘雪的街道。', 160, '晴', 12 * 60), '');
@@ -585,7 +600,6 @@ test('model narrative is filtered against the actual clock and weather before pu
   assert.doesNotMatch(own.thought, /夕阳|下雨/);
   assert.doesNotMatch(own.recentSpeech.at(-1) || '', /清晨|雨声/);
 });
-
 test('同一句台词不会在小镇近期对话中重复', async () => {
   await closeServer();
   server = town.createServer({ dataDir: tempDir, budget: 100, useModelDecisions: false });
