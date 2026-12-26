@@ -2807,13 +2807,37 @@
       pixel(-2, -2, 4, 4, '#f0d36d'); pixel(-1, -2, 2, 1, '#fff0a3');
       pixel(-1, 0, 2, 2, '#bb7832');
     } else if (kind === 'fish') {
+      const fishTone = /鲑|三文|salmon/.test(key) ? ['#e28b67', '#b95e52']
+        : /金鱼|goldfish/.test(key) ? ['#efbb55', '#d88a3f']
+          : /鲤|carp/.test(key) ? ['#b87855', '#825b49'] : ['#78c7db', '#5c9fb2'];
       pixel(-5, -2, 9, 5, ink); pixel(-7, -1, 2, 3, ink);
-      pixel(-4, -1, 7, 3, '#78c7db'); pixel(3, -1, 2, 2, '#5c9fb2');
+      pixel(-4, -1, 7, 3, fishTone[0]); pixel(3, -1, 2, 2, fishTone[1]);
       pixel(-2, 0, 3, 1, '#f0d89b'); pixel(1, -1, 1, 1, '#fff4cf');
+      if (/河豚|puffer/.test(key)) { pixel(-1, -4, 2, 2, ink); pixel(-1, 3, 2, 2, ink); }
     } else if (kind === 'produce' || kind === 'seed') {
-      pixel(-4, -4, 8, 8, ink); pixel(-3, -3, 6, 6, kind === 'seed' ? '#a68150' : '#d97862');
-      pixel(-1, -5, 3, 2, '#6e9b57'); pixel(-2, -2, 2, 2, '#f4d18a');
-      pixel(2, 1, 2, 2, kind === 'seed' ? '#d5b16e' : '#b94f58');
+      const produceTone = /蓝莓|blueberr/.test(key) ? ['#596fa7', '#8da5d2']
+        : /草莓|strawber/.test(key) ? ['#d95359', '#f09276']
+          : /南瓜|pumpkin/.test(key) ? ['#e68b43', '#f4bd62']
+            : /葡萄|grape/.test(key) ? ['#8765ad', '#b89bd4']
+              : /玉米|corn/.test(key) ? ['#e5bb4e', '#f4df83']
+                : /苹果|apple/.test(key) ? ['#c9534d', '#ed8a68']
+                  : /胡萝卜|carrot/.test(key) ? ['#df8748', '#f2bd65'] : null;
+      if (kind === 'produce' && /南瓜|pumpkin/.test(key)) {
+        pixel(-5, -3, 10, 7, ink); pixel(-4, -3, 8, 6, produceTone[0]);
+        pixel(-2, -4, 4, 1, '#759b52'); pixel(-1, -2, 2, 5, produceTone[1]);
+      } else if (kind === 'produce' && /葡萄|grape/.test(key)) {
+        pixel(-4, -4, 8, 8, ink); pixel(-3, -4, 6, 3, produceTone[0]);
+        pixel(-4, -1, 6, 3, produceTone[0]); pixel(-2, 2, 4, 2, produceTone[0]);
+        pixel(-1, -5, 3, 1, '#719a55'); pixel(-2, -3, 2, 1, produceTone[1]);
+      } else if (kind === 'produce' && /玉米|corn/.test(key)) {
+        pixel(-4, -5, 8, 11, ink); pixel(-3, -4, 6, 9, produceTone[0]);
+        pixel(-2, -2, 1, 1, produceTone[1]); pixel(1, 0, 1, 1, produceTone[1]);
+        pixel(-5, 0, 2, 5, '#719a55'); pixel(3, -3, 2, 6, '#719a55');
+      } else {
+        pixel(-4, -4, 8, 8, ink); pixel(-3, -3, 6, 6, kind === 'seed' ? '#a68150' : (produceTone ? produceTone[0] : '#d97862'));
+        pixel(-1, -5, 3, 2, '#6e9b57'); pixel(-2, -2, 2, 2, produceTone ? produceTone[1] : '#f4d18a');
+        pixel(2, 1, 2, 2, kind === 'seed' ? '#d5b16e' : (produceTone ? produceTone[0] : '#b94f58'));
+      }
     } else if (kind === 'wood') {
       pixel(-6, -3, 12, 7, ink); pixel(-5, -2, 10, 5, '#986544');
       pixel(-3, -1, 6, 1, '#c28c57'); pixel(3, -2, 1, 5, '#76513b');
