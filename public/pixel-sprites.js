@@ -2791,16 +2791,31 @@
     const pointerX = Math.max(x + 6, Math.min(x + width - 6, tailX));
     ctx.fillStyle = '#fffdf4'; ctx.strokeStyle = '#564b3d'; ctx.lineWidth = 1;
     ctx.beginPath();
-    if (typeof ctx.roundRect === 'function') ctx.roundRect(x, y, width, height, 5);
-    else {
-      // Keep the bubble rounded on older Canvas implementations too.
-      const radius = Math.min(5, width / 2, height / 2);
-      ctx.moveTo(x + radius, y);
-      ctx.lineTo(x + width - radius, y); ctx.quadraticCurveTo(x + width, y, x + width, y + radius);
-      ctx.lineTo(x + width, y + height - radius); ctx.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
-      ctx.lineTo(x + radius, y + height); ctx.quadraticCurveTo(x, y + height, x, y + height - radius);
-      ctx.lineTo(x, y + radius); ctx.quadraticCurveTo(x, y, x + radius, y);
-    }
+    // Use stepped pixel corners instead of Canvas roundRect's antialiased arc.
+    // Integer-sized ledges keep the balloon crisp at the town's pixel scale,
+    // while the four-pixel corner radius still reads as a soft speech bubble.
+    const radius = Math.min(5, Math.floor(width / 4), Math.floor(height / 4));
+    ctx.moveTo(x + radius, y);
+    ctx.lineTo(x + width - radius, y);
+    ctx.lineTo(x + width - radius + 1, y + 1);
+    ctx.lineTo(x + width - 2, y + 1);
+    ctx.lineTo(x + width - 2, y + radius - 1);
+    ctx.lineTo(x + width - 1, y + radius);
+    ctx.lineTo(x + width - 1, y + height - radius);
+    ctx.lineTo(x + width - 2, y + height - radius + 1);
+    ctx.lineTo(x + width - 2, y + height - 2);
+    ctx.lineTo(x + width - radius, y + height - 2);
+    ctx.lineTo(x + width - radius - 1, y + height - 1);
+    ctx.lineTo(x + radius, y + height - 1);
+    ctx.lineTo(x + radius - 1, y + height - 2);
+    ctx.lineTo(x + 2, y + height - 2);
+    ctx.lineTo(x + 2, y + height - radius);
+    ctx.lineTo(x + 1, y + height - radius - 1);
+    ctx.lineTo(x + 1, y + radius);
+    ctx.lineTo(x + 2, y + radius - 1);
+    ctx.lineTo(x + 2, y + 1);
+    ctx.lineTo(x + radius, y);
+    ctx.closePath();
     // A restrained outer keyline separates the light balloon from bright
     // terrain; draw it first so the crisp inner border remains one pixel.
     ctx.strokeStyle = 'rgba(49,42,35,.42)'; ctx.lineWidth = 3; ctx.stroke();
@@ -2921,12 +2936,37 @@
     // activity clock as the resident pose; no private timer or frame stepping.
     const iconBob = Math.sin(phase * Math.PI / 2) * 0.45;
     ctx.translate(0, iconBob);
+    const iconInheritedAlpha = typeof ctx.globalAlpha === 'number' && Number.isFinite(ctx.globalAlpha)
+      ? Math.max(0, Math.min(1, ctx.globalAlpha)) : 1;
+    const crossFadeIconPixels = (alpha, draw) => {
+      ctx.save();
+      ctx.globalAlpha = iconInheritedAlpha * Math.max(0, Math.min(1, alpha));
+      draw();
+      ctx.restore();
+    };
     ctx.fillStyle = icon[0];
     if (icon[2] === 'fish') {
-      const tailWag = Math.sin(phase * Math.PI / 2) > 0 ? 1 : 0;
-      ctx.fillRect(-4, -2, 7, 4); ctx.fillRect(3, -1 - tailWag, 2, 2 + tailWag); ctx.fillStyle = '#5a4b39'; ctx.fillRect(-2, -1, 1, 1);
+      // Keep the tail's extra pixel continuous at both zero crossings. The old
+      // boolean branch changed shape immediately after phase 0 and immediately
+      // before phase 2, which was visible when activityFrame was fractional.
+      const tailLift = (Math.sin(phase * Math.PI / 2) + 1) / 2;
+      ctx.fillRect(-4, -2, 7, 4); ctx.fillRect(3, -1, 2, 2);
+      crossFadeIconPixels(tailLift, () => ctx.fillRect(3, -2, 2, 1));
+      ctx.fillStyle = '#5a4b39'; ctx.fillRect(-2, -1, 1, 1);
     }
-    else if (icon[2] === 'sprout' || icon[2] === 'crop') { const leafLift = Math.sin(phase * Math.PI / 2) > 0 ? 1 : 0; ctx.fillRect(-1, -3, 2, 6); ctx.fillRect(-4, -3 - leafLift, 3, 2); ctx.fillRect(1, -5 + leafLift, 3, 2); ctx.fillStyle = icon[1]; ctx.fillRect(-4, 2, 8, 2); }
+    else if (icon[2] === 'sprout' || icon[2] === 'crop') {
+      // Cross-fade the two neighboring leaf rows instead of snapping between
+      // integer positions; the trunk and soil stay crisp while the leaves ease.
+      const leafLift = (Math.sin(phase * Math.PI / 2) + 1) / 2;
+      ctx.fillRect(-1, -3, 2, 6);
+      crossFadeIconPixels(1 - leafLift, () => {
+        ctx.fillRect(-4, -3, 3, 2); ctx.fillRect(1, -5, 3, 2);
+      });
+      crossFadeIconPixels(leafLift, () => {
+        ctx.fillRect(-4, -4, 3, 2); ctx.fillRect(1, -4, 3, 2);
+      });
+      ctx.fillStyle = icon[1]; ctx.fillRect(-4, 2, 8, 2);
+    }
     else if (icon[2] === 'drop') { ctx.fillRect(-1, -4, 2, 2); ctx.fillRect(-3, -2, 6, 4); ctx.fillRect(-2, 2, 4, 1); }
     else if (icon[2] === 'axe' || icon[2] === 'pick' || icon[2] === 'hammer') { ctx.fillStyle = icon[1]; ctx.fillRect(-1, -4, 2, 8); ctx.fillStyle = icon[0]; ctx.fillRect(0, -4, 4, 2); ctx.fillRect(-4, -4, 4, 2); }
     else if (icon[2] === 'pot') { ctx.fillRect(-4, -1, 8, 5); ctx.fillStyle = icon[1]; ctx.fillRect(-3, -3, 6, 2); ctx.fillRect(-2, 4, 1, 1); ctx.fillRect(1, 4, 1, 1); }
