@@ -431,12 +431,16 @@ function addProps() {
   const flowerBedEdgeMaterial = makeMaterial(0x6f5137);
   const flowerBedEdges = new THREE.InstancedMesh(new THREE.BoxGeometry(2.82, 0.07, 0.055), flowerBedEdgeMaterial, 4);
   const flowerBedPosts = new THREE.InstancedMesh(new THREE.BoxGeometry(0.08, 0.16, 0.08), flowerBedEdgeMaterial, 8);
+  const flowerBedSigns = new THREE.InstancedMesh(new THREE.BoxGeometry(0.34, 0.18, 0.055), makeMaterial(0xd2b783), 2);
+  const flowerBedSignPosts = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.035, 0.045, 0.34, 5), makeMaterial(0x765239), 2);
   flowerStems.name = 'park-flower-stems';
   flowerHeads.name = 'park-flower-heads';
   flowerLeaves.name = 'park-flower-leaves';
   flowerBeds.name = 'park-flower-beds';
   flowerBedEdges.name = 'park-flower-bed-edges';
   flowerBedPosts.name = 'park-flower-bed-posts';
+  flowerBedSigns.name = 'park-flower-bed-signs';
+  flowerBedSignPosts.name = 'park-flower-bed-sign-posts';
   [[-12.65, -1.43, 1.08], [-12.35, 1.82, 1.28]].forEach(([x, z, width], index) => {
     instanceTransform.position.set(x, -0.045, z);
     instanceTransform.rotation.set(0, index ? 0.015 : -0.015, 0);
@@ -459,6 +463,18 @@ function addProps() {
         flowerBedPosts.setMatrixAt(postSlot, instanceTransform.matrix);
       }
     }
+    const signX = x + width * 0.82;
+    const signZ = z + (index ? 0.33 : -0.33);
+    instanceTransform.position.set(signX, 0.43, signZ);
+    instanceTransform.rotation.set(0, index ? -0.08 : 0.08, 0);
+    instanceTransform.scale.set(1, 1, 1);
+    instanceTransform.updateMatrix();
+    flowerBedSigns.setMatrixAt(index, instanceTransform.matrix);
+    instanceTransform.position.set(signX, 0.17, signZ);
+    instanceTransform.rotation.set(0, 0, 0);
+    instanceTransform.scale.set(1, 1, 1);
+    instanceTransform.updateMatrix();
+    flowerBedSignPosts.setMatrixAt(index, instanceTransform.matrix);
   });
   const flowerPositions = [
     [-14.15, -1.35], [-13.55, -1.52], [-12.95, -1.35], [-12.35, -1.52],
@@ -493,11 +509,14 @@ function addProps() {
   flowerBeds.instanceMatrix.needsUpdate = true;
   flowerBedEdges.instanceMatrix.needsUpdate = true;
   flowerBedPosts.instanceMatrix.needsUpdate = true;
+  flowerBedSigns.instanceMatrix.needsUpdate = true;
+  flowerBedSignPosts.instanceMatrix.needsUpdate = true;
   flowerStems.castShadow = flowerHeads.castShadow = flowerLeaves.castShadow = true;
   flowerBeds.receiveShadow = true;
   flowerBedEdges.castShadow = flowerBedPosts.castShadow = true;
   flowerBedEdges.receiveShadow = flowerBedPosts.receiveShadow = true;
-  world.add(flowerBeds, flowerStems, flowerHeads, flowerLeaves, flowerBedEdges, flowerBedPosts);
+  flowerBedSigns.castShadow = flowerBedSignPosts.castShadow = true;
+  world.add(flowerBeds, flowerStems, flowerHeads, flowerLeaves, flowerBedEdges, flowerBedPosts, flowerBedSigns, flowerBedSignPosts);
   const parkPath = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.27, 0.3, 0.045, 6), makeMaterial(0xb2a486), 5);
   parkPath.name = 'park-entrance-pavers';
   [[-13.15, 0.62, -0.08], [-12.5, 0.56, 0.06], [-11.85, 0.48, -0.04], [-11.2, 0.38, 0.08], [-10.55, 0.3, -0.06]].forEach(([x, z, rotation], index) => {

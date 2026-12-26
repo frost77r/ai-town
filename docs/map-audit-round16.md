@@ -21,3 +21,12 @@
 ## 变更范围
 
 仅修改 `public/three-scene.js` 和本轮地图记录，没有触及 `server.js`。
+
+## 追加：花床木质标牌
+
+- 在两处花床端部增加木色立柱与浅木牌面，按现有花床坐标与宽度布置，不移动花床、花朵、长椅或道路。
+- 使用共享实例网格绘制两套牌架并增加投影；未修改碰撞、导航、居民动画、昼夜逻辑或 `server.js`。
+- `npm test`：156/156 通过；`node --check public/three-scene.js`、`git diff --check` 通过。
+- 未启动常驻服务、未推送；没有浏览器视觉验收。
+
+本次仅更新 `public/three-scene.js` 与本记录。
