@@ -1771,6 +1771,24 @@
       // footprint/collision identical. The inset highlights give broad walls a
       // little masonry depth without competing with their location-specific art.
       ctx.fillStyle = '#a88c61'; ctx.fillRect(x + 1, y + h - 3, w - 2, 2);
+      // Short offset joints and a few pale stone faces articulate the exposed
+      // foundation course. Keep the marks in the existing bottom wall band;
+      // doors, footprint, collision, and landmark hit geometry stay unchanged.
+      ctx.save();
+      ctx.globalAlpha = .34;
+      ctx.fillStyle = '#725b43';
+      for (let jointX = x + 9; jointX < x + w - 5; jointX += 13) {
+        ctx.fillRect(jointX, y + h - 3, 1, 2);
+        if (jointX + 6 < x + w - 2) ctx.fillRect(jointX + 6, y + h - 2, 1, 1);
+      }
+      ctx.globalAlpha = .28;
+      ctx.fillStyle = '#e0c997';
+      for (let faceX = x + 4; faceX < x + w - 7; faceX += 17) {
+        if ((Math.floor(faceX / tile) + Math.floor(y / tile)) % 2 === 0) {
+          ctx.fillRect(faceX, y + h - 3, 3, 1);
+        }
+      }
+      ctx.restore();
       ctx.fillStyle = '#ead39a'; ctx.fillRect(x + 2, y + 12, 2, Math.max(3, h - 20));
       ctx.fillStyle = '#c8ae78'; ctx.fillRect(x + w - 4, y + 12, 2, Math.max(3, h - 20));
       ctx.fillStyle = buildingData.roof || '#a65d4d'; ctx.fillRect(x - 3, y, w + 6, 10);
