@@ -2755,6 +2755,73 @@
     return label;
   }
 
+  function drawItem(ctx, item, px, py, scale, frame) {
+    if (!ctx || item == null) return;
+    const label = carriedItemText(item, 0);
+    if (!label) return;
+    const key = label.toLowerCase().trim();
+    let kind = '';
+    if (/鱼|fish/.test(key)) kind = 'fish';
+    else if (/种子|seed/.test(key)) kind = 'seed';
+    else if (/花|果|菜|莓|蘑菇|作物|apple|berry|mushroom|carrot|tomato|produce|flower|crop/.test(key)) kind = 'produce';
+    else if (/木|柴|wood|log|plank/.test(key)) kind = 'wood';
+    else if (/矿|石|煤|铜|宝石|ore|stone|coal|copper|gem/.test(key)) kind = 'stone';
+    else if (/工具|斧|镐|锄|铲|鱼竿|tool|axe|pick|hoe|shovel|rod/.test(key)) kind = 'tool';
+    else if (/书|信|book|note/.test(key)) kind = 'book';
+    else if (/食物|面包|餐|food|bread|meal/.test(key)) kind = 'food';
+    else if (/瓶|水|药|drink|potion/.test(key)) kind = 'bottle';
+    else if (/篮|筐|basket/.test(key)) kind = 'basket';
+    else return;
+
+    const s = spriteScale(scale);
+    const phase = loopPhase(frame);
+    const bob = Math.sin(phase * Math.PI / 2) * 0.7;
+    const x = Math.round(finiteNumber(px, 0));
+    const y = Math.round(finiteNumber(py, 0) + bob * s);
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(s, s);
+    ctx.fillStyle = 'rgba(38,46,34,.22)';
+    if (typeof ctx.ellipse === 'function') ctx.ellipse(0, 5, 6, 2, 0, 0, Math.PI * 2);
+    else ctx.fillRect(-5, 4, 10, 2);
+    ctx.fill();
+    // A restrained dark outline and a one-pixel highlight keep dropped loot
+    // readable against grass, dirt, and water without borrowing sprite assets.
+    const pixel = (dx, dy, w, h, color) => { ctx.fillStyle = color; ctx.fillRect(dx, dy, w, h); };
+    const ink = '#493d32';
+    if (kind === 'fish') {
+      pixel(-5, -2, 9, 5, ink); pixel(-7, -1, 2, 3, ink);
+      pixel(-4, -1, 7, 3, '#78c7db'); pixel(3, -1, 2, 2, '#5c9fb2');
+      pixel(-2, 0, 3, 1, '#f0d89b'); pixel(1, -1, 1, 1, '#fff4cf');
+    } else if (kind === 'produce' || kind === 'seed') {
+      pixel(-4, -4, 8, 8, ink); pixel(-3, -3, 6, 6, kind === 'seed' ? '#a68150' : '#d97862');
+      pixel(-1, -5, 3, 2, '#6e9b57'); pixel(-2, -2, 2, 2, '#f4d18a');
+      pixel(2, 1, 2, 2, kind === 'seed' ? '#d5b16e' : '#b94f58');
+    } else if (kind === 'wood') {
+      pixel(-6, -3, 12, 7, ink); pixel(-5, -2, 10, 5, '#986544');
+      pixel(-3, -1, 6, 1, '#c28c57'); pixel(3, -2, 1, 5, '#76513b');
+    } else if (kind === 'stone') {
+      pixel(-5, -3, 10, 7, ink); pixel(-4, -4, 8, 7, '#858b83');
+      pixel(-3, -3, 4, 2, '#c6cbb9'); pixel(2, 1, 3, 2, '#686f69');
+    } else if (kind === 'tool') {
+      pixel(-1, -6, 3, 12, ink); pixel(0, -5, 1, 10, '#9a704b');
+      pixel(-5, -5, 6, 3, ink); pixel(-4, -4, 5, 1, '#cbd1c0');
+    } else if (kind === 'book') {
+      pixel(-6, -4, 12, 9, ink); pixel(-5, -3, 5, 7, '#ead8a6');
+      pixel(0, -3, 5, 7, '#d9c48f'); pixel(-1, -3, 2, 7, '#785a46');
+    } else if (kind === 'food') {
+      pixel(-5, -3, 10, 7, ink); pixel(-4, -2, 8, 5, '#d99a58');
+      pixel(-3, -3, 6, 2, '#f0cf83'); pixel(-1, -1, 2, 2, '#fff0c2');
+    } else if (kind === 'bottle') {
+      pixel(-3, -5, 6, 11, ink); pixel(-2, -4, 4, 9, '#78b9b3');
+      pixel(-1, -6, 2, 2, '#c9a66c'); pixel(-1, -2, 2, 3, '#d7eee0');
+    } else {
+      pixel(-5, -3, 10, 8, ink); pixel(-4, -2, 8, 6, '#a97849');
+      pixel(-3, -4, 6, 2, '#d1a56a'); pixel(-2, 0, 1, 3, '#e5d29d');
+    }
+    ctx.restore();
+  }
+
   function drawBubble(ctx, text, px, py, options) {
     if (!ctx) return;
     const content = cleanText(text, 21);
@@ -3055,5 +3122,5 @@
     ctx.restore();
   }
 
-  root.PixelSprites = { drawResident, drawBubble, drawName, drawActivity, residentPalette };
+  root.PixelSprites = { drawResident, drawBubble, drawName, drawActivity, drawItem, residentPalette };
 })(typeof window !== 'undefined' ? window : globalThis);
