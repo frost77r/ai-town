@@ -2789,11 +2789,10 @@
     // body, but keep its pointer attached to the resident's real x anchor so a
     // displaced bubble still reads as belonging to that speaker.
     const pointerX = Math.max(x + 6, Math.min(x + width - 6, tailX));
-    ctx.fillStyle = '#fffdf4'; ctx.strokeStyle = '#564b3d'; ctx.lineWidth = 1;
     ctx.beginPath();
-    // Use stepped pixel corners instead of Canvas roundRect's antialiased arc.
-    // Integer-sized ledges keep the balloon crisp at the town's pixel scale,
-    // while the four-pixel corner radius still reads as a soft speech bubble.
+    // Keep the stepped body and pointer in one closed silhouette. Separate
+    // strokes at this join could leave a pale notch or double-dark seam when
+    // the resident anchor lands on a fractional canvas coordinate.
     const radius = Math.min(5, Math.floor(width / 4), Math.floor(height / 4));
     ctx.moveTo(x + radius, y);
     ctx.lineTo(x + width - radius, y);
@@ -2806,18 +2805,26 @@
     ctx.lineTo(x + width - 2, y + height - 2);
     ctx.lineTo(x + width - radius, y + height - 2);
     ctx.lineTo(x + width - radius - 1, y + height - 1);
+    ctx.lineTo(pointerX + 4, y + height - 1);
+    ctx.lineTo(pointerX + 3, y + height);
+    ctx.lineTo(pointerX + 2, y + height + 1);
+    ctx.lineTo(pointerX + 1, y + height + 2);
+    ctx.lineTo(pointerX, y + height + 4);
+    ctx.lineTo(pointerX - 1, y + height + 2);
+    ctx.lineTo(pointerX - 2, y + height + 1);
+    ctx.lineTo(pointerX - 3, y + height);
+    ctx.lineTo(pointerX - 4, y + height - 1);
     ctx.lineTo(x + radius, y + height - 1);
     ctx.lineTo(x + radius - 1, y + height - 2);
     ctx.lineTo(x + 2, y + height - 2);
     ctx.lineTo(x + 2, y + height - radius);
-    ctx.lineTo(x + 1, y + height - radius - 1);
     ctx.lineTo(x + 1, y + radius);
     ctx.lineTo(x + 2, y + radius - 1);
     ctx.lineTo(x + 2, y + 1);
     ctx.lineTo(x + radius, y);
     ctx.closePath();
     // A restrained outer keyline separates the light balloon from bright
-    // terrain; draw it first so the crisp inner border remains one pixel.
+    // terrain; the inner border is now continuous around the pointer as well.
     ctx.strokeStyle = 'rgba(49,42,35,.42)'; ctx.lineWidth = 3; ctx.stroke();
     ctx.fillStyle = '#fffdf4'; ctx.strokeStyle = '#564b3d'; ctx.lineWidth = 1;
     ctx.fill(); ctx.stroke();
@@ -2826,18 +2833,6 @@
     ctx.beginPath();
     ctx.moveTo(x + 6, y + 2); ctx.lineTo(x + width - 6, y + 2);
     ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 1; ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(pointerX - 3, y + height - 1); ctx.lineTo(pointerX, y + height + 4); ctx.lineTo(pointerX + 3, y + height - 1);
-    // Match the balloon's subtle outer keyline on the pointer too; a dark
-    // one-pixel tail alone can disappear against grass or pale path tiles.
-    ctx.strokeStyle = 'rgba(49,42,35,.42)'; ctx.lineWidth = 4; ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(pointerX - 3, y + height - 1); ctx.lineTo(pointerX, y + height + 4); ctx.lineTo(pointerX + 3, y + height - 1);
-    ctx.fillStyle = '#fffdf4'; ctx.fill();
-    // Stroke only the two tail edges, then mask the bubble's bottom border at
-    // the join so the pointer reads as one clean speech balloon, not a diamond.
-    ctx.beginPath(); ctx.moveTo(pointerX - 3, y + height - 1); ctx.lineTo(pointerX, y + height + 4); ctx.lineTo(pointerX + 3, y + height - 1);
-    ctx.strokeStyle = '#564b3d'; ctx.lineWidth = 1; ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(pointerX - 2, y + height - 1); ctx.lineTo(pointerX + 2, y + height - 1);
-    ctx.strokeStyle = '#fffdf4'; ctx.lineWidth = 2; ctx.stroke();
     ctx.fillStyle = '#3b352e'; ctx.fillText(label, bubbleX, y + height / 2 + .5, width - 8);
     ctx.restore();
   }
