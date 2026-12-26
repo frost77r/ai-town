@@ -2886,9 +2886,9 @@
     if (accentColor) {
       const accentWidth = Math.max(3, Math.min(12, Math.floor(w * 0.32)));
       ctx.fillStyle = accentColor;
-      ctx.fillRect(Math.round(labelX - accentWidth / 2), Math.round(labelY - 54), accentWidth, 2);
+      ctx.fillRect(Math.round(labelX - accentWidth / 2), Math.round(labelY - 64), accentWidth, 2);
       ctx.fillStyle = 'rgba(255,255,255,.6)';
-      ctx.fillRect(Math.round(labelX - accentWidth / 2) + 1, Math.round(labelY - 54), Math.max(1, accentWidth - 2), 1);
+      ctx.fillRect(Math.round(labelX - accentWidth / 2) + 1, Math.round(labelY - 64), Math.max(1, accentWidth - 2), 1);
     }
     if (typeof ctx.strokeText === 'function') {
       ctx.lineWidth = 3;
@@ -2964,6 +2964,29 @@
     ctx.fillRect(-5, -6, 10, 1); ctx.fillRect(-6, -5, 12, 7);
     ctx.fillRect(-5, 2, 4, 1); ctx.fillRect(2, 2, 3, 1);
     ctx.fillRect(-4, 3, 3, 1); ctx.fillRect(2, 3, 2, 1);
+    // Structured resident snapshots already carry an identity. Reuse it for a
+    // tiny badge stitch so activities remain attributable without changing the
+    // long-standing string-only badge call.
+    if (activity && typeof activity === 'object') {
+      let identityPalette = null;
+      for (const field of residentIdentityFields) {
+        const id = residentKey(safeOption(activity, field));
+        if (Object.prototype.hasOwnProperty.call(residentPalette, id)) {
+          identityPalette = residentPalette[id];
+          break;
+        }
+        if (Object.prototype.hasOwnProperty.call(byName, id)) {
+          identityPalette = residentPalette[byName[id]];
+          break;
+        }
+      }
+      if (identityPalette) {
+        ctx.fillStyle = identityPalette.accent;
+        ctx.fillRect(-4, -5, 8, 1);
+        ctx.fillStyle = 'rgba(255,255,255,.62)';
+        ctx.fillRect(-3, -5, 6, 1);
+      }
+    }
     ctx.save();
     // Let living and hand-worked symbols breathe on the same caller-owned
     // activity clock as the resident pose; no private timer or frame stepping.
