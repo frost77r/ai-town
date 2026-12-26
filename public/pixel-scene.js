@@ -3568,14 +3568,17 @@
         ctx.fillRect(Math.round(px) - pinSize + 1, Math.round(py) - pinSize + 1, pinSize * 2 - 2, pinSize * 2 - 2);
         if (hovered || selected) {
           const placeName = String(map.buildingById?.[id]?.name || placeNames[id] || id).slice(0, 12);
-          const occupancy = (state?.residents || []).filter(resident => {
+          const visitors = (state?.residents || []).filter(resident => {
             if (resident.location !== id) return false;
             const walk = walks.get(resident.id);
             if (walk && elapsed - walk.start < walk.duration) return false;
             const position = walk ? pointAt(walk, 1) : pos(resident.location);
             return Math.hypot(position.x - point.x, position.y - point.y) <= tile * 1.25;
-          }).length;
-          const label = `${placeName} · ${occupancy}位`;
+          });
+          const visitorNames = visitors.slice(0, 2).map(resident => String(resident.name || resident.id || '居民').slice(0, 6));
+          const moreVisitors = visitors.length - visitorNames.length;
+          const visitorLabel = visitorNames.length ? ` · ${visitorNames.join('、')}${moreVisitors > 0 ? `等${visitors.length}位` : ''}` : '';
+          const label = `${placeName} · ${visitors.length}位${visitorLabel}`;
           ctx.font = '9px sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
           const labelWidth = Math.ceil(ctx.measureText(label).width) + 8;
           const labelX = clamp(px + 5, left + 2, left + mapWidth - labelWidth - 2);
@@ -3632,6 +3635,35 @@
         if (followedResident === resident.id || hovered || selected) {
           ctx.strokeStyle = hovered ? '#ffffff' : '#fff1a8'; ctx.lineWidth = 1;
           ctx.beginPath(); ctx.arc(px, py, hovered ? 6 : 5, 0, Math.PI * 2); ctx.stroke();
+        }
+        // Give stationary residents a tiny, glanceable activity badge in the
+        // overview too; the full label remains available on hover. Moving
+        // residents keep their directional gait unobstructed.
+        if (!moving) {
+          const activity = activityKey(resident.activity || resident.action || '');
+          const badge = activity.includes('talk') || activity.includes('chat') ? { color: '#78b8c8', mark: 'talk' }
+            : /work|fish|plant|water|harvest|gather|chop|mine|craft|build|repair/.test(activity) ? { color: '#e3a95f', mark: 'work' }
+              : /sleep|rest|relax/.test(activity) ? { color: '#9b91c5', mark: 'rest' }
+                : /eat|drink|meal/.test(activity) ? { color: '#d78469', mark: 'eat' }
+                  : /explor|observe|read|learn/.test(activity) ? { color: '#83b985', mark: 'explore' } : null;
+          if (badge) {
+            const bx = Math.round(px + 4), by = Math.round(py - 7);
+            ctx.fillStyle = '#26392d'; ctx.fillRect(bx - 1, by - 1, 7, 7);
+            ctx.fillStyle = badge.color; ctx.fillRect(bx, by, 5, 5);
+            ctx.fillStyle = '#26392d';
+            if (badge.mark === 'talk') {
+              ctx.fillRect(bx + 1, by + 1, 1, 1); ctx.fillRect(bx + 3, by + 1, 1, 1);
+              ctx.fillRect(bx + 2, by + 3, 2, 1);
+            } else if (badge.mark === 'work') {
+              ctx.fillRect(bx + 2, by + 1, 1, 3); ctx.fillRect(bx + 1, by + 2, 3, 1);
+            } else if (badge.mark === 'rest') {
+              ctx.fillRect(bx + 1, by + 1, 3, 1); ctx.fillRect(bx + 3, by + 2, 1, 1); ctx.fillRect(bx + 1, by + 3, 3, 1);
+            } else if (badge.mark === 'eat') {
+              ctx.fillRect(bx + 1, by + 1, 3, 1); ctx.fillRect(bx + 2, by + 2, 1, 2);
+            } else {
+              ctx.fillRect(bx + 1, by + 1, 3, 1); ctx.fillRect(bx + 2, by + 2, 1, 2);
+            }
+          }
         }
         if (hovered) {
           const name = String(resident.name || resident.id || '居民').slice(0, 10);
