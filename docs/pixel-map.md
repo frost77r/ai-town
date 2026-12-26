@@ -1,4 +1,11 @@
-## 第 26 轮 loop（2026-12-26）：隔离区域与分区查询快照
+## 第 27 轮 loop（2026-12-26）：区域点查与视口查询空间索引化
+
+- 阅读第 26 轮记录、近期地图提交和实现，并从 `server.js` 确认 12 个地点 ID 仍对应地图；沿用现有 96×72 地图、12 个建筑/anchors、路网、交互点与区域定义，不重复地图扩建或视觉改造。
+- `regionsAt()` 每次点查原先都遍历完整区域目录；`regionsInBounds()` 对每次视口查询也逐个检查所有区域。现在建图时按格建立 `regionsByTile` 与 `regionById`，点查直接读取格桶，视口查询只扫描裁剪后可见格并去重；仍返回按区域定义顺序排列的递归快照，`region(id)` 直接按 ID 查询并返回快照。越界、非法边界、未知 ID、重叠区域和半开视口语义保留。
+- 仅修改 `public/pixel-map.js` 和本文档。验证查询与原边界参考全图一致、结果深层隔离、`PixelMap.validate()`、JS 语法、`git diff --check` 与全量 `npm test`；不启动常驻服务、不 push、不改 `data/`。
+
+---
+
 
 - 查看第 25 轮记录与近期提交，并从 `server.js` 确认地点 ID 仍为 `square`、`cafe`、`library`、`park`、`market`、`bakery`、`clinic`、`school`、`workshop`、`river`、`homes`、`townhall`；沿用 96×72 地图与既有区域/分区，不重复地图建设。
 - 审查地图查询出口，发现 `regionsAt`、`regionsInBounds`、`region`、活动区查询以及 `districtsAt`、`districtsInBounds`、`district`、地点/地标分区反查虽返回了独立数组或外壳，但仍共享 bounds、交互 ID 列表等嵌套定义。现在这些出口返回递归快照，调用方可安全标注或临时改写结果，不会污染规范索引和后续查询；匹配顺序、过滤/裁剪规则、未知 ID 的 `null`/空数组语义保持不变。
