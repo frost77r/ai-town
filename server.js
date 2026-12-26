@@ -2030,29 +2030,32 @@ async function requestDecision(def, own, fetchImpl = global.fetch) {
     const parsed = JSON.parse(raw || '{}');
     const validActions = new Set(['move', 'talk', 'work', 'rest', 'sleep', 'wake']);
     const candidateById = new Map(candidates.map((candidate) => [candidate.id, candidate]));
-    let selectedCandidate = parsed.candidate_id ? candidateById.get(parsed.candidate_id) : null;
-    if (parsed.candidate_id && !selectedCandidate) throw new Error('模型选择了不在候选集中的行动');
-    if (!selectedCandidate) {
+    const strictCandidate = typeof parsed.candidate_id === 'string' && parsed.candidate_id.length > 0;
+    let selectedCandidate = strictCandidate ? candidateById.get(parsed.candidate_id) : null;
+    if (strictCandidate && !selectedCandidate) throw new Error('模型选择了不在候选集中的行动');
+    if (!strictCandidate) {
       if (!validActions.has(parsed.action) || !LOCATION_IDS.has(parsed.target_location)) throw new Error('模型输出含无效行动或地点');
       selectedCandidate = candidates.find((candidate) => candidate.action === parsed.action && candidate.target_location === parsed.target_location && (!parsed.activity || candidate.activity === parsed.activity));
-      // Legacy work actions must describe the resident's actual location. Unlike
-      // move/talk, settling `work` does not move them to target_location.
       if (parsed.action === 'work' && parsed.target_location !== own.location) throw new Error('工作地点与居民当前位置不一致');
-      // Keep accepting the v1 action shape for already deployed model prompts. New
-      // prompts receive candidate_id and take the strict path above; the legacy
-      // shape still cannot invent a location/action and is rechecked at settlement.
-      if (!selectedCandidate && !parsed.candidate_id) selectedCandidate = { id: `legacy|${parsed.action}|${parsed.target_location}`, action: parsed.action, target_location: parsed.target_location, activity: parsed.activity || parsed.action };
-      if (!selectedCandidate) throw new Error('模型行动不在候选集');
+      if (!selectedCandidate) selectedCandidate = { id: `legacy|${parsed.action}|${parsed.target_location}`, action: parsed.action, target_location: parsed.target_location, activity: parsed.activity || parsed.action };
     }
-    parsed.action = selectedCandidate.action;
-    parsed.target_location = selectedCandidate.target_location;
-    parsed.activity = selectedCandidate.activity;
-    if (!workDecisionFits(def, own, parsed)) throw new Error('职业行动地点或活动与居民状态不一致');
-    if (parsed.action === 'talk' && String(parsed.activity).startsWith('找人聊天:')) {
-      parsed.target_resident = parsed.activity.slice('找人聊天:'.length);
-      parsed.activity = '找人聊天';
+    if (!selectedCandidate) throw new Error('模型行动不在候选集');
+    if (strictCandidate && parsed.action && parsed.action !== selectedCandidate.action) throw new Error('模型行动字段与所选候选不一致');
+    if (strictCandidate && parsed.target_location && parsed.target_location !== selectedCandidate.target_location) throw new Error('模型地点字段与所选候选不一致');
+    if (strictCandidate && parsed.activity && parsed.activity !== selectedCandidate.activity) throw new Error('模型活动字段与所选候选不一致');
+    const settled = strictCandidate ? selectedCandidate : parsed;
+    if (!workDecisionFits(def, own, settled)) throw new Error('职业行动地点或活动与居民状态不一致');
+    if (settled.action === 'talk' && String(settled.activity || '').startsWith('找人聊天:')) {
+      parsed.target_resident = settled.activity.slice('找人聊天:'.length);
+      if (strictCandidate) parsed.activity = '找人聊天';
+    } else if (strictCandidate) {
+      parsed.activity = selectedCandidate.activity;
     }
-    parsed.candidate_id = selectedCandidate.id;
+    if (strictCandidate) {
+      parsed.action = selectedCandidate.action;
+      parsed.target_location = selectedCandidate.target_location;
+      parsed.candidate_id = selectedCandidate.id;
+    }
     if (!awake() && parsed.action !== 'sleep') parsed.action = 'sleep';
     parsed.say = typeof parsed.say === 'string' ? parsed.say.slice(0, 240) : '';
     parsed.thought = typeof parsed.thought === 'string' ? parsed.thought.slice(0, 160) : '';
