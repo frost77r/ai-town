@@ -1,3 +1,11 @@
+## 第 35 轮 loop（2026-12-26）：路径顺序索引完整性
+
+- 阅读第 34 轮记录与最新提交，并从 `server.js` 复核 12 个地点 ID 顺序仍为 `square`、`cafe`、`library`、`park`、`market`、`bakery`、`clinic`、`school`、`workshop`、`river`、`homes`、`townhall`；沿用现有 96×72 地图和路径定义，不重复地图建设。
+- 上轮补齐了 `pathById` 的键集合与声明顺序检查，但同一批路径遍历构建的 `pathOrderById` 仍未被契约校验；若序号错配，依赖它稳定排序的路径查询可能悄然变化。本轮增加路径顺序索引的完整性、声明顺序、每条规范路径序号及额外键校验，不改变路径或查询实现。
+- 仅修改 `public/pixel-map.js` 和本文档。验证 JavaScript 语法、地图契约、`git diff --check` 与全量 `npm test`；不启动常驻服务、不 push、不改 `data/`。
+
+---
+
 ## 第 34 轮 loop（2026-12-26）：路径 ID 索引完整性
 
 - 阅读第 33 轮记录与近期提交，并从 `server.js` 复核 12 个地点 ID 顺序仍为 `square`、`cafe`、`library`、`park`、`market`、`bakery`、`clinic`、`school`、`workshop`、`river`、`homes`、`townhall`；沿用当前 96×72 地图及既有地点/建筑/anchors、路网、交互点和空间索引，不重复地图建设。
