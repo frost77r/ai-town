@@ -317,7 +317,11 @@
         const candidates = stationCandidates(location);
         const occupied = new Set();
         const pending = [];
-        for (const resident of [...residents].sort((a, b) => String(a.id).localeCompare(String(b.id)))) {
+        const orderedResidents = [...residents].sort((a, b) => {
+          const left = String(a.id), right = String(b.id);
+          return left < right ? -1 : left > right ? 1 : 0;
+        });
+        for (const resident of orderedResidents) {
           const current = stationAssignments.get(resident.id);
           const candidate = current && current.location === location
             ? candidates.find(item => stationPointKey(item) === current.key) : null;
