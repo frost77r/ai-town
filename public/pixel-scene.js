@@ -63,7 +63,7 @@
     const performanceNow = () => {
       try {
         const now = globalThis.performance?.now?.();
-        return Number.isFinite(now) ? now : visualElapsed;
+        return Number.isFinite(now) ? Math.max(visualElapsed, now) : visualElapsed;
       } catch {
         return visualElapsed;
       }
