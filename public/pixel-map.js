@@ -2319,6 +2319,12 @@
     }
     const buildingIds = buildings.map((building) => building.id);
     const anchorIds = Object.keys(anchors);
+    const indexedBuildingIds = Object.keys(buildingById);
+    if (indexedBuildingIds.length !== buildings.length
+      || indexedBuildingIds.some((id, index) => id !== buildingIds[index])) add('building ID index has unexpected entries or declaration order');
+    for (const id of indexedBuildingIds) {
+      if (!buildingIds.includes(id) || buildingById[id]?.id !== id) add(`building ID index has unexpected key ${id}`);
+    }
     if (serverLocationIds.length !== locationIds.length
       || serverLocationIds.some((id, index) => id !== locationIds[index])) add('map location IDs do not match server.js order');
     if (buildings.length !== locationIds.length || new Set(buildingIds).size !== buildings.length
@@ -2541,6 +2547,18 @@
           || !Number.isInteger(capability.motion.frames) || capability.motion.frames < 2) add(`interactable ${item.id} action ${capability.action} has invalid motion`);
       }
     }
+    const interactableIds = new Set();
+    for (const item of interactables) {
+      if (interactableIds.has(item.id)) add(`duplicate interactable ${item.id}`);
+      interactableIds.add(item.id);
+      if (interactableById[item.id] !== item) add(`interactable ${item.id} is missing from its ID index`);
+    }
+    const indexedInteractableIds = Object.keys(interactableById);
+    if (indexedInteractableIds.length !== interactables.length) add('interactable ID index has unexpected entries');
+    if (indexedInteractableIds.some((id, index) => id !== interactables[index]?.id)) add('interactable ID index has incorrect declaration order');
+    for (const id of indexedInteractableIds) {
+      if (!interactableIds.has(id) || interactableById[id]?.id !== id) add(`interactable ID index has unexpected key ${id}`);
+    }
     for (const [locationId, profile] of Object.entries(locationProfiles)) {
       const ids = profile.interactables || [];
       if (new Set(ids).size !== ids.length) add(`location profile ${locationId} contains duplicate interactables`);
@@ -2694,6 +2712,7 @@
     }
     const activityZoneIndexIds = Object.keys(activityZoneById);
     if (activityZoneIndexIds.length !== activityZones.length) add('activity zone ID index has unexpected entries');
+    if (activityZoneIndexIds.some((id, index) => id !== activityZones[index]?.id)) add('activity zone ID index has incorrect declaration order');
     for (const id of activityZoneIndexIds) {
       if (!activityZoneIds.has(id) || activityZoneById[id]?.id !== id) add(`activity zone ID index has unexpected key ${id}`);
     }

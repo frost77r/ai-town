@@ -1,3 +1,27 @@
+## 第 33 轮 loop（2026-12-26）：建筑 ID 索引完整性
+
+- 阅读第 32 轮记录与最新提交，并从 `server.js` 复核 12 个地点 ID 顺序仍为 `square`、`cafe`、`library`、`park`、`market`、`bakery`、`clinic`、`school`、`workshop`、`river`、`homes`、`townhall`；沿用当前 96×72 地图与既有地点/建筑/anchors、路网、交互点和空间索引，不重复地图建设。
+- 交互点 ID 索引已有数量、键成员和声明顺序校验，但建筑索引 `buildingById` 仅用于检查每个规范建筑可被查到；额外键或错误顺序没有单独验证。本轮补齐建筑 ID 索引完整性与声明顺序检查，保持建筑定义和查询行为不变。
+- 仅修改 `public/pixel-map.js` 和本文档。验证 JavaScript 语法、地图契约、`git diff --check` 与全量 `npm test`；不启动常驻服务、不 push、不改 `data/`。
+
+---
+
+## 第 32 轮 loop（2026-12-26）：交互点 ID 索引完整性
+
+- 阅读第 31 轮记录与最新提交，并从 `server.js` 复核 12 个地点 ID 顺序仍对应 `square`、`cafe`、`library`、`park`、`market`、`bakery`、`clinic`、`school`、`workshop`、`river`、`homes`、`townhall`；沿用当前 96×72 地图与既有地点、路网、交互点及空间索引，不重复地图内容建设。
+- 检查 `interactableById` 后发现交互点定义会验证其位置与接驳关系，但没有独立校验 ID 目录本身；额外 ID、漏项或重排都可能通过当前地图契约。本轮增加重复 ID、规范对象对应、目录完整性及声明顺序检查，保持交互点定义和查询行为不变。
+- 仅修改 `public/pixel-map.js` 和本文档。验证 JavaScript 语法、地图契约、`git diff --check` 与全量 `npm test`；不启动常驻服务、不 push、不改 `data/`。
+
+---
+
+## 第 31 轮 loop（2026-12-26）：活动区 ID 索引顺序校验
+
+- 阅读第 30 轮空间 ID 顺序校验记录与最新提交，并从 `server.js` 复核 12 个地点 ID；沿用 96×72 地图、12 个地点/建筑/anchors、路网、交互点与探索区域，不重复地图内容建设。
+- 分区与探索区域的 ID 索引已按定义声明顺序校验，但活动区 `activityZoneById` 仍只检查数量及键/对象合法性，重排完整 ID 集合时不会报错。本轮补充逐项检查活动区 ID 键顺序，保持活动区定义、空间索引和查询行为不变。
+- 仅修改 `public/pixel-map.js` 和本文档。运行地图契约、JavaScript 语法、`git diff --check` 与全量 `npm test`；不启动常驻服务、不 push、不改 `data/`。
+
+---
+
 ## 第 30 轮 loop（2026-12-26）：空间 ID 索引顺序校验
 
 - 阅读第 29 轮分区索引校验记录、近期地图提交，并从 `server.js` 复核 12 个地点 ID；沿用当前 96×72 地图、12 个地点/建筑/anchors、路网、探索区域与分区，不重复地图扩建或视觉改造。
