@@ -1381,7 +1381,10 @@ function updateResidents(delta = 1 / 60, visualDelta = delta) {
           model.userData.moveSpeed = 0;
           break;
         }
-        break;
+        // A partial final-leg slice has consumed only one visual substep. Keep
+        // spending the remaining frame budget at the newly sampled speed so a
+        // long frame cannot leave a resident artificially behind near arrival.
+        continue;
       }
       model.position.x = cursorX;
       model.position.z = cursorZ;
