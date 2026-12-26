@@ -2037,6 +2037,16 @@
         ctx.fillStyle = '#6e5b46'; ctx.fillRect(x + w / 2 - 5, y - 7, 10, 13);
         ctx.fillStyle = '#d9bd68'; ctx.fillRect(x + w / 2 - 3, y - 4, 6, 5);
         ctx.fillStyle = '#b9574d'; ctx.fillRect(x + w / 2 + 5, y - 8, 5, 2); ctx.fillRect(x + w / 2 + 8, y - 7, 2, 5);
+        // Two small noticeboards make the school frontage feel used without
+        // touching the central doorway or adding any interactive geometry.
+        const boardY = y + h - 8;
+        const boardXs = [x + 4, x + w - 10];
+        for (const boardX of boardXs) {
+          if (boardX + 6 > doorLeft - 2 && boardX < doorRight + 2) continue;
+          ctx.fillStyle = '#604b38'; ctx.fillRect(boardX, boardY, 6, 4);
+          ctx.fillStyle = '#d8c384'; ctx.fillRect(boardX + 1, boardY + 1, 4, 1);
+          ctx.fillStyle = '#eadca8'; ctx.fillRect(boardX + 2, boardY + 2, 2, 1);
+        }
       } else if (id === 'workshop') {
         ctx.fillStyle = '#735038'; for (let tooth = 3; tooth < w - 2; tooth += 8) ctx.fillRect(x + tooth, y - 2, 4, 4);
         ctx.fillStyle = '#a97a4d'; ctx.fillRect(x + 5, y + 20, 12, 2); ctx.fillRect(x + w - 17, y + 19, 8, 3);
