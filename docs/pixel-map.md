@@ -1,3 +1,34 @@
+## 第 11 轮 loop（2026-12-26）：运动采样结果与路径目录隔离
+
+- 阅读第 10 轮记录、近期提交及地图查询实现；复核 `server.js` 的地点 ID 仍对应 `square`、`cafe`、`library`、`park`、`market`、`bakery`、`clinic`、`school`、`workshop`、`river`、`homes`、`townhall`。沿用 96×72 地图、12 个地点/建筑/anchors、54 条路径、3 座桥、6 块菜畦、49 个交互点和 9 个活动区，不重复地图建设。
+- 检查运动描述副本隔离之后的采样出口，发现路径/路线采样仍暴露内部 `steps` 中的 `current`/`next` 格点对象，路线采样还共享 `pathIds` 数组。调用方可篡改样本，进而污染后续采样或规范路线目录。本轮让采样返回格点对象副本，并复制路线 ID 数组；位置、方向、帧相位、采样顺序与未命中语义不变。
+- 仅修改 `public/pixel-map.js` 和本文档。验证采样结果深层隔离、地图契约、JavaScript 语法、`git diff --check` 和全量 `npm test`（156 项通过）；不启动常驻服务、不 push、不改 `data/`。
+
+---
+
+## 第 10 轮 loop（2026-12-26）：路径运动描述副本隔离
+
+- 先读第 9 轮记录、近期提交及地图查询；复核 `server.js` 中 12 个地点 ID 仍为 `square`、`cafe`、`library`、`park`、`market`、`bakery`、`clinic`、`school`、`workshop`、`river`、`homes`、`townhall`。沿用 96×72 地图、12 个建筑/anchors、54 条路径、3 座桥、6 块菜畦、49 个交互点和 9 个活动区，不重复地图建设。
+- 检查运动目录后发现 `pathMotion()` 与 `routeMotion()` 返回内部描述对象，调用方可改 `steps`、`segments` 或嵌套坐标，进而改变后续查询/动画采样。本轮为两个公开查询返回递归副本，缺失结果仍为 `null`；采样 API、路径/路线定义和顺序保持不变。
+- 仅修改 `public/pixel-map.js` 和本文档。验证两种运动描述的深层隔离与采样稳定性、地图契约、JavaScript 语法、`git diff --check` 和全量 `npm test`；不启动常驻服务、不 push、不改 `data/`。
+
+---
+
+
+- 查看第 8 轮记录、近期提交和地图接口；复核 `server.js` 的地点 ID 为 `square`、`cafe`、`library`、`park`、`market`、`bakery`、`clinic`、`school`、`workshop`、`river`、`homes`、`townhall`。沿用现有 96×72 地图及 12 个地点/建筑/anchors、54 条路径、3 座桥、6 块菜畦、49 个交互点和 9 个活动区，不重复地图建设。
+- 检查目录型路线查询发现 `routeSteps()`、`routeSegments()` 和 `pathSteps()` 直接暴露内部索引数组；调用方可修改数组结构并影响后续查询。本轮为有效结果返回浅拷贝，保持规范记录引用、顺序和查无结果的空数组语义不变。
+- 仅修改 `public/pixel-map.js` 和本文档。验证地点/路线契约、三个目录查询的数组隔离与内容一致、JavaScript 语法、`git diff --check` 和全量 `npm test`；不启动常驻服务、不 push、不改 `data/`。
+
+---
+
+## 第 8 轮 loop（2026-12-26）：路径与地标点查结果数组隔离
+
+- 阅读第 7 轮记录、近期提交与地图查询实现；从 `server.js` 复核 12 个地点 ID 为 `square`、`cafe`、`library`、`park`、`market`、`bakery`、`clinic`、`school`、`workshop`、`river`、`homes`、`townhall`，继续沿用现有 96×72 地图、12 个建筑/anchors、54 条路径、3 座桥、6 块菜畦、49 个交互点和 9 个活动区，不重复地图建设。
+- 审查点查接口时发现 `pathsAt()`、`pathTilesAt()`、`pathStepsAt()`（未指定路径时）和 `landmarksAt()` 直接返回内部空间索引数组；调用者对数组增删/清空会影响后续查询与索引校验。本轮统一返回浅拷贝，规范路径/步骤/地标对象引用、顺序及筛选语义不变，越界结果仍为空数组。
+- 仅修改 `public/pixel-map.js` 和本文档。验证全图点查结果数组隔离、地点顺序与 `PixelMap.validate()`、JavaScript 语法、`git diff --check`，以及全量 `npm test`（156 项通过）；不启动常驻服务、不 push、不改 `data/`。
+
+---
+
 ## 第 7 轮 loop（2026-12-26）：路线点查结果数组隔离
 
 - 先查看近期提交与地图文档，复核 `server.js` 的 12 个地点 ID；沿用已完成的 96×72 地图、12 个建筑/anchors、54 条路径和交互/活动区，不重复建设地图内容。

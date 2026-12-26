@@ -896,6 +896,15 @@
       segments: routeSegmentsAt(from, to, hit.x, hit.y),
     };
   };
+  const cloneMotionValue = (value) => {
+    if (Array.isArray(value)) return value.map(cloneMotionValue);
+    if (value && typeof value === 'object') {
+      const copy = {};
+      for (const [key, nested] of Object.entries(value)) copy[key] = cloneMotionValue(nested);
+      return copy;
+    }
+    return value;
+  };
   const routeMotion = (from, to) => routeMotionByKey[`${from}:${to}`] || null;
   // Sample either a single path or a composed location route with the same
   // contract. Besides position and heading, expose the local turn so a scene
@@ -1001,14 +1010,16 @@
       walkFrame,
       atStart: clamped <= 0,
       atEnd: clamped >= motion.distance,
-      current,
-      next,
+      // Samples are public through mapQueries and top-level helpers. Do not
+      // leak the canonical route step objects that back the motion index.
+      current: { ...current },
+      next: { ...next },
     };
   };
   const sampleRoute = (from, to, distance) => {
     const motion = routeMotion(from, to);
     const sample = sampleMotion(motion, `${from}:${to}`, distance);
-    return sample ? { ...sample, from: motion.from, to: motion.to, pathId: sample.current.pathId, pathIds: motion.pathIds } : null;
+    return sample ? { ...sample, from: motion.from, to: motion.to, pathId: sample.current.pathId, pathIds: motion.pathIds.slice() } : null;
   };
   // Convert a real elapsed-time clock into the same distance-driven sample used
   // by pathSample/routeSample. Keeping this conversion here gives every scene a
@@ -1040,7 +1051,7 @@
   const sampleRouteAtTime = (from, to, elapsedMs, startDistance = 0) => {
     const motion = routeMotion(from, to);
     const sample = sampleMotionAtTime(motion, `${from}:${to}`, elapsedMs, startDistance);
-    return sample ? { ...sample, from: motion.from, to: motion.to, pathId: sample.current.pathId, pathIds: motion.pathIds } : null;
+    return sample ? { ...sample, from: motion.from, to: motion.to, pathId: sample.current.pathId, pathIds: motion.pathIds.slice() } : null;
   };
   const crossings = [
     { id: 'north-wood-bridge', name: '北木桥', bounds: { x: 39, y: 11, w: 9, h: 3 }, west: { x: 38, y: 12 }, east: { x: 48, y: 12 }, path: 'river-crossing-north' },
@@ -2565,10 +2576,10 @@
       return buildingTileIndex[`${x},${y}`] || null;
     },
     pathsAt(x, y) {
-      return pathTileIndex[`${x},${y}`] || [];
+      return (pathTileIndex[`${x},${y}`] || []).slice();
     },
     pathTilesAt(x, y) {
-      return mapQueries.inBounds(x, y) ? (pathTileIndex[`${x},${y}`] || []) : [];
+      return mapQueries.inBounds(x, y) ? (pathTileIndex[`${x},${y}`] || []).slice() : [];
     },
     pathTilesAtPixel(px, py) {
       const hit = mapQueries.tileAtPixel(px, py);
@@ -2581,7 +2592,7 @@
       const steps = pathStepIndex[`${x},${y}`] || [];
       return typeof pathId === 'string' && pathId
         ? steps.filter((entry) => entry.pathId === pathId)
-        : steps;
+        : steps.slice();
     },
     pathStepsAtPixel(px, py, pathId) {
       const hit = mapQueries.tileAtPixel(px, py);
@@ -2768,7 +2779,7 @@
       return mapQueries.pathSegmentsInBounds({ x: px / tileSize, y: py / tileSize, w: width / tileSize, h: height / tileSize });
     },
     landmarksAt(x, y) {
-      return landmarksByTile[`${x},${y}`] || [];
+      return (landmarksByTile[`${x},${y}`] || []).slice();
     },
     // Return canonical tile records for a half-open tile-space viewport. This is
     // the scene-facing terrain pass: it clips to the map, keeps deterministic
@@ -3107,12 +3118,12 @@
         .sort((a, b) => a.distance - b.distance || a.item.id.localeCompare(b.item.id));
     },
     route(from, to) { return locationRouteIndex[from]?.[to] ?? null; },
-    routeSteps(from, to) { return routeStepByKey[`${from}:${to}`] || []; },
+    routeSteps(from, to) { return (routeStepByKey[`${from}:${to}`] || []).slice(); },
     routeStepAt(from, to, index) { return routeStepAt(from, to, index); },
     routeStepsAt(from, to, x, y) { return routeStepsAt(from, to, x, y); },
     routeStepsAtPixel(from, to, px, py) { return routeStepsAtPixel(from, to, px, py); },
     routeHitAtPixel(from, to, px, py) { return routeHitAtPixel(from, to, px, py); },
-    routeSegments(from, to) { return routeSegmentByKey[`${from}:${to}`] || []; },
+    routeSegments(from, to) { return (routeSegmentByKey[`${from}:${to}`] || []).slice(); },
     routeSegmentAt(from, to, index) { return routeSegmentAt(from, to, index); },
     routeSegmentsAt(from, to, x, y) { return routeSegmentsAt(from, to, x, y); },
     routeSegmentsAtPixel(from, to, px, py) { return routeSegmentsAtPixel(from, to, px, py); },
@@ -3120,15 +3131,18 @@
     routeSegmentsInPixelBounds(from, to, px, py, width, height, scale = 1) {
       return routeSegmentsInPixelBounds(from, to, px, py, width, height, scale);
     },
-    pathSteps(id) { return pathStepsById[id] || []; },
-    pathMotion(id) { return pathMotionById[id] || null; },
+    pathSteps(id) { return (pathStepsById[id] || []).slice(); },
+    pathMotion(id) { return pathMotionById[id] ? cloneMotionValue(pathMotionById[id]) : null; },
     pathSample(id, distance) {
       const motion = pathMotionById[id];
       const sample = sampleMotion(motion, id, distance);
       if (!sample) return null;
       return { ...sample, pathId: id };
     },
-    routeMotion(from, to) { return routeMotion(from, to); },
+    routeMotion(from, to) {
+      const motion = routeMotion(from, to);
+      return motion ? cloneMotionValue(motion) : null;
+    },
     routeSample(from, to, distance) { return sampleRoute(from, to, distance); },
     tileRouteMotion(from, to, options = {}) { return tileRouteMotion(from, to, options); },
     tileRouteHit(from, to, x, y, options = {}) { return tileRouteHit(from, to, x, y, options); },
