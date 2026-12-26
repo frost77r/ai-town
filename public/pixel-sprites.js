@@ -2201,6 +2201,16 @@
     };
     const skinShade = skinTone(p.skin, -16);
     const skinLight = skinTone(p.skin, 14);
+    // The head has a tiny, damped follow-through of the existing body weight
+    // shift. Keeping it in a local transform lets the neck read as a connected
+    // joint rather than a rigid stack, while feet, shadow, outfit marks and all
+    // caller-owned phases remain anchored exactly as before.
+    const headFollowX = (-walkLean * 0.16 + activitySway * 0.12 + workReach * 0.08
+      + reachCounterLean * 0.22) * (1 - seatedBlend * 0.45);
+    const headFollowY = (-gaitBob * 0.12 + (activityBob + toolImpact) * 0.10
+      - idleBreath * 0.18) * (1 - groundWorkBlend * 0.35);
+    ctx.save();
+    ctx.translate(headFollowX, headFollowY);
     if (d === 'down' || d === 'up') {
       if (d === 'down') {
         rect(3, 2, 10, 8, p.hair); rect(4, 3, 8, 7, p.skin);
@@ -2318,6 +2328,8 @@
       if (p.style === 'cap') rect(3, 2, 10, 2, p.trim);
       ctx.restore();
     }
+
+    ctx.restore();
 
     ctx.save();
     if (d === 'left') ctx.scale(-1, 1);
