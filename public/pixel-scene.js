@@ -1960,14 +1960,18 @@
       const speed = simulationSpeed(state);
       const maxFrameDelta = Math.min(100, (tile * 1.5) / (0.09 * speed));
       const rawDelta = last ? Math.max(0, now - last) : 0; last = now;
+      // Two individually finite clock readings can still overflow when
+      // subtracting opposite extremes. Treat that discontinuity as a fresh
+      // baseline rather than letting an infinite backlog keep the RAF alive.
+      const frameDelta = Number.isFinite(rawDelta) ? rawDelta : 0;
       // Camera gestures and easing run on wall time even while the world is
       // paused. Simulation time can be sliced or frozen independently without
       // leaving a paused camera halfway through its transition.
-      const cameraDelta = Math.min(rawDelta, 100);
+      const cameraDelta = Math.min(frameDelta, 100);
       // Limit the movement slice per frame, but never discard a hitch backlog:
       // a fixed queue cap makes the simulated day run slower after sustained
       // load. Hidden-tab time is still cleared by resumeFrame below.
-      pendingFrameDelta += rawDelta;
+      pendingFrameDelta += frameDelta;
       const delta = Math.min(pendingFrameDelta, maxFrameDelta);
       pendingFrameDelta -= delta;
       if (!state?.paused && !document.hidden && !reduceMotion) {
