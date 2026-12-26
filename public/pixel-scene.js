@@ -3597,13 +3597,23 @@
         const py = top + point.y / tile * cellH;
         const color = palette[resident.id] || '#f4e8bb';
         const hovered = overviewHover === resident.id;
+        const selected = selectedResident === resident.id;
+        const markerSize = hovered || selected ? 7 : 5;
+        const markerX = Math.round(px - markerSize / 2), markerY = Math.round(py - markerSize / 2);
+        // Read as a tiny person rather than a generic colored dot: dark boots,
+        // a resident-colored coat, and a warm head remain distinct at overview scale.
         ctx.fillStyle = '#26392d';
-        ctx.beginPath(); ctx.arc(px, py, selectedResident === resident.id || hovered ? 3.1 : 2.2, 0, Math.PI * 2); ctx.fill();
+        ctx.fillRect(markerX - 1, markerY - 1, markerSize + 2, markerSize + 2);
+        ctx.fillStyle = '#e7bd91';
+        ctx.fillRect(markerX + Math.floor(markerSize / 3), markerY, Math.max(2, Math.floor(markerSize / 3)), 2);
         ctx.fillStyle = color;
-        ctx.beginPath(); ctx.arc(px, py, selectedResident === resident.id || hovered ? 2 : 1.2, 0, Math.PI * 2); ctx.fill();
-        if (followedResident === resident.id || hovered) {
+        ctx.fillRect(markerX + 1, markerY + 2, markerSize - 2, markerSize - 2);
+        ctx.fillStyle = '#4a392e';
+        ctx.fillRect(markerX + 1, markerY + markerSize - 1, 1, 1);
+        ctx.fillRect(markerX + markerSize - 2, markerY + markerSize - 1, 1, 1);
+        if (followedResident === resident.id || hovered || selected) {
           ctx.strokeStyle = hovered ? '#ffffff' : '#fff1a8'; ctx.lineWidth = 1;
-          ctx.beginPath(); ctx.arc(px, py, hovered ? 4.6 : 4, 0, Math.PI * 2); ctx.stroke();
+          ctx.beginPath(); ctx.arc(px, py, hovered ? 6 : 5, 0, Math.PI * 2); ctx.stroke();
         }
         if (hovered) {
           const label = String(resident.name || resident.id || '居民').slice(0, 10);
