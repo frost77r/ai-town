@@ -271,6 +271,15 @@
         seasonalGroundMarks.push({ x, y, phase: (x * 5 + y * 11) % 19 });
       }
     }
+    const canopyShadeMarks = [];
+    for (const treeMark of treeTiles) {
+      for (const [dx, dy, seed] of [[-1, 1, 3], [1, 1, 7], [0, 2, 11]]) {
+        const x = treeMark.x + dx, y = treeMark.y + dy;
+        if (!['g', 'G'].includes(canonicalTile(map.tiles?.[y]?.[x])) || isHomeLand(x, y)
+          || nearBuilding(x, y) || nearAnchor(x, y) || isRoad(x + .5, y + .5)) continue;
+        if ((x * 13 + y * 17 + seed) % 3 === 0) canopyShadeMarks.push({ x, y, seed });
+      }
+    }
     const tileAtlas = { G: [5, 0], D: [6, 0], W: [0, 0], B: [8, 0], F: [5, 1], Q: [5, 1], C: [5, 1], f: [8, 0], S: [7, 0], T: [5, 0] };
 
     try {
@@ -967,6 +976,23 @@
         ctx.globalAlpha = .08 + pulse;
         ctx.fillStyle = '#b3bd79';
         ctx.fillRect(x + 3, y + 10, 2, 1);
+      }
+      ctx.restore();
+    }
+    function drawCanopyShadows(now = elapsed) {
+      if (!canopyShadeMarks.length) return;
+      ctx.save();
+      for (const mark of canopyShadeMarks) {
+        const x = mark.x * tile, y = mark.y * tile;
+        const dapple = reduceMotion ? 0 : Math.sin(now / 2400 + mark.seed) * .025;
+        ctx.globalAlpha = .12 + dapple;
+        ctx.fillStyle = '#344a36';
+        ctx.fillRect(x + 2, y + 2, 5, 2);
+        ctx.fillRect(x + 8, y + 5, 4, 2);
+        ctx.fillRect(x + 4, y + 10, 6, 1);
+        ctx.globalAlpha = .08 + dapple * .5;
+        ctx.fillStyle = '#bac27d';
+        ctx.fillRect(x + 5 + (mark.seed % 3), y + 4, 2, 1);
       }
       ctx.restore();
     }
@@ -2807,6 +2833,7 @@
       drawMorningMist(elapsed);
       drawFireflies(elapsed);
       drawWater(elapsed);
+      drawCanopyShadows(elapsed);
       drawMeadowShade(elapsed);
       drawGrassBreeze(elapsed);
       drawFlowerLayer(elapsed);
