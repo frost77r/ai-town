@@ -1094,7 +1094,7 @@ function narrativeFitsSettledAction(text, action, activity) {
   if (typeof text !== 'string' || !text) return false;
   const category = activityCategory(action, activity);
   const claims = [
-    { category: 'gather', pattern: /采集|砍树|挖矿|钓鱼|捡拾|摘.*(?:果|莓)/ },
+    { category: 'gather', pattern: /采集|砍树|砍(?:了|下|到|出)[^，。！？]{0,8}(?:木|树枝)|挖矿|挖(?:了|到|出)[^，。！？]{0,8}(?:矿|石)|钓鱼|钓(?:到|上来|了)[^，。！？]{0,8}(?:鱼|虾)|捡拾|捡(?:到|了)[^，。！？]{0,8}(?:莓|果|木|石)|摘.*(?:果|莓)/ },
     { category: 'farming', pattern: /翻地|耕地|播种|浇水|照料.*田|收获(?:作物|了|到|一批)|收成/ },
     { category: 'craft', pattern: /制作|修理工具|合成/ },
     { category: 'trade', pattern: /购买|买(?:了|下|些|点|入)?|出售|卖(?:出|掉|了)?|交易|摆摊/ },
