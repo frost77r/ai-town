@@ -77,7 +77,7 @@
     let disposed = false;
     const reduceMotionQuery = window.matchMedia?.('(prefers-reduced-motion: reduce)');
     let reduceMotion = !!reduceMotionQuery?.matches;
-    let autoFollow = true, followedResident = null, selectedResident = null;
+    let autoFollow = true, followedResident = null, selectedResident = null, overviewHover = null;
     const previous = new Map(), walks = new Map(), arrivals = new Map(), facing = new Map(), turns = new Map(), bubbles = new Map(), activityTransitions = new Map();
     let lastEvents = new Set(), lastBubbleEvents = null, lastBubbleTick = null, eventLookupSource = null, eventLookup = new Map(), tileset = null, atlasReady = false, characters = null, charactersReady = false;
     const atlasCells = [], spriteGroups = [];
@@ -3518,13 +3518,14 @@
         const px = left + point.x / tile * cellW;
         const py = top + point.y / tile * cellH;
         const color = palette[resident.id] || '#f4e8bb';
+        const hovered = overviewHover === resident.id;
         ctx.fillStyle = '#26392d';
-        ctx.beginPath(); ctx.arc(px, py, selectedResident === resident.id ? 3.1 : 2.2, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(px, py, selectedResident === resident.id || hovered ? 3.1 : 2.2, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = color;
-        ctx.beginPath(); ctx.arc(px, py, selectedResident === resident.id ? 2 : 1.2, 0, Math.PI * 2); ctx.fill();
-        if (followedResident === resident.id) {
-          ctx.strokeStyle = '#fff1a8'; ctx.lineWidth = 1;
-          ctx.beginPath(); ctx.arc(px, py, 4, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.arc(px, py, selectedResident === resident.id || hovered ? 2 : 1.2, 0, Math.PI * 2); ctx.fill();
+        if (followedResident === resident.id || hovered) {
+          ctx.strokeStyle = hovered ? '#ffffff' : '#fff1a8'; ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.arc(px, py, hovered ? 4.6 : 4, 0, Math.PI * 2); ctx.stroke();
         }
       }
       const scale = Math.min(width / (cols * tile), height / (rows * tile)) * zoom;
@@ -3536,11 +3537,42 @@
         Math.max(2, viewWidth / tile * cellW), Math.max(2, viewHeight / tile * cellH));
       ctx.restore();
     }
+    const overviewResidentAt = (clientX, clientY) => {
+      if (!modernLegend) return null;
+      const mapWidth = Math.min(120, Math.max(76, width * 0.28));
+      const mapHeight = mapWidth * rows / cols;
+      const left = 12, top = height - mapHeight - 34;
+      if (clientX < left - 5 || clientX > left + mapWidth + 5 || clientY < top - 5 || clientY > top + mapHeight + 19) return null;
+      let nearest = null, nearestDistance = 16;
+      for (const resident of state?.residents || []) {
+        const walk = walks.get(resident.id);
+        const point = walk ? pointAt(walk, clamp((elapsed - walk.start) / walk.duration, 0, 1)) : pos(resident.location);
+        const dx = clientX - (left + point.x / tile * mapWidth / cols);
+        const dy = clientY - (top + point.y / tile * mapHeight / rows);
+        const distance = dx * dx + dy * dy;
+        if (distance <= nearestDistance) { nearest = resident; nearestDistance = distance; }
+      }
+      return nearest;
+    };
     function overviewTarget(clientX, clientY) {
       const mapWidth = Math.min(120, Math.max(76, width * 0.28));
       const mapHeight = mapWidth * rows / cols;
       const left = 12, top = height - mapHeight - 34;
       if (clientX < left - 5 || clientX > left + mapWidth + 5 || clientY < top - 5 || clientY > top + mapHeight + 19) return false;
+      const resident = overviewResidentAt(clientX, clientY);
+      if (resident) {
+        followedResident = resident.id; selectedResident = resident.id; autoFollow = true; panInertia = null;
+        if (aimZoom < 1.35) aimZoom = 1.35;
+        const walk = walks.get(resident.id);
+        const point = walk ? pointAt(walk, clamp((elapsed - walk.start) / walk.duration, 0, 1)) : pos(resident.location);
+        const scale = Math.min(width / (cols * tile), height / (rows * tile)) * aimZoom;
+        aimCamX = (cols * tile / 2 - point.x) * scale;
+        aimCamY = (rows * tile / 2 - point.y) * scale;
+        clampCamera();
+        canvas.dispatchEvent(new CustomEvent('pixel-resident', { detail: resident.id, bubbles: true }));
+        scheduleFrame();
+        return true;
+      }
       const worldX = clamp((clientX - left) / mapWidth, 0, 1) * cols * tile;
       const worldY = clamp((clientY - top) / mapHeight, 0, 1) * rows * tile;
       autoFollow = false; followedResident = null; panInertia = null;
@@ -4672,7 +4704,12 @@
       canvas.setPointerCapture?.(event.pointerId);
     };
     const move = event => {
-      if (drag?.id !== event.pointerId) return;
+      if (drag?.id !== event.pointerId) {
+        const resident = overviewResidentAt(event.offsetX, event.offsetY);
+        const nextHover = resident?.id || null;
+        if (overviewHover !== nextHover) { overviewHover = nextHover; draw(); }
+        return;
+      }
       const now = performance.now(), dx = event.clientX - drag.x, dy = event.clientY - drag.y;
       const stepX = event.clientX - drag.lastX, stepY = event.clientY - drag.lastY, dt = Math.max(1, now - drag.lastTime);
       if (Math.abs(dx) + Math.abs(dy) > 4) drag.moved = true;
