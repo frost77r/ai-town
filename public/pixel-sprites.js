@@ -3028,7 +3028,20 @@
     const opts = options && typeof options === 'object' ? options : {};
     const accent = safeOption(opts, 'accent');
     const accentColor = typeof accent === 'string' && accent.length <= 32 ? accent : '';
-    ctx.save(); ctx.font = '9px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const labelScale = spriteScale(safeOption(opts, 'scale'));
+    const rawAlpha = safeOption(opts, 'alpha');
+    const alphaValue = finiteNumber(rawAlpha, NaN);
+    const labelAlpha = rawAlpha == null || rawAlpha === '' || !Number.isFinite(alphaValue)
+      ? 1
+      : Math.max(0, Math.min(1, alphaValue));
+    if (labelAlpha <= 0) return;
+    ctx.save();
+    const inheritedAlpha = ctx.globalAlpha;
+    const baseAlpha = typeof inheritedAlpha === 'number' && Number.isFinite(inheritedAlpha)
+      ? Math.max(0, Math.min(1, inheritedAlpha))
+      : 1;
+    ctx.globalAlpha = baseAlpha * labelAlpha;
+    ctx.font = `${9 * labelScale}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     const maxWidth = 88;
     // Names are rendered every frame too; cap grapheme collection before fitting
     // instead of materializing an arbitrarily long resident label first.
@@ -3038,23 +3051,23 @@
     const w = Math.min(maxWidth + 8, measureTextSafe(ctx, label) + 8);
     const anchorX = finiteNumber(px, 0), anchorY = finiteNumber(py, 0);
     const labelX = anchorX;
-    const labelY = anchorY;
+    const labelY = anchorY - 50 * labelScale;
     // Keep the optional name label as text only; the former dark pill competed
     // with speech bubbles and visually reduced the sprite to a name bar.
     if (accentColor) {
       const accentWidth = Math.max(3, Math.min(12, Math.floor(w * 0.32)));
       ctx.fillStyle = accentColor;
-      ctx.fillRect(Math.round(labelX - accentWidth / 2), Math.round(labelY - 64), accentWidth, 2);
+      ctx.fillRect(Math.round(labelX - accentWidth / 2), Math.round(labelY - 14 * labelScale), accentWidth * labelScale, 2 * labelScale);
       ctx.fillStyle = 'rgba(255,255,255,.6)';
-      ctx.fillRect(Math.round(labelX - accentWidth / 2) + 1, Math.round(labelY - 64), Math.max(1, accentWidth - 2), 1);
+      ctx.fillRect(Math.round(labelX - accentWidth / 2) + labelScale, Math.round(labelY - 14 * labelScale), Math.max(1, (accentWidth - 2) * labelScale), labelScale);
     }
     if (typeof ctx.strokeText === 'function') {
-      ctx.lineWidth = 3;
+      ctx.lineWidth = 3 * labelScale;
       ctx.lineJoin = 'round';
       ctx.strokeStyle = 'rgba(35,31,28,.88)';
-      ctx.strokeText(label, labelX, labelY - 50, maxWidth);
+      ctx.strokeText(label, labelX, labelY, maxWidth * labelScale);
     }
-    ctx.fillStyle = '#fff7dc'; ctx.fillText(label, labelX, labelY - 50, maxWidth);
+    ctx.fillStyle = '#fff7dc'; ctx.fillText(label, labelX, labelY, maxWidth * labelScale);
     ctx.restore();
   }
 
