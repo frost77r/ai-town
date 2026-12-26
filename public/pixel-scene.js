@@ -1776,6 +1776,11 @@
         ctx.fillStyle = '#a97a4d'; ctx.fillRect(x + 5, y + 20, 12, 2); ctx.fillRect(x + w - 17, y + 19, 8, 3);
         ctx.fillStyle = '#c5a05e'; ctx.fillRect(x + 8, y + 18, 2, 4);
       } else if (id === 'townhall') {
+        // A compact civic clock makes the town hall readable at a glance. Keep
+        // the face on the upper façade, clear of the entrance and hit footprint.
+        ctx.fillStyle = '#725844'; ctx.fillRect(x + w / 2 - 4, y + 3, 8, 8);
+        ctx.fillStyle = '#f2dfaa'; ctx.fillRect(x + w / 2 - 3, y + 4, 6, 6);
+        ctx.fillStyle = '#8b6045'; ctx.fillRect(x + w / 2, y + 5, 1, 3); ctx.fillRect(x + w / 2, y + 7, 2, 1);
         ctx.fillStyle = '#e8d6a2'; ctx.fillRect(x + 5, y + 10, 3, h - 13); ctx.fillRect(x + w - 8, y + 10, 3, h - 13);
         ctx.fillStyle = '#9b7650'; ctx.fillRect(x + w / 2 - 5, y + 11, 10, 6);
         ctx.fillStyle = '#f0d27b'; ctx.fillRect(x + w / 2 - 3, y + 12, 6, 3);
