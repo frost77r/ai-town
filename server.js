@@ -2235,7 +2235,9 @@ async function runTick(fetchImpl = global.fetch) {
       };
       own.action = d.action; own.activity = d.activity || d.action;
       const readableThought = cleanNarrativeForContext(d.thought, 160, state.weather, state.gameMinutes);
-      const settledNarrative = narrativeFitsSettledLocation(readableThought, own.location) ? readableThought : '';
+      const settledNarrative = narrativeFitsSettledLocation(readableThought, own.location)
+        && narrativeFitsSettledAction(readableThought, d.action, d.activity || d.action)
+        ? readableThought : '';
       own.thought = settledNarrative && narrativeIsFresh(settledNarrative, own)
         ? settledNarrative
         : freshActivityNarrative(def, own, d.action, d.activity || d.action, state.weather, state.day, state.tick);

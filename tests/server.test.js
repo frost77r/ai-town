@@ -1164,6 +1164,29 @@ test('resident narrative naming a different place falls back to the settled acti
   assert.doesNotMatch(latestThought.text, /学校/);
 });
 
+test('settled resident thoughts cannot claim a different action category', async () => {
+  await closeServer();
+  server = town.createServer({ dataDir: tempDir, budget: 100000, useModelDecisions: true, fetch: async () => responseFor({
+    action: 'work', target_location: 'market', activity: '整理摊位', thought: '我刚买了豆种，顺便卖出几条鱼。',
+  }) });
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  baseUrl = `http://127.0.0.1:${server.address().port}`;
+  const state = town._getState();
+  const resident = state.residents.qing;
+  resident.location = 'market';
+  resident.energy = 80;
+  resident.hunger = 20;
+  state.gameMinutes = 12 * 60;
+  await town.runTick(async () => responseFor({
+    action: 'work', target_location: 'market', activity: '整理摊位', thought: '我刚买了豆种，顺便卖出几条鱼。',
+  }));
+  assert.equal(resident.activity, '整理摊位');
+  assert.doesNotMatch(resident.thought, /买了豆种|卖出几条鱼/);
+  const latestThought = resident.memory.filter((entry) => entry.type === 'thought').at(-1);
+  assert.equal(latestThought.text, resident.thought, 'memory should contain the filtered settled thought');
+  assert.doesNotMatch(latestThought.text, /买了豆种|卖出几条鱼/);
+});
 test('事件流按 tick、类型、地点和对象去重，避免同一句日志双写', () => {
   const state = town._getState();
   const eventA = { type: 'speech', text: '同一句话只记录一次', people: ['mei', 'jun'], location: 'square' };
