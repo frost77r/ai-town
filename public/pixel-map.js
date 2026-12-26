@@ -2585,6 +2585,7 @@
     }
     const indexedDistrictIds = Object.keys(districtById);
     if (indexedDistrictIds.length !== districts.length) add('district ID index has unexpected entries');
+    if (indexedDistrictIds.some((id, index) => id !== districts[index]?.id)) add('district ID index has incorrect declaration order');
     for (const id of indexedDistrictIds) if (!districtIds.has(id) || districtById[id]?.id !== id) add(`district ID index contains unknown district ${id}`);
     const districtTileKeys = new Set([...Object.keys(expectedDistrictTiles), ...Object.keys(districtsByTile)]);
     for (const key of districtTileKeys) {
@@ -2645,6 +2646,7 @@
     }
     const indexedRegionIds = Object.keys(regionById);
     if (indexedRegionIds.length !== regions.length) add('region ID index has unexpected entries');
+    if (indexedRegionIds.some((id, index) => id !== regions[index]?.id)) add('region ID index has incorrect declaration order');
     for (const id of indexedRegionIds) if (!regionIds.has(id)) add(`region ID index contains unknown region ${id}`);
     const regionTileKeys = new Set([...Object.keys(expectedRegionTiles), ...Object.keys(regionsByTile)]);
     for (const key of regionTileKeys) {
