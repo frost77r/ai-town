@@ -3539,12 +3539,17 @@
         }
       }
       const scale = Math.min(width / (cols * tile), height / (rows * tile)) * zoom;
-      const viewLeft = cols * tile / 2 - camX / scale - width / (2 * scale);
-      const viewTop = rows * tile / 2 - camY / scale - height / (2 * scale);
       const viewWidth = width / scale, viewHeight = height / scale;
+      // A zoomed-out camera can see beyond the world bounds. Keep the viewport
+      // indicator inside the overview and show the full map when the viewport
+      // covers it, rather than drawing a frame outside the minimap panel.
+      const viewLeft = clamp(cols * tile / 2 - camX / scale - viewWidth / 2, 0, cols * tile);
+      const viewTop = clamp(rows * tile / 2 - camY / scale - viewHeight / 2, 0, rows * tile);
+      const visibleRight = clamp(viewLeft + viewWidth, 0, cols * tile);
+      const visibleBottom = clamp(viewTop + viewHeight, 0, rows * tile);
       ctx.strokeStyle = '#fff1a8'; ctx.lineWidth = 1.5;
       ctx.strokeRect(left + viewLeft / tile * cellW, top + viewTop / tile * cellH,
-        Math.max(2, viewWidth / tile * cellW), Math.max(2, viewHeight / tile * cellH));
+        Math.max(2, (visibleRight - viewLeft) / tile * cellW), Math.max(2, (visibleBottom - viewTop) / tile * cellH));
       ctx.restore();
     }
     const overviewBounds = () => {
