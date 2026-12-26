@@ -3054,7 +3054,11 @@
     const lineSpacing = 10;
     const firstLineY = y + height / 2 - ((labelLines.length - 1) * lineSpacing) / 2;
     labelLines.forEach((part, index) => {
-      ctx.fillText(part, bubbleX, firstLineY + index * lineSpacing, width - 8);
+      // The measured shell normally fits each line. For exceptional glyph metrics
+      // beyond the 512px shell safety ceiling, do not ask Canvas to horizontally
+      // squeeze the speech text: preserving legibility is better than clipping it
+      // to an artificial width.
+      ctx.fillText(part, bubbleX, firstLineY + index * lineSpacing);
     });
     ctx.restore();
   }
