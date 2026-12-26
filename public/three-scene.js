@@ -891,7 +891,7 @@ function removeStaleAssets() {
   const residentIds = new Set((state?.residents || []).map(({ id }) => id));
   for (const [id, model] of residents) {
     if (residentIds.has(id)) continue;
-    world.remove(model); interactiveObjects.delete(model); residents.delete(id); disposeObjectTree(model);
+    world.remove(model); interactiveObjects.delete(model); residents.delete(id); removeResidentShadow(id); disposeObjectTree(model);
   }
 }
 function createFallbackLocation(location) {
@@ -945,6 +945,13 @@ function hideResidentShadowSlot(slot) {
   instanceTransform.updateMatrix();
   residentShadowMesh.setMatrixAt(slot, instanceTransform.matrix);
   residentShadowsDirty = true;
+}
+function removeResidentShadow(id) {
+  const slot = residentShadowSlots.get(id);
+  if (slot === undefined) return;
+  residentShadowSlots.delete(id);
+  residentShadowFreeSlots.push(slot);
+  hideResidentShadowSlot(slot);
 }
 function addResidentShadows() {
   const geometry = new THREE.CircleGeometry(0.42, 12);
