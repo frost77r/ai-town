@@ -401,6 +401,16 @@
       ? waterMarks.filter((mark, index) => (mark.x * 13 + mark.y * 5 + index) % 11 === 0).slice(0, 12)
         .map((mark, index) => ({ x: mark.x + 0.5, y: mark.y + 0.5, phase: (index * 2.37 + mark.x * 0.31) % (Math.PI * 2) }))
       : [];
+    const waterfowl = isModernMap
+      ? waterMarks.filter((mark, index) => {
+          const open = [[-1, 0], [1, 0], [0, -1], [0, 1]].filter(([dx, dy]) =>
+            canonicalTile(map.tiles?.[mark.y + dy]?.[mark.x + dx]) === 'W').length >= 3;
+          return open && (mark.x * 17 + mark.y * 29 + index) % 23 === 0;
+        }).slice(0, 5).map((mark, index) => ({
+          x: mark.x, y: mark.y, phase: (mark.x * 1.7 + mark.y * 2.3 + index) % (Math.PI * 2),
+          direction: (mark.x + mark.y + index) % 2 ? 1 : -1,
+        }))
+      : [];
     const meadowFireflies = [];
     if (isModernMap) {
       // A few town-meadow lights complement the forest-edge fireflies without
@@ -1701,6 +1711,44 @@
         }
         ctx.restore();
       }
+    }
+    function drawWaterfowl(now) {
+      if (reduceMotion || !waterfowl.length) return;
+      const season = String(state?.season || 'spring').toLowerCase();
+      if (season === 'winter') return;
+      const seconds = now / 1000;
+      const daylight = 1 - tone(state?.gameTime, now).starAlpha;
+      const weather = String(state?.weather || '晴');
+      const visibility = daylight * (weather === '雾' ? .42 : weather === '雨' || weather === '雪' ? .62 : 1);
+      if (visibility < .1) return;
+      ctx.save();
+      for (const bird of waterfowl) {
+        const phase = seconds * .38 + bird.phase;
+        const drift = Math.sin(phase) * 5;
+        const bob = Math.sin(phase * 1.7) * 1.4;
+        const px = Math.round(bird.x * tile + 8 + drift);
+        const py = Math.round(bird.y * tile + 8 + bob);
+        const facing = Math.cos(phase) * bird.direction;
+        ctx.globalAlpha = visibility * (.72 + (Math.sin(phase * .6) + 1) * .1);
+        // Small, low-profile ducks paddle in open water cells only. A soft
+        // wake trails the tail, while a slow head dip gives each bird a calm
+        // independent rhythm rather than another fast flying particle.
+        ctx.fillStyle = '#b7c2a2';
+        ctx.fillRect(px - 5, py + 3, 3, 1);
+        ctx.fillStyle = '#e1d9b8';
+        ctx.fillRect(px - 3, py, 7, 3);
+        ctx.fillRect(px - 1, py - 2 + (Math.sin(phase * 1.3) > .65 ? 1 : 0), 3, 2);
+        ctx.fillStyle = '#8c9b80';
+        ctx.fillRect(px + (facing > 0 ? 2 : -3), py - 1, 2, 1);
+        ctx.fillStyle = '#d79a58';
+        ctx.fillRect(px + (facing > 0 ? 4 : -4), py, 2, 1);
+        ctx.fillStyle = '#52675e';
+        ctx.fillRect(px + (facing > 0 ? 1 : -2), py - 1, 1, 1);
+        ctx.globalAlpha = visibility * .22;
+        ctx.fillStyle = '#d8eee0';
+        ctx.fillRect(px - 6, py + 5, 5, 1);
+      }
+      ctx.restore();
     }
     function drawDaytimeBirds(now) {
       if (reduceMotion) return;
@@ -3951,6 +3999,7 @@
       drawWater(elapsed);
       drawBridgeCurrent(elapsed);
       drawWaterSkimmers(elapsed);
+      drawWaterfowl(now);
       drawSeasonalAtmosphere(now, elapsed);
       drawWeatherAtmosphere(now, elapsed);
       drawWeatherGround(now);
