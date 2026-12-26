@@ -1,3 +1,11 @@
+## 第 23 轮 loop（2026-12-26）：环境对象单格索引化
+
+- 查看第 22 轮记录与近期提交，并从 `server.js` 复核 12 个地点 ID：`square`、`cafe`、`library`、`park`、`market`、`bakery`、`clinic`、`school`、`workshop`、`river`、`homes`、`townhall`。沿用 96×72 地图、12 个建筑/anchors、54 条路径、既有桥梁、菜畦与探索交互，不重复地图建设。
+- 检查 Canvas 常用的 `mapQueries.tileInfo(x, y)`：上一轮虽已提供 `crossings` 与 `farmPlots`，但每次查询都会扫描全部木桥和菜畦矩形；视口绘制时会把同一遍扫描重复到每个可见格。本轮在地图初始化阶段建立 `crossingsByTile`、`farmPlotsByTile` 格点桶，`tileInfo()` 改为按坐标读取并复制桶数组，保留桥/菜畦的声明顺序、规范对象引用和无命中空数组语义。
+- 仅修改 `public/pixel-map.js` 和本文档。验证 JavaScript 语法、地图契约、全图环境对象索引与旧矩形筛选一致、结果数组隔离、`git diff --check` 和全量 `npm test`；不启动常驻服务、不 push、不改 `data/`。
+
+---
+
 ## 第 22 轮 loop（2026-12-26）：单格信息补齐环境交互对象
 
 - 查看第 21 轮地图记录与近期提交，并从 `server.js` 复核地点 ID：`square`、`cafe`、`library`、`park`、`market`、`bakery`、`clinic`、`school`、`workshop`、`river`、`homes`、`townhall`。沿用 96×72 地图、12 个建筑/anchors、54 条路径及既有探索/交互内容，不重复已完成的扩图和地图建设。

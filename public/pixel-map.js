@@ -1366,6 +1366,30 @@
     waterway.shorelineIndex[`${shoreline.east.x},${shoreline.east.y}`] = { ...shoreline.east, side: 'east' };
   }
 
+  // Tile hover/click queries are also used by viewport rendering, so avoid
+  // rescanning every bridge and farm rectangle for each visible cell. Buckets
+  // preserve declaration order and are copied at the query boundary below.
+  const crossingsByTile = Object.create(null);
+  for (const crossing of crossings) {
+    for (let y = crossing.bounds.y; y < crossing.bounds.y + crossing.bounds.h; y += 1) {
+      for (let x = crossing.bounds.x; x < crossing.bounds.x + crossing.bounds.w; x += 1) {
+        const key = `${x},${y}`;
+        if (!crossingsByTile[key]) crossingsByTile[key] = [];
+        crossingsByTile[key].push(crossing);
+      }
+    }
+  }
+  const farmPlotsByTile = Object.create(null);
+  for (const plot of farmPlots) {
+    for (let y = plot.bounds.y; y < plot.bounds.y + plot.bounds.h; y += 1) {
+      for (let x = plot.bounds.x; x < plot.bounds.x + plot.bounds.w; x += 1) {
+        const key = `${x},${y}`;
+        if (!farmPlotsByTile[key]) farmPlotsByTile[key] = [];
+        farmPlotsByTile[key].push(plot);
+      }
+    }
+  }
+
   // A compact directory joins server location IDs to the map objects that a
   // scene or navigation layer needs most often. It is derived from the source
   // arrays so IDs cannot silently drift apart when a building is renamed.
@@ -2654,10 +2678,8 @@
       landmarks: (landmarksByTile[key] || []).slice(),
       interactables: (interactableIndex[key] || []).slice(),
       interactionAccess: (interactableAccessIndex[key] || []).slice(),
-      crossings: crossings.filter((crossing) => x >= crossing.bounds.x && y >= crossing.bounds.y
-        && x < crossing.bounds.x + crossing.bounds.w && y < crossing.bounds.y + crossing.bounds.h),
-      farmPlots: farmPlots.filter((plot) => x >= plot.bounds.x && y >= plot.bounds.y
-        && x < plot.bounds.x + plot.bounds.w && y < plot.bounds.y + plot.bounds.h),
+      crossings: (crossingsByTile[key] || []).slice(),
+      farmPlots: (farmPlotsByTile[key] || []).slice(),
       water: waterway.tileIndex[key] || null,
       shoreline: waterway.shorelineIndex[key] || null,
     };
