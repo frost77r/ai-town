@@ -2565,10 +2565,10 @@
       return buildingTileIndex[`${x},${y}`] || null;
     },
     pathsAt(x, y) {
-      return pathTileIndex[`${x},${y}`] || [];
+      return (pathTileIndex[`${x},${y}`] || []).slice();
     },
     pathTilesAt(x, y) {
-      return mapQueries.inBounds(x, y) ? (pathTileIndex[`${x},${y}`] || []) : [];
+      return mapQueries.inBounds(x, y) ? (pathTileIndex[`${x},${y}`] || []).slice() : [];
     },
     pathTilesAtPixel(px, py) {
       const hit = mapQueries.tileAtPixel(px, py);
@@ -2581,7 +2581,7 @@
       const steps = pathStepIndex[`${x},${y}`] || [];
       return typeof pathId === 'string' && pathId
         ? steps.filter((entry) => entry.pathId === pathId)
-        : steps;
+        : steps.slice();
     },
     pathStepsAtPixel(px, py, pathId) {
       const hit = mapQueries.tileAtPixel(px, py);
@@ -2768,7 +2768,7 @@
       return mapQueries.pathSegmentsInBounds({ x: px / tileSize, y: py / tileSize, w: width / tileSize, h: height / tileSize });
     },
     landmarksAt(x, y) {
-      return landmarksByTile[`${x},${y}`] || [];
+      return (landmarksByTile[`${x},${y}`] || []).slice();
     },
     // Return canonical tile records for a half-open tile-space viewport. This is
     // the scene-facing terrain pass: it clips to the map, keeps deterministic

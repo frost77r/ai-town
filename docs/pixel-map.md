@@ -1,3 +1,11 @@
+## 第 8 轮 loop（2026-12-26）：路径与地标点查结果数组隔离
+
+- 阅读第 7 轮记录、近期提交与地图查询实现；从 `server.js` 复核 12 个地点 ID 为 `square`、`cafe`、`library`、`park`、`market`、`bakery`、`clinic`、`school`、`workshop`、`river`、`homes`、`townhall`，继续沿用现有 96×72 地图、12 个建筑/anchors、54 条路径、3 座桥、6 块菜畦、49 个交互点和 9 个活动区，不重复地图建设。
+- 审查点查接口时发现 `pathsAt()`、`pathTilesAt()`、`pathStepsAt()`（未指定路径时）和 `landmarksAt()` 直接返回内部空间索引数组；调用者对数组增删/清空会影响后续查询与索引校验。本轮统一返回浅拷贝，规范路径/步骤/地标对象引用、顺序及筛选语义不变，越界结果仍为空数组。
+- 仅修改 `public/pixel-map.js` 和本文档。验证全图点查结果数组隔离、地点顺序与 `PixelMap.validate()`、JavaScript 语法、`git diff --check`，以及全量 `npm test`（156 项通过）；不启动常驻服务、不 push、不改 `data/`。
+
+---
+
 ## 第 7 轮 loop（2026-12-26）：路线点查结果数组隔离
 
 - 先查看近期提交与地图文档，复核 `server.js` 的 12 个地点 ID；沿用已完成的 96×72 地图、12 个建筑/anchors、54 条路径和交互/活动区，不重复建设地图内容。
