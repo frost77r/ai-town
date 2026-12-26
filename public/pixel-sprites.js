@@ -1747,6 +1747,20 @@
       ctx.fillStyle = 'rgba(37,48,34,.18)';
       pixelEllipse(.35, highlightWidth, highlightDepth);
     }
+    // A faint palette-colored contact glint makes residents easier to tell apart
+    // when sprites overlap or are seen at reduced zoom. It stays inside the dark
+    // footprint, follows the same interpolated ground anchor, and never colors
+    // the body or changes the resident's collision/readability silhouette.
+    const inheritedShadowAlpha = typeof ctx.globalAlpha === 'number' && Number.isFinite(ctx.globalAlpha)
+      ? Math.max(0, Math.min(1, ctx.globalAlpha)) : 1;
+    ctx.globalAlpha = inheritedShadowAlpha * 0.18;
+    ctx.fillStyle = p.accent;
+    if (typeof ctx.ellipse === 'function') {
+      ctx.beginPath(); ctx.ellipse(0, 1.1, Math.max(2, shadowWidth * 0.48), Math.max(0.5, shadowDepth * 0.45), 0, 0, Math.PI * 2); ctx.fill();
+    } else {
+      ctx.fillRect(-Math.round(shadowWidth * 0.35), 1, Math.max(3, Math.round(shadowWidth * 0.7)), 1);
+    }
+    ctx.globalAlpha = inheritedShadowAlpha;
 
     // A pair of low-contrast dust pixels trails the planted foot at each
     // alternating contact. Draw them in the foot-anchor space, after the shadow
