@@ -2986,14 +2986,16 @@
       const tileSize = mapMeta.tileSize * scale;
       return mapQueries.viewportInBounds({ x: px / tileSize, y: py / tileSize, w: width / tileSize, h: height / tileSize });
     },
-    // Resolve a server location ID through the canonical directory. Keeping this
-    // query beside coordinate lookups prevents callers from reaching into the
-    // generated index and preserves the null-for-unknown contract.
+    // Location records contain nested building, path, and affordance data. Return
+    // a detached snapshot so hover panels can annotate any level without
+    // changing the canonical directory used by navigation and validation.
     location(id) {
-      return locationDirectory[id] || null;
+      return locationDirectory[id] ? cloneMotionValue(locationDirectory[id]) : null;
     },
     locationAt(x, y) {
-      return mapQueries.inBounds(x, y) ? (locationAnchorIndex[`${x},${y}`] || []).slice() : [];
+      return mapQueries.inBounds(x, y)
+        ? (locationAnchorIndex[`${x},${y}`] || []).map(cloneMotionValue)
+        : [];
     },
     // Regions intentionally overlap: broad travel districts contain focused
     // clearings. Return every matching region in authoring order rather than
