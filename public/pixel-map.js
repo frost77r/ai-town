@@ -2319,6 +2319,12 @@
     }
     const buildingIds = buildings.map((building) => building.id);
     const anchorIds = Object.keys(anchors);
+    const indexedBuildingIds = Object.keys(buildingById);
+    if (indexedBuildingIds.length !== buildings.length
+      || indexedBuildingIds.some((id, index) => id !== buildingIds[index])) add('building ID index has unexpected entries or declaration order');
+    for (const id of indexedBuildingIds) {
+      if (!buildingIds.includes(id) || buildingById[id]?.id !== id) add(`building ID index has unexpected key ${id}`);
+    }
     if (serverLocationIds.length !== locationIds.length
       || serverLocationIds.some((id, index) => id !== locationIds[index])) add('map location IDs do not match server.js order');
     if (buildings.length !== locationIds.length || new Set(buildingIds).size !== buildings.length
