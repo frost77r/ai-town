@@ -59,7 +59,7 @@
     const tile = map.tile || 16, cols = map.cols || 40, rows = map.rows || 28;
     let width = 1, height = 1, dpr = 1, zoom = 1, camX = 0, camY = 0;
     let aimZoom = 1, aimCamX = 0, aimCamY = 0;
-    let drag = null, suppressClickUntil = 0, raf = 0, last = 0, elapsed = 0, activityElapsed = 0, pendingFrameDelta = 0, state;
+    let drag = null, suppressClickUntil = 0, raf = 0, last = 0, elapsed = 0, visualElapsed = 0, activityElapsed = 0, pendingFrameDelta = 0, state;
     let panInertia = null;
     let visualClock = null, visualClockTarget = null, visualClockStart = 0, visualClockChangedAt = 0;
     let staticCanvas = null, staticCtx = null, staticDirty = true;
@@ -1697,14 +1697,14 @@
       ctx.save(); ctx.translate(width / 2 + camX, height / 2 + camY); ctx.scale(scale, scale); ctx.translate(-cols * tile / 2, -rows * tile / 2);
       renderStaticLayer();
       ctx.drawImage(staticCanvas, 0, 0);
-      drawWater(elapsed);
-      drawFarmAnimation(elapsed);
-      drawTreeMotion(elapsed);
+      drawWater(visualElapsed);
+      drawFarmAnimation(visualElapsed);
+      drawTreeMotion(visualElapsed);
       drawWindowGlow(state.gameTime, now);
-      drawAmbient(elapsed);
+      drawAmbient(visualElapsed);
       drawStreetLights(state.gameTime, now);
-      drawBuildingMotion(elapsed);
-      drawTownEvents(elapsed);
+      drawBuildingMotion(visualElapsed);
+      drawTownEvents(visualElapsed);
       const actors = [];
       // Sort by the residents' interpolated ground position so the lower sprite
       // is drawn in front, just like an overhead 2D game. Stable ID ordering
@@ -1866,7 +1866,7 @@
       }
       const lighting = tone(state.gameTime, now); // visual clock is eased across state polls
       if (lighting.alpha) { ctx.fillStyle = lighting.color; ctx.globalAlpha = lighting.alpha; ctx.fillRect(0, 0, cols * tile, rows * tile); ctx.globalAlpha = 1; } // preserve the continuous day/night wash
-      drawWeather(state.weather, elapsed); // weather particles remain on the animation clock
+      drawWeather(state.weather, visualElapsed); // weather particles use the wall-time visual clock
       if (lighting.starAlpha > .01) {
         ctx.save();
         ctx.globalAlpha = lighting.starAlpha;
@@ -1932,6 +1932,7 @@
     function frame(now) {
       raf = 0;
       const current = getState?.(); if (current) state = current;
+      visualElapsed = now;
       // Keep a stalled frame from moving a resident by more than about one and
       // a half tiles, including at 4x. The wider slice lets ordinary 30fps
       // frames keep pace at every simulation speed instead of building an
