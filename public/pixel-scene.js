@@ -4773,10 +4773,14 @@
       drag.lastX = event.clientX; drag.lastY = event.clientY; drag.lastTime = now;
       camX = drag.cx + dx; camY = drag.cy + dy; aimCamX = camX; aimCamY = camY; clampCamera(); draw();
     };
-    const leave = () => {
-      if (drag || !overviewHover) return;
+    const clearOverviewHover = () => {
+      if (!overviewHover) return;
       overviewHover = null;
       draw();
+    };
+    const leave = () => {
+      if (drag) return;
+      clearOverviewHover();
     };
     const up = event => {
       if (drag?.id !== event.pointerId) return;
@@ -4785,18 +4789,22 @@
         const speed = Math.hypot(drag.vx, drag.vy);
         if (!reduceMotion && speed > .12) panInertia = { vx: drag.vx, vy: drag.vy };
       }
-      drag = null; scheduleFrame();
+      drag = null;
+      clearOverviewHover();
+      scheduleFrame();
     };
     const cancel = event => {
       if (drag?.id !== event.pointerId) return;
       // A cancelled touch/pointer must never become a fling: the browser has
       // already taken over the gesture, so its last velocity is not meaningful.
       drag = null; panInertia = null; suppressClickUntil = performance.now() + 100;
+      clearOverviewHover();
     };
     const lostCapture = event => cancel(event);
     const blur = () => {
       if (!drag) return;
       drag = null; panInertia = null; suppressClickUntil = performance.now() + 100;
+      clearOverviewHover();
     };
     const click = event => {
       if (performance.now() < suppressClickUntil || event.target.closest?.('button')) return;
