@@ -575,6 +575,21 @@
           ctx.fillRect(x * tile + 10, y * tile + 10 - seed, 1, 1);
         }
       }
+      // A broken, inset verge line marks where packed earth meets meadow. Only
+      // draw on road edges facing ordinary grass; bridge, building, and landmark
+      // silhouettes stay untouched and the road tile remains fully walkable.
+      if (code === 'D') {
+        const left = x * tile, top = y * tile;
+        const edgeSeed = (x * 17 + y * 31) % 5;
+        ctx.save();
+        ctx.globalAlpha = .34;
+        ctx.fillStyle = '#556b43';
+        if (['g', 'G'].includes(canonicalTile(map.tiles?.[y - 1]?.[x])) && edgeSeed < 3) ctx.fillRect(left + 2 + edgeSeed * 3, top + 1, 4, 1);
+        if (['g', 'G'].includes(canonicalTile(map.tiles?.[y + 1]?.[x])) && edgeSeed > 1) ctx.fillRect(left + 3 + edgeSeed, top + tile - 2, 4, 1);
+        if (['g', 'G'].includes(canonicalTile(map.tiles?.[y]?.[x - 1])) && edgeSeed % 2 === 0) ctx.fillRect(left + 1, top + 3 + edgeSeed, 1, 4);
+        if (['g', 'G'].includes(canonicalTile(map.tiles?.[y]?.[x + 1])) && edgeSeed % 2 === 1) ctx.fillRect(left + tile - 2, top + 2 + edgeSeed, 1, 4);
+        ctx.restore();
+      }
       // Occasional low meadow tufts add foreground texture without changing
       // tile semantics. Keep their pixels inset and stable so paths, props,
       // resident movement, and hit targets remain visually unobstructed.
