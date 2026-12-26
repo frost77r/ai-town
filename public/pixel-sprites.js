@@ -2817,9 +2817,15 @@
     ctx.translate(anchorX, anchorY);
     ctx.scale(s, s);
     ctx.fillStyle = 'rgba(38,46,34,.22)';
-    if (typeof ctx.ellipse === 'function') ctx.ellipse(0, 5, 6, 2, 0, 0, Math.PI * 2);
+    if (typeof ctx.ellipse === 'function') {
+      // The Canvas current path is not part of save()/restore(). Start a fresh
+      // path so a caller's pending shape cannot be refilled together with the
+      // item's contact shadow on the next paint.
+      ctx.beginPath();
+      ctx.ellipse(0, 5, 6, 2, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
     else ctx.fillRect(-5, 4, 10, 2);
-    ctx.fill();
     ctx.save();
     ctx.translate(0, bob);
     // A restrained dark outline and a one-pixel highlight keep dropped loot
