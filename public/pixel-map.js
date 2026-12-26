@@ -1010,14 +1010,16 @@
       walkFrame,
       atStart: clamped <= 0,
       atEnd: clamped >= motion.distance,
-      current,
-      next,
+      // Samples are public through mapQueries and top-level helpers. Do not
+      // leak the canonical route step objects that back the motion index.
+      current: { ...current },
+      next: { ...next },
     };
   };
   const sampleRoute = (from, to, distance) => {
     const motion = routeMotion(from, to);
     const sample = sampleMotion(motion, `${from}:${to}`, distance);
-    return sample ? { ...sample, from: motion.from, to: motion.to, pathId: sample.current.pathId, pathIds: motion.pathIds } : null;
+    return sample ? { ...sample, from: motion.from, to: motion.to, pathId: sample.current.pathId, pathIds: motion.pathIds.slice() } : null;
   };
   // Convert a real elapsed-time clock into the same distance-driven sample used
   // by pathSample/routeSample. Keeping this conversion here gives every scene a
@@ -1049,7 +1051,7 @@
   const sampleRouteAtTime = (from, to, elapsedMs, startDistance = 0) => {
     const motion = routeMotion(from, to);
     const sample = sampleMotionAtTime(motion, `${from}:${to}`, elapsedMs, startDistance);
-    return sample ? { ...sample, from: motion.from, to: motion.to, pathId: sample.current.pathId, pathIds: motion.pathIds } : null;
+    return sample ? { ...sample, from: motion.from, to: motion.to, pathId: sample.current.pathId, pathIds: motion.pathIds.slice() } : null;
   };
   const crossings = [
     { id: 'north-wood-bridge', name: '北木桥', bounds: { x: 39, y: 11, w: 9, h: 3 }, west: { x: 38, y: 12 }, east: { x: 48, y: 12 }, path: 'river-crossing-north' },

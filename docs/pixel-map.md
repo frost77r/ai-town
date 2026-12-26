@@ -1,3 +1,11 @@
+## 第 11 轮 loop（2026-12-26）：运动采样结果与路径目录隔离
+
+- 阅读第 10 轮记录、近期提交及地图查询实现；复核 `server.js` 的地点 ID 仍对应 `square`、`cafe`、`library`、`park`、`market`、`bakery`、`clinic`、`school`、`workshop`、`river`、`homes`、`townhall`。沿用 96×72 地图、12 个地点/建筑/anchors、54 条路径、3 座桥、6 块菜畦、49 个交互点和 9 个活动区，不重复地图建设。
+- 检查运动描述副本隔离之后的采样出口，发现路径/路线采样仍暴露内部 `steps` 中的 `current`/`next` 格点对象，路线采样还共享 `pathIds` 数组。调用方可篡改样本，进而污染后续采样或规范路线目录。本轮让采样返回格点对象副本，并复制路线 ID 数组；位置、方向、帧相位、采样顺序与未命中语义不变。
+- 仅修改 `public/pixel-map.js` 和本文档。验证采样结果深层隔离、地图契约、JavaScript 语法、`git diff --check` 和全量 `npm test`（156 项通过）；不启动常驻服务、不 push、不改 `data/`。
+
+---
+
 ## 第 10 轮 loop（2026-12-26）：路径运动描述副本隔离
 
 - 先读第 9 轮记录、近期提交及地图查询；复核 `server.js` 中 12 个地点 ID 仍为 `square`、`cafe`、`library`、`park`、`market`、`bakery`、`clinic`、`school`、`workshop`、`river`、`homes`、`townhall`。沿用 96×72 地图、12 个建筑/anchors、54 条路径、3 座桥、6 块菜畦、49 个交互点和 9 个活动区，不重复地图建设。
