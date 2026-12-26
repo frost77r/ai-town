@@ -1,4 +1,14 @@
+## 第 42 轮 loop（2026-12-26）：地点目录空间索引与能力清单校验
+
+- 阅读第 41 轮记录和近期提交，并从 `server.js` 复核 12 个地点 ID 顺序：`square`、`cafe`、`library`、`park`、`market`、`bakery`、`clinic`、`school`、`workshop`、`river`、`homes`、`townhall`；沿用已扩至 96×72 的地图、建筑、anchors、路网与交互点，不重复地图内容建设。
+- 上轮已校验 `locationDirectory` 的地点键、规范 anchor/building 引用及交互点成员，但目录还未确认 `name`、`entry`、路径数组身份，也未校验 `locationAnchorIndex` 的反向桶和 `locationProfiles` 的 12 地点键/基础元数据。本轮补齐这些派生目录契约，防止地点标签、门口接驳、地点路径或能力清单索引错绑、漏项、错序后静默进入 Canvas/AI 查询。
+- 只修改 `public/pixel-map.js` 和本文档；验证 JavaScript 语法、地图契约、`git diff --check` 与全量 `npm test`；不启动常驻服务、不 push、不改 `data/`。
+
+---
+
+
 ## 第 41 轮 loop（2026-12-26）：地点目录与交互点归属
+
 
 - 阅读第 40 轮记录与最新提交，并从 `server.js` 复核 12 个地点 ID 顺序；保持已完成的 96×72 地图、建筑、道路、交互点与空间查询实现不变。
 - 上轮补齐建筑占地/门/接驳空间索引后，发现 `locationDirectory` 是按地点 ID 提供锚点、建筑和交互点集合的对外目录，但校验仅间接检查锚点/建筑与 profile，未保证目录键集合/顺序、引用对象身份或交互点成员顺序。本轮从规范 anchors、buildings 和 interactables 重建目录预期，校验 12 个目录条目的完整性及逐地点交互点归属和声明顺序，防止目录缺项、错绑或漏挂交互点。
