@@ -1747,6 +1747,20 @@
       ctx.fillStyle = 'rgba(37,48,34,.18)';
       pixelEllipse(.35, highlightWidth, highlightDepth);
     }
+    // A faint palette-colored contact glint makes residents easier to tell apart
+    // when sprites overlap or are seen at reduced zoom. It stays inside the dark
+    // footprint, follows the same interpolated ground anchor, and never colors
+    // the body or changes the resident's collision/readability silhouette.
+    const inheritedShadowAlpha = typeof ctx.globalAlpha === 'number' && Number.isFinite(ctx.globalAlpha)
+      ? Math.max(0, Math.min(1, ctx.globalAlpha)) : 1;
+    ctx.globalAlpha = inheritedShadowAlpha * 0.18;
+    ctx.fillStyle = p.accent;
+    if (typeof ctx.ellipse === 'function') {
+      ctx.beginPath(); ctx.ellipse(0, 1.1, Math.max(2, shadowWidth * 0.48), Math.max(0.5, shadowDepth * 0.45), 0, 0, Math.PI * 2); ctx.fill();
+    } else {
+      ctx.fillRect(-Math.round(shadowWidth * 0.35), 1, Math.max(3, Math.round(shadowWidth * 0.7)), 1);
+    }
+    ctx.globalAlpha = inheritedShadowAlpha;
 
     // A pair of low-contrast dust pixels trails the planted foot at each
     // alternating contact. Draw them in the foot-anchor space, after the shadow
@@ -2755,10 +2769,22 @@
     return label;
   }
 
+  function itemStackCount(item) {
+    if (!item || typeof item !== 'object') return 0;
+    for (const field of ['quantity', 'count', 'stack', 'amount']) {
+      const raw = safeOption(item, field);
+      if (raw == null || raw === '') continue;
+      const count = finiteNumber(raw, NaN);
+      if (Number.isFinite(count) && count > 1) return Math.floor(count);
+    }
+    return 0;
+  }
+
   function drawItem(ctx, item, px, py, scale, frame) {
     if (!ctx || item == null) return;
     const label = carriedItemText(item, 0);
     if (!label) return;
+    const stackCount = itemStackCount(item);
     const key = label.toLowerCase().trim();
     let kind = '';
     // Check named tools before broad fish/material words. Composite drop IDs such
@@ -2782,15 +2808,20 @@
     const s = spriteScale(scale);
     const phase = loopPhase(frame);
     const bob = Math.sin(phase * Math.PI / 2) * 0.7;
-    const x = Math.round(finiteNumber(px, 0));
-    const y = Math.round(finiteNumber(py, 0) + bob * s);
+    // Keep the world anchor fractional so a carried/placed item glides with the
+    // same interpolated camera and resident positions as the rest of the scene.
+    // Only the item layer bobs; its contact shadow stays planted on the terrain.
+    const anchorX = finiteNumber(px, 0);
+    const anchorY = finiteNumber(py, 0);
     ctx.save();
-    ctx.translate(x, y);
+    ctx.translate(anchorX, anchorY);
     ctx.scale(s, s);
     ctx.fillStyle = 'rgba(38,46,34,.22)';
     if (typeof ctx.ellipse === 'function') ctx.ellipse(0, 5, 6, 2, 0, 0, Math.PI * 2);
     else ctx.fillRect(-5, 4, 10, 2);
     ctx.fill();
+    ctx.save();
+    ctx.translate(0, bob);
     // A restrained dark outline and a one-pixel highlight keep dropped loot
     // readable against grass, dirt, and water without borrowing sprite assets.
     const pixel = (dx, dy, w, h, color) => { ctx.fillStyle = color; ctx.fillRect(dx, dy, w, h); };
@@ -2859,6 +2890,24 @@
     } else {
       pixel(-5, -3, 10, 8, ink); pixel(-4, -2, 8, 6, '#a97849');
       pixel(-3, -4, 6, 2, '#d1a56a'); pixel(-2, 0, 1, 3, '#e5d29d');
+    }
+    ctx.restore();
+    if (stackCount > 1) {
+      // A tiny quantity tag makes stacked drops readable without changing their
+      // silhouette or requiring scene code to unpack inventory records.
+      const countLabel = stackCount > 99 ? '99+' : String(stackCount);
+      ctx.save();
+      ctx.translate(anchorX, anchorY);
+      ctx.scale(s, s);
+      ctx.font = 'bold 7px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      const tagWidth = Math.max(10, Math.ceil(measureTextSafe(ctx, countLabel)) + 4);
+      ctx.fillStyle = '#493d32';
+      ctx.fillRect(5, -9, tagWidth, 9);
+      ctx.fillStyle = '#fff1c9';
+      ctx.fillText(countLabel, 5 + tagWidth / 2, -4.5);
+      ctx.restore();
     }
     ctx.restore();
   }
