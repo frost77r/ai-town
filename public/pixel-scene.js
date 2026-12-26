@@ -61,8 +61,12 @@
     let aimZoom = 1, aimCamX = 0, aimCamY = 0;
     let drag = null, suppressClickUntil = 0, raf = 0, last = 0, elapsed = 0, visualElapsed = 0, activityElapsed = 0, pendingFrameDelta = 0, state;
     const performanceNow = () => {
-      const now = performance.now();
-      return Number.isFinite(now) ? now : visualElapsed;
+      try {
+        const now = globalThis.performance?.now?.();
+        return Number.isFinite(now) ? now : visualElapsed;
+      } catch {
+        return visualElapsed;
+      }
     };
     let panInertia = null;
     let visualClock = null, visualClockTarget = null, visualClockStart = 0, visualClockChangedAt = 0;
