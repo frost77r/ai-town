@@ -77,7 +77,7 @@
     let disposed = false;
     const reduceMotionQuery = window.matchMedia?.('(prefers-reduced-motion: reduce)');
     let reduceMotion = !!reduceMotionQuery?.matches;
-    let autoFollow = true, followedResident = null, selectedResident = null, overviewHover = null;
+    let autoFollow = true, followedResident = null, selectedResident = null, overviewHover = null, overviewLocationHover = null;
     const previous = new Map(), walks = new Map(), arrivals = new Map(), facing = new Map(), turns = new Map(), bubbles = new Map(), activityTransitions = new Map();
     let lastEvents = new Set(), lastBubbleEvents = null, lastBubbleTick = null, eventLookupSource = null, eventLookup = new Map(), tileset = null, atlasReady = false, characters = null, charactersReady = false;
     const atlasCells = [], spriteGroups = [];
@@ -3530,8 +3530,19 @@
       for (const [id, point] of Object.entries(anchors)) {
         if (!point || !Number.isFinite(point.x) || !Number.isFinite(point.y)) continue;
         const px = left + point.x / tile * cellW, py = top + point.y / tile * cellH;
-        ctx.fillStyle = '#fff1a8';
-        ctx.fillRect(Math.round(px) - 1, Math.round(py) - 1, 2, 2);
+        const hovered = overviewLocationHover === id;
+        ctx.fillStyle = hovered ? '#fff8d5' : '#fff1a8';
+        ctx.fillRect(Math.round(px) - (hovered ? 2 : 1), Math.round(py) - (hovered ? 2 : 1), hovered ? 4 : 2, hovered ? 4 : 2);
+        if (hovered) {
+          const label = String(map.buildingById?.[id]?.name || placeNames[id] || id).slice(0, 16);
+          ctx.font = '9px sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+          const labelWidth = Math.ceil(ctx.measureText(label).width) + 8;
+          const labelX = clamp(px + 5, left + 2, left + mapWidth - labelWidth - 2);
+          const labelY = clamp(py - 7, top + 7, top + mapHeight - 7);
+          ctx.fillStyle = '#26392df2'; ctx.fillRect(labelX, labelY - 7, labelWidth, 14);
+          ctx.strokeStyle = '#f8e8b2'; ctx.lineWidth = 1; ctx.strokeRect(labelX + .5, labelY - 6.5, labelWidth - 1, 13);
+          ctx.fillStyle = '#fff7d8'; ctx.fillText(label, labelX + 4, labelY, labelWidth - 8);
+        }
       }
       // Keep the overview useful as a live navigation aid: show each resident's",
       // interpolated world position above the terrain/buildings, not only the
@@ -3603,6 +3614,20 @@
       }
       return nearest;
     };
+    const overviewLocationAt = (clientX, clientY) => {
+      if (!modernLegend) return null;
+      const { left, top, mapWidth, mapHeight } = overviewBounds();
+      if (clientX < left || clientX > left + mapWidth || clientY < top || clientY > top + mapHeight) return null;
+      let nearest = null, nearestDistance = 25;
+      for (const [id, point] of Object.entries(anchors)) {
+        if (!point || !Number.isFinite(point.x) || !Number.isFinite(point.y)) continue;
+        const dx = clientX - (left + point.x / tile * mapWidth / cols);
+        const dy = clientY - (top + point.y / tile * mapHeight / rows);
+        const distance = dx * dx + dy * dy;
+        if (distance <= nearestDistance) { nearest = id; nearestDistance = distance; }
+      }
+      return nearest;
+    };
     const moveOverviewCamera = (clientX, clientY) => {
       const { left, top, mapWidth, mapHeight } = overviewBounds();
       const worldX = clamp((clientX - left) / mapWidth, 0, 1) * cols * tile;
@@ -3631,6 +3656,17 @@
         clampCamera();
         canvas.dispatchEvent(new CustomEvent('pixel-resident', { detail: resident.id, bubbles: true }));
         scheduleFrame();
+        return true;
+      }
+      const location = overviewLocationAt(clientX, clientY);
+      if (location) {
+        const point = anchors[location];
+        autoFollow = false; followedResident = null; panInertia = null;
+        const scale = Math.min(width / (cols * tile), height / (rows * tile)) * aimZoom;
+        aimCamX = (cols * tile / 2 - point.x * tile) * scale;
+        aimCamY = (rows * tile / 2 - point.y * tile) * scale;
+        clampCamera(); scheduleFrame();
+        canvas.dispatchEvent(new CustomEvent('pixel-location', { detail: location, bubbles: true }));
         return true;
       }
       const worldX = clamp((clientX - left) / mapWidth, 0, 1) * cols * tile;
@@ -4777,8 +4813,11 @@
     const move = event => {
       if (drag?.id !== event.pointerId) {
         const resident = overviewResidentAt(event.offsetX, event.offsetY);
+        const location = resident ? null : overviewLocationAt(event.offsetX, event.offsetY);
         const nextHover = resident?.id || null;
-        if (overviewHover !== nextHover) { overviewHover = nextHover; draw(); }
+        if (overviewHover !== nextHover || overviewLocationHover !== location) {
+          overviewHover = nextHover; overviewLocationHover = location; draw();
+        }
         return;
       }
       if (drag.overview) {
@@ -4805,8 +4844,8 @@
       camX = drag.cx + dx; camY = drag.cy + dy; aimCamX = camX; aimCamY = camY; clampCamera(); draw();
     };
     const clearOverviewHover = () => {
-      if (!overviewHover) return;
-      overviewHover = null;
+      if (!overviewHover && !overviewLocationHover) return;
+      overviewHover = null; overviewLocationHover = null;
       draw();
     };
     const leave = () => {
