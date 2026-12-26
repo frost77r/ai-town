@@ -1664,6 +1664,24 @@
         ctx.fillRect(doorLeft + 6, y + h - 7, 1, 1);
       }
       ctx.restore();
+      // A few muted moss pixels settle into the outer foundation joints on
+      // selected buildings. They stay on the masonry band, skip the doorway,
+      // and add age at town scale without changing the footprint or hit target.
+      if (['library', 'homes', 'workshop'].includes(id)) {
+        ctx.save();
+        ctx.globalAlpha = .38;
+        ctx.fillStyle = '#71885a';
+        const mossY = y + h - 3;
+        const mossSpots = [x + 7, x + Math.floor(w * .38), x + w - 10];
+        for (const mossX of mossSpots) {
+          if (mossX + 2 > doorLeft - 2 && mossX < doorRight + 2) continue;
+          ctx.fillRect(mossX, mossY, 2, 1);
+          ctx.fillStyle = '#9baa68';
+          ctx.fillRect(mossX + 1, mossY - 1, 1, 1);
+          ctx.fillStyle = '#71885a';
+        }
+        ctx.restore();
+      }
       // Small, location-specific silhouettes keep the town readable at a glance.
       // These are deliberately blocky accents, not external image assets.
       if (id === 'bakery') {
