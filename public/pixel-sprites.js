@@ -2764,8 +2764,11 @@
     const alpha = rawAlpha == null || rawAlpha === '' || !Number.isFinite(alphaValue)
       ? 1
       : Math.max(0, Math.min(1, alphaValue));
-    const offsetX = finiteNumber(safeOption(opts, 'offsetX'), 0);
-    const offsetY = finiteNumber(safeOption(opts, 'offsetY'), 0);
+    // Collision staggering only needs a few dozen pixels. Bound finite but
+    // accidentally huge offsets so a stale layout value cannot send the bubble
+    // geometry far outside the canvas coordinate range.
+    const offsetX = Math.max(-128, Math.min(128, finiteNumber(safeOption(opts, 'offsetX'), 0)));
+    const offsetY = Math.max(-128, Math.min(128, finiteNumber(safeOption(opts, 'offsetY'), 0)));
     if (alpha <= 0) return;
     ctx.save();
     const inheritedAlpha = ctx.globalAlpha;
@@ -2788,12 +2791,13 @@
     // Scene offsets are used to stagger simultaneous dialogue. Move the balloon
     // body, but keep its pointer attached to the resident's real x anchor so a
     // displaced bubble still reads as belonging to that speaker.
-    const pointerX = Math.max(x + 6, Math.min(x + width - 6, tailX));
+    const radius = Math.min(5, Math.floor(width / 4), Math.floor(height / 4));
+    const pointerInset = Math.min(width / 2, radius + 5);
+    const pointerX = Math.max(x + pointerInset, Math.min(x + width - pointerInset, tailX));
     ctx.beginPath();
     // Keep the stepped body and pointer in one closed silhouette. Separate
     // strokes at this join could leave a pale notch or double-dark seam when
     // the resident anchor lands on a fractional canvas coordinate.
-    const radius = Math.min(5, Math.floor(width / 4), Math.floor(height / 4));
     ctx.moveTo(x + radius, y);
     ctx.lineTo(x + width - radius, y);
     ctx.lineTo(x + width - radius + 1, y + 1);
