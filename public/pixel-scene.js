@@ -2031,6 +2031,10 @@
         clampCamera();
       } else if (reduceMotion) { panInertia = null; zoom = aimZoom; camX = aimCamX; camY = aimCamY; }
       draw();
+      // Drawing may call host-provided sprite hooks. If one of those hooks
+      // synchronously tears down the scene, do not enqueue a fresh RAF after
+      // cleanup has already cancelled the previous frame.
+      if (disposed) return;
       const hasBubbles = hasLiveBubbles();
       if (!document.hidden && !reduceMotion && (!state?.paused || cameraMoving() || hasBubbles)) raf = requestAnimationFrame(frame);
     }
