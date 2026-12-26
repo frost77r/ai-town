@@ -2900,15 +2900,22 @@
     // drawResident uses a 40px-tall logical silhouette at scale 1. Keep the
     // activity badge fully above its hairline instead of covering the upper body.
     ctx.save(); ctx.translate(anchorX, anchorY - 47 * s + hover * s); ctx.scale(s, s);
-    ctx.fillStyle = 'rgba(35,40,34,.18)'; ctx.fillRect(-6, -6, 12, 12);
+    ctx.fillStyle = 'rgba(35,40,34,.18)'; ctx.fillRect(-5, -6, 10, 12); ctx.fillRect(-6, -5, 12, 10);
     // A tiny outlined pointer bridges the badge to the resident without
     // intruding on the hairline, keeping it readable as an overhead cue.
     ctx.fillStyle = 'rgba(35,40,34,.18)'; ctx.fillRect(-1, 5, 3, 3);
     ctx.fillStyle = '#5a4b39'; ctx.fillRect(-1, 4, 3, 1); ctx.fillRect(-1, 7, 3, 1);
     ctx.fillStyle = '#fff8df'; ctx.fillRect(0, 5, 1, 2);
-    ctx.fillStyle = '#fff8df'; ctx.fillRect(-7, -7, 14, 12);
-    ctx.fillStyle = '#5a4b39'; ctx.fillRect(-7, -7, 14, 1); ctx.fillRect(-7, 4, 14, 1);
-    ctx.fillRect(-7, -6, 1, 10); ctx.fillRect(6, -6, 1, 10);
+    ctx.fillStyle = '#5a4b39';
+    // Stepped corners soften the icon's silhouette without losing pixel clarity.
+    ctx.fillRect(-5, -7, 10, 1); ctx.fillRect(-6, -6, 12, 1);
+    ctx.fillRect(-7, -5, 1, 7); ctx.fillRect(6, -5, 1, 7);
+    ctx.fillRect(-6, 2, 5, 1); ctx.fillRect(2, 2, 4, 1);
+    ctx.fillRect(-5, 3, 4, 1); ctx.fillRect(2, 3, 3, 1);
+    ctx.fillStyle = '#fff8df';
+    ctx.fillRect(-5, -6, 10, 1); ctx.fillRect(-6, -5, 12, 7);
+    ctx.fillRect(-5, 2, 4, 1); ctx.fillRect(2, 2, 3, 1);
+    ctx.fillRect(-4, 3, 3, 1); ctx.fillRect(2, 3, 2, 1);
     ctx.fillStyle = icon[0];
     if (icon[2] === 'fish') { ctx.fillRect(-4, -2, 7, 4); ctx.fillRect(3, -1, 2, 2); ctx.fillStyle = '#5a4b39'; ctx.fillRect(-2, -1, 1, 1); }
     else if (icon[2] === 'sprout' || icon[2] === 'crop') { ctx.fillRect(-1, -3, 2, 6); ctx.fillRect(-4, -3, 3, 2); ctx.fillRect(1, -5, 3, 2); ctx.fillStyle = icon[1]; ctx.fillRect(-4, 2, 8, 2); }
