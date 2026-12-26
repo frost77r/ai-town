@@ -837,14 +837,36 @@
     routeSegmentByKey[routeId] = entries;
     routeSegmentIndex[routeId] = byTile;
   }
+  const cloneRouteSegmentSummary = (entry) => entry ? {
+    ...entry,
+    // Summary snapshots deliberately omit contextual links. If those links were
+    // copied from the canonical record, a nested previous/next result would
+    // leak the private segment index through a second hop.
+    previous: null,
+    next: null,
+    segment: entry.segment ? {
+      ...entry.segment,
+      from: entry.segment.from ? { ...entry.segment.from } : entry.segment.from,
+      to: entry.segment.to ? { ...entry.segment.to } : entry.segment.to,
+    } : entry.segment,
+    from: entry.from ? { ...entry.from } : entry.from,
+    to: entry.to ? { ...entry.to } : entry.to,
+  } : null;
+  const cloneRouteSegmentEntry = (entry) => entry ? {
+    ...cloneRouteSegmentSummary(entry),
+    // Neighbor links are contextual references into the canonical segment
+    // directory. Return detached snapshots without recursively following links.
+    previous: cloneRouteSegmentSummary(entry.previous),
+    next: cloneRouteSegmentSummary(entry.next),
+  } : null;
   const routeSegmentAt = (from, to, index) => {
     if (typeof from !== 'string' || typeof to !== 'string' || !from || !to || !Number.isInteger(index)) return null;
     const segments = routeSegmentByKey[`${from}:${to}`];
-    return segments && index >= 0 && index < segments.length ? segments[index] : null;
+    return segments && index >= 0 && index < segments.length ? cloneRouteSegmentEntry(segments[index]) : null;
   };
   const routeSegmentsAt = (from, to, x, y) => {
     if (typeof from !== 'string' || typeof to !== 'string' || !from || !to || !mapQueries.inBounds(x, y)) return [];
-    return (routeSegmentIndex[`${from}:${to}`]?.[`${x},${y}`] || []).slice();
+    return (routeSegmentIndex[`${from}:${to}`]?.[`${x},${y}`] || []).map(cloneRouteSegmentEntry);
   };
   const routeSegmentsAtPixel = (from, to, px, py) => {
     const hit = mapQueries.tileAtPixel(px, py);
@@ -877,7 +899,7 @@
     // A wide viewport may intersect only a small fraction of a long route.
     // Sort the hit subset by its precomputed canonical index instead of
     // rescanning every segment in the route after the tile lookup.
-    return [...visible].sort((a, b) => a.index - b.index);
+    return [...visible].sort((a, b) => a.index - b.index).map(cloneRouteSegmentEntry);
   };
   const routeSegmentsInPixelBounds = (from, to, px, py, width, height, scale = 1) => {
     if (![px, py, width, height, scale].every(Number.isFinite)
@@ -3129,7 +3151,7 @@
     routeStepsAt(from, to, x, y) { return routeStepsAt(from, to, x, y); },
     routeStepsAtPixel(from, to, px, py) { return routeStepsAtPixel(from, to, px, py); },
     routeHitAtPixel(from, to, px, py) { return routeHitAtPixel(from, to, px, py); },
-    routeSegments(from, to) { return (routeSegmentByKey[`${from}:${to}`] || []).slice(); },
+    routeSegments(from, to) { return (routeSegmentByKey[`${from}:${to}`] || []).map(cloneRouteSegmentEntry); },
     routeSegmentAt(from, to, index) { return routeSegmentAt(from, to, index); },
     routeSegmentsAt(from, to, x, y) { return routeSegmentsAt(from, to, x, y); },
     routeSegmentsAtPixel(from, to, px, py) { return routeSegmentsAtPixel(from, to, px, py); },
