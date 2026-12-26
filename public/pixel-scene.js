@@ -1411,6 +1411,21 @@
         ctx.fillRect(x * tile - 4, y * tile + 8, 10, 2);
         ctx.globalAlpha = dusk * (.07 + phase * .25);
         ctx.fillRect(x * tile - 7, y * tile + 10, 16, 2);
+        // A couple of broken amber flecks carry the lamp spill onto nearby
+        // walkable ground. Keep them on clear grass or road and away from
+        // doors, landmarks, and home plots so light never muddies navigation.
+        const spillTiles = [[x - 1, y], [x + 1, y], [x, y + 1]];
+        for (let index = 0; index < spillTiles.length; index += 1) {
+          const [spillX, spillY] = spillTiles[index];
+          const spillCode = canonicalTile(map.tiles?.[spillY]?.[spillX]);
+          if (!['D', 'g', 'G'].includes(spillCode) || isHomeLand(spillX, spillY)
+            || nearBuilding(spillX, spillY) || nearAnchor(spillX, spillY)) continue;
+          if ((spillX * 11 + spillY * 7 + index) % 2 !== 0) continue;
+          ctx.globalAlpha = dusk * (.09 + phase * .12);
+          ctx.fillStyle = '#f1c96f';
+          ctx.fillRect(spillX * tile + 5 + index, spillY * tile + 8, 3, 1);
+          ctx.fillRect(spillX * tile + 8 + index, spillY * tile + 9, 2, 1);
+        }
       }
       ctx.restore();
     }
