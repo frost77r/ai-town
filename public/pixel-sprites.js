@@ -2886,9 +2886,9 @@
     if (accentColor) {
       const accentWidth = Math.max(3, Math.min(12, Math.floor(w * 0.32)));
       ctx.fillStyle = accentColor;
-      ctx.fillRect(Math.round(labelX - accentWidth / 2), Math.round(labelY - 54), accentWidth, 2);
+      ctx.fillRect(Math.round(labelX - accentWidth / 2), Math.round(labelY - 64), accentWidth, 2);
       ctx.fillStyle = 'rgba(255,255,255,.6)';
-      ctx.fillRect(Math.round(labelX - accentWidth / 2) + 1, Math.round(labelY - 54), Math.max(1, accentWidth - 2), 1);
+      ctx.fillRect(Math.round(labelX - accentWidth / 2) + 1, Math.round(labelY - 64), Math.max(1, accentWidth - 2), 1);
     }
     if (typeof ctx.strokeText === 'function') {
       ctx.lineWidth = 3;
