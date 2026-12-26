@@ -2339,7 +2339,13 @@ async function runTick(fetchImpl = global.fetch) {
   finally { ticking = false; }
 }
 function publicResidentSnapshot(def, own) {
+  const previousAction = own.action;
+  const previousActivity = own.activity;
   reconcileResidentAction(def, own);
+  const actionWasRepaired = previousAction !== own.action || previousActivity !== own.activity;
+  const publicThought = actionWasRepaired
+    ? freshActivityNarrative(def, own, own.action, own.activity, state.weather, state.day, state.tick)
+    : own.thought;
   const activityCode = typeof own.activity === 'string' ? own.activity : '';
   const lastAction = own.lastAction && typeof own.lastAction === 'object'
     ? { ...own.lastAction, activityCode: own.lastAction.activity, activity: activityLabel(own.lastAction.activity, own.lastAction.action) }
@@ -2350,6 +2356,7 @@ function publicResidentSnapshot(def, own) {
   return {
     ...def,
     ...own,
+    ...(actionWasRepaired ? { thought: publicThought } : {}),
     relationships: publicRelationships,
     activityCode,
     activity: activityLabel(activityCode, own.action),
