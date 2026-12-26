@@ -985,6 +985,27 @@
           ctx.fillRect(x + 6 + Math.round(pulse * 2), y + 10, 3, 1);
           if (mark.phase % 3 === 0) ctx.fillRect(x + 10 - Math.round(pulse), y + 8, 1, 1);
         }
+        // Eaves shed a few rain drops onto the ground beside each building.
+        // Fixed roof-edge anchors and short, low-opacity drops add weather depth
+        // without covering doors, road approaches, silhouettes, or hit targets.
+        for (const item of map.buildings || []) {
+          const eaves = [
+            { x: (item.x + 1) * tile + 2, y: (item.y + item.h) * tile + 1, phase: 0 },
+            { x: (item.x + item.w - 1) * tile - 2, y: (item.y + item.h) * tile + 1, phase: .47 },
+          ];
+          for (let index = 0; index < eaves.length; index += 1) {
+            const eave = eaves[index];
+            const cycle = (seconds * 1.35 + eave.phase + index * .19) % 1;
+            const dropY = eave.y + Math.round(cycle * 6);
+            ctx.globalAlpha = .22 + (1 - cycle) * .22;
+            ctx.fillStyle = '#b9e1dc';
+            ctx.fillRect(eave.x, dropY, 1, 2);
+            if (cycle > .82) {
+              ctx.globalAlpha = .2 * (1 - cycle) / .18;
+              ctx.fillRect(eave.x - 1, eave.y + 7, 3, 1);
+            }
+          }
+        }
       } else {
         ctx.fillStyle = 'rgba(255, 250, 224, .78)';
         for (let i = 0; i < 42; i += 1) {
