@@ -2769,6 +2769,10 @@
     // geometry far outside the canvas coordinate range.
     const offsetX = Math.max(-128, Math.min(128, finiteNumber(safeOption(opts, 'offsetX'), 0)));
     const offsetY = Math.max(-128, Math.min(128, finiteNumber(safeOption(opts, 'offsetY'), 0)));
+    // Optional speaker color can tie a balloon to a resident without changing
+    // the shared white shell or requiring the scene to know bubble geometry.
+    const accent = safeOption(opts, 'accent');
+    const accentColor = typeof accent === 'string' && accent.length <= 32 ? accent : '';
     if (alpha <= 0) return;
     ctx.save();
     const inheritedAlpha = ctx.globalAlpha;
@@ -2843,6 +2847,14 @@
     ctx.beginPath();
     ctx.moveTo(x + 6, y + 2); ctx.lineTo(x + width - 6, y + 2);
     ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 1; ctx.stroke();
+    // A compact resident-color stitch on the top edge adds an identity cue while
+    // retaining the high-contrast neutral balloon. Fill pixels directly so the
+    // cue remains crisp instead of landing on a half-pixel Canvas stroke.
+    if (accentColor) {
+      const stitchWidth = Math.min(12, width - 14);
+      ctx.fillStyle = accentColor;
+      ctx.fillRect(bubbleX - stitchWidth / 2, y + 1, stitchWidth, 1);
+    }
     ctx.fillStyle = '#3b352e'; ctx.fillText(label, bubbleX, y + height / 2, width - 8);
     ctx.restore();
   }
