@@ -183,6 +183,7 @@
     };
     const waterMarks = [], currentMarks = [], shoreMarks = [], riverFish = [], bridgeTiles = [], mineralTiles = [], farmTiles = [], cropTiles = [], flowerTiles = [], treeTiles = [], lampTiles = [];
     const waterLeaves = [];
+    const riverLilies = [];
     const orchardBirds = isModernMap ? [
       { x: 56, y: 10, phase: .4 }, { x: 59, y: 15, phase: 2.3 }, { x: 58, y: 27, phase: 4.1 },
     ] : [];
@@ -358,6 +359,16 @@
         // A tiny seasonal leaf drifts along the current; pin its channel and
         // phase to the map so rerenders never spawn or teleport new debris.
         waterLeaves.push({ x, y, phase: (x * 13 + y * 7) % 29, direction: (x + y) % 2 ? 1 : -1 });
+      }
+      if (isModernMap && code === 'W' && !isHomeLand(x, y)
+        && canonicalTile(map.tiles?.[y]?.[x - 1]) === 'W'
+        && canonicalTile(map.tiles?.[y]?.[x + 1]) === 'W'
+        && canonicalTile(map.tiles?.[y - 1]?.[x]) === 'W'
+        && canonicalTile(map.tiles?.[y + 1]?.[x]) === 'W'
+        && (x * 19 + y * 37) % 83 === 0) {
+        // Sparse lily pads sit only in broad, uninterrupted water, away from
+        // bridge edges and shorelines; fixed coordinates keep them calm.
+        riverLilies.push({ x, y, phase: (x * 2.3 + y * 1.7) % (Math.PI * 2), bloom: (x + y) % 3 });
       }
       if (code === 'W' && !isHomeLand(x, y)) {
         const edges = [[-1, 0, 'left'], [1, 0, 'right'], [0, -1, 'top'], [0, 1, 'bottom']];
@@ -1077,6 +1088,25 @@
         ctx.globalAlpha = .38;
         ctx.fillStyle = '#e1eee0';
         ctx.fillRect(Math.round(x - leaf.direction * 2), y + 2, 2, 1);
+      }
+      // Lily pads add a quiet, grounded focal point to the river between its
+      // current streaks. Their small fixed silhouettes avoid covering fish or
+      // turning the water surface into a dense decorative layer.
+      for (const lily of riverLilies) {
+        const sway = reduceMotion ? 0 : Math.sin(seconds * .48 + lily.phase) * 1.1;
+        const x = Math.round((lily.x + .5) * tile + sway);
+        const y = lily.y * tile + 7;
+        const green = lily.bloom === 0 ? '#668e65' : lily.bloom === 1 ? '#72996a' : '#5d845f';
+        ctx.globalAlpha = .82;
+        ctx.fillStyle = '#315e62';
+        ctx.fillRect(x - 5, y + 2, 10, 2);
+        ctx.fillStyle = green;
+        ctx.fillRect(x - 4, y, 7, 3);
+        ctx.fillRect(x - 2, y - 1, 4, 1);
+        ctx.fillStyle = '#8caf78';
+        ctx.fillRect(x - 2, y, 3, 1);
+        ctx.fillStyle = '#d9c77a';
+        ctx.fillRect(x + 1, y - 1, 1, 1);
       }
       ctx.restore();
     }
