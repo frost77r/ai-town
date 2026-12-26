@@ -2506,7 +2506,14 @@
       }
     }
     for (const building of buildings) {
-      const { door, entry } = building;
+      const door = building?.door;
+      const entry = building?.entry;
+      const access = entry?.access;
+      const pointValid = (point) => point && Number.isInteger(point.x) && Number.isInteger(point.y);
+      if (!pointValid(door) || !pointValid(access)) {
+        add(`building ${building?.id || '(unknown)'} has invalid door or access coordinates`);
+        continue;
+      }
       const footprintValid = inBounds(building.x, building.y) && inBounds(building.x + building.w - 1, building.y + building.h - 1);
       if (!footprintValid) add(`building ${building.id} footprint is out of bounds`);
       for (let y = building.y; y < building.y + building.h; y += 1) for (let x = building.x; x < building.x + building.w; x += 1) {
