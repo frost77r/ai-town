@@ -1,3 +1,27 @@
+## 第 23 轮 loop（2026-12-26）：环境对象单格索引化
+
+- 查看第 22 轮记录与近期提交，并从 `server.js` 复核 12 个地点 ID：`square`、`cafe`、`library`、`park`、`market`、`bakery`、`clinic`、`school`、`workshop`、`river`、`homes`、`townhall`。沿用 96×72 地图、12 个建筑/anchors、54 条路径、既有桥梁、菜畦与探索交互，不重复地图建设。
+- 检查 Canvas 常用的 `mapQueries.tileInfo(x, y)`：上一轮虽已提供 `crossings` 与 `farmPlots`，但每次查询都会扫描全部木桥和菜畦矩形；视口绘制时会把同一遍扫描重复到每个可见格。本轮在地图初始化阶段建立 `crossingsByTile`、`farmPlotsByTile` 格点桶，`tileInfo()` 改为按坐标读取并复制桶数组，保留桥/菜畦的声明顺序、规范对象引用和无命中空数组语义。
+- 仅修改 `public/pixel-map.js` 和本文档。验证 JavaScript 语法、地图契约、全图环境对象索引与旧矩形筛选一致、结果数组隔离、`git diff --check` 和全量 `npm test`；不启动常驻服务、不 push、不改 `data/`。
+
+---
+
+## 第 22 轮 loop（2026-12-26）：单格信息补齐环境交互对象
+
+- 查看第 21 轮地图记录与近期提交，并从 `server.js` 复核地点 ID：`square`、`cafe`、`library`、`park`、`market`、`bakery`、`clinic`、`school`、`workshop`、`river`、`homes`、`townhall`。沿用 96×72 地图、12 个建筑/anchors、54 条路径及既有探索/交互内容，不重复已完成的扩图和地图建设。
+- 继续完善单格 hover/click 可用的数据：`mapQueries.tileInfo(x, y)` 除地形、建筑、路径、地标与交互目标/接驳点外，现在也返回覆盖该格的 `crossings`、`farmPlots`，以及该格的 `water`、`shoreline` 命中对象。数组是新建的筛选结果，不泄漏空间索引；水与岸线未命中为 `null`。渲染器和交互层因此可在一次 tileInfo 查询中识别木桥、农田行、水面与河岸，无需重复扫描全局目录。
+- 仅修改 `public/pixel-map.js` 和本文档。验证 JS 语法、地图契约、全图 tileInfo 与桥/农田/水/岸线目录对照、数组隔离、`git diff --check` 和全量 `npm test`；不启动常驻服务、不 push、不改 `data/`。
+
+---
+
+## 第 21 轮 loop（2026-12-26）：单格信息包含交互点位
+
+- 阅读上一轮地图记录、近期提交与实现，并从 `server.js` 复核 12 个地点 ID：`square`、`cafe`、`library`、`park`、`market`、`bakery`、`clinic`、`school`、`workshop`、`river`、`homes`、`townhall`。沿用 96×72 地图、12 个建筑/anchors、54 条路径和现有农田、活动区及交互目录，不重复地图建设。
+- Canvas 的 `tileInfo(x, y)` 已聚合地形、路径、地标和建筑，但没有直接给出该格的交互目标/居民站位接驳点；单格 hover、点击与交互高亮因此仍需额外查询、合并。现在单格信息同时返回 `interactables`（目标格项）和 `interactionAccess`（可站立接驳格项），都浅拷贝索引桶，保留原顺序/规范交互对象，调用方改数组不会污染后续查询；既有字段和越界 `null` 语义不变。
+- 仅修改 `public/pixel-map.js` 和本文档。验证 JS 语法、目标/接驳点查询一致性与数组隔离、`PixelMap.validate()`、`git diff --check` 和全量 `npm test`；不启动常驻服务、不 push、不改 `data/`。
+
+---
+
 ## 第 20 轮 loop（2026-12-26）：隔离 tileInfo 的空间索引桶
 
 - 阅读上一轮记录、近期提交与地图实现，从 `server.js` 复核 12 个地点 ID：`square`、`cafe`、`library`、`park`、`market`、`bakery`、`clinic`、`school`、`workshop`、`river`、`homes`、`townhall`；沿用 96×72 地图、12 个建筑/anchors、54 条路径和既有交互/活动区，不重复地图建设。
