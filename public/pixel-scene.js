@@ -1143,19 +1143,29 @@
         // The map's crop marks are only a decorative baseline. Paint the live
         // server plot state on top so tilling, sowing, growth and ripe produce
         // are visible without rebuilding the cached terrain.
-        ctx.fillStyle = '#765039';
+        ctx.fillStyle = plot.soil === 'tilled' ? '#765039' : '#a27b50';
         ctx.fillRect(left + 2, top + 3, 12, 10);
-        ctx.fillStyle = '#9a7049';
-        ctx.fillRect(left + 2, top + 5, 12, 2);
-        ctx.fillRect(left + 2, top + 9, 12, 2);
+        if (plot.soil === 'tilled') {
+          // Repeated furrows make prepared, empty soil readable as a usable
+          // planting bed rather than an already occupied crop tile.
+          ctx.fillStyle = '#9a7049';
+          ctx.fillRect(left + 2, top + 5, 12, 2);
+          ctx.fillRect(left + 2, top + 9, 12, 2);
+          ctx.fillStyle = '#4f382b';
+          ctx.fillRect(left + 3, top + 4, 1, 8);
+          ctx.fillRect(left + 8, top + 4, 1, 8);
+          ctx.fillRect(left + 13, top + 4, 1, 8);
+        } else {
+          ctx.fillStyle = '#b78d5c';
+          ctx.fillRect(left + 4, top + 5, 2, 2);
+          ctx.fillRect(left + 10, top + 9, 2, 2);
+        }
         if (plot.soil === 'untilled' && !plot.cropId) {
-          ctx.fillStyle = '#b0895c';
-          ctx.fillRect(left + 4, top + 6, 8, 4);
+          ctx.fillStyle = '#c59a66';
+          ctx.fillRect(left + 5, top + 7, 6, 2);
           return;
         }
         if (!plot.cropId) {
-          ctx.fillStyle = '#4f382b';
-          ctx.fillRect(left + 3, top + 4, 10, 8);
           return;
         }
         const growth = plot.ready ? 1 : clamp((Number(plot.growth) || 0) / (plot.cropId === 'beans' ? 4 : 3), 0, 1);
