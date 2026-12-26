@@ -1413,7 +1413,8 @@ function resolveClick(event) {
 function render() {
   raf = null;
   if (!renderer || !scene || document.hidden) return;
-  const rawDelta = Math.max(clock.getDelta(), 0);
+  const clockDelta = clock.getDelta();
+  const rawDelta = Number.isFinite(clockDelta) ? Math.max(clockDelta, 0) : 0;
   // Keep physical movement bounded after a long frame, but let the shared
   // animation clock account for all visible time. Otherwise a single 200 ms
   // hitch makes water, idle breathing and weather drift run slow for the rest
