@@ -2761,15 +2761,21 @@
     if (!label) return;
     const key = label.toLowerCase().trim();
     let kind = '';
-    if (/鱼|fish/.test(key)) kind = 'fish';
+    // Check named tools before broad fish/material words. Composite drop IDs such
+    // as `fishing_rod`, `stone_pickaxe`, and `wooden_axe` must keep their tool
+    // silhouette instead of being swallowed by the fish, stone, or wood branch.
+    if (/鱼竿|钓竿|渔竿|水壶|喷壶|提灯|fishing[_\s]*rod|wooden[_\s]*rod|watering[_\s]*can|lantern|\brod\b|axe|pick|hoe|shovel|工具|tool/.test(key)) kind = 'tool';
+    else if (/鱼|fish/.test(key)) kind = 'fish';
     else if (/种子|seed/.test(key)) kind = 'seed';
-    else if (/花|果|菜|莓|蘑菇|作物|apple|berry|mushroom|carrot|tomato|produce|flower|crop/.test(key)) kind = 'produce';
+    else if (/鸡蛋|鸭蛋|蛋|egg/.test(key)) kind = 'egg';
+    else if (/纤维|韧草|fiber/.test(key)) kind = 'fiber';
+    else if (/金币|硬币|coin|gold/.test(key)) kind = 'coin';
+    else if (/花|果|菜|莓|蘑菇|作物|apple|berry|mushroom|carrot|tomato|produce|flower|crop|corn|pumpkin|grape|peach|onion|lettuce|eggplant|cucumber|pepper|lemon|potato|wheat/.test(key)) kind = 'produce';
     else if (/木|柴|wood|log|plank/.test(key)) kind = 'wood';
     else if (/矿|石|煤|铜|宝石|ore|stone|coal|copper|gem/.test(key)) kind = 'stone';
-    else if (/工具|斧|镐|锄|铲|鱼竿|tool|axe|pick|hoe|shovel|rod/.test(key)) kind = 'tool';
     else if (/书|信|book|note/.test(key)) kind = 'book';
     else if (/食物|面包|餐|food|bread|meal/.test(key)) kind = 'food';
-    else if (/瓶|水|药|drink|potion/.test(key)) kind = 'bottle';
+    else if (/瓶|水|药|奶|milk|drink|potion/.test(key)) kind = 'bottle';
     else if (/篮|筐|basket/.test(key)) kind = 'basket';
     else return;
 
@@ -2789,14 +2795,49 @@
     // readable against grass, dirt, and water without borrowing sprite assets.
     const pixel = (dx, dy, w, h, color) => { ctx.fillStyle = color; ctx.fillRect(dx, dy, w, h); };
     const ink = '#493d32';
-    if (kind === 'fish') {
+    if (kind === 'egg') {
+      pixel(-4, -4, 8, 8, ink); pixel(-3, -3, 6, 6, '#f2e5c3');
+      pixel(-2, -2, 3, 2, '#fff8e4'); pixel(2, 1, 2, 2, '#dccb9f');
+    } else if (kind === 'fiber') {
+      pixel(-5, 0, 10, 5, ink); pixel(-4, 1, 8, 3, '#6b9858');
+      pixel(-4, -3, 2, 5, '#94b86a'); pixel(-1, -5, 2, 7, '#b1c879');
+      pixel(2, -4, 2, 6, '#7fa75e'); pixel(4, -2, 2, 5, '#d4bd78');
+    } else if (kind === 'coin') {
+      pixel(-4, -4, 8, 8, ink); pixel(-3, -3, 6, 6, '#d09b42');
+      pixel(-2, -2, 4, 4, '#f0d36d'); pixel(-1, -2, 2, 1, '#fff0a3');
+      pixel(-1, 0, 2, 2, '#bb7832');
+    } else if (kind === 'fish') {
+      const fishTone = /鲑|三文|salmon/.test(key) ? ['#e28b67', '#b95e52']
+        : /金鱼|goldfish/.test(key) ? ['#efbb55', '#d88a3f']
+          : /鲤|carp/.test(key) ? ['#b87855', '#825b49'] : ['#78c7db', '#5c9fb2'];
       pixel(-5, -2, 9, 5, ink); pixel(-7, -1, 2, 3, ink);
-      pixel(-4, -1, 7, 3, '#78c7db'); pixel(3, -1, 2, 2, '#5c9fb2');
+      pixel(-4, -1, 7, 3, fishTone[0]); pixel(3, -1, 2, 2, fishTone[1]);
       pixel(-2, 0, 3, 1, '#f0d89b'); pixel(1, -1, 1, 1, '#fff4cf');
+      if (/河豚|puffer/.test(key)) { pixel(-1, -4, 2, 2, ink); pixel(-1, 3, 2, 2, ink); }
     } else if (kind === 'produce' || kind === 'seed') {
-      pixel(-4, -4, 8, 8, ink); pixel(-3, -3, 6, 6, kind === 'seed' ? '#a68150' : '#d97862');
-      pixel(-1, -5, 3, 2, '#6e9b57'); pixel(-2, -2, 2, 2, '#f4d18a');
-      pixel(2, 1, 2, 2, kind === 'seed' ? '#d5b16e' : '#b94f58');
+      const produceTone = /蓝莓|blueberr/.test(key) ? ['#596fa7', '#8da5d2']
+        : /草莓|strawber/.test(key) ? ['#d95359', '#f09276']
+          : /南瓜|pumpkin/.test(key) ? ['#e68b43', '#f4bd62']
+            : /葡萄|grape/.test(key) ? ['#8765ad', '#b89bd4']
+              : /玉米|corn/.test(key) ? ['#e5bb4e', '#f4df83']
+                : /苹果|apple/.test(key) ? ['#c9534d', '#ed8a68']
+                  : /胡萝卜|carrot/.test(key) ? ['#df8748', '#f2bd65'] : null;
+      if (kind === 'produce' && /南瓜|pumpkin/.test(key)) {
+        pixel(-5, -3, 10, 7, ink); pixel(-4, -3, 8, 6, produceTone[0]);
+        pixel(-2, -4, 4, 1, '#759b52'); pixel(-1, -2, 2, 5, produceTone[1]);
+      } else if (kind === 'produce' && /葡萄|grape/.test(key)) {
+        pixel(-4, -4, 8, 8, ink); pixel(-3, -4, 6, 3, produceTone[0]);
+        pixel(-4, -1, 6, 3, produceTone[0]); pixel(-2, 2, 4, 2, produceTone[0]);
+        pixel(-1, -5, 3, 1, '#719a55'); pixel(-2, -3, 2, 1, produceTone[1]);
+      } else if (kind === 'produce' && /玉米|corn/.test(key)) {
+        pixel(-4, -5, 8, 11, ink); pixel(-3, -4, 6, 9, produceTone[0]);
+        pixel(-2, -2, 1, 1, produceTone[1]); pixel(1, 0, 1, 1, produceTone[1]);
+        pixel(-5, 0, 2, 5, '#719a55'); pixel(3, -3, 2, 6, '#719a55');
+      } else {
+        pixel(-4, -4, 8, 8, ink); pixel(-3, -3, 6, 6, kind === 'seed' ? '#a68150' : (produceTone ? produceTone[0] : '#d97862'));
+        pixel(-1, -5, 3, 2, '#6e9b57'); pixel(-2, -2, 2, 2, produceTone ? produceTone[1] : '#f4d18a');
+        pixel(2, 1, 2, 2, kind === 'seed' ? '#d5b16e' : (produceTone ? produceTone[0] : '#b94f58'));
+      }
     } else if (kind === 'wood') {
       pixel(-6, -3, 12, 7, ink); pixel(-5, -2, 10, 5, '#986544');
       pixel(-3, -1, 6, 1, '#c28c57'); pixel(3, -2, 1, 5, '#76513b');
