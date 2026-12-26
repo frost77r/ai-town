@@ -2526,6 +2526,47 @@
       const actual = pathTilesByRow[y] || [];
       return actual.length !== expected.length || actual.some((entry, index) => entry !== expected[index]);
     })) add('path tile row index has incorrect membership or order');
+    const indexedStepPathIds = Object.keys(pathStepsById);
+    if (indexedStepPathIds.length !== paths.length
+      || indexedStepPathIds.some((id, index) => id !== paths[index]?.id)) add('path traversal ID index has unexpected entries or declaration order');
+    const expectedPathStepsByKey = new Map();
+    for (const path of paths) {
+      const expectedSteps = [];
+      for (let segment = 0; segment < path.nodes.length - 1; segment += 1) {
+        const [x1, y1] = path.nodes[segment];
+        const [x2, y2] = path.nodes[segment + 1];
+        const dx = Math.sign(x2 - x1);
+        const dy = Math.sign(y2 - y1);
+        const distance = Math.abs(x2 - x1) + Math.abs(y2 - y1);
+        for (let step = 0; step < distance; step += 1) expectedSteps.push({ x: x1 + dx * step, y: y1 + dy * step });
+      }
+      const [lastX, lastY] = path.nodes.at(-1) || [];
+      if (Number.isInteger(lastX) && Number.isInteger(lastY)) expectedSteps.push({ x: lastX, y: lastY });
+      const actualSteps = pathStepsById[path.id] || [];
+      if (actualSteps.length !== expectedSteps.length || actualSteps.some((step, index) =>
+        step.x !== expectedSteps[index]?.x || step.y !== expectedSteps[index]?.y)) {
+        add(`path ${path.id} traversal index has incorrect coverage or order`);
+      }
+      expectedSteps.forEach((step, index) => {
+        const key = coordKey(step);
+        if (!expectedPathStepsByKey.has(key)) expectedPathStepsByKey.set(key, []);
+        expectedPathStepsByKey.get(key).push({ pathId: path.id, index, step: actualSteps[index] });
+      });
+    }
+    const indexedStepKeys = Object.keys(pathStepIndex);
+    const expectedStepKeys = [...expectedPathStepsByKey.keys()];
+    if (indexedStepKeys.length !== expectedStepKeys.length
+      || indexedStepKeys.some((key, index) => key !== expectedStepKeys[index])) add('path traversal tile index has unexpected keys or declaration order');
+    for (const key of new Set([...indexedStepKeys, ...expectedStepKeys])) {
+      const actual = pathStepIndex[key] || [];
+      const expected = expectedPathStepsByKey.get(key) || [];
+      if (actual.length !== expected.length || actual.some((entry, index) => {
+        const target = expected[index];
+        const steps = pathStepsById[target?.pathId] || [];
+        return !target || entry.pathId !== target.pathId || entry.index !== target.index || entry.step !== target.step
+          || entry.previous !== (steps[target.index - 1] || null) || entry.next !== (steps[target.index + 1] || null);
+      })) add(`path traversal tile index ${key} has incorrect membership or order`);
+    }
     const indexedPathIds = Object.keys(pathById);
     const indexedPathOrderIds = Object.keys(pathOrderById);
     if (indexedPathIds.length !== paths.length) add('path ID index has unexpected entries');
