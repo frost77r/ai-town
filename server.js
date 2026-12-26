@@ -2341,9 +2341,16 @@ async function runTick(fetchImpl = global.fetch) {
 function publicResidentSnapshot(def, own) {
   const previousAction = own.action;
   const previousActivity = own.activity;
+  const previousLastAction = own.lastAction;
+  const previousLastActionAction = own.lastAction?.action;
+  const previousLastActionActivity = own.lastAction?.activity;
   reconcileResidentAction(def, own);
   const actionWasRepaired = previousAction !== own.action || previousActivity !== own.activity;
-  const publicThought = actionWasRepaired
+  const lastActionWasRepaired = previousLastAction !== own.lastAction
+    || previousLastActionAction !== own.lastAction?.action
+    || previousLastActionActivity !== own.lastAction?.activity;
+  const narrativeNeedsRepair = actionWasRepaired || lastActionWasRepaired;
+  const publicThought = narrativeNeedsRepair
     ? freshActivityNarrative(def, own, own.action, own.activity, state.weather, state.day, state.tick)
     : own.thought;
   const activityCode = typeof own.activity === 'string' ? own.activity : '';
@@ -2356,7 +2363,7 @@ function publicResidentSnapshot(def, own) {
   return {
     ...def,
     ...own,
-    ...(actionWasRepaired ? { thought: publicThought } : {}),
+    ...(narrativeNeedsRepair ? { thought: publicThought } : {}),
     relationships: publicRelationships,
     activityCode,
     activity: activityLabel(activityCode, own.action),
