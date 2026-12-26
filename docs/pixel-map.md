@@ -1,3 +1,11 @@
+## 第 24 轮 loop（2026-12-26）：隔离地点锚点点查结果
+
+- 阅读第 23 轮记录和最近地图提交，并从 `server.js` 确认地点 ID 仍对应 `square`、`cafe`、`library`、`park`、`market`、`bakery`、`clinic`、`school`、`workshop`、`river`、`homes`、`townhall`。沿用 96×72 地图、12 个建筑/anchors、54 条路径、3 座桥、6 块菜畦与现有交互，不重复扩图或增设地点。
+- 检查 `mapQueries.locationAt(x, y)` 发现它直接暴露 `locationAnchorIndex` 的内部桶；调用方若增删、清空返回数组，会污染后续地点锚点命中。本轮对合法格返回浅拷贝，保留地点目录对象引用与声明顺序；非法/越界坐标返回空数组。将 `locationAt` 补进地图查询契约目录。
+- 仅修改 `public/pixel-map.js` 和本文档。验证语法、全图锚点点查与预期地点对照、结果数组隔离、`PixelMap.validate()`、`git diff --check` 和全量 `npm test`；不启动常驻服务、不 push、不改 `data/`。
+
+---
+
 ## 第 23 轮 loop（2026-12-26）：环境对象单格索引化
 
 - 查看第 22 轮记录与近期提交，并从 `server.js` 复核 12 个地点 ID：`square`、`cafe`、`library`、`park`、`market`、`bakery`、`clinic`、`school`、`workshop`、`river`、`homes`、`townhall`。沿用 96×72 地图、12 个建筑/anchors、54 条路径、既有桥梁、菜畦与探索交互，不重复地图建设。
