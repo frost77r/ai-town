@@ -3500,12 +3500,40 @@
           ctx.fillRect(left + x * cellW, top + y * cellH, Math.ceil(cellW), Math.ceil(cellH));
         }
       }
-      for (const building of map.buildings || []) {
-        ctx.fillStyle = building.roof || '#d5b978';
-        ctx.fillRect(left + building.x * cellW, top + building.y * cellH,
-          Math.max(1, building.w * cellW), Math.max(1, building.h * cellH));
+      // Roads remain readable in the overview instead of disappearing beneath
+      // the terrain colors; use the same route graph as resident navigation.
+      ctx.strokeStyle = '#d7bd8b';
+      ctx.lineWidth = Math.max(1, Math.min(cellW, cellH) * 0.8);
+      ctx.lineCap = 'square';
+      for (const segment of pathSegments) {
+        ctx.beginPath();
+        ctx.moveTo(left + segment.a.x * cellW, top + segment.a.y * cellH);
+        ctx.lineTo(left + segment.b.x * cellW, top + segment.b.y * cellH);
+        ctx.stroke();
       }
-      // Keep the overview useful as a live navigation aid: show each resident's
+      for (const building of map.buildings || []) {
+        const bx = left + building.x * cellW, by = top + building.y * cellH;
+        const bw = Math.max(1, building.w * cellW), bh = Math.max(1, building.h * cellH);
+        ctx.fillStyle = building.roof || '#d5b978';
+        ctx.fillRect(bx, by, bw, bh);
+        // A restrained outline and doorway make even tiny landmark footprints
+        // distinct from fields and tree canopies at the default overview scale.
+        if (bw >= 3 && bh >= 3) {
+          ctx.strokeStyle = '#3c4937'; ctx.lineWidth = 1;
+          ctx.strokeRect(bx + .5, by + .5, bw - 1, bh - 1);
+          ctx.fillStyle = building.door || '#594431';
+          ctx.fillRect(bx + bw / 2 - 1, by + bh - Math.max(2, Math.min(4, bh * .28)), 2, Math.max(2, Math.min(4, bh * .28)));
+        }
+      }
+      // Landmark anchors are subtle warm pins, separate from the animated
+      // resident dots rendered below, so destinations remain discoverable.
+      for (const [id, point] of Object.entries(anchors)) {
+        if (!point || !Number.isFinite(point.x) || !Number.isFinite(point.y)) continue;
+        const px = left + point.x / tile * cellW, py = top + point.y / tile * cellH;
+        ctx.fillStyle = '#fff1a8';
+        ctx.fillRect(Math.round(px) - 1, Math.round(py) - 1, 2, 2);
+      }
+      // Keep the overview useful as a live navigation aid: show each resident's",
       // interpolated world position above the terrain/buildings, not only the
       // destination from the most recent state poll.
       for (const resident of state?.residents || []) {
