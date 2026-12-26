@@ -1792,6 +1792,19 @@
       ctx.fillStyle = '#ead39a'; ctx.fillRect(x + 2, y + 12, 2, Math.max(3, h - 20));
       ctx.fillStyle = '#c8ae78'; ctx.fillRect(x + w - 4, y + 12, 2, Math.max(3, h - 20));
       ctx.fillStyle = buildingData.roof || '#a65d4d'; ctx.fillRect(x - 3, y, w + 6, 10);
+      // A broken, darker drip edge gives the roof a layered fascia instead of
+      // one uninterrupted stripe. Keep it within the established roof band.
+      ctx.save();
+      ctx.globalAlpha = .24;
+      ctx.fillStyle = '#482e2a';
+      ctx.fillRect(x + 3, y + 8, Math.max(0, w - 6), 1);
+      const fasciaSeed = [...id].reduce((sum, char) => (sum + char.charCodeAt(0)) % 5, 0);
+      ctx.globalAlpha = .3;
+      ctx.fillStyle = '#d39a62';
+      for (let fasciaX = x + 6 + fasciaSeed; fasciaX < x + w - 4; fasciaX += 17) {
+        ctx.fillRect(fasciaX, y + 8, 3, 1);
+      }
+      ctx.restore();
       // A restrained ridge highlight and end caps give the flat roof a clearer
       // top plane at town-view scale without extending its established outline.
       ctx.fillStyle = '#f0c78a'; ctx.globalAlpha = .32;
