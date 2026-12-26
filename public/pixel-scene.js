@@ -183,6 +183,9 @@
     };
     const waterMarks = [], currentMarks = [], shoreMarks = [], riverFish = [], bridgeTiles = [], mineralTiles = [], farmTiles = [], cropTiles = [], flowerTiles = [], treeTiles = [], lampTiles = [];
     const waterLeaves = [];
+    const orchardBirds = isModernMap ? [
+      { x: 56, y: 10, phase: .4 }, { x: 59, y: 15, phase: 2.3 }, { x: 58, y: 27, phase: 4.1 },
+    ] : [];
     const clotheslines = [];
     const gardenBeds = [];
     const yardSpinners = [];
@@ -1841,6 +1844,35 @@
         ctx.globalAlpha = visibility * .45;
         ctx.fillRect(x + 2, y + 1, 2, 1);
         ctx.globalAlpha = visibility * .82;
+      }
+      ctx.restore();
+    }
+    function drawOrchardBirds(now) {
+      if (reduceMotion || !orchardBirds.length) return;
+      const hourMatch = String(state?.gameTime || '').match(/(\d{1,2}):(\d{2})/);
+      const hour = Number(hourMatch?.[1] ?? 12) + Number(hourMatch?.[2] ?? 0) / 60;
+      if (hour < 5.5 || hour > 19.5) return;
+      const daylight = 1 - tone(state?.gameTime, now).starAlpha;
+      const weather = String(state?.weather || '晴');
+      const visibility = daylight * (weather === '雾' ? .38 : weather === '雨' || weather === '雪' ? .5 : 1);
+      if (visibility < .08) return;
+      const seconds = now / 1000;
+      ctx.save();
+      for (const bird of orchardBirds) {
+        // Birds stay within the orchard canopy footprint and make brief, staggered
+        // hops between branches; the path is deterministic and never crosses a lane.
+        const hop = (seconds * .22 + bird.phase) % 1;
+        const x = Math.round((bird.x + Math.sin(hop * Math.PI * 2) * .28) * tile + 8);
+        const y = Math.round((bird.y + Math.cos(hop * Math.PI * 2) * .12) * tile + 6);
+        const wing = Math.sin(seconds * 5.1 + bird.phase * 3) > .1;
+        ctx.globalAlpha = visibility * (.62 + Math.sin(seconds * .7 + bird.phase) * .12);
+        ctx.fillStyle = '#524b3d';
+        ctx.fillRect(x - 2, y, 5, 3);
+        ctx.fillRect(x - 1, y - (wing ? 2 : 1), 3, 2);
+        ctx.fillStyle = '#d18a58';
+        ctx.fillRect(x + 2, y + 1, 2, 1);
+        ctx.fillStyle = '#f1d9a0';
+        ctx.fillRect(x - 1, y + 1, 1, 1);
       }
       ctx.restore();
     }
@@ -4079,6 +4111,7 @@
       drawMeadowSeedFluffs(elapsed);
       drawMeadowSeedHeads(elapsed);
       drawTreeMotion(elapsed);
+      drawOrchardBirds(now);
       drawWindowGlow(state.gameTime, now);
       drawAmbient(elapsed);
       drawDaytimeBirds(now);
