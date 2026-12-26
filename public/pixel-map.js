@@ -2060,6 +2060,20 @@
     { id: 'south-lake-boardwalk', name: '芦苇湖栈台', bounds: { x: 69, y: 54, w: 4, h: 6 }, terrain: 'waterside-meadow', forage: ['reed'], ambience: 'flowing', interactables: ['south-lake-boardwalk'] },
     { id: 'hidden-spring', name: '苔石泉', bounds: { x: 78, y: 64, w: 8, h: 7 }, terrain: 'spring-grove', forage: ['river-herb'], ambience: 'still', interactables: ['south-spring'] },
   ];
+  const regionById = Object.create(null);
+  const regionOrder = new Map();
+  const regionsByTile = Object.create(null);
+  for (const [index, region] of regions.entries()) {
+    regionById[region.id] = region;
+    regionOrder.set(region, index);
+    for (let y = region.bounds.y; y < region.bounds.y + region.bounds.h; y += 1) {
+      for (let x = region.bounds.x; x < region.bounds.x + region.bounds.w; x += 1) {
+        const key = `${x},${y}`;
+        if (!regionsByTile[key]) regionsByTile[key] = [];
+        regionsByTile[key].push(region);
+      }
+    }
+  }
   // Activity zones are soft staging areas, not scripted routes. They give a
   // scene or future sandbox chooser a readable place to gather residents around
   // an affordance while the server remains free to choose the actual action.
@@ -3001,21 +3015,30 @@
     // clearings. Return every matching region in authoring order rather than
     // forcing callers to guess which scale of region they need.
     regionsAt(x, y) {
-      if (!mapQueries.inBounds(x, y)) return [];
-      return regions.filter((region) => {
-        const bounds = region.bounds;
-        return x >= bounds.x && x < bounds.x + bounds.w && y >= bounds.y && y < bounds.y + bounds.h;
-      }).map(cloneMotionValue);
+      return mapQueries.inBounds(x, y)
+        ? (regionsByTile[`${x},${y}`] || []).map(cloneMotionValue)
+        : [];
     },
     regionsInBounds(bounds) {
       if (!bounds || ![bounds.x, bounds.y, bounds.w, bounds.h].every(Number.isFinite) || bounds.w <= 0 || bounds.h <= 0) return [];
-      return regions.filter((region) => region.bounds.x < bounds.x + bounds.w
-        && region.bounds.x + region.bounds.w > bounds.x
-        && region.bounds.y < bounds.y + bounds.h
-        && region.bounds.y + region.bounds.h > bounds.y).map(cloneMotionValue);
+      const left = Math.max(0, bounds.x);
+      const top = Math.max(0, bounds.y);
+      const right = Math.min(cols, bounds.x + bounds.w);
+      const bottom = Math.min(rows, bounds.y + bounds.h);
+      if (left >= right || top >= bottom) return [];
+      const found = new Set();
+      const result = [];
+      for (let y = Math.floor(top); y < Math.ceil(bottom); y += 1) {
+        for (let x = Math.floor(left); x < Math.ceil(right); x += 1) {
+          for (const region of regionsByTile[`${x},${y}`] || []) {
+            if (!found.has(region)) { found.add(region); result.push(region); }
+          }
+        }
+      }
+      return result.sort((a, b) => regionOrder.get(a) - regionOrder.get(b)).map(cloneMotionValue);
     },
     region(id) {
-      const region = regions.find((candidate) => candidate.id === id);
+      const region = typeof id === 'string' ? regionById[id] : null;
       return region ? cloneMotionValue(region) : null;
     },
     activityZonesAt(x, y) {
