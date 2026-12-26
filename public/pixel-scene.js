@@ -3507,6 +3507,26 @@
         ctx.fillRect(left + building.x * cellW, top + building.y * cellH,
           Math.max(1, building.w * cellW), Math.max(1, building.h * cellH));
       }
+      // Keep the overview useful as a live navigation aid: show each resident's
+      // interpolated world position above the terrain/buildings, not only the
+      // destination from the most recent state poll.
+      for (const resident of state?.residents || []) {
+        const walk = walks.get(resident.id);
+        const point = walk
+          ? pointAt(walk, clamp((elapsed - walk.start) / walk.duration, 0, 1))
+          : pos(resident.location);
+        const px = left + point.x / tile * cellW;
+        const py = top + point.y / tile * cellH;
+        const color = palette[resident.id] || '#f4e8bb';
+        ctx.fillStyle = '#26392d';
+        ctx.beginPath(); ctx.arc(px, py, selectedResident === resident.id ? 3.1 : 2.2, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = color;
+        ctx.beginPath(); ctx.arc(px, py, selectedResident === resident.id ? 2 : 1.2, 0, Math.PI * 2); ctx.fill();
+        if (followedResident === resident.id) {
+          ctx.strokeStyle = '#fff1a8'; ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.arc(px, py, 4, 0, Math.PI * 2); ctx.stroke();
+        }
+      }
       const scale = Math.min(width / (cols * tile), height / (rows * tile)) * zoom;
       const viewLeft = cols * tile / 2 - camX / scale - width / (2 * scale);
       const viewTop = rows * tile / 2 - camY / scale - height / (2 * scale);
