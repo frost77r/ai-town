@@ -1545,14 +1545,12 @@ function render() {
   if (!renderer || !scene || document.hidden) return;
   const clockDelta = clock.getDelta();
   const rawDelta = Number.isFinite(clockDelta) ? Math.max(clockDelta, 0) : 0;
-  // Keep physical movement bounded after a long frame, but let the shared
-  // animation clock account for all visible time. Otherwise a single 200 ms
-  // hitch makes water, idle breathing and weather drift run slow for the rest
-  // of the scene instead of resuming at the correct phase.
-  // Keep elapsed simulation time when rendering dips below 20 fps. The route
-  // consumer below can spend this catch-up budget across multiple road legs;
-  // dropping it here made 1x/4x residents visibly slow down on busy frames.
-  const delta = Math.min(rawDelta, 0.25);
+  // Preserve the full foreground frame budget for resident movement. The route
+  // consumer spends it across road legs and re-samples the arrival tail, while
+  // hidden-tab time is discarded by onVisibilityChange before rendering resumes.
+  // Capping this budget made residents permanently lose distance after any
+  // foreground hitch, even though visual animation time already used rawDelta.
+  const delta = rawDelta;
   if (!state?.paused && !reduceMotion) {
     visualTime += rawDelta;
     residentVisualTime += delta;
