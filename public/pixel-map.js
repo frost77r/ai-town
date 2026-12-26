@@ -2752,14 +2752,45 @@
     for (const id of new Set([...directoryLocationIds, ...locationIds])) {
       const directory = locationDirectory[id];
       const expectedItems = expectedInteractablesByLocation[id] || [];
-      if (!directory || directory.id !== id || directory.anchor !== anchors[id] || directory.building !== buildingById[id]) {
-        add(`location directory ${id} does not reference its canonical anchor/building`);
+      if (!directory || directory.id !== id || directory.name !== buildingById[id]?.name
+        || directory.anchor !== anchors[id] || directory.building !== buildingById[id]
+        || directory.entry !== buildingById[id]?.entry || directory.paths !== (locationPathIndex[id] || [])) {
+        add(`location directory ${id} does not reference its canonical anchor/building/entry/paths`);
         continue;
       }
       if (!Array.isArray(directory.interactables) || directory.interactables.length !== expectedItems.length
         || directory.interactables.some((item, index) => item !== expectedItems[index])) {
         add(`location directory ${id} has incorrect interactable membership or order`);
       }
+    }
+    const expectedLocationAnchorIndex = Object.create(null);
+    for (const id of locationIds) {
+      const key = coordKey(anchors[id]);
+      if (!expectedLocationAnchorIndex[key]) expectedLocationAnchorIndex[key] = [];
+      expectedLocationAnchorIndex[key].push(locationDirectory[id]);
+    }
+    for (const key of new Set([...Object.keys(locationAnchorIndex), ...Object.keys(expectedLocationAnchorIndex)])) {
+      const expected = expectedLocationAnchorIndex[key] || [];
+      const indexed = locationAnchorIndex[key] || [];
+      if (indexed.length !== expected.length || indexed.some((directory, index) => directory !== expected[index])) {
+        add(`location anchor index mismatch at ${key}`);
+      }
+    }
+    const profileIds = Object.keys(locationProfiles);
+    if (profileIds.length !== serverLocationIds.length
+      || profileIds.some((id, index) => id !== serverLocationIds[index])) add('location profile IDs do not match server.js order');
+    for (const id of new Set([...profileIds, ...serverLocationIds])) {
+      const profile = locationProfiles[id];
+      if (!profile || typeof profile.mood !== 'string' || !profile.mood.trim()
+        || !Array.isArray(profile.activities) || !profile.activities.length
+        || profile.activities.some((activity) => typeof activity !== 'string' || !activity.trim())
+        || new Set(profile.activities).size !== profile.activities.length
+        || !Array.isArray(profile.interactables)
+        || !Array.isArray(profile.hours) || profile.hours.length !== 2
+        || !profile.hours.every(Number.isFinite)
+        || profile.hours[0] < 0 || profile.hours[0] > 24
+        || profile.hours[1] < 0 || profile.hours[1] > 24
+        || profile.hours[0] > profile.hours[1]) add(`location profile ${id} has incomplete or invalid metadata`);
     }
     for (const item of interactables) {
       if (interactableIds.has(item.id)) add(`duplicate interactable ${item.id}`);
@@ -2774,13 +2805,19 @@
     }
     for (const [locationId, profile] of Object.entries(locationProfiles)) {
       const ids = profile.interactables || [];
+      const expectedItems = expectedInteractablesByLocation[locationId] || [];
+      if (!Array.isArray(ids) || Object.keys(ids).length !== ids.length
+        || ids.some((id) => typeof id !== 'string' || !id.trim())) {
+        add(`location profile ${locationId} has invalid interactable IDs`);
+      }
       if (new Set(ids).size !== ids.length) add(`location profile ${locationId} contains duplicate interactables`);
+      const profileInteractableIds = new Set(ids);
+      for (const item of expectedItems) {
+        if (!profileInteractableIds.has(item.id)) add(`location profile ${locationId} is missing interactable ${item.id}`);
+      }
       for (const id of ids) {
         const item = interactableById[id];
         if (!item || item.location !== locationId) add(`location profile ${locationId} references invalid interactable ${id}`);
-      }
-      for (const item of interactables.filter((candidate) => candidate.location === locationId)) {
-        if (!ids.includes(item.id)) add(`location profile ${locationId} is missing interactable ${item.id}`);
       }
     }
     const districtIds = new Set();
