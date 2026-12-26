@@ -378,6 +378,35 @@ function addProps() {
   treeBaseRings.instanceMatrix.needsUpdate = true;
   treeBaseRings.receiveShadow = true;
   world.add(treeBaseRings);
+  const treeRootMaterial = makeMaterial(0x684934, 0.98);
+  const treeRootFlares = new THREE.InstancedMesh(new THREE.BoxGeometry(0.52, 0.08, 0.18), treeRootMaterial, treePositions.length * 3);
+  const treeRootMossMaterial = makeMaterial(0x718653, 0.98);
+  const treeRootMoss = new THREE.InstancedMesh(new THREE.BoxGeometry(0.18, 0.025, 0.11), treeRootMossMaterial, treePositions.length * 3);
+  treeRootFlares.name = 'town-tree-root-flares';
+  treeRootMoss.name = 'town-tree-root-moss';
+  treePositions.forEach(([x, z, crownScale, rotation], index) => {
+    for (let root = 0; root < 3; root += 1) {
+      const angle = rotation + root * Math.PI * 2 / 3;
+      const slot = index * 3 + root;
+      const distance = 0.27 + (index + root) % 2 * 0.035;
+      instanceTransform.position.set(x + Math.cos(angle) * distance, 0.025, z + Math.sin(angle) * distance);
+      instanceTransform.rotation.set(0, -angle, 0);
+      instanceTransform.scale.set(0.86 + (index % 3) * 0.08, 1, 0.9 + (root % 2) * 0.08);
+      instanceTransform.updateMatrix();
+      treeRootFlares.setMatrixAt(slot, instanceTransform.matrix);
+      const mossDistance = distance + 0.24;
+      instanceTransform.position.set(x + Math.cos(angle) * mossDistance, 0.071, z + Math.sin(angle) * mossDistance);
+      instanceTransform.rotation.set(0, -angle, 0);
+      instanceTransform.scale.set(0.9 + (root % 2) * 0.12, 1, 1);
+      instanceTransform.updateMatrix();
+      treeRootMoss.setMatrixAt(slot, instanceTransform.matrix);
+    }
+  });
+  treeRootFlares.instanceMatrix.needsUpdate = true;
+  treeRootMoss.instanceMatrix.needsUpdate = true;
+  treeRootFlares.castShadow = treeRootFlares.receiveShadow = true;
+  treeRootMoss.receiveShadow = true;
+  world.add(treeRootFlares, treeRootMoss);
   const shrubMaterial = makeMaterial(0x668653);
   const shrubPositions = [[-13.8, -7.3], [-12.6, -7.3], [-11.4, -7.3], [-13.8, 0.4], [-13.8, 1.7]];
   const shrubs = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.48, 0), shrubMaterial, shrubPositions.length);
