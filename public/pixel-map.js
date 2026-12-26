@@ -839,6 +839,11 @@
   }
   const cloneRouteSegmentSummary = (entry) => entry ? {
     ...entry,
+    // Summary snapshots deliberately omit contextual links. If those links were
+    // copied from the canonical record, a nested previous/next result would
+    // leak the private segment index through a second hop.
+    previous: null,
+    next: null,
     segment: entry.segment ? {
       ...entry.segment,
       from: entry.segment.from ? { ...entry.segment.from } : entry.segment.from,
