@@ -2781,13 +2781,16 @@
     ctx.textBaseline = 'middle';
     const maxWidth = 84;
     const label = fitText(ctx, content, maxWidth, 20);
-    const width = Math.max(24, Math.min(96, measureTextSafe(ctx, label) + 12));
+    const width = Math.max(24, Math.min(96, Math.ceil(measureTextSafe(ctx, label) + 12)));
     const height = 20;
     const anchorX = finiteNumber(px, 0), anchorY = finiteNumber(py, 0);
-    const bubbleX = anchorX + offsetX;
-    const tailX = anchorX;
-    const bubbleY = anchorY + offsetY;
-    const x = bubbleX - width / 2, y = bubbleY - height - 5;
+    // Snap the balloon shell and pointer to device-space pixels. Fractional
+    // camera interpolation otherwise makes the stepped outline shimmer even
+    // though every segment is intended to land on the pixel grid.
+    const bubbleX = Math.round(anchorX + offsetX);
+    const tailX = Math.round(anchorX);
+    const bubbleY = Math.round(anchorY + offsetY);
+    const x = Math.round(bubbleX - width / 2), y = Math.round(bubbleY - height - 5);
     // Scene offsets are used to stagger simultaneous dialogue. Move the balloon
     // body, but keep its pointer attached to the resident's real x anchor so a
     // displaced bubble still reads as belonging to that speaker.
