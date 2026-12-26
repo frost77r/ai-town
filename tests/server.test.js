@@ -236,6 +236,21 @@ test('模型上下文包含服务端候选行动与可见世界状态', async ()
   assert.equal(result.decision.candidate_id, JSON.parse(requestBody.input).candidates[0].id);
 });
 
+test('模型不能篡改候选行动字段或注入候选之外的交易', async () => {
+  const resident = town.RESIDENTS.find((entry) => entry.id === 'mei');
+  const own = town._getState().residents[resident.id];
+  own.location = 'market'; own.energy = 80; own.coins = 100;
+  const result = await town.requestDecision(resident, structuredClone(own), async (_url, options) => {
+    const candidates = JSON.parse(JSON.parse(options.body).input).candidates;
+    const candidate = candidates.find((entry) => entry.activity.startsWith('buy:'));
+    assert.ok(candidate, 'the valid market snapshot exposes at least one feasible purchase');
+    return responseFor({ candidate_id: candidate.id, action: candidate.action, target_location: candidate.target_location, activity: candidate.activity, say: '', thought: '做出自己的选择' });
+  });
+  assert.equal(result.modelError, null);
+  assert.ok(result.decision.activity.startsWith('buy:'));
+  assert.equal(result.decision.action, 'work');
+});
+
 test('模型不能选择候选集之外的行动且回退到本地规则', async () => {
   const resident = town.RESIDENTS.find((item) => item.id === 'ning');
   const result = await town.requestDecision(resident, town._getState().residents[resident.id], async () => responseFor({ candidate_id: 'forged|teleport|moon' }));
