@@ -2897,8 +2897,15 @@
     // introducing a timer or frame-rate-dependent animation.
     const hover = Math.sin(phase * Math.PI / 2) * 0.65;
     const anchorX = finiteNumber(px, 0), anchorY = finiteNumber(py, 0);
-    ctx.save(); ctx.translate(anchorX, anchorY - 25 * s + hover * s); ctx.scale(s, s);
+    // drawResident uses a 40px-tall logical silhouette at scale 1. Keep the
+    // activity badge fully above its hairline instead of covering the upper body.
+    ctx.save(); ctx.translate(anchorX, anchorY - 47 * s + hover * s); ctx.scale(s, s);
     ctx.fillStyle = 'rgba(35,40,34,.18)'; ctx.fillRect(-6, -6, 12, 12);
+    // A tiny outlined pointer bridges the badge to the resident without
+    // intruding on the hairline, keeping it readable as an overhead cue.
+    ctx.fillStyle = 'rgba(35,40,34,.18)'; ctx.fillRect(-1, 5, 3, 3);
+    ctx.fillStyle = '#5a4b39'; ctx.fillRect(-1, 4, 3, 1); ctx.fillRect(-1, 7, 3, 1);
+    ctx.fillStyle = '#fff8df'; ctx.fillRect(0, 5, 1, 2);
     ctx.fillStyle = '#fff8df'; ctx.fillRect(-7, -7, 14, 12);
     ctx.fillStyle = '#5a4b39'; ctx.fillRect(-7, -7, 14, 1); ctx.fillRect(-7, 4, 14, 1);
     ctx.fillRect(-7, -6, 1, 10); ctx.fillRect(6, -6, 1, 10);
