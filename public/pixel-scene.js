@@ -564,6 +564,21 @@
       if (code === 'G' && (x * 17 + y * 29) % 23 === 0) {
         ctx.fillStyle = '#a4bf70'; ctx.fillRect(x * tile + 4, y * tile + 5, 2, 1); ctx.fillRect(x * tile + 6, y * tile + 7, 1, 2);
       }
+      // Plaza stones get a few staggered grout joints and worn highlights. The
+      // pattern stays inside each stone tile so aprons remain continuous and
+      // no route, collision cell, or interaction target changes.
+      if (code === 'S' && (x * 13 + y * 7) % 3 !== 0) {
+        const seam = (x + y) % 2;
+        ctx.save();
+        ctx.globalAlpha = .22;
+        ctx.fillStyle = '#625a4c';
+        ctx.fillRect(x * tile + 2 + seam * 6, y * tile + 3, 1, 5);
+        ctx.fillRect(x * tile + 8 - seam * 3, y * tile + 10, 5, 1);
+        ctx.globalAlpha = .2;
+        ctx.fillStyle = '#e4d4a2';
+        ctx.fillRect(x * tile + 4, y * tile + 5 + seam * 4, 2, 1);
+        ctx.restore();
+      }
       // Sparse, inset worn-stone flecks give the road network a readable
       // foot-worn texture without widening paths or changing their collision.
       if (code === 'D' && (x * 19 + y * 31) % 7 === 0) {
