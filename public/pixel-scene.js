@@ -2310,6 +2310,7 @@
       const mood = bounded(resident?.mood, 60);
       const energy = bounded(resident?.energy, 75);
       const hunger = bounded(100 - Number(resident?.hunger ?? 25), 75);
+      const social = bounded(100 - Number(resident?.social ?? 35), 65);
       const itemEntries = Array.isArray(resident?.inventory) ? resident.inventory
         : Array.isArray(resident?.items) ? resident.items
           : resident?.inventory && typeof resident.inventory === 'object' ? Object.entries(resident.inventory).map(([id, count]) => ({ id, count })) : [];
@@ -2327,8 +2328,17 @@
           .replaceAll('_', ' ');
         return `${name}×${Number.isFinite(count) ? Math.max(0, count) : 1}`;
       }).filter(Boolean).slice(0, 3);
+      const activeEvent = resident?.activeEvent && resident.activeEvent.day === state?.day ? resident.activeEvent : null;
+      const eventDetail = activeEvent ? (eventFor(activeEvent.id) || activeEvent) : null;
+      const eventText = String(eventDetail?.text || eventDetail?.name || '').replace(/^.*?[：:「“]/, '').replace(/[」”]$/, '').slice(0, 18);
+      const actionText = String(activityText(resident?.activity || resident?.action || '') || '观察小镇').slice(0, 14);
+      const goal = goalText(resident);
+      const progress = goalProgress(resident);
+      const goalTextLine = goal ? `目标 ${goal.slice(0, 12)}${progress === null ? '' : ` ${Math.round(progress)}%`}` : '';
       const coins = Number(resident?.coins);
-      const width = 148, height = 29, left = Math.round(point.x - width / 2), top = Math.round(point.y - 77);
+      const width = 184, height = 48;
+      const left = clamp(Math.round(point.x - width / 2), 2, cols * tile - width - 2);
+      const top = clamp(Math.round(point.y - 97), 2, rows * tile - height - 2);
       ctx.save();
       ctx.font = '8px sans-serif';
       ctx.textAlign = 'left';
@@ -2338,21 +2348,21 @@
       const meter = (offset, label, value, color) => {
         ctx.fillStyle = '#fff5d2'; ctx.fillText(label, left + offset, top + 8.5);
         const barLeft = left + offset + 9;
-        ctx.fillStyle = '#17251d'; ctx.fillRect(barLeft, top + 5, 24, 7);
-        ctx.fillStyle = color; ctx.fillRect(barLeft + 1, top + 6, Math.max(1, Math.round(22 * value / 100)), 5);
+        ctx.fillStyle = '#17251d'; ctx.fillRect(barLeft, top + 5, 28, 7);
+        ctx.fillStyle = color; ctx.fillRect(barLeft + 1, top + 6, Math.max(1, Math.round(26 * value / 100)), 5);
       };
       meter(7, '心', mood, '#dfaa62');
-      meter(40, '力', energy, '#82b78b');
-      meter(73, '饱', hunger, '#d5bd70');
-      ctx.fillStyle = '#fff5d2'; ctx.fillText('包', left + 106, top + 8.5);
-      ctx.textAlign = 'right';
-      ctx.fillStyle = '#f0d58d'; ctx.fillText(String(bagCount), left + 123, top + 8.5);
-      if (Number.isFinite(coins)) {
-        ctx.fillStyle = '#f0d58d'; ctx.fillText(`${Math.max(0, Math.round(coins))} 枚`, left + width - 5, top + 8.5);
-      }
-      ctx.textAlign = 'left';
+      meter(51, '力', energy, '#82b78b');
+      meter(95, '饱', hunger, '#d5bd70');
+      meter(139, '社', social, '#8ab7c2');
       ctx.fillStyle = '#f5e8bb';
-      ctx.fillText(itemNames.length ? itemNames.join(' · ') : '背包暂空', left + 7, top + 21, width - 12);
+      const actionLine = eventText ? `${actionText} · 事件 ${eventText}` : actionText;
+      ctx.fillText(actionLine, left + 7, top + 21, width - 12);
+      ctx.fillStyle = '#d8e7b0';
+      ctx.fillText(`包 ${itemNames.length ? itemNames.join(' · ') : '暂空'}（${bagCount}）`, left + 7, top + 33, width - 12);
+      ctx.fillStyle = '#f0d58d';
+      const economyLine = [goalTextLine, Number.isFinite(coins) ? `金 ${Math.max(0, Math.round(coins))}` : ''].filter(Boolean).join(' · ');
+      ctx.fillText(economyLine || '自由行动中', left + 7, top + 44, width - 12);
       ctx.restore();
     }
 
