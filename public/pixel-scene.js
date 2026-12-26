@@ -1556,6 +1556,13 @@
       // widening the canopy or changing the tree tile's collision footprint.
       ctx.fillStyle = '#554332';
       ctx.fillRect(x + 4, y + 12, 2, 1); ctx.fillRect(x + 10, y + 12, 2, 1);
+      // A few moss flecks settle at the shaded trunk foot, entirely inside the
+      // tree tile and below the canopy so the established silhouette stays crisp.
+      ctx.fillStyle = variant === 2 ? '#78904f' : '#6e8950';
+      ctx.fillRect(x + 6, y + 13, 2, 1);
+      if (variant !== 1) ctx.fillRect(x + 9, y + 14, 1, 1);
+      ctx.fillStyle = variant ? '#8a9a58' : '#839653';
+      ctx.fillRect(x + 7 + (variant % 2), y + 14, 1, 1);
       ctx.fillStyle = variant ? '#35633d' : '#427746'; ctx.fillRect(x + 2, y + 1, 12, 9);
       // Offset side clusters break the square canopy into a stepped pixel crown;
       // the darker lower band still keeps the trunk and foliage readable.
