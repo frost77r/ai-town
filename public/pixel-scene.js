@@ -1840,6 +1840,15 @@
       } else if (id === 'homes') {
         ctx.fillStyle = '#d8be7a'; ctx.fillRect(x + 4, y + 21, w - 8, 2);
         ctx.fillStyle = '#55704d'; ctx.fillRect(x + 3, y + h - 4, 3, 3); ctx.fillRect(x + w - 6, y + h - 4, 3, 3);
+        // A small mailbox beside the residential entry adds a lived-in cue.
+        // Keep it on the façade and to the right of the door so the approach,
+        // building footprint, hit target, and resident routing remain unchanged.
+        const mailboxX = x + w - 9;
+        const mailboxY = y + h - 13;
+        ctx.fillStyle = '#604a36'; ctx.fillRect(mailboxX + 2, mailboxY + 5, 2, 5);
+        ctx.fillStyle = '#537c76'; ctx.fillRect(mailboxX, mailboxY, 6, 5);
+        ctx.fillStyle = '#8eb5a1'; ctx.fillRect(mailboxX + 1, mailboxY + 1, 4, 1);
+        ctx.fillStyle = '#e3c87d'; ctx.fillRect(mailboxX + 4, mailboxY + 2, 1, 1);
       }
       ctx.fillStyle = '#fff0bb'; ctx.font = '10px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(buildingData.name, x + w / 2, y + h + 11);
     }
