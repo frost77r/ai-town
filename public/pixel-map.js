@@ -2741,6 +2741,26 @@
       }
     }
     const interactableIds = new Set();
+    const expectedInteractablesByLocation = Object.create(null);
+    for (const id of locationIds) expectedInteractablesByLocation[id] = [];
+    for (const item of interactables) {
+      if (expectedInteractablesByLocation[item.location]) expectedInteractablesByLocation[item.location].push(item);
+    }
+    const directoryLocationIds = Object.keys(locationDirectory);
+    if (directoryLocationIds.length !== locationIds.length
+      || directoryLocationIds.some((id, index) => id !== locationIds[index])) add('location directory IDs do not match anchor order');
+    for (const id of new Set([...directoryLocationIds, ...locationIds])) {
+      const directory = locationDirectory[id];
+      const expectedItems = expectedInteractablesByLocation[id] || [];
+      if (!directory || directory.id !== id || directory.anchor !== anchors[id] || directory.building !== buildingById[id]) {
+        add(`location directory ${id} does not reference its canonical anchor/building`);
+        continue;
+      }
+      if (!Array.isArray(directory.interactables) || directory.interactables.length !== expectedItems.length
+        || directory.interactables.some((item, index) => item !== expectedItems[index])) {
+        add(`location directory ${id} has incorrect interactable membership or order`);
+      }
+    }
     for (const item of interactables) {
       if (interactableIds.has(item.id)) add(`duplicate interactable ${item.id}`);
       interactableIds.add(item.id);
