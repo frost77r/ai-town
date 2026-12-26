@@ -3527,6 +3527,16 @@
           ctx.strokeStyle = hovered ? '#ffffff' : '#fff1a8'; ctx.lineWidth = 1;
           ctx.beginPath(); ctx.arc(px, py, hovered ? 4.6 : 4, 0, Math.PI * 2); ctx.stroke();
         }
+        if (hovered) {
+          const label = String(resident.name || resident.id || '居民').slice(0, 10);
+          ctx.font = '9px sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+          const labelWidth = Math.ceil(ctx.measureText(label).width) + 8;
+          const labelX = clamp(px + 6, left + 2, left + mapWidth - labelWidth - 2);
+          const labelY = clamp(py - 7, top + 7, top + mapHeight - 7);
+          ctx.fillStyle = '#26392df2'; ctx.fillRect(labelX, labelY - 7, labelWidth, 14);
+          ctx.strokeStyle = '#f8e8b2'; ctx.lineWidth = 1; ctx.strokeRect(labelX + .5, labelY - 6.5, labelWidth - 1, 13);
+          ctx.fillStyle = '#fff7d8'; ctx.fillText(label, labelX + 4, labelY, labelWidth - 8);
+        }
       }
       const scale = Math.min(width / (cols * tile), height / (rows * tile)) * zoom;
       const viewLeft = cols * tile / 2 - camX / scale - width / (2 * scale);
