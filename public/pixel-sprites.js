@@ -2843,7 +2843,7 @@
     ctx.beginPath();
     ctx.moveTo(x + 6, y + 2); ctx.lineTo(x + width - 6, y + 2);
     ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 1; ctx.stroke();
-    ctx.fillStyle = '#3b352e'; ctx.fillText(label, bubbleX, y + height / 2 + .5, width - 8);
+    ctx.fillStyle = '#3b352e'; ctx.fillText(label, bubbleX, y + height / 2, width - 8);
     ctx.restore();
   }
 
