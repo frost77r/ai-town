@@ -1700,13 +1700,18 @@
       ctx.restore();
     }
 
-    function draw(rawNow = performanceNow()) {
+    function draw(rawNow = performanceNow(), nextState) {
       if (disposed) return;
       // RAF and direct interaction redraws share this wall-clock phase. Keep it
       // monotonic if an older queued RAF timestamp arrives after a fresh redraw.
       visualElapsed = acceptVisualTime(rawNow);
       const now = visualElapsed;
-      state = getState?.() || state;
+      // A RAF frame already sampled the host state before integrating movement.
+      // Reuse that snapshot instead of calling the provider a second time in the
+      // same frame; direct redraw callers still obtain their own fresh snapshot.
+      if (nextState !== undefined) {
+        if (nextState) state = nextState;
+      } else state = getState?.() || state;
       // State providers may synchronously unmount the scene; direct redraws from
       // interactions must honor the same lifecycle boundary as queued RAF frames.
       if (disposed) return;
@@ -2030,7 +2035,7 @@
         if (Math.abs(aimCamY - camY) < .1) camY = aimCamY;
         clampCamera();
       } else if (reduceMotion) { panInertia = null; zoom = aimZoom; camX = aimCamX; camY = aimCamY; }
-      draw();
+      draw(now, state);
       // Drawing may call host-provided sprite hooks. If one of those hooks
       // synchronously tears down the scene, do not enqueue a fresh RAF after
       // cleanup has already cancelled the previous frame.
