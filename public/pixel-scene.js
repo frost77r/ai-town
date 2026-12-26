@@ -1982,6 +1982,13 @@
       if (id === 'bakery') {
         ctx.fillStyle = '#6b4035'; ctx.fillRect(x + w - 11, y - 7, 7, 13);
         ctx.fillStyle = '#b67858'; ctx.fillRect(x + w - 12, y - 8, 9, 2);
+        // A few inset brick joints make the chimney read as masonry while
+        // remaining inside its existing silhouette and decorative footprint.
+        ctx.fillStyle = '#4f302d'; ctx.globalAlpha = .42;
+        ctx.fillRect(x + w - 10, y - 4, 5, 1);
+        ctx.fillRect(x + w - 8, y, 4, 1);
+        ctx.fillRect(x + w - 10, y + 4, 5, 1);
+        ctx.globalAlpha = 1;
         ctx.fillStyle = '#e3b65f'; ctx.fillRect(x + 5, y + 21, 5, 3); ctx.fillRect(x + 12, y + 21, 4, 3);
       } else if (id === 'cafe') {
         ctx.fillStyle = '#f0d17b'; ctx.fillRect(x + 2, y + 9, w - 4, 3);
