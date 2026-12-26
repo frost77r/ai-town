@@ -1618,6 +1618,7 @@
     const seatedBlend = seatedActivity ? activityBlend : 0;
     const groundWorkBlend = groundWorkActivity ? activityBlend : 0;
     const postureBlend = Math.max(seatedBlend, groundWorkBlend);
+    const shoulderCounterLean = -gaitLean * movementBlend * (1 - postureBlend) * 0.18;
     const movingLegFactor = 1 - postureBlend;
     // Walking feet ease into a planted work/seated pose instead of switching
     // off at the final frame of an activity transition.
@@ -2052,7 +2053,7 @@
     // Keep the foot contact layer on the original anchor. Grounded work lowers
     // only the upper body below, rather than translating shoes away from the
     // contact shadow during the crouch.
-    ctx.translate(workLean + walkLean + idleLean + idleSway * 0.14, gaitBob + activityBob + toolImpact - idleBreath);
+    ctx.translate(workLean + walkLean + idleLean + shoulderCounterLean + idleSway * 0.14, gaitBob + activityBob + toolImpact - idleBreath);
     const rect = (x, y, w, h, color) => { ctx.fillStyle = color; ctx.fillRect(x - 8, y - 20, w, h); };
     const outlineColor = outlineFor(p);
     const outlineRect = (x, y, w, h) => rect(x, y, w, h, outlineColor);
