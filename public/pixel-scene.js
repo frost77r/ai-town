@@ -2336,15 +2336,28 @@
       const progress = goalProgress(resident);
       const goalTextLine = goal ? `目标 ${goal.slice(0, 12)}${progress === null ? '' : ` ${Math.round(progress)}%`}` : '';
       const coins = Number(resident?.coins);
-      const width = 184, height = 48;
-      const left = clamp(Math.round(point.x - width / 2), 2, cols * tile - width - 2);
-      const top = clamp(Math.round(point.y - 97), 2, rows * tile - height - 2);
+      const boxWidth = 184, boxHeight = 48;
+      // Clamp against the visible world-space viewport, not just the map bounds:
+      // at close zoom the selected resident can be near an edge while most of
+      // the town remains off-screen, otherwise clipping this readout at canvas.
+      const scale = Math.min(width / (cols * tile), height / (rows * tile)) * zoom;
+      const worldCenterX = cols * tile / 2, worldCenterY = rows * tile / 2;
+      const viewLeft = clamp(worldCenterX - (width / 2 + camX) / scale, 0, cols * tile);
+      const viewTop = clamp(worldCenterY - (height / 2 + camY) / scale, 0, rows * tile);
+      const viewRight = clamp(worldCenterX + (width / 2 - camX) / scale, 0, cols * tile);
+      const viewBottom = clamp(worldCenterY + (height / 2 - camY) / scale, 0, rows * tile);
+      const leftMin = Math.max(2, viewLeft + 2);
+      const topMin = Math.max(2, viewTop + 2);
+      const leftMax = Math.max(leftMin, Math.min(cols * tile - boxWidth - 2, viewRight - boxWidth - 2));
+      const topMax = Math.max(topMin, Math.min(rows * tile - boxHeight - 2, viewBottom - boxHeight - 2));
+      const left = clamp(Math.round(point.x - boxWidth / 2), leftMin, leftMax);
+      const top = clamp(Math.round(point.y - 97), topMin, topMax);
       ctx.save();
       ctx.font = '8px sans-serif';
       ctx.textAlign = 'left';
       ctx.textBaseline = 'middle';
-      ctx.fillStyle = '#263a2de8'; ctx.fillRect(left, top, width, height);
-      ctx.fillStyle = '#e8ce86'; ctx.fillRect(left, top, 3, height);
+      ctx.fillStyle = '#263a2de8'; ctx.fillRect(left, top, boxWidth, boxHeight);
+      ctx.fillStyle = '#e8ce86'; ctx.fillRect(left, top, 3, boxHeight);
       const meter = (offset, label, value, color) => {
         ctx.fillStyle = '#fff5d2'; ctx.fillText(label, left + offset, top + 8.5);
         const barLeft = left + offset + 9;
