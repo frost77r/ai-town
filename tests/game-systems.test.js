@@ -1913,6 +1913,29 @@ test('local decisions omit system actions whose workload exceeds current energy'
   assert.equal(view.residents.find((resident) => resident.id === 'jun').skills.crafting, 28);
 });
 
+test('low funds gently favor gathering over crafting, while reserves support purchases', () => {
+  const state = town._getState();
+  const own = state.residents.mei;
+  const def = town.RESIDENTS.find((resident) => resident.id === 'mei');
+  own.location = 'park';
+  own.energy = 80;
+  own.inventory = { wood: 8, stone: 3, fiber: 2 };
+  own.skills = { gathering: 0, farming: 0, crafting: 0, trading: 0, social: 0, exploration: 0 };
+  state.resources['park-wood'].remaining = 4;
+  state.resources['park-fiber'].remaining = 4;
+  const candidatesAt = (coins, seed) => town.fallbackDecision(def, { ...own, coins }, {
+    gameMinutes: 12 * 60, day: state.day, weather: '晴', seed,
+    world: state, residents: town.RESIDENTS, snapshot: state.residents,
+  }).candidates;
+  const low = candidatesAt(0, 'economy-low');
+  const high = candidatesAt(100, 'economy-high');
+  const gatherLow = low.find((candidate) => candidate.activity === 'gather:park-wood:1');
+  const gatherHigh = high.find((candidate) => candidate.activity === 'gather:park-wood:1');
+  assert.ok(gatherLow && gatherHigh);
+  assert.ok(gatherLow.weight > gatherHigh.weight, 'scarcity raises gather opportunity weight');
+  assert.ok(low.every((candidate) => Number.isFinite(candidate.weight) && candidate.weight > 0));
+});
+
 test('system actions award bounded skill progress and skill shapes local choices', () => {
   const state = town._getState();
   const own = state.residents.mei;

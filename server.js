@@ -90,6 +90,18 @@ function skillMultiplier(own, action, activity) {
   const skill = skillForActivity(action, activity);
   return skill ? 1 + (Number(own?.skills?.[skill]) || 0) / 250 : 1;
 }
+function economicOpportunityMultiplier(own, action, activity) {
+  if (action !== 'work') return 1;
+  const kind = /^(gather|craft|sell|buy):/.exec(String(activity || ''))?.[1];
+  if (!kind) return 1;
+  const coins = Math.max(0, Math.min(1_000_000_000, Number(own?.coins) || 0));
+  const reserve = Math.min(1, coins / 100);
+  // Economic actions remain optional, but scarcity nudges residents toward
+  // gathering/selling while a healthy purse makes useful purchases less costly.
+  if (kind === 'gather' || kind === 'sell') return 0.75 + 0.75 * (1 - reserve);
+  if (kind === 'buy') return 0.8 + 0.4 * reserve;
+  return 0.9 + 0.2 * reserve;
+}
 function awardSkill(own, skill, amount = 1) {
   if (!own || !SKILL_KEYS.includes(skill) || !Number.isFinite(amount) || amount <= 0) return;
   own.skills = normalizeSkills(own.skills, {});
@@ -1618,7 +1630,7 @@ function fallbackDecision(def, own, context = {}) {
     const locationCooldown = Math.pow(0.65, samePlace);
     const repeatPenalty = activityCooldown * locationCooldown * Math.pow(0.12, exactRepeatCount);
     const descriptor = activityDescriptor(own, action, activity, action === 'work' && location === def.workplace ? JOB_PRIMARY_SKILL[def.job] : null);
-    candidates.push({ action, target_location: location, activity, durationMinutes: descriptor.durationMinutes, energyCost: descriptor.energyCost, weight: Math.max(0.05, weight * weatherPenalty * preference * activityPreference * goalBonus * daypartFactor * weekdayFactor * energyFactor * hungerFactor * hungerNeedFactor * socialNeedFactor * moodFactor * repeatPenalty * skillMultiplier(own, action, activity)) });
+    candidates.push({ action, target_location: location, activity, durationMinutes: descriptor.durationMinutes, energyCost: descriptor.energyCost, weight: Math.max(0.05, weight * weatherPenalty * preference * activityPreference * goalBonus * daypartFactor * weekdayFactor * energyFactor * hungerFactor * hungerNeedFactor * socialNeedFactor * moodFactor * repeatPenalty * skillMultiplier(own, action, activity) * economicOpportunityMultiplier(own, action, activity)) });
   };
   if (workingNow) {
     if (own.location === def.workplace) {
@@ -1932,7 +1944,7 @@ function fallbackDecision(def, own, context = {}) {
   const topics = ['广场的公告好像更新了', '河边风有点大', '咖啡馆今天闻起来很香', '市场上来了新鲜食材', '图书馆有本书挺有意思', '公园里的花开得不错', '街坊们都在忙自己的事', '今天的安排比想象中顺利', '天气转凉记得多穿一点', '下次可以一起去看看', '最近大家精神都不错', '这会儿正适合慢慢聊', '早上路过时看见了新摊位', '附近的孩子玩得很开心', '镇上的小路该修整一下了', '我发现了一个安静的角落', '新做的点心大家都喜欢', '今天工作时碰到个难题', '最近几天雨水不算多', '晚上可以早点回家休息', '这附近的树长高了不少', '有人把长椅擦得很干净', '今天学到的东西挺实用', '我想起小时候的一件事', '大家互相帮忙真不错', '最近的事情终于有了进展', '河面上今天有几只水鸟', '我准备换个方法试试', '街角的灯已经修好了', '下次集市一定会更热闹', '这本书让我想到很多事', '今天做的活比预想中顺手'];
   const say = selected.action === 'talk' && other ? dialogueFor(def, other, own, selected, { ...context, day, weather }) : '';
   const thought = selected.activity === '吃点东西' ? '肚子有点饿，先找点吃的。' : (selected.activity === '找人聊天' || encodedTargetId) ? '想和熟人聊聊近况。' : `${activityLabel(selected.activity, selected.action)}，${weather}天也有自己的节奏。`;
-  return { action: selected.action, target_location: selected.target_location, say, thought, target_resident: other?.id || null, activity: encodedTargetId ? '找人聊天' : selected.activity, durationMinutes: selected.durationMinutes, energyCost: selected.energyCost, category: activityCategory(selected.action, encodedTargetId ? '找人聊天' : selected.activity), goal: goal.text, goalActivity: goal.activity, candidates: available.map((candidate) => ({ id: actionCandidateId(candidate), action: candidate.action, target_location: candidate.target_location, activity: candidate.activity, durationMinutes: candidate.durationMinutes, energyCost: candidate.energyCost, category: activityCategory(candidate.action, candidate.activity) })) };
+  return { action: selected.action, target_location: selected.target_location, say, thought, target_resident: other?.id || null, activity: encodedTargetId ? '找人聊天' : selected.activity, durationMinutes: selected.durationMinutes, energyCost: selected.energyCost, category: activityCategory(selected.action, encodedTargetId ? '找人聊天' : selected.activity), goal: goal.text, goalActivity: goal.activity, candidates: available.map((candidate) => ({ id: actionCandidateId(candidate), action: candidate.action, target_location: candidate.target_location, activity: candidate.activity, durationMinutes: candidate.durationMinutes, energyCost: candidate.energyCost, category: activityCategory(candidate.action, candidate.activity), weight: candidate.weight })) };
 }
 
 function decisionCandidates(def, own, context = {}) {
