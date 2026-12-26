@@ -3692,6 +3692,22 @@
         const legShift = moving && gaitFrame % 2 ? 1 : 0;
         ctx.fillRect(markerX + 1 + legShift, legY, 1, 1);
         ctx.fillRect(markerX + markerSize - 2 - legShift, legY, 1, 1);
+        const activeEvent = resident.activeEvent && Number(resident.activeEvent.day) === Number(state?.day);
+        if (activeEvent) {
+          // The overview compresses each resident to a tiny directional marker;
+          // retain active-event visibility there without reusing the larger
+          // world-space callout, which would obscure nearby overview labels.
+          const pulse = reduceMotion ? 0 : (Math.sin(elapsed / 520 + residentPhase(resident.id) * Math.PI * 2) + 1) * .5;
+          const eventX = Math.round(px + markerSize / 2 + 1), eventY = Math.round(py - markerSize / 2 - 2);
+          ctx.globalAlpha = .72 + pulse * .28;
+          ctx.fillStyle = '#26392d';
+          ctx.fillRect(eventX - 2, eventY - 2, 5, 5);
+          ctx.fillStyle = '#f3c95e';
+          ctx.fillRect(eventX - 1, eventY - 1, 3, 3);
+          ctx.fillStyle = '#fff4bd';
+          ctx.fillRect(eventX, eventY - 1, 1, 1);
+          ctx.globalAlpha = 1;
+        }
         if (followedResident === resident.id || hovered || selected) {
           ctx.strokeStyle = hovered ? '#ffffff' : '#fff1a8'; ctx.lineWidth = 1;
           ctx.beginPath(); ctx.arc(px, py, hovered ? 6 : 5, 0, Math.PI * 2); ctx.stroke();
