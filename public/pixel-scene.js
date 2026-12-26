@@ -1944,6 +1944,26 @@
         ctx.fillStyle = '#f0d27b';
         ctx.fillRect(x + 1, y + wave, 2, 1);
       }
+      // The town-hall clock keeps a tiny, readable hand cadence tied to the
+      // smoothed simulation clock. It stays inside the authored six-pixel face,
+      // so the civic landmark gains a living time cue without changing its
+      // silhouette, collision footprint, or location hit target.
+      const townhall = (map.buildings || []).find(item => String(item.id) === 'townhall');
+      if (townhall) {
+        const centerX = townhall.x * tile + townhall.w * tile / 2;
+        const centerY = townhall.y * tile + 6;
+        const minutes = ((smoothClock(now) % 60) + 60) % 60;
+        const hourHand = Math.floor((((smoothClock(now) / 60) % 12 + 12) % 12) / 3);
+        const minuteHand = Math.floor(minutes / 15);
+        const handDirections = [[0, -2], [2, 0], [0, 2], [-2, 0]];
+        const [hourDx, hourDy] = handDirections[hourHand];
+        const [minuteDx, minuteDy] = handDirections[minuteHand];
+        ctx.globalAlpha = .9;
+        ctx.fillStyle = '#8b6045';
+        ctx.fillRect(centerX, centerY, 1, 1);
+        ctx.fillRect(centerX + Math.round(hourDx * .5), centerY + Math.round(hourDy * .5), 1, 1);
+        ctx.fillRect(centerX + minuteDx, centerY + minuteDy, 1, 1);
+      }
       ctx.restore();
     }
     function drawMarketAwning(now = elapsed) {
