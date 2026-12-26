@@ -2764,8 +2764,11 @@
     const alpha = rawAlpha == null || rawAlpha === '' || !Number.isFinite(alphaValue)
       ? 1
       : Math.max(0, Math.min(1, alphaValue));
-    const offsetX = finiteNumber(safeOption(opts, 'offsetX'), 0);
-    const offsetY = finiteNumber(safeOption(opts, 'offsetY'), 0);
+    // Collision staggering only needs a few dozen pixels. Bound finite but
+    // accidentally huge offsets so a stale layout value cannot send the bubble
+    // geometry far outside the canvas coordinate range.
+    const offsetX = Math.max(-128, Math.min(128, finiteNumber(safeOption(opts, 'offsetX'), 0)));
+    const offsetY = Math.max(-128, Math.min(128, finiteNumber(safeOption(opts, 'offsetY'), 0)));
     if (alpha <= 0) return;
     ctx.save();
     const inheritedAlpha = ctx.globalAlpha;
