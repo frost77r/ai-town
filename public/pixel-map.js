@@ -2349,6 +2349,7 @@
         continue;
       }
       if (entries.length !== motion.segments.length) add(`location route ${routeId} segment count does not match motion`);
+      const expectedTileKeys = new Set();
       for (let index = 0; index < entries.length; index += 1) {
         const entry = entries[index];
         const segment = motion.segments[index];
@@ -2361,7 +2362,9 @@
         for (let stepIndex = segment.startIndex; stepIndex <= segment.endIndex; stepIndex += 1) {
           const step = motion.steps[stepIndex];
           if (!step) continue;
-          const bucket = indexed[`${step.x},${step.y}`] || [];
+          const key = `${step.x},${step.y}`;
+          expectedTileKeys.add(key);
+          const bucket = indexed[key] || [];
           if (!bucket.includes(entry)) add(`location route ${routeId} segment ${index} is missing tile index ${step.x},${step.y}`);
         }
       }
@@ -2374,6 +2377,7 @@
         routeSegmentIndexEntries += bucket.length;
         const expected = entries.filter((entry) => motion.steps.slice(entry.segment.startIndex, entry.segment.endIndex + 1)
           .some((step) => step.x === x && step.y === y));
+        if (!expectedTileKeys.has(key)) add(`location route ${routeId} has an unexpected segment tile index ${key}`);
         if (bucket.length !== expected.length || bucket.some((entry, index) => entry !== expected[index])) {
           add(`location route ${routeId} segment tile index ${key} has incorrect membership or order`);
         }
