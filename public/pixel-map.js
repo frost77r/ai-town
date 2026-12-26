@@ -3107,12 +3107,12 @@
         .sort((a, b) => a.distance - b.distance || a.item.id.localeCompare(b.item.id));
     },
     route(from, to) { return locationRouteIndex[from]?.[to] ?? null; },
-    routeSteps(from, to) { return routeStepByKey[`${from}:${to}`] || []; },
+    routeSteps(from, to) { return (routeStepByKey[`${from}:${to}`] || []).slice(); },
     routeStepAt(from, to, index) { return routeStepAt(from, to, index); },
     routeStepsAt(from, to, x, y) { return routeStepsAt(from, to, x, y); },
     routeStepsAtPixel(from, to, px, py) { return routeStepsAtPixel(from, to, px, py); },
     routeHitAtPixel(from, to, px, py) { return routeHitAtPixel(from, to, px, py); },
-    routeSegments(from, to) { return routeSegmentByKey[`${from}:${to}`] || []; },
+    routeSegments(from, to) { return (routeSegmentByKey[`${from}:${to}`] || []).slice(); },
     routeSegmentAt(from, to, index) { return routeSegmentAt(from, to, index); },
     routeSegmentsAt(from, to, x, y) { return routeSegmentsAt(from, to, x, y); },
     routeSegmentsAtPixel(from, to, px, py) { return routeSegmentsAtPixel(from, to, px, py); },
@@ -3120,7 +3120,7 @@
     routeSegmentsInPixelBounds(from, to, px, py, width, height, scale = 1) {
       return routeSegmentsInPixelBounds(from, to, px, py, width, height, scale);
     },
-    pathSteps(id) { return pathStepsById[id] || []; },
+    pathSteps(id) { return (pathStepsById[id] || []).slice(); },
     pathMotion(id) { return pathMotionById[id] || null; },
     pathSample(id, distance) {
       const motion = pathMotionById[id];

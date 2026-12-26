@@ -1,3 +1,11 @@
+## 第 9 轮 loop（2026-12-26）：路线目录结果数组隔离
+
+- 查看第 8 轮记录、近期提交和地图接口；复核 `server.js` 的地点 ID 为 `square`、`cafe`、`library`、`park`、`market`、`bakery`、`clinic`、`school`、`workshop`、`river`、`homes`、`townhall`。沿用现有 96×72 地图及 12 个地点/建筑/anchors、54 条路径、3 座桥、6 块菜畦、49 个交互点和 9 个活动区，不重复地图建设。
+- 检查目录型路线查询发现 `routeSteps()`、`routeSegments()` 和 `pathSteps()` 直接暴露内部索引数组；调用方可修改数组结构并影响后续查询。本轮为有效结果返回浅拷贝，保持规范记录引用、顺序和查无结果的空数组语义不变。
+- 仅修改 `public/pixel-map.js` 和本文档。验证地点/路线契约、三个目录查询的数组隔离与内容一致、JavaScript 语法、`git diff --check` 和全量 `npm test`；不启动常驻服务、不 push、不改 `data/`。
+
+---
+
 ## 第 8 轮 loop（2026-12-26）：路径与地标点查结果数组隔离
 
 - 阅读第 7 轮记录、近期提交与地图查询实现；从 `server.js` 复核 12 个地点 ID 为 `square`、`cafe`、`library`、`park`、`market`、`bakery`、`clinic`、`school`、`workshop`、`river`、`homes`、`townhall`，继续沿用现有 96×72 地图、12 个建筑/anchors、54 条路径、3 座桥、6 块菜畦、49 个交互点和 9 个活动区，不重复地图建设。
