@@ -2788,7 +2788,8 @@
     // Scene offsets are used to stagger simultaneous dialogue. Move the balloon
     // body, but keep its pointer attached to the resident's real x anchor so a
     // displaced bubble still reads as belonging to that speaker.
-    const pointerX = Math.max(x + 6, Math.min(x + width - 6, tailX));
+    const pointerInset = Math.min(width / 2, radius + 5);
+    const pointerX = Math.max(x + pointerInset, Math.min(x + width - pointerInset, tailX));
     ctx.beginPath();
     // Keep the stepped body and pointer in one closed silhouette. Separate
     // strokes at this join could leave a pale notch or double-dark seam when
