@@ -2349,7 +2349,9 @@ function publicResidentSnapshot(def, own) {
   const lastActionWasRepaired = previousLastAction !== own.lastAction
     || previousLastActionAction !== own.lastAction?.action
     || previousLastActionActivity !== own.lastAction?.activity;
-  const narrativeNeedsRepair = actionWasRepaired || lastActionWasRepaired;
+  const narrativeNeedsRepair = actionWasRepaired || lastActionWasRepaired
+    || !cleanNarrativeForContext(own.thought, 160, state.weather, state.gameMinutes)
+    || !narrativeFitsSettledLocation(own.thought, own.location);
   const publicThought = narrativeNeedsRepair
     ? freshActivityNarrative(def, own, own.action, own.activity, state.weather, state.day, state.tick)
     : own.thought;
