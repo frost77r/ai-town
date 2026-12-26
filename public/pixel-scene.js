@@ -77,7 +77,7 @@
     let disposed = false;
     const reduceMotionQuery = window.matchMedia?.('(prefers-reduced-motion: reduce)');
     let reduceMotion = !!reduceMotionQuery?.matches;
-    let autoFollow = true, followedResident = null, selectedResident = null, overviewHover = null, overviewLocationHover = null;
+    let autoFollow = true, followedResident = null, selectedResident = null, selectedLocation = null, overviewHover = null, overviewLocationHover = null;
     const previous = new Map(), walks = new Map(), arrivals = new Map(), facing = new Map(), turns = new Map(), bubbles = new Map(), activityTransitions = new Map();
     let lastEvents = new Set(), lastBubbleEvents = null, lastBubbleTick = null, eventLookupSource = null, eventLookup = new Map(), tileset = null, atlasReady = false, characters = null, charactersReady = false;
     const atlasCells = [], spriteGroups = [];
@@ -3531,9 +3531,13 @@
         if (!point || !Number.isFinite(point.x) || !Number.isFinite(point.y)) continue;
         const px = left + point.x / tile * cellW, py = top + point.y / tile * cellH;
         const hovered = overviewLocationHover === id;
-        ctx.fillStyle = hovered ? '#fff8d5' : '#fff1a8';
-        ctx.fillRect(Math.round(px) - (hovered ? 2 : 1), Math.round(py) - (hovered ? 2 : 1), hovered ? 4 : 2, hovered ? 4 : 2);
-        if (hovered) {
+        const selected = selectedLocation === id;
+        const pinSize = hovered || selected ? 4 : 3;
+        ctx.fillStyle = '#473b2c';
+        ctx.fillRect(Math.round(px) - pinSize, Math.round(py) - pinSize, pinSize * 2, pinSize * 2);
+        ctx.fillStyle = hovered ? '#fff8d5' : selected ? '#e8bd68' : '#fff1a8';
+        ctx.fillRect(Math.round(px) - pinSize + 1, Math.round(py) - pinSize + 1, pinSize * 2 - 2, pinSize * 2 - 2);
+        if (hovered || selected) {
           const label = String(map.buildingById?.[id]?.name || placeNames[id] || id).slice(0, 16);
           ctx.font = '9px sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
           const labelWidth = Math.ceil(ctx.measureText(label).width) + 8;
@@ -3599,11 +3603,13 @@
       const top = Math.max(4, height - mapHeight - 34);
       return { left: Math.min(12, Math.max(0, width - mapWidth)), top, mapWidth, mapHeight };
     };
+    const overviewMarkerRadius = (mapWidth, mapHeight, padding = 1) => Math.max(4, Math.min(7, Math.min(mapWidth / cols, mapHeight / rows) * 1.65 + padding));
     const overviewResidentAt = (clientX, clientY) => {
       if (!modernLegend) return null;
       const { left, top, mapWidth, mapHeight } = overviewBounds();
-      if (clientX < left - 5 || clientX > left + mapWidth + 5 || clientY < top - 5 || clientY > top + mapHeight + 19) return null;
-      let nearest = null, nearestDistance = 16;
+      const hitRadius = overviewMarkerRadius(mapWidth, mapHeight, 2);
+      if (clientX < left - hitRadius || clientX > left + mapWidth + hitRadius || clientY < top - hitRadius || clientY > top + mapHeight + 19) return null;
+      let nearest = null, nearestDistance = hitRadius * hitRadius;
       for (const resident of state?.residents || []) {
         const walk = walks.get(resident.id);
         const point = walk ? pointAt(walk, clamp((elapsed - walk.start) / walk.duration, 0, 1)) : pos(resident.location);
@@ -3617,8 +3623,9 @@
     const overviewLocationAt = (clientX, clientY) => {
       if (!modernLegend) return null;
       const { left, top, mapWidth, mapHeight } = overviewBounds();
-      if (clientX < left || clientX > left + mapWidth || clientY < top || clientY > top + mapHeight) return null;
-      let nearest = null, nearestDistance = 25;
+      const hitRadius = overviewMarkerRadius(mapWidth, mapHeight, 2);
+      if (clientX < left - hitRadius || clientX > left + mapWidth + hitRadius || clientY < top - hitRadius || clientY > top + mapHeight + hitRadius) return null;
+      let nearest = null, nearestDistance = hitRadius * hitRadius;
       for (const [id, point] of Object.entries(anchors)) {
         if (!point || !Number.isFinite(point.x) || !Number.isFinite(point.y)) continue;
         const dx = clientX - (left + point.x / tile * mapWidth / cols);
@@ -3643,10 +3650,10 @@
     };
     function overviewTarget(clientX, clientY) {
       const { left, top, mapWidth, mapHeight } = overviewBounds();
-      if (clientX < left - 5 || clientX > left + mapWidth + 5 || clientY < top - 5 || clientY > top + mapHeight + 19) return false;
+      if (clientX < left - 7 || clientX > left + mapWidth + 7 || clientY < top - 7 || clientY > top + mapHeight + 19) return false;
       const resident = overviewResidentAt(clientX, clientY);
       if (resident) {
-        followedResident = resident.id; selectedResident = resident.id; autoFollow = true; panInertia = null;
+        followedResident = resident.id; selectedResident = resident.id; overviewLocationHover = null; autoFollow = true; panInertia = null;
         if (aimZoom < 1.35) aimZoom = 1.35;
         const walk = walks.get(resident.id);
         const point = walk ? pointAt(walk, clamp((elapsed - walk.start) / walk.duration, 0, 1)) : pos(resident.location);
@@ -3661,21 +3668,25 @@
       const location = overviewLocationAt(clientX, clientY);
       if (location) {
         const point = anchors[location];
+        selectedLocation = location; selectedResident = null;
         autoFollow = false; followedResident = null; panInertia = null;
         const scale = Math.min(width / (cols * tile), height / (rows * tile)) * aimZoom;
         aimCamX = (cols * tile / 2 - point.x * tile) * scale;
         aimCamY = (rows * tile / 2 - point.y * tile) * scale;
-        clampCamera(); scheduleFrame();
+        clampCamera();
+        draw();
         canvas.dispatchEvent(new CustomEvent('pixel-location', { detail: location, bubbles: true }));
+        scheduleFrame();
         return true;
       }
+      selectedLocation = null;
       const worldX = clamp((clientX - left) / mapWidth, 0, 1) * cols * tile;
       const worldY = clamp((clientY - top) / mapHeight, 0, 1) * rows * tile;
       autoFollow = false; followedResident = null; panInertia = null;
       const scale = Math.min(width / (cols * tile), height / (rows * tile)) * aimZoom;
       aimCamX = (cols * tile / 2 - worldX) * scale;
       aimCamY = (rows * tile / 2 - worldY) * scale;
-      clampCamera(); scheduleFrame();
+      clampCamera(); draw(); scheduleFrame();
       return true;
     }
     function drawClotheslines(now) {
@@ -4785,19 +4796,21 @@
       scheduleFrame();
     };
     function resetCamera() {
-      autoFollow = false; followedResident = null; panInertia = null;
+      autoFollow = false; followedResident = null; selectedResident = null; selectedLocation = null; panInertia = null;
       aimZoom = zoom = 1; aimCamX = camX = 0; aimCamY = camY = 0;
       clampCamera(); draw(); scheduleFrame();
     }
     const down = event => {
       if (event.target.closest?.('button')) return;
       const { left, top, mapWidth, mapHeight } = overviewBounds();
-      const insideOverview = modernLegend && event.offsetX >= left - 5 && event.offsetX <= left + mapWidth + 5
-        && event.offsetY >= top - 5 && event.offsetY <= top + mapHeight + 19;
+      const overviewHitRadius = overviewMarkerRadius(mapWidth, mapHeight, 2);
+      const insideOverview = modernLegend && event.offsetX >= left - overviewHitRadius && event.offsetX <= left + mapWidth + overviewHitRadius
+        && event.offsetY >= top - overviewHitRadius && event.offsetY <= top + mapHeight + 19;
       if (insideOverview) {
         const resident = overviewResidentAt(event.offsetX, event.offsetY);
-        if (resident) {
-          drag = { overview: true, id: event.pointerId, moved: false, residentId: resident.id, startX: event.offsetX, startY: event.offsetY };
+        const location = resident ? null : overviewLocationAt(event.offsetX, event.offsetY);
+        if (resident || location) {
+          drag = { overview: true, id: event.pointerId, moved: false, residentId: resident?.id || null, locationId: location || null, startX: event.offsetX, startY: event.offsetY };
           canvas.setPointerCapture?.(event.pointerId);
           return;
         }
@@ -4905,7 +4918,7 @@
         }
       }
       if (nearestResident) {
-        followedResident = nearestResident.id; selectedResident = nearestResident.id; autoFollow = true;
+        followedResident = nearestResident.id; selectedResident = nearestResident.id; selectedLocation = null; overviewLocationHover = null; autoFollow = true;
         if (aimZoom < 1.35) aimZoom = 1.35;
         const followScale = Math.min(width / (cols * tile), height / (rows * tile)) * aimZoom;
         const point = walks.has(nearestResident.id)
@@ -4919,9 +4932,12 @@
         return;
       }
       selectedResident = null;
-      for (const buildingData of map.buildings || []) if (worldX >= buildingData.x * tile - 4 && worldX <= (buildingData.x + buildingData.w) * tile + 4 && worldY >= buildingData.y * tile && worldY <= (buildingData.y + buildingData.h + 1) * tile) { canvas.dispatchEvent(new CustomEvent('pixel-location', { detail: buildingData.id, bubbles: true })); return; }
+      const nearestBuilding = (map.buildings || []).find(buildingData => worldX >= buildingData.x * tile - 4 && worldX <= (buildingData.x + buildingData.w) * tile + 4 && worldY >= buildingData.y * tile && worldY <= (buildingData.y + buildingData.h + 1) * tile);
+      if (nearestBuilding) { selectedLocation = nearestBuilding.id; canvas.dispatchEvent(new CustomEvent('pixel-location', { detail: nearestBuilding.id, bubbles: true })); draw(); return; }
       // Non-building places such as the park and river still need a Canvas hit target.
-      for (const [id, point] of Object.entries(anchors)) if (Math.abs(worldX - point.x * tile) <= tile * 1.5 && Math.abs(worldY - point.y * tile) <= tile * 1.5) { canvas.dispatchEvent(new CustomEvent('pixel-location', { detail: id, bubbles: true })); return; }
+      for (const [id, point] of Object.entries(anchors)) if (Math.abs(worldX - point.x * tile) <= tile * 1.5 && Math.abs(worldY - point.y * tile) <= tile * 1.5) { selectedLocation = id; canvas.dispatchEvent(new CustomEvent('pixel-location', { detail: id, bubbles: true })); draw(); return; }
+      selectedLocation = null; draw();
+
     };
     const wheel = event => {
       event.preventDefault();

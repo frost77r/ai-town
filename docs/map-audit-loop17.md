@@ -16,4 +16,16 @@
 - `npm test`：156/156 通过。
 - 未启动常驻服务、未修改 `data/`、未 push；未进行浏览器截图，因此不声称已完成真实视口视觉验收。
 
+## 第 17 轮追加：地点 pin 的选择与缩放适配
+
+- 基于上一轮 Canvas overview 地点 hover/click pin，实现地点选择的持久高亮：缩略图中已选地点与 hover 状态拥有清晰的像素边框和不同填色，选中标签在鼠标离开后仍保留，直到选择居民、重置相机或点击其他地点。
+- overview 点击地点时先将其设为选中并平滑聚焦，再派发既有 `pixel-location` 事件；地图主体点击建筑/地点也同步选中，居民选择则清除地点选择，避免高亮残留误导。
+- 修正缩略图命中范围使用 anchor 自身半径而不是固定 5 CSS px：随 overview 尺寸与设备像素比适配，并以居民 marker 优先、地点 marker 次之，避免高 DPR / 窄画布下 hover 与 click 目标脱节。
+- 改进小画布缩略图 hit area 与绘制边界的对应，避免缩略图下方标题区域截获无关拖拽；保留地图自由平移与原有导航行为。
+
+## 第 17 轮追加验证
+
+- `node --check public/pixel-scene.js`、`node --check public/app.js`、`git diff --check` 及 `npm test`。
+- 未启动常驻服务、未修改 `data/`、未 push；未进行浏览器截图，不声称完成真实视口实机验收。
+
 Co-Authored-By: Claude Code <noreply@anthropic.com>
