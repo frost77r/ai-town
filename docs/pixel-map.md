@@ -1,3 +1,11 @@
+## 第 47 轮 loop（2026-12-26）：损坏交互清单的校验容错
+
+- 阅读第 46 轮记录和近期提交，并从 `server.js` 复核地点 ID；本轮不重复地图建设，继续沿用现有 96×72 地图和地点交互配置。
+- 上轮增加了 profile 交互点完整成员校验，但逐项遍历时仍假设 `profile.interactables` 是数组：当配置缺失或被替换为非数组时，后续 `for...of` 会让 `PixelMap.validate()` 抛出异常，而不是报告不合法配置。本轮把待检查清单先安全归一为数组视图，仍单独报告类型/稠密性错误；保留有效数据上的成员、重复项与归属检查。
+- 仅修改 `public/pixel-map.js` 和本文档。验证地图脚本语法、合法地图契约、缺失/非数组交互清单能返回校验错误、`git diff --check` 与全量 `npm test`；不启动常驻服务、不 push、不改 `data/`。
+
+---
+
 ## 第 46 轮 loop（2026-12-26）：地点交互清单成员校验
 
 - 阅读第 45 轮记录与近期提交，并从 `server.js` 复核 12 个地点 ID：`square`、`cafe`、`library`、`park`、`market`、`bakery`、`clinic`、`school`、`workshop`、`river`、`homes`、`townhall`；沿用现有 96×72 地图、建筑、anchors、路网和交互点，不重复地图建设。

@@ -2806,9 +2806,10 @@
       if (!interactableIds.has(id) || interactableById[id]?.id !== id) add(`interactable ID index has unexpected key ${id}`);
     }
     for (const [locationId, profile] of Object.entries(locationProfiles)) {
-      const ids = profile.interactables || [];
+      const rawIds = profile?.interactables;
+      const ids = Array.isArray(rawIds) ? rawIds : [];
       const expectedItems = expectedInteractablesByLocation[locationId] || [];
-      if (!Array.isArray(ids) || Object.keys(ids).length !== ids.length
+      if (!Array.isArray(rawIds) || Object.keys(ids).length !== ids.length
         || ids.some((id) => typeof id !== 'string' || !id.trim())) {
         add(`location profile ${locationId} has invalid interactable IDs`);
       }
