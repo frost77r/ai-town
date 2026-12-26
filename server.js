@@ -967,8 +967,11 @@ function craftItem(residentId, recipeId) {
 function sellItem(residentId, itemId, amount) {
   const own = state.residents[residentId];
   const price = residentSellPrice(own, itemId);
+  const carriedFood = Object.entries(own?.inventory || {}).reduce((total, [id, count]) => total + (ITEMS[id]?.category === 'food' ? count : 0), 0);
+  const sellingFood = ITEMS[itemId]?.category === 'food';
   if (!own || own.location !== 'market' || !ITEMS[itemId] || ITEMS[itemId].category === 'tool'
-    || !Number.isSafeInteger(amount) || amount < 1 || !price || (own.inventory[itemId] || 0) < amount) return false;
+    || !Number.isSafeInteger(amount) || amount < 1 || !price || (own.inventory[itemId] || 0) < amount
+    || (sellingFood && carriedFood - amount < 1)) return false;
   const coins = amount * price;
   if (!Number.isSafeInteger(coins) || !Number.isSafeInteger(own.coins + coins) || own.coins + coins > 1_000_000_000) return false;
   own.inventory[itemId] -= amount;

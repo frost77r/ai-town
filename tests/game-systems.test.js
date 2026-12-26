@@ -1473,6 +1473,7 @@ test('public state keeps trade and crafting audit details out of the event feed'
   town.craftItem('jun', 'wooden_rod');
   resident.location = 'market';
   resident.inventory.fish = 1;
+  resident.inventory.meal = 1;
   town.sellItem('jun', 'fish', 1);
 
   const view = town.snapshot();
@@ -2608,6 +2609,19 @@ test('交易熟练度给工具采购折扣，并让候选与结算使用同一�
   assert.equal(before - own.coins, quote);
   assert.equal(town.residentBuyPrice(own, 'meal', state.market), state.market.prices.meal * 2, 'discount does not apply to consumables');
   assert.equal(town.residentBuyPrice(own, 'wood', state.market), state.market.prices.wood * 2, 'discount does not apply to materials');
+});
+
+test('market settlement preserves one food across all food stacks, even for direct or stale sales', () => {
+  const state = town._getState();
+  const own = state.residents.mei;
+  own.location = 'market'; own.inventory = { berry: 1, meal: 1, wood: 3 }; own.coins = 0;
+  assert.equal(town.sellItem('mei', 'berry', 1), true, 'another carried food can remain as the reserve');
+  assert.equal(own.inventory.berry, 0);
+  assert.equal(own.inventory.meal, 1);
+  assert.equal(town.sellItem('mei', 'meal', 1), false, 'the final food cannot be sold directly');
+  assert.equal(town.executeSystemActivity('mei', 'sell:meal:1'), null, 'the authoritative action path enforces the reserve too');
+  assert.equal(own.inventory.meal, 1);
+  assert.equal(town.sellItem('mei', 'wood', 3), true, 'non-food sales remain unaffected');
 });
 
 test('交易收益超过安全金币上限时原子拒绝出售', () => {
