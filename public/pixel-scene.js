@@ -1149,7 +1149,16 @@
         ctx.fillStyle = '#d3d0ad'; ctx.fillRect(x - 9, y - 2, 18, 1);
         ctx.fillStyle = '#777d70'; ctx.fillRect(x - 11, y + 6, 22, 2);
         ctx.fillStyle = '#75b6b5'; ctx.fillRect(x - 7, y + 1, 14, 3);
+        // Tiny broken highlights travel across the existing basin as fountain
+        // ripples; keep them inside the plinth so the water reads as moving,
+        // without changing its footprint or the square's interaction targets.
+        ctx.fillStyle = '#c3e3cf';
+        ctx.globalAlpha = reduceMotion ? .48 : .28 + pulse * .24;
+        const rippleOffset = reduceMotion ? 0 : Math.round((seconds * 8) % 4);
+        ctx.fillRect(x - 5 + rippleOffset, y + 2, 3, 1);
+        ctx.fillRect(x + 2 - rippleOffset, y + 3, 3, 1);
         ctx.fillStyle = '#d5eee0';
+        ctx.globalAlpha = 1;
         ctx.fillRect(x - 1, y - 8 - Math.round(pulse * 2), 2, 5);
         ctx.fillRect(x - 5, y - 5 - Math.round(pulse), 2, 3);
         ctx.fillRect(x + 3, y - 5 - Math.round(pulse), 2, 3);
