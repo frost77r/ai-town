@@ -586,6 +586,9 @@ test('model conversation speech cannot claim an unrelated settled action', async
     '我把木头做成了一根新钓竿。',
     '刚修好锄头，明天就能下地了。',
     '把材料合成了几块木板。',
+    '我拼好了一个灯笼，晚上可以用。',
+    '把木料加工成工具了。',
+    '我组装了一把新锄头。',
   ];
   for (const say of rejectedClaims) {
     assert.equal(town.speechForSettledDecision(
