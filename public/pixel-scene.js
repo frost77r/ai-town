@@ -610,8 +610,25 @@
         }
       }
       if (code === 'F') {
-        ctx.fillStyle = '#78994d'; ctx.fillRect(x * tile, y * tile + 2, tile, 2);
-        ctx.fillStyle = '#d7c487'; ctx.fillRect(x * tile + 4, y * tile + 6, 2, 8); ctx.fillRect(x * tile + 11, y * tile + 6, 2, 8);
+        // A low, broken rail ties adjacent fence cells into one readable line;
+        // keep it inset so gates and neighboring road tiles remain visually open.
+        ctx.save();
+        ctx.globalAlpha = .72;
+        ctx.fillStyle = '#4d623f';
+        ctx.fillRect(x * tile + 2, y * tile + 4, tile - 4, 2);
+        ctx.fillRect(x * tile + 2, y * tile + 11, tile - 4, 1);
+        ctx.globalAlpha = .5;
+        ctx.fillStyle = '#b4b878';
+        ctx.fillRect(x * tile + 3, y * tile + 5, tile - 6, 1);
+        ctx.restore();
+        // Darkened post feet and small caps give the garden/home boundaries a
+        // grounded, hand-built rhythm without changing their tile footprint.
+        ctx.fillStyle = '#52673f';
+        ctx.fillRect(x * tile + 3, y * tile + 13, 2, 1);
+        ctx.fillRect(x * tile + 11, y * tile + 13, 2, 1);
+        ctx.fillStyle = '#d9c98c';
+        ctx.fillRect(x * tile + 4, y * tile + 5, 2, 1);
+        ctx.fillRect(x * tile + 11, y * tile + 5, 2, 1);
       }
       if (code === 'f') {
         ctx.fillStyle = '#9a744d'; ctx.fillRect(x * tile, y * tile + 5, tile, 2); ctx.fillRect(x * tile, y * tile + 11, tile, 2);
