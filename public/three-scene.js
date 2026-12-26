@@ -37,6 +37,7 @@ const residentSlots = {
 let state = null;
 let scene, camera, renderer, controls, world, clock, raf = null;
 let visualTime = 0;
+const residentSpeedMultipliers = Object.freeze([1, 2, 4]);
 const cameraDampingAt60Hz = 0.05;
 let ready = false;
 let rendering = false;
@@ -1192,7 +1193,8 @@ function updateResidents(delta = 1 / 60, visualDelta = delta) {
   const now = visualTime;
   const paused = state?.paused === true;
   const directPosition = reduceMotion;
-  const speedMultiplier = [1, 2, 4].includes(Number(state?.speed)) ? Number(state.speed) : 1;
+  const requestedSpeed = Number(state?.speed);
+  const speedMultiplier = residentSpeedMultipliers.includes(requestedSpeed) ? requestedSpeed : 1;
   const cruiseSpeed = 2.6 * speedMultiplier;
   const turnRateStep = Math.min(Math.max(visualDelta, 0), 0.25);
   for (const def of state?.residents || []) {
