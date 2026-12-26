@@ -1623,7 +1623,7 @@
     // Reuse the caller-owned activity cycle so the counter-motion eases in/out
     // with the pose and returns with matching velocity at the four-beat seam.
     const activityShoulderSettle = -Math.sin(actionCycle * Math.PI * 2) * 0.084
-      * activityBlend * (1 - seatedBlend) * (1 - movementBlend * 0.75);
+      * activityBlend * (1 - postureBlend) * (1 - movementBlend * 0.75);
     const movingLegFactor = 1 - postureBlend;
     // Walking feet ease into a planted work/seated pose instead of switching
     // off at the final frame of an activity transition.
