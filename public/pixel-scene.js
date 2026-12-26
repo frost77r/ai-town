@@ -2155,6 +2155,23 @@
             if (Math.abs(b.x - a.x) >= Math.abs(b.y - a.y)) ctx.fillRect(px, py + seed - 1, 2, 1);
             else ctx.fillRect(px + seed - 1, py, 1, 2);
           }
+          // A few worn, offset stone flecks give the packed-earth route a subtle
+          // footfall rhythm. Keep them within the existing road stroke so they
+          // cannot obscure adjacent grass, landmarks, or interaction targets.
+          const horizontal = Math.abs(b.x - a.x) >= Math.abs(b.y - a.y);
+          const wearCount = Math.floor(length / 4);
+          ctx.fillStyle = '#d5c195';
+          ctx.globalAlpha = .19;
+          for (let mark = 2; mark < wearCount; mark += 5) {
+            const t = mark / wearCount;
+            const px = Math.round((a.x + (b.x - a.x) * t) * tile);
+            const py = Math.round((a.y + (b.y - a.y) * t) * tile);
+            const seed = (Math.round(a.x * 13 + b.x * 7 + mark * 11) % 5 + 5) % 5 - 2;
+            if (horizontal) ctx.fillRect(px, py + seed, 2, 1);
+            else ctx.fillRect(px + seed, py, 1, 2);
+          }
+          ctx.fillStyle = '#a88e66';
+          ctx.globalAlpha = .42;
         }
       }
       ctx.globalAlpha = 1;
