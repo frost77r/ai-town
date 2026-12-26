@@ -1950,6 +1950,10 @@
       raf = null;
       if (disposed) return;
       const current = getState?.(); if (current) state = current;
+      // State providers are supplied by the host page and may synchronously
+      // unmount this scene. Re-check after calling out so the in-flight frame
+      // cannot draw into a detached canvas or schedule another RAF afterward.
+      if (disposed) return;
       // Keep the RAF path subject to the same finite, monotonic wall-clock
       // guard as direct redraws. A malformed timestamp must not poison the
       // visual phase or make the next simulation delta become NaN.
