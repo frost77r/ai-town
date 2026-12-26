@@ -60,6 +60,10 @@
     let width = 1, height = 1, dpr = 1, zoom = 1, camX = 0, camY = 0;
     let aimZoom = 1, aimCamX = 0, aimCamY = 0;
     let drag = null, suppressClickUntil = 0, raf = 0, last = 0, elapsed = 0, visualElapsed = 0, activityElapsed = 0, pendingFrameDelta = 0, state;
+    const performanceNow = () => {
+      const now = performance.now();
+      return Number.isFinite(now) ? now : visualElapsed;
+    };
     let panInertia = null;
     let visualClock = null, visualClockTarget = null, visualClockStart = 0, visualClockChangedAt = 0;
     let staticCanvas = null, staticCtx = null, staticDirty = true;
@@ -1687,12 +1691,12 @@
       ctx.restore();
     }
 
-    function draw(rawNow = performance.now()) {
+    function draw(rawNow = performanceNow()) {
       // RAF and direct interaction redraws share this wall-clock phase. Keep it
       // monotonic if an older queued RAF timestamp arrives after a fresh redraw.
       const now = Number.isFinite(rawNow)
         ? Math.max(visualElapsed, rawNow)
-        : Math.max(visualElapsed, performance.now());
+        : Math.max(visualElapsed, performanceNow());
       visualElapsed = now;
       state = getState?.() || state; if (!state) return; syncResidentState(); refreshStationAssignments(); updateBubbles(); assignResidentSprites();
       syncResidentWalks();
@@ -1931,7 +1935,7 @@
     function scheduleFrame() {
       if (!raf && !document.hidden && !reduceMotion && (!state?.paused || cameraMoving() || hasLiveBubbles())) {
         // Camera easing remains interactive while the simulation is paused.
-        last = Math.max(visualElapsed, performance.now());
+        last = Math.max(visualElapsed, performanceNow());
         raf = requestAnimationFrame(frame);
       }
     }
@@ -1943,7 +1947,7 @@
       // visual phase or make the next simulation delta become NaN.
       const now = Number.isFinite(rawNow)
         ? Math.max(visualElapsed, rawNow)
-        : Math.max(visualElapsed, performance.now());
+        : Math.max(visualElapsed, performanceNow());
       visualElapsed = now;
       // Keep a stalled frame from moving a resident by more than about one and
       // a half tiles, including at 4x. The wider slice lets ordinary 30fps
@@ -2018,7 +2022,7 @@
       // Pausing the simulation must not strand a camera ease or a dialogue
       // bubble when a hidden tab becomes visible again. `scheduleFrame` keeps
       // the paused loop limited to camera motion and live bubbles.
-      last = performance.now();
+      last = Math.max(visualElapsed, performanceNow());
       scheduleFrame();
     };
     function resetCamera() {
@@ -2029,12 +2033,12 @@
     const down = event => {
       if (event.target.closest?.('button')) return;
       autoFollow = false; panInertia = null;
-      drag = { x: event.clientX, y: event.clientY, cx: camX, cy: camY, id: event.pointerId, moved: false, lastX: event.clientX, lastY: event.clientY, lastTime: performance.now(), vx: 0, vy: 0 };
+      drag = { x: event.clientX, y: event.clientY, cx: camX, cy: camY, id: event.pointerId, moved: false, lastX: event.clientX, lastY: event.clientY, lastTime: performanceNow(), vx: 0, vy: 0 };
       canvas.setPointerCapture?.(event.pointerId);
     };
     const move = event => {
       if (drag?.id !== event.pointerId) return;
-      const now = performance.now(), dx = event.clientX - drag.x, dy = event.clientY - drag.y;
+      const now = performanceNow(), dx = event.clientX - drag.x, dy = event.clientY - drag.y;
       const stepX = event.clientX - drag.lastX, stepY = event.clientY - drag.lastY, dt = Math.max(1, now - drag.lastTime);
       if (Math.abs(dx) + Math.abs(dy) > 4) drag.moved = true;
       // Keep a short, smoothed velocity sample so releasing a drag can carry on
@@ -2048,7 +2052,7 @@
     const up = event => {
       if (drag?.id !== event.pointerId) return;
       if (drag.moved) {
-        suppressClickUntil = performance.now() + 100;
+        suppressClickUntil = performanceNow() + 100;
         const speed = Math.hypot(drag.vx, drag.vy);
         if (!reduceMotion && speed > .12) panInertia = { vx: drag.vx, vy: drag.vy };
       }
@@ -2058,15 +2062,15 @@
       if (drag?.id !== event.pointerId) return;
       // A cancelled touch/pointer must never become a fling: the browser has
       // already taken over the gesture, so its last velocity is not meaningful.
-      drag = null; panInertia = null; suppressClickUntil = performance.now() + 100;
+      drag = null; panInertia = null; suppressClickUntil = performanceNow() + 100;
     };
     const lostCapture = event => cancel(event);
     const blur = () => {
       if (!drag) return;
-      drag = null; panInertia = null; suppressClickUntil = performance.now() + 100;
+      drag = null; panInertia = null; suppressClickUntil = performanceNow() + 100;
     };
     const click = event => {
-      if (performance.now() < suppressClickUntil || event.target.closest?.('button')) return;
+      if (performanceNow() < suppressClickUntil || event.target.closest?.('button')) return;
       const scale = Math.min(width / (cols * tile), height / (rows * tile)) * zoom;
       const worldX = (event.offsetX - width / 2 - camX) / scale + cols * tile / 2, worldY = (event.offsetY - height / 2 - camY) / scale + rows * tile / 2;
       for (const resident of state?.residents || []) { let point = visualPointFor(resident); const walk = walks.get(resident.id); if (walk) point = pointAt(walk, motionProgress(walk)); if (Math.abs(worldX - point.x) < tile * .75 && Math.abs(worldY - point.y) < tile) { followedResident = resident.id; selectedResident = resident.id; autoFollow = true; if (aimZoom < 1.35) aimZoom = 1.35; const followScale = Math.min(width / (cols * tile), height / (rows * tile)) * aimZoom; aimCamX = (cols * tile / 2 - point.x) * followScale; aimCamY = (rows * tile / 2 - point.y) * followScale; clampCamera(); canvas.dispatchEvent(new CustomEvent('pixel-resident', { detail: resident.id, bubbles: true })); scheduleFrame(); return; } }
