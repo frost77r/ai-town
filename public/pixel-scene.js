@@ -338,6 +338,16 @@
       const station = stationAssignments.get(resident?.id);
       return station && station.location === resident?.location ? station : pos(resident?.location);
     };
+    function stationForLocation(location, resident) {
+      if (resident?.location === location) return stationFor(resident);
+      const candidates = stationCandidates(location);
+      if (!candidates.length) return pos(location);
+      // A state poll can replace the resident's source assignment with the new
+      // destination before the route is built. Choose a stable safe source slot
+      // instead of restarting from the landmark anchor, which may be inside a
+      // building on the expanded map.
+      return candidates[residentSeed(resident?.id) % candidates.length];
+    }
     function visualPointFor(resident) {
       const walk = walks.get(resident?.id);
       if (walk) return pointAt(walk, motionProgress(walk));
@@ -398,7 +408,7 @@
       return points;
     }
     function routeToStation(from, resident) {
-      const start = stationFor({ ...resident, location: from });
+      const start = stationForLocation(from, resident);
       const destination = stationFor(resident);
       const startTile = { x: Math.floor(start.x / tile), y: Math.floor(start.y / tile) };
       const destinationTile = { x: Math.floor(destination.x / tile), y: Math.floor(destination.y / tile) };
