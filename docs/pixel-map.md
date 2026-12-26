@@ -1,4 +1,13 @@
+## 第 19 轮 loop（2026-12-26）：拒绝额外合成路线目录
+
+- 阅读第 18 轮记录、最新提交及地图实现；从 `server.js` 复核 12 个地点 ID：`square`、`cafe`、`library`、`park`、`market`、`bakery`、`clinic`、`school`、`workshop`、`river`、`homes`、`townhall`。沿用 96×72 地图、12 个建筑/anchors、54 条路径和既有交互/活动区，不重复地图内容。
+- 检查 `validate()` 的路线段目录校验发现，它按 132 个合法有向地点对逐个检查缺失/内容，却没有遍历顶层 motion、segment 与 segment-tile 索引目录的键；额外伪造路线键可在校验通过后仍被公开查询命中。本轮构建规范路线 ID 集合并核对这三个目录的全部 key，拒绝未知/同地点路线项；既有路线与查询行为不变。
+- 仅修改 `public/pixel-map.js` 和本文档。验证 JS 语法、`PixelMap.validate()` 与路线查询自检、`git diff --check` 及全量 `npm test`；不启动常驻服务、不 push、不改 `data/`。
+
+---
+
 ## 第 18 轮 loop（2026-12-26）：路线段瓦片反向成员校验线性化
+
 
 - 阅读第 17 轮记录与最新提交，从 `server.js` 复核 12 个地点 ID：`square`、`cafe`、`library`、`park`、`market`、`bakery`、`clinic`、`school`、`workshop`、`river`、`homes`、`townhall`。沿用 96×72 地图、12 个建筑/anchors、54 条路径和既有交互/活动区，不重复扩建地图内容。
 - 继续检查路线段瓦片索引自检：上一轮虽避免重复切片路线段，但仍对每个预期瓦片反复线性扫描其成员桶，且缺失成员判断同样扫描桶；共享路段较密时校验仍可能产生二次方比较。本轮分别为索引桶、期望成员及路线目录建立 `Set`，按成员身份做常数期望查询，保留数组用于严格顺序比较；不更改路线、错误类型/文案覆盖或查询结果。
