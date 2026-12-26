@@ -903,6 +903,11 @@
         ctx.fillStyle = '#92a965';
         ctx.fillRect(x + 4 + sway, y + 8, 3, 1);
         ctx.fillRect(x + 7 + sway, y + 9, 3, 1);
+        // A tiny detached glint trails the tuft's bend, suggesting a soft gust
+        // across the clearing without expanding the grass tile's visual bounds.
+        ctx.globalAlpha = .34;
+        ctx.fillStyle = '#cbd48d';
+        ctx.fillRect(x + 10 + sway, y + 8 + (sway > 0 ? 1 : 0), 1, 1);
         ctx.globalAlpha = .42;
         ctx.fillStyle = '#c5c887';
         ctx.fillRect(x + 6 + sway, y + 7, 1, 1);
