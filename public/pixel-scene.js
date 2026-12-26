@@ -3538,7 +3538,9 @@
         ctx.fillStyle = hovered ? '#fff8d5' : selected ? '#e8bd68' : '#fff1a8';
         ctx.fillRect(Math.round(px) - pinSize + 1, Math.round(py) - pinSize + 1, pinSize * 2 - 2, pinSize * 2 - 2);
         if (hovered || selected) {
-          const label = String(map.buildingById?.[id]?.name || placeNames[id] || id).slice(0, 16);
+          const placeName = String(map.buildingById?.[id]?.name || placeNames[id] || id).slice(0, 12);
+          const occupancy = (state?.residents || []).filter(resident => resident.location === id).length;
+          const label = `${placeName} · ${occupancy}位`;
           ctx.font = '9px sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
           const labelWidth = Math.ceil(ctx.measureText(label).width) + 8;
           const labelX = clamp(px + 5, left + 2, left + mapWidth - labelWidth - 2);
