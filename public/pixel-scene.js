@@ -3599,18 +3599,36 @@
         const hovered = overviewHover === resident.id;
         const selected = selectedResident === resident.id;
         const markerSize = hovered || selected ? 7 : 5;
+        const direction = walk && elapsed - walk.start < walk.duration
+          ? pointAt(walk, clamp((elapsed - walk.start) / walk.duration, 0, 1)).dir
+          : facing.get(resident.id) || 'down';
+        const moving = !!walk && elapsed - walk.start < walk.duration;
+        const progress = moving ? clamp((elapsed - walk.start) / walk.duration, 0, 1) : 1;
+        const walkPoint = moving ? pointAt(walk, progress) : null;
+        const gaitFrame = moving && walkPoint
+          ? Math.floor(((walk.distanceOffset || 0) + walkPoint.distance) / gaitFrameDistance) % walkFrames
+          : 0;
         const markerX = Math.round(px - markerSize / 2), markerY = Math.round(py - markerSize / 2);
-        // Read as a tiny person rather than a generic colored dot: dark boots,
-        // a resident-colored coat, and a warm head remain distinct at overview scale.
+        // Compact directional sprite: head placement follows the actual route
+        // heading, while alternating feet are driven by travelled distance.
         ctx.fillStyle = '#26392d';
         ctx.fillRect(markerX - 1, markerY - 1, markerSize + 2, markerSize + 2);
-        ctx.fillStyle = '#e7bd91';
-        ctx.fillRect(markerX + Math.floor(markerSize / 3), markerY, Math.max(2, Math.floor(markerSize / 3)), 2);
         ctx.fillStyle = color;
-        ctx.fillRect(markerX + 1, markerY + 2, markerSize - 2, markerSize - 2);
+        const bodyX = markerX + 1, bodyY = markerY + 2;
+        ctx.fillRect(bodyX, bodyY, markerSize - 2, markerSize - 2);
+        const head = {
+          down: [markerX + Math.floor(markerSize / 3), markerY],
+          up: [markerX + Math.floor(markerSize / 3), markerY + markerSize - 2],
+          left: [markerX, markerY + Math.floor(markerSize / 3)],
+          right: [markerX + markerSize - 2, markerY + Math.floor(markerSize / 3)],
+        }[direction] || [markerX + Math.floor(markerSize / 3), markerY];
+        ctx.fillStyle = '#e7bd91';
+        ctx.fillRect(head[0], head[1], Math.max(2, Math.floor(markerSize / 3)), 2);
         ctx.fillStyle = '#4a392e';
-        ctx.fillRect(markerX + 1, markerY + markerSize - 1, 1, 1);
-        ctx.fillRect(markerX + markerSize - 2, markerY + markerSize - 1, 1, 1);
+        const legY = markerY + markerSize - 1;
+        const legShift = moving && gaitFrame % 2 ? 1 : 0;
+        ctx.fillRect(markerX + 1 + legShift, legY, 1, 1);
+        ctx.fillRect(markerX + markerSize - 2 - legShift, legY, 1, 1);
         if (followedResident === resident.id || hovered || selected) {
           ctx.strokeStyle = hovered ? '#ffffff' : '#fff1a8'; ctx.lineWidth = 1;
           ctx.beginPath(); ctx.arc(px, py, hovered ? 6 : 5, 0, Math.PI * 2); ctx.stroke();
