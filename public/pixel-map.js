@@ -2325,6 +2325,45 @@
     for (const id of indexedBuildingIds) {
       if (!buildingIds.includes(id) || buildingById[id]?.id !== id) add(`building ID index has unexpected key ${id}`);
     }
+    const expectedBuildingTiles = Object.create(null);
+    const expectedBuildingDoors = Object.create(null);
+    const expectedBuildingAccess = Object.create(null);
+    for (const building of buildings) {
+      if (!building || typeof building.id !== 'string') continue;
+      if (building && Number.isInteger(building.x) && Number.isInteger(building.y)
+        && Number.isInteger(building.w) && Number.isInteger(building.h)
+        && building.w > 0 && building.h > 0) {
+        for (let y = building.y; y < building.y + building.h; y += 1) for (let x = building.x; x < building.x + building.w; x += 1) {
+          const key = `${x},${y}`;
+          if (expectedBuildingTiles[key] && expectedBuildingTiles[key] !== building) add(`building footprints overlap at ${key}`);
+          expectedBuildingTiles[key] = building;
+        }
+      }
+      if (building.door && Number.isInteger(building.door.x) && Number.isInteger(building.door.y)) {
+        const key = coordKey(building.door);
+        if (expectedBuildingDoors[key] && expectedBuildingDoors[key] !== building) add(`building doors overlap at ${key}`);
+        expectedBuildingDoors[key] = building;
+      }
+      if (building.entry?.access && Number.isInteger(building.entry.access.x) && Number.isInteger(building.entry.access.y)) {
+        const key = coordKey(building.entry.access);
+        if (expectedBuildingAccess[key] && expectedBuildingAccess[key] !== building) add(`building access tiles overlap at ${key}`);
+        expectedBuildingAccess[key] = building;
+      }
+    }
+    for (const [name, actual, expected] of [
+      ['footprint', buildingTileIndex, expectedBuildingTiles],
+      ['door', buildingDoorIndex, expectedBuildingDoors],
+      ['access', buildingAccessIndex, expectedBuildingAccess],
+    ]) {
+      const expectedKeys = Object.keys(expected);
+      const actualKeys = Object.keys(actual);
+      if (actualKeys.length !== expectedKeys.length || actualKeys.some((key, index) => key !== expectedKeys[index])) {
+        add(`building ${name} index has unexpected entries or declaration order`);
+      }
+      for (const key of new Set([...actualKeys, ...expectedKeys])) {
+        if (actual[key] !== expected[key]) add(`building ${name} index mismatch at ${key}`);
+      }
+    }
     if (serverLocationIds.length !== locationIds.length
       || serverLocationIds.some((id, index) => id !== locationIds[index])) add('map location IDs do not match server.js order');
     if (buildings.length !== locationIds.length || new Set(buildingIds).size !== buildings.length
@@ -2386,19 +2425,25 @@
       }
     }
     let routeSegmentIndexEntries = 0;
-    const expectedRouteIds = new Set();
+    const expectedRouteIds = [];
     for (const from of locationIds) for (const to of locationIds) {
-      if (from === to) continue;
-      expectedRouteIds.add(`${from}:${to}`);
+      if (from !== to) expectedRouteIds.push(`${from}:${to}`);
+    }
+    const expectedRouteIdSet = new Set(expectedRouteIds);
+    for (const [name, index] of [['motion', routeMotionByKey], ['segment', routeSegmentByKey], ['segment tile', routeSegmentIndex]]) {
+      const actualIds = Object.keys(index);
+      if (actualIds.length !== expectedRouteIds.length || actualIds.some((id, index) => id !== expectedRouteIds[index])) {
+        add(`location route ${name} index has unexpected entries or declaration order`);
+      }
     }
     for (const routeId of Object.keys(routeMotionByKey)) {
-      if (!expectedRouteIds.has(routeId)) add(`location route ${routeId} has an unexpected motion directory`);
+      if (!expectedRouteIdSet.has(routeId)) add(`location route ${routeId} has an unexpected motion directory`);
     }
     for (const routeId of Object.keys(routeSegmentByKey)) {
-      if (!expectedRouteIds.has(routeId)) add(`location route ${routeId} has an unexpected segment directory`);
+      if (!expectedRouteIdSet.has(routeId)) add(`location route ${routeId} has an unexpected segment directory`);
     }
     for (const routeId of Object.keys(routeSegmentIndex)) {
-      if (!expectedRouteIds.has(routeId)) add(`location route ${routeId} has an unexpected segment tile index`);
+      if (!expectedRouteIdSet.has(routeId)) add(`location route ${routeId} has an unexpected segment tile index`);
     }
     for (const from of locationIds) for (const to of locationIds) {
       if (from === to) continue;
