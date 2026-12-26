@@ -1262,16 +1262,11 @@ function updateResidents(delta = 1 / 60, visualDelta = delta) {
     }
     const waypoints = model.userData.routeWaypoints || [];
     let routeIndex = model.userData.routeIndex || 0;
-    // Switch to the next road segment early enough for a speed-scaled turn,
-    // but never consume most of a short following segment in advance.
-    while (routeIndex < waypoints.length) {
-      const waypoint = waypoints[routeIndex];
-      const nextTarget = waypoints[routeIndex + 1] || finalTarget;
-      const nextLegLength = Math.hypot(nextTarget.x - waypoint.x, nextTarget.z - waypoint.z);
-      const anticipation = Math.min(Math.max(0.12, cruiseSpeed * 0.16), Math.max(0.04, nextLegLength * 0.45));
-      if (Math.hypot(waypoint.x - model.position.x, waypoint.z - model.position.z) > anticipation) break;
-      routeIndex += 1;
-    }
+    // Consume a road node only after reaching it. The heading can anticipate the
+    // following leg below, but the feet remain on the authored polyline instead
+    // of cutting diagonally across a corner at 4x.
+    while (routeIndex < waypoints.length
+      && Math.hypot(waypoints[routeIndex].x - model.position.x, waypoints[routeIndex].z - model.position.z) <= 0.04) routeIndex += 1;
     model.userData.routeIndex = routeIndex;
     const waypoint = waypoints[routeIndex];
     const target = waypoint || finalTarget;
@@ -1299,13 +1294,31 @@ function updateResidents(delta = 1 / 60, visualDelta = delta) {
     }
     const desiredX = distance > 1e-5 ? dx / distance : 0;
     const desiredZ = distance > 1e-5 ? dz / distance : 0;
+    let headingX = desiredX;
+    let headingZ = desiredZ;
+    if (waypoint && distance > 1e-5 && !directPosition && !paused) {
+      // Start turning the body before the node, while keeping actual movement
+      // on the current leg. This gives a readable turn without corner cutting.
+      const nextTarget = waypoints[routeIndex + 1] || finalTarget;
+      const nextDx = nextTarget.x - waypoint.x, nextDz = nextTarget.z - waypoint.z;
+      const nextLength = Math.hypot(nextDx, nextDz);
+      const anticipation = Math.min(Math.max(0.12, cruiseSpeed * 0.16), Math.max(0.04, nextLength * 0.45));
+      const turnBlend = THREE.MathUtils.clamp(1 - distance / anticipation, 0, 1);
+      if (nextLength > 1e-5 && turnBlend > 0) {
+        headingX = desiredX * (1 - turnBlend) + (nextDx / nextLength) * turnBlend;
+        headingZ = desiredZ * (1 - turnBlend) + (nextDz / nextLength) * turnBlend;
+        const headingLength = Math.hypot(headingX, headingZ) || 1;
+        headingX /= headingLength;
+        headingZ /= headingLength;
+      }
+    }
     if (distance > 1e-5 && !directPosition && !paused) {
-      // Turn the travel vector at a bounded angular rate as well as turning the
-      // model. This keeps route changes from producing an instant sideways step.
-      const currentX = model.userData.moveDirectionX ?? desiredX;
-      const currentZ = model.userData.moveDirectionZ ?? desiredZ;
+      // Smooth the visual heading, but do not use it as a movement vector: a
+      // sharp corner must not lose forward progress while the body is turning.
+      const currentX = model.userData.moveDirectionX ?? headingX;
+      const currentZ = model.userData.moveDirectionZ ?? headingZ;
       const currentYaw = Math.atan2(currentX, currentZ);
-      const desiredYaw = Math.atan2(desiredX, desiredZ);
+      const desiredYaw = Math.atan2(headingX, headingZ);
       const yawDelta = Math.atan2(Math.sin(desiredYaw - currentYaw), Math.cos(desiredYaw - currentYaw));
       const maxTravelTurn = 8 * Math.min(Math.max(visualDelta, 0), 0.25);
       const travelYaw = currentYaw + THREE.MathUtils.clamp(yawDelta, -maxTravelTurn, maxTravelTurn);
@@ -1315,18 +1328,16 @@ function updateResidents(delta = 1 / 60, visualDelta = delta) {
       model.userData.moveDirectionX = desiredX;
       model.userData.moveDirectionZ = desiredZ;
     }
-    const moveDirectionX = model.userData.moveDirectionX ?? desiredX;
-    const moveDirectionZ = model.userData.moveDirectionZ ?? desiredZ;
-    // The smoothed heading can lag behind a sharply changed target. Limit this
-    // frame's step to the distance projected along that heading so the resident
-    // cannot cross the target plane and oscillate around the arrival anchor.
-    const projectedDistance = dx * moveDirectionX + dz * moveDirectionZ;
-    const travel = Math.min(distance, Math.max(0, projectedDistance), directPosition ? distance : paused ? 0 : settling ? 0 : (model.userData.moveSpeed || 0) * delta);
+    const moveDirectionX = model.userData.moveDirectionX ?? headingX;
+    const moveDirectionZ = model.userData.moveDirectionZ ?? headingZ;
+    const travel = Math.min(distance, directPosition ? distance : paused ? 0 : settling ? 0 : (model.userData.moveSpeed || 0) * delta);
     const actualSpeed = directPosition || paused || delta <= 1e-5 ? 0 : travel / delta;
     model.userData.actualMoveSpeed = actualSpeed;
     if (distance > 1e-5 && travel > 0) {
-      model.position.x += moveDirectionX * travel;
-      model.position.z += moveDirectionZ * travel;
+      // Position follows the current road leg; moveDirection is reserved for
+      // the smoothed body heading and walk-facing animation.
+      model.position.x += desiredX * travel;
+      model.position.z += desiredZ * travel;
     }
     if (distance > 1e-5 && travel >= distance) {
       // Land exactly on the anchor so floating-point residue cannot keep the
