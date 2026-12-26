@@ -1,5 +1,13 @@
 # 2D 像素居民精灵
 
+### 第 121 轮：提供可放置物品的地面像素绘制器
+
+前几轮持续完善居民身份徽记与活动适配。本轮不重复调整人物或气泡，而是补齐沙盒“物品可视化”侧的纯 Canvas 地面物件入口：新增 `drawItem(ctx, item, px, py, scale, frame)`，识别鱼、农作物/种子、木材、矿石、工具、书、食物、瓶罐和篮筐，并用独立像素轮廓、暗描边、高光与椭圆接触阴影画出可辨认的掉落物；未知物品安全忽略。小幅浮动仅复用可选 `frame`，没有内部计时器或外部素材。原居民活动动作、手持物、对话气泡与状态接口不变，仅修改 `public/pixel-sprites.js` 与本文档。
+
+#### 验证
+
+`node --check public/pixel-sprites.js`、`npm test` 与 `git diff --check`。
+
 ### 第 120 轮：活动徽记身份适配器支持嵌套居民记录
 
 上一轮为结构化活动徽记加入居民身份色，但身份只从活动对象顶层读取；常见的 `{ activity: '钓鱼', resident: { id: 'mei' } }` 记录会漏掉标记。本轮沿用已声明的居民包装字段，向下查找 `resident`、`speaker`、`actor`、`owner` 等嵌套身份记录，并通过访问集合防止循环对象导致递归不终止。平面身份、纯字符串活动、无匹配身份和绘制样式保持原样，不改变行为接口或动画状态。仅修改 `public/pixel-sprites.js` 与本文档。
@@ -747,6 +755,7 @@
 ```js
 PixelSprites.drawResident(ctx, resident, px, py, dir, frame, scale);
 PixelSprites.drawActivity(ctx, activity, px, py, scale, frame); // 可选的头顶活动图标
+PixelSprites.drawItem(ctx, item, px, py, scale, frame); // 可选的地面掉落物
 PixelSprites.drawBubble(ctx, text, px, py);
 PixelSprites.drawName(ctx, name, px, py, { accent: '#d46a52' }); // 可选；默认省略
 PixelSprites.residentPalette;
@@ -765,7 +774,7 @@ PixelSprites.residentPalette;
 - 活动道具与手持物品统一落在角色自身的右手侧：朝下/右时显示在画面右侧，朝上/左时显示在画面左侧，避免背向或侧向时物品看起来跑到身体另一边。活动仍完全由调用方状态驱动，不创建行为或时钟。
 - 活动状态、活动相位和手持物品在一次居民绘制中只解析一次，再共享给姿态、活动反馈和道具层；这样即使实时状态桥接在渲染期间刷新，也不会出现同一帧姿态、特效与手持物错位，同时减少嵌套适配器遍历。
 - 脚下绘制两层椭圆接触阴影（不支持 `ellipse` 时使用矩形兜底）。阴影宽度和深度会随连续步态相位做极小幅度呼吸变化：跨步时稍展、收脚时回缩，保持脚底接地且避免静态贴图感。阴影以 `px/py` 脚底中心为锚点，始终贴在鞋底下方，不会因为角色平滑移动而与脚分离。`drawResident` 用 `save/restore` 隔离 Canvas 状态；调用方控制角色移动、朝向、待机与动画帧。`px/py` 支持非整数插值坐标，精灵内部只在逻辑像素图形上保持整数，不会把平滑移动锚点提前取整而造成卡顿。
-- `drawActivity` 接受英文 key 和服务端常见中文文本，绘制可选像素道具/活动徽章；第四个参数 `scale` 后可选第五参数 `frame` 传入连续 0–4 活动相位，徽章会轻微平滑浮动并与姿势同步。`activity` 也可直接传入与 `drawResident` 相同的结构化活动记录；当省略 `frame` 时，会优先使用记录中的 `activityFrame` / `actionFrame` / `animationFrame` / `frame` / `phase` / `frameIndex`，显式传入的有限数值仍优先。人物姿态及物品呈现由 `drawResident` 负责。
+- `drawItem(ctx, item, px, py, scale, frame)` 是独立的地面物品绘制入口，接受可识别物品名称或兼容的结构化物品记录；对鱼、种子/农产品、木材、矿石、工具、书、食物、瓶罐、篮筐绘制对应像素轮廓、描边、高光与脚下椭圆阴影。`scale` 非法时回退为 1，`frame` 仅驱动轻微连续浮动；未知名称不绘制，函数不写入物品/库存状态。
 ### 第 6 轮：居民活动适配器读取容错
 
 活动字段和连续活动帧现在通过安全属性读取；居民快照或嵌套状态中的可选 getter 抛错时，会跳过该字段并继续使用其它活动字段/步态帧，避免活动元数据中断绘制。手持物及状态节点的已知字段也采用同一容错读取。普通快照的识别优先级、动画相位和姿态不变；只修改精灵与本文档，不涉及居民行为或服务端接口。
