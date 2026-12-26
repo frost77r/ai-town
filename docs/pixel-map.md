@@ -1,3 +1,11 @@
+## 第 17 轮 loop（2026-12-26）：路线段瓦片校验单次归并
+
+- 阅读上一轮记录与最新提交，复核 `server.js` 的 12 个地点 ID：`square`、`cafe`、`library`、`park`、`market`、`bakery`、`clinic`、`school`、`workshop`、`river`、`homes`、`townhall`。保留现有 96×72 地图、12 个地点/建筑/anchors、54 条路径和交互/活动区，不重复建设地图内容。
+- 审查路线段索引完整性校验时发现，每个瓦片桶都对每条路线段重复切片并扫描路径步骤，且再次为每个成员重复扫描；地点对较多时验证成本被放大。本轮在遍历段覆盖格时一次性建立“瓦片→按序预期线段”目录，再用它校验现有桶的完整成员、顺序、额外桶和缺失桶；错误报告保持覆盖相同，避免重复全段扫描。
+- 仅修改 `public/pixel-map.js` 和本文档。验证 JS 语法、`PixelMap.validate()`、路线索引点查、`git diff --check` 与全量 `npm test`；不启动常驻服务、不 push、不改 `data/`。
+
+---
+
 ## 第 16 轮 loop（2026-12-26）：路线段索引拒绝多余瓦片键
 
 - 阅读第 15 轮记录与最近提交；复核 `server.js` 中 `square`、`cafe`、`library`、`park`、`market`、`bakery`、`clinic`、`school`、`workshop`、`river`、`homes`、`townhall` 12 个地点 ID。沿用 96×72 地图、12 个地点/建筑/anchors、54 条路径及既有交互/活动区，不重复地图内容。

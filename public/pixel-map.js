@@ -2349,7 +2349,7 @@
         continue;
       }
       if (entries.length !== motion.segments.length) add(`location route ${routeId} segment count does not match motion`);
-      const expectedTileKeys = new Set();
+      const expectedByTile = new Map();
       for (let index = 0; index < entries.length; index += 1) {
         const entry = entries[index];
         const segment = motion.segments[index];
@@ -2363,7 +2363,8 @@
           const step = motion.steps[stepIndex];
           if (!step) continue;
           const key = `${step.x},${step.y}`;
-          expectedTileKeys.add(key);
+          if (!expectedByTile.has(key)) expectedByTile.set(key, []);
+          expectedByTile.get(key).push(entry);
           const bucket = indexed[key] || [];
           if (!bucket.includes(entry)) add(`location route ${routeId} segment ${index} is missing tile index ${step.x},${step.y}`);
         }
@@ -2375,18 +2376,18 @@
           continue;
         }
         routeSegmentIndexEntries += bucket.length;
-        const expected = entries.filter((entry) => motion.steps.slice(entry.segment.startIndex, entry.segment.endIndex + 1)
-          .some((step) => step.x === x && step.y === y));
-        if (!expectedTileKeys.has(key)) add(`location route ${routeId} has an unexpected segment tile index ${key}`);
+        const expected = expectedByTile.get(key) || [];
         if (bucket.length !== expected.length || bucket.some((entry, index) => entry !== expected[index])) {
           add(`location route ${routeId} segment tile index ${key} has incorrect membership or order`);
         }
         for (const entry of bucket) {
-          const segment = entry?.segment;
-          if (!entries.includes(entry) || !segment || !motion.steps.slice(segment.startIndex, segment.endIndex + 1).some((step) => step.x === x && step.y === y)) {
+          if (!entries.includes(entry) || !expected.includes(entry)) {
             add(`location route ${routeId} has an unexpected segment tile index ${key}`);
           }
         }
+      }
+      for (const key of expectedByTile.keys()) {
+        if (!Object.hasOwn(indexed, key)) add(`location route ${routeId} is missing segment tile index ${key}`);
       }
     }
     for (const building of buildings) {
