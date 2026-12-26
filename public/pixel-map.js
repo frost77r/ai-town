@@ -2783,10 +2783,12 @@
       const profile = locationProfiles[id];
       if (!profile || typeof profile.mood !== 'string' || !profile.mood.trim()
         || !Array.isArray(profile.activities) || !profile.activities.length
+        || Object.keys(profile.activities).length !== profile.activities.length
         || profile.activities.some((activity) => typeof activity !== 'string' || !activity.trim())
         || new Set(profile.activities).size !== profile.activities.length
         || !Array.isArray(profile.interactables)
         || !Array.isArray(profile.hours) || profile.hours.length !== 2
+        || Object.keys(profile.hours).length !== profile.hours.length
         || !profile.hours.every(Number.isFinite)
         || profile.hours[0] < 0 || profile.hours[0] > 24
         || profile.hours[1] < 0 || profile.hours[1] > 24
@@ -2804,14 +2806,19 @@
       if (!interactableIds.has(id) || interactableById[id]?.id !== id) add(`interactable ID index has unexpected key ${id}`);
     }
     for (const [locationId, profile] of Object.entries(locationProfiles)) {
-      const ids = profile.interactables || [];
+      const rawIds = profile?.interactables;
+      const ids = Array.isArray(rawIds) ? rawIds : [];
       const expectedItems = expectedInteractablesByLocation[locationId] || [];
-      if (!Array.isArray(ids) || Object.keys(ids).length !== ids.length
+      if (!Array.isArray(rawIds) || Object.keys(ids).length !== ids.length
         || ids.some((id) => typeof id !== 'string' || !id.trim())) {
         add(`location profile ${locationId} has invalid interactable IDs`);
       }
       if (new Set(ids).size !== ids.length) add(`location profile ${locationId} contains duplicate interactables`);
       const profileInteractableIds = new Set(ids);
+      if (profileInteractableIds.size !== expectedItems.length
+        || expectedItems.some((item) => !profileInteractableIds.has(item.id))) {
+        add(`location profile ${locationId} has incorrect interactable membership`);
+      }
       for (const item of expectedItems) {
         if (!profileInteractableIds.has(item.id)) add(`location profile ${locationId} is missing interactable ${item.id}`);
       }
