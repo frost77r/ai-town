@@ -1,4 +1,11 @@
-## 第 26 轮 loop（2026-12-25）：地块分区点查结果隔离
+## 第 7 轮 loop（2026-12-26）：路线点查结果数组隔离
+
+- 先查看近期提交与地图文档，复核 `server.js` 的 12 个地点 ID；沿用已完成的 96×72 地图、12 个建筑/anchors、54 条路径和交互/活动区，不重复建设地图内容。
+- 路线定位的 `routeStepsAt(from, to, x, y)` 与 `routeSegmentsAt(from, to, x, y)` 原先直接返回空间索引桶，调用方可通过增删数组成员污染之后的路线点查及索引相关检查。本轮对有效结果返回浅拷贝，保留 canonical 步骤/线段记录引用和稳定顺序；未命中仍为空数组，非法输入语义不变。
+- 仅修改 `public/pixel-map.js` 和本文档。验证语法、路线点查结果数组隔离、地图契约、`git diff --check` 和全量 `npm test`；不启动常驻服务、不 push、不改 `data/`。
+
+---
+
 
 - 阅读第 25 轮记录和地图查询实现，并复核 `server.js` 中地点 ID 仍为 `square`、`cafe`、`library`、`park`、`market`、`bakery`、`clinic`、`school`、`workshop`、`river`、`homes`、`townhall`；沿用 96×72 地图、12 个地点/建筑/anchors、54 条路径及现有交互/活动区，不重复地图扩容与视觉建设。
 - `districtsAt(x, y)` 之前直接返回 `districtsByTile` 的内部索引桶，调用方增删数组内容会破坏后续点查和地图自检。本轮对有效格点返回浅拷贝，保留分区对象引用和原声明顺序；无分区及越界坐标仍返回空数组。
