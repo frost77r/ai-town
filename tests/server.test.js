@@ -586,6 +586,12 @@ test('model conversation speech cannot claim an unrelated settled action', async
     '我把木头做成了一根新钓竿。',
     '刚修好锄头，明天就能下地了。',
     '把材料合成了几块木板。',
+    '我拼好了一个灯笼，晚上可以用。',
+    '把木料加工成工具了。',
+    '我组装了一把新锄头。',
+    '我找到了一条近路，回家更快了。',
+    '刚才探明了通往遗迹的小径。',
+    '我摸到了附近的路标，终于知道怎么走。',
   ];
   for (const say of rejectedClaims) {
     assert.equal(town.speechForSettledDecision(
@@ -1158,6 +1164,29 @@ test('resident narrative naming a different place falls back to the settled acti
   assert.doesNotMatch(latestThought.text, /学校/);
 });
 
+test('settled resident thoughts cannot claim a different action category', async () => {
+  await closeServer();
+  server = town.createServer({ dataDir: tempDir, budget: 100000, useModelDecisions: true, fetch: async () => responseFor({
+    action: 'work', target_location: 'market', activity: '整理摊位', thought: '我刚买了豆种，顺便卖出几条鱼。',
+  }) });
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  baseUrl = `http://127.0.0.1:${server.address().port}`;
+  const state = town._getState();
+  const resident = state.residents.qing;
+  resident.location = 'market';
+  resident.energy = 80;
+  resident.hunger = 20;
+  state.gameMinutes = 12 * 60;
+  await town.runTick(async () => responseFor({
+    action: 'work', target_location: 'market', activity: '整理摊位', thought: '我刚买了豆种，顺便卖出几条鱼。',
+  }));
+  assert.equal(resident.activity, '整理摊位');
+  assert.doesNotMatch(resident.thought, /买了豆种|卖出几条鱼/);
+  const latestThought = resident.memory.filter((entry) => entry.type === 'thought').at(-1);
+  assert.equal(latestThought.text, resident.thought, 'memory should contain the filtered settled thought');
+  assert.doesNotMatch(latestThought.text, /买了豆种|卖出几条鱼/);
+});
 test('事件流按 tick、类型、地点和对象去重，避免同一句日志双写', () => {
   const state = town._getState();
   const eventA = { type: 'speech', text: '同一句话只记录一次', people: ['mei', 'jun'], location: 'square' };

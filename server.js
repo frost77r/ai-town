@@ -1096,10 +1096,10 @@ function narrativeFitsSettledAction(text, action, activity) {
   const claims = [
     { category: 'gather', pattern: /采集|砍树|砍(?:了|下|到|出)[^，。！？]{0,8}(?:木|树枝)|挖矿|挖(?:了|到|出)[^，。！？]{0,8}(?:矿|石)|钓鱼|钓(?:到|上来|了)[^，。！？]{0,8}(?:鱼|虾)|捡拾|捡(?:到|了)[^，。！？]{0,8}(?:莓|果|木|石)|摘.*(?:果|莓)/ },
     { category: 'farming', pattern: /翻地|耕地|播种|浇水|照料.*田|收获(?:作物|了|到|一批)|收成|(?:给|替).{0,8}(?:田|菜地|作物).{0,6}浇(?:了|过)?水|(?:种下|栽下|播下)(?:了)?[^，。！？]{0,8}(?:种子|豆|菜|作物)|摘(?:了|到|下)[^，。！？]{0,8}(?:菜|萝卜|豆|作物)|(?:萝卜|豆子|豆角|作物).{0,8}(?:熟了|成熟了)|收(?:了|起)[^，。！？]{0,8}(?:菜|萝卜|豆|作物)/ },
-    { category: 'craft', pattern: /制作|修理工具|合成|(?:做|修|合)(?:了|好|成|出)(?:把|个|份|些)?[^，。！？]{0,10}(?:钓竿|锄头|洒水壶|灯笼|工具|饭|餐|料理|木板)|把[^，。！？]{1,8}(?:木头|材料|木料).{0,4}做成(?:了)?[^，。！？]{0,8}(?:钓竿|工具|木板)/ },
+    { category: 'craft', pattern: /制作|修理工具|合成|(?:做|修|合|拼|组装|打造|加工)(?:了|好|成|出)?(?:把|个|份|些|根|块)?[^，。！？]{0,10}(?:钓竿|锄头|洒水壶|灯笼|工具|饭|餐|料理|木板)|把[^，。！？]{1,8}(?:木头|材料|木料).{0,4}做成(?:了)?[^，。！？]{0,8}(?:钓竿|工具|木板)/ },
     { category: 'trade', pattern: /购买|买(?:了|下|些|点|入)?|出售|卖(?:出|掉|了)?|交易|摆摊/ },
     { category: 'gift', pattern: /送(?:给|了|出)(?:了)?|赠(?:给|送)|把.*礼物.*(?:给|送)|给(?:了)?[^，。！？]{0,12}(?:一份|一个|一件)?礼物/ },
-    { category: 'explore', pattern: /探索|寻路|发现.*(?:小径|遗迹|线索)/ },
+    { category: 'explore', pattern: /探索|寻路|发现.*(?:小径|遗迹|线索|路标|旧路)|(?:找到|摸到|探出|认出)(?:了)?[^，。！？]{0,10}(?:近路|小径|岔路|路标|遗迹|线索)|(?:绕到|走通|探明)(?:了)?[^，。！？]{0,10}(?:小路|近路|路径|遗迹)/ },
     { category: 'needs', pattern: /吃点东西|进食|吃了(?:一|些|点)/ },
     { category: 'work', pattern: /上课|授课|诊疗|备课|工作进度|专心工作/ },
     { category: 'rest', pattern: /休息|歇口气|放松|恢复精神/ },
@@ -2235,7 +2235,9 @@ async function runTick(fetchImpl = global.fetch) {
       };
       own.action = d.action; own.activity = d.activity || d.action;
       const readableThought = cleanNarrativeForContext(d.thought, 160, state.weather, state.gameMinutes);
-      const settledNarrative = narrativeFitsSettledLocation(readableThought, own.location) ? readableThought : '';
+      const settledNarrative = narrativeFitsSettledLocation(readableThought, own.location)
+        && narrativeFitsSettledAction(readableThought, d.action, d.activity || d.action)
+        ? readableThought : '';
       own.thought = settledNarrative && narrativeIsFresh(settledNarrative, own)
         ? settledNarrative
         : freshActivityNarrative(def, own, d.action, d.activity || d.action, state.weather, state.day, state.tick);
