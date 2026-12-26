@@ -2755,10 +2755,22 @@
     return label;
   }
 
+  function itemStackCount(item) {
+    if (!item || typeof item !== 'object') return 0;
+    for (const field of ['quantity', 'count', 'stack', 'amount']) {
+      const raw = safeOption(item, field);
+      if (raw == null || raw === '') continue;
+      const count = finiteNumber(raw, NaN);
+      if (Number.isFinite(count) && count > 1) return Math.floor(count);
+    }
+    return 0;
+  }
+
   function drawItem(ctx, item, px, py, scale, frame) {
     if (!ctx || item == null) return;
     const label = carriedItemText(item, 0);
     if (!label) return;
+    const stackCount = itemStackCount(item);
     const key = label.toLowerCase().trim();
     let kind = '';
     // Check named tools before broad fish/material words. Composite drop IDs such
@@ -2866,6 +2878,23 @@
       pixel(-3, -4, 6, 2, '#d1a56a'); pixel(-2, 0, 1, 3, '#e5d29d');
     }
     ctx.restore();
+    if (stackCount > 1) {
+      // A tiny quantity tag makes stacked drops readable without changing their
+      // silhouette or requiring scene code to unpack inventory records.
+      const countLabel = stackCount > 99 ? '99+' : String(stackCount);
+      ctx.save();
+      ctx.translate(anchorX, anchorY);
+      ctx.scale(s, s);
+      ctx.font = 'bold 7px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      const tagWidth = Math.max(10, Math.ceil(measureTextSafe(ctx, countLabel)) + 4);
+      ctx.fillStyle = '#493d32';
+      ctx.fillRect(5, -9, tagWidth, 9);
+      ctx.fillStyle = '#fff1c9';
+      ctx.fillText(countLabel, 5 + tagWidth / 2, -4.5);
+      ctx.restore();
+    }
     ctx.restore();
   }
 
