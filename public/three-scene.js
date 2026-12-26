@@ -1360,7 +1360,13 @@ function updateResidents(delta = 1 / 60, visualDelta = delta) {
           ? cruiseSpeed
           : cruiseSpeed * THREE.MathUtils.smoothstep(stepDistance / brakingDistance, 0, 1);
         if (segmentSpeed <= 1e-5) break;
-        const step = Math.min(stepDistance, segmentSpeed * remainingTime);
+        // The arrival speed depends on remaining distance. Re-sample it at a
+        // fixed visual cadence during long frames so braking does not run at
+        // the speed measured only at the start of the hitch.
+        const segmentTime = cursorIndex < waypoints.length
+          ? remainingTime
+          : Math.min(remainingTime, 1 / 60);
+        const step = Math.min(stepDistance, segmentSpeed * segmentTime);
         cursorX += stepX / stepDistance * step;
         cursorZ += stepZ / stepDistance * step;
         remainingTime -= step / segmentSpeed;
