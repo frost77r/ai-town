@@ -2553,9 +2553,12 @@
       }
     }
     const districtIds = new Set();
+    const expectedDistrictTiles = Object.create(null);
+    const expectedDistrictLandmarks = Object.create(null);
     for (const district of districts) {
       if (districtIds.has(district.id)) add(`duplicate district ${district.id}`);
       districtIds.add(district.id);
+      if (districtById[district.id] !== district) add(`district ${district.id} is missing from its ID index`);
       const bounds = district.bounds;
       const boundsValid = bounds && Number.isInteger(bounds.x) && Number.isInteger(bounds.y)
         && Number.isInteger(bounds.w) && Number.isInteger(bounds.h)
@@ -2567,23 +2570,48 @@
         || !Array.isArray(district.landmarks)) add(`district ${district.id} has incomplete metadata`);
       if (new Set(district.landmarks || []).size !== (district.landmarks || []).length) add(`district ${district.id} contains duplicate landmarks`);
       for (const landmarkId of district.landmarks || []) {
+        if (!expectedDistrictLandmarks[landmarkId]) expectedDistrictLandmarks[landmarkId] = [];
+        expectedDistrictLandmarks[landmarkId].push(district);
         if (!landmarkById[landmarkId] && !interactableById[landmarkId] && !buildingById[landmarkId]
           && !crossings.some((crossing) => crossing.id === landmarkId)) add(`district ${district.id} references unknown landmark ${landmarkId}`);
-        else if (!(districtsByLandmark[landmarkId] || []).includes(district)) add(`district ${district.id} is missing landmark index ${landmarkId}`);
       }
       if (boundsValid) {
         for (let y = bounds.y; y < bounds.y + bounds.h; y += 1) for (let x = bounds.x; x < bounds.x + bounds.w; x += 1) {
-          if (!(districtsByTile[`${x},${y}`] || []).includes(district)) add(`district ${district.id} is missing tile index ${x},${y}`);
+          const key = `${x},${y}`;
+          if (!expectedDistrictTiles[key]) expectedDistrictTiles[key] = [];
+          expectedDistrictTiles[key].push(district);
         }
+      }
+    }
+    const indexedDistrictIds = Object.keys(districtById);
+    if (indexedDistrictIds.length !== districts.length) add('district ID index has unexpected entries');
+    if (indexedDistrictIds.some((id, index) => id !== districts[index]?.id)) add('district ID index has incorrect declaration order');
+    for (const id of indexedDistrictIds) if (!districtIds.has(id) || districtById[id]?.id !== id) add(`district ID index contains unknown district ${id}`);
+    const districtTileKeys = new Set([...Object.keys(expectedDistrictTiles), ...Object.keys(districtsByTile)]);
+    for (const key of districtTileKeys) {
+      const expected = expectedDistrictTiles[key] || [];
+      const indexed = districtsByTile[key] || [];
+      if (indexed.length !== expected.length || indexed.some((district, index) => district !== expected[index])) {
+        add(`district tile index mismatch at ${key}`);
+      }
+    }
+    const districtLandmarkKeys = new Set([...Object.keys(expectedDistrictLandmarks), ...Object.keys(districtsByLandmark)]);
+    for (const key of districtLandmarkKeys) {
+      const expected = expectedDistrictLandmarks[key] || [];
+      const indexed = districtsByLandmark[key] || [];
+      if (indexed.length !== expected.length || indexed.some((district, index) => district !== expected[index])) {
+        add(`district landmark index mismatch at ${key}`);
       }
     }
     for (const locationId of serverLocationIds) {
       if (!(districtsByLandmark[locationId] || []).length) add(`location ${locationId} is not assigned to a district`);
     }
     const regionIds = new Set();
+    const expectedRegionTiles = Object.create(null);
     for (const region of regions) {
       if (regionIds.has(region.id)) add(`duplicate region ${region.id}`);
       regionIds.add(region.id);
+      if (regionById[region.id] !== region) add(`region ${region.id} is missing from its ID index`);
       const bounds = region.bounds;
       const boundsValid = bounds && Number.isInteger(bounds.x) && Number.isInteger(bounds.y)
         && Number.isInteger(bounds.w) && Number.isInteger(bounds.h)
@@ -2606,6 +2634,26 @@
         if (boundsValid && (item.x < bounds.x || item.y < bounds.y || item.x >= bounds.x + bounds.w || item.y >= bounds.y + bounds.h)) {
           add(`region ${region.id} does not contain interactable ${id}`);
         }
+      }
+      if (boundsValid) {
+        for (let y = bounds.y; y < bounds.y + bounds.h; y += 1) for (let x = bounds.x; x < bounds.x + bounds.w; x += 1) {
+          const key = `${x},${y}`;
+          if (!expectedRegionTiles[key]) expectedRegionTiles[key] = [];
+          expectedRegionTiles[key].push(region);
+          if (!(regionsByTile[key] || []).includes(region)) add(`region ${region.id} is missing tile index ${key}`);
+        }
+      }
+    }
+    const indexedRegionIds = Object.keys(regionById);
+    if (indexedRegionIds.length !== regions.length) add('region ID index has unexpected entries');
+    if (indexedRegionIds.some((id, index) => id !== regions[index]?.id)) add('region ID index has incorrect declaration order');
+    for (const id of indexedRegionIds) if (!regionIds.has(id)) add(`region ID index contains unknown region ${id}`);
+    const regionTileKeys = new Set([...Object.keys(expectedRegionTiles), ...Object.keys(regionsByTile)]);
+    for (const key of regionTileKeys) {
+      const expected = expectedRegionTiles[key] || [];
+      const indexed = regionsByTile[key] || [];
+      if (indexed.length !== expected.length || indexed.some((region, index) => region !== expected[index])) {
+        add(`region tile index mismatch at ${key}`);
       }
     }
     const activityZoneIds = new Set();
