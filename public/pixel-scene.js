@@ -1863,6 +1863,24 @@
       // A narrow rainwater downpipe carries the roof edge to the foundation.
       // Keep it inset against the outer wall, outside window/door apertures, so
       // it adds a practical façade detail without changing the footprint or hits.
+      // A fine eaves gutter visually joins the roof drip edge to the existing
+      // downpipe. Its shallow trough and sparse supports stay inside the wall
+      // footprint, above every window and clear of the building's interaction area.
+      const gutterY = y + 11;
+      const gutterLeft = x + 4;
+      const gutterRight = x + w - 4;
+      if (gutterRight > gutterLeft + 8) {
+        ctx.fillStyle = '#70543e';
+        ctx.fillRect(gutterLeft, gutterY, gutterRight - gutterLeft, 1);
+        ctx.fillStyle = '#d1ad75';
+        ctx.globalAlpha = .62;
+        ctx.fillRect(gutterLeft + 1, gutterY - 1, gutterRight - gutterLeft - 2, 1);
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = '#806044';
+        for (let supportX = gutterLeft + 7; supportX < gutterRight - 3; supportX += 22) {
+          ctx.fillRect(supportX, gutterY + 1, 1, 2);
+        }
+      }
       const drainX = x + w - 3;
       const drainTop = y + 12;
       const drainBottom = y + h - 6;
