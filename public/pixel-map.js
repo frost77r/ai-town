@@ -2266,6 +2266,7 @@
     const knownTiles = new Set(Object.keys(tileMetadata));
     const inBounds = (x, y) => Number.isInteger(x) && Number.isInteger(y) && x >= 0 && y >= 0 && x < cols && y < rows;
     const coordKey = (point) => point && `${point.x},${point.y}`;
+    const pointValid = (point) => point && Number.isInteger(point.x) && Number.isInteger(point.y);
     const add = (message) => { if (!errors.includes(message)) errors.push(message); };
     const labelHints = renderHints.labels;
     if (!labelHints?.building || labelHints.building.anchor !== 'above-roof'
@@ -2708,29 +2709,44 @@
       }
     }
     for (const crossing of crossings) {
-      const { bounds, west, east } = crossing;
-      const boundsValid = Number.isInteger(bounds.x) && Number.isInteger(bounds.y)
-        && Number.isInteger(bounds.w) && Number.isInteger(bounds.h)
-        && bounds.w > 0 && bounds.h > 0
+      const bounds = crossing?.bounds;
+      const west = crossing?.west;
+      const east = crossing?.east;
+      const boundsShapeValid = bounds && Number.isInteger(bounds.x) && Number.isInteger(bounds.y)
+        && Number.isInteger(bounds.w) && Number.isInteger(bounds.h) && bounds.w > 0 && bounds.h > 0;
+      const boundsValid = boundsShapeValid
         && inBounds(bounds.x, bounds.y)
         && inBounds(bounds.x + bounds.w - 1, bounds.y + bounds.h - 1);
-      if (!boundsValid) add(`crossing ${crossing.id} bounds are out of bounds`);
-      if (!inBounds(west.x, west.y) || !inBounds(east.x, east.y)) add(`crossing ${crossing.id} has an out-of-bounds bank access`);
+      if (!boundsValid) add(`crossing ${crossing?.id || '(unknown)'} bounds are out of bounds`);
+      const westValid = pointValid(west);
+      const eastValid = pointValid(east);
+      if (!westValid || !eastValid || !inBounds(west.x, west.y) || !inBounds(east.x, east.y)) {
+        add(`crossing ${crossing?.id || '(unknown)'} has an out-of-bounds bank access`);
+      }
       const crossingTiles = [];
-      const walkwayY = bounds.y + Math.floor(bounds.h / 2);
-      for (let x = bounds.x; x < bounds.x + bounds.w; x += 1) {
-        const key = `${x},${walkwayY}`;
-        crossingTiles.push(key);
-        if (tiles[walkwayY]?.[x] !== 'b') add(`crossing ${crossing.id} has a non-bridge tile at ${x},${walkwayY}`);
+      if (boundsValid) {
+        const walkwayY = bounds.y + Math.floor(bounds.h / 2);
+        for (let x = bounds.x; x < bounds.x + bounds.w; x += 1) {
+          const key = `${x},${walkwayY}`;
+          crossingTiles.push(key);
+          if (tiles[walkwayY]?.[x] !== 'b') add(`crossing ${crossing.id} has a non-bridge tile at ${x},${walkwayY}`);
+        }
+        for (let y = bounds.y; y < bounds.y + bounds.h; y += 1) for (let x = bounds.x; x < bounds.x + bounds.w; x += 1) {
+          if (tiles[y]?.[x] !== 'b') add(`crossing ${crossing.id} has a non-bridge tile at ${x},${y}`);
+        }
       }
-      for (let y = bounds.y; y < bounds.y + bounds.h; y += 1) for (let x = bounds.x; x < bounds.x + bounds.w; x += 1) {
-        if (tiles[y]?.[x] !== 'b') add(`crossing ${crossing.id} has a non-bridge tile at ${x},${y}`);
-      }
-      if (!pathById[crossing.path]) add(`crossing ${crossing.id} references an unknown path`);
-      const crossingSteps = new Set((pathStepsById[crossing.path] || []).map((step) => `${step.x},${step.y}`));
+      const crossingPath = crossing?.path;
+      const path = pathById[crossingPath];
+      if (!path) add(`crossing ${crossing?.id || '(unknown)'} references an unknown path`);
+      const crossingSteps = new Set((pathStepsById[crossingPath] || []).map((step) => `${step.x},${step.y}`));
       for (const key of crossingTiles) if (!crossingSteps.has(key)) add(`crossing ${crossing.id} is not fully covered by its path`);
-      if (!crossingSteps.has(`${west.x},${west.y}`) || !crossingSteps.has(`${east.x},${east.y}`)) add(`crossing ${crossing.id} path does not reach both banks`);
-      if (!mapQueries.isWalkable(west.x, west.y) || !mapQueries.isWalkable(east.x, east.y)) add(`crossing ${crossing.id} bank access is blocked`);
+      if (westValid && eastValid
+        && (!crossingSteps.has(`${west.x},${west.y}`) || !crossingSteps.has(`${east.x},${east.y}`))) {
+        add(`crossing ${crossing?.id || '(unknown)'} path does not reach both banks`);
+      }
+      if (westValid && eastValid && (!mapQueries.isWalkable(west.x, west.y) || !mapQueries.isWalkable(east.x, east.y))) {
+        add(`crossing ${crossing?.id || '(unknown)'} bank access is blocked`);
+      }
     }
     if (!Array.isArray(waterway.centerline) || waterway.centerline.length !== rows) add('waterway centerline does not cover every row');
     for (const center of waterway.centerline || []) {
