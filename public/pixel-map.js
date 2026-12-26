@@ -2782,9 +2782,15 @@
     for (const id of new Set([...profileIds, ...serverLocationIds])) {
       const profile = locationProfiles[id];
       if (!profile || typeof profile.mood !== 'string' || !profile.mood.trim()
-        || !Array.isArray(profile.activities) || !Array.isArray(profile.interactables)
+        || !Array.isArray(profile.activities) || !profile.activities.length
+        || profile.activities.some((activity) => typeof activity !== 'string' || !activity.trim())
+        || new Set(profile.activities).size !== profile.activities.length
+        || !Array.isArray(profile.interactables)
         || !Array.isArray(profile.hours) || profile.hours.length !== 2
-        || !profile.hours.every(Number.isFinite)) add(`location profile ${id} has incomplete metadata`);
+        || !profile.hours.every(Number.isFinite)
+        || profile.hours[0] < 0 || profile.hours[0] > 24
+        || profile.hours[1] < 0 || profile.hours[1] > 24
+        || profile.hours[0] > profile.hours[1]) add(`location profile ${id} has incomplete or invalid metadata`);
     }
     for (const item of interactables) {
       if (interactableIds.has(item.id)) add(`duplicate interactable ${item.id}`);

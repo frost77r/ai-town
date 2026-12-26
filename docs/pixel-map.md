@@ -1,4 +1,11 @@
-## 第 42 轮 loop（2026-12-26）：地点目录空间索引与能力清单校验
+## 第 43 轮 loop（2026-12-26）：地点能力时段与活动元数据校验
+
+- 阅读第 42 轮记录和最近提交，并从 `server.js` 复核 12 个地点 ID：`square`、`cafe`、`library`、`park`、`market`、`bakery`、`clinic`、`school`、`workshop`、`river`、`homes`、`townhall`；沿用既有 96×72 地图、地点目录、交互点与路网，不重复地图内容建设。
+- 上轮已覆盖地点目录与 profile 的键集合及基础字段，但 profile 的 `activities` 允许空数组、重复项或非文本项，`hours` 也只检查有限数值而未校验 0–24 小时范围及起止次序。补充这两类能力清单数据契约检查，避免无效时段/活动元数据悄然进入地点查询；不改地点配置、居民行为或服务端 API。
+- 仅修改 `public/pixel-map.js` 和本文档。验证 JavaScript 语法、`PixelMap.validate()`、`git diff --check` 与全量 `npm test`；不启动常驻服务、不 push、不改 `data/`。
+
+---
+
 
 - 阅读第 41 轮记录和近期提交，并从 `server.js` 复核 12 个地点 ID 顺序：`square`、`cafe`、`library`、`park`、`market`、`bakery`、`clinic`、`school`、`workshop`、`river`、`homes`、`townhall`；沿用已扩至 96×72 的地图、建筑、anchors、路网与交互点，不重复地图内容建设。
 - 上轮已校验 `locationDirectory` 的地点键、规范 anchor/building 引用及交互点成员，但目录还未确认 `name`、`entry`、路径数组身份，也未校验 `locationAnchorIndex` 的反向桶和 `locationProfiles` 的 12 地点键/基础元数据。本轮补齐这些派生目录契约，防止地点标签、门口接驳、地点路径或能力清单索引错绑、漏项、错序后静默进入 Canvas/AI 查询。
