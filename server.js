@@ -1113,10 +1113,42 @@ function updateStatus(own, action, activity = '') {
   };
   return activeLabels[category] || (action === 'talk' ? '愉快' : '平稳');
 }
+function workDecisionFits(def, own, decision) {
+  if (!def || !own || decision?.action !== 'work') return true;
+  const activity = decision.activity || '';
+  // Occupation-specific activities cannot be claimed away from the real
+  // workplace. Generic work-like activities (for example, sorting a stall at
+  // the market) remain valid wherever the resident actually is.
+  const workplaceActivities = new Set([
+    `从事${def.job}工作`,
+    ...(def.job === '学生' ? ['上课学习'] : []),
+    ...(ACTIVITIES[def.workplace] || []),
+  ]);
+  const occupationActivity = activity.startsWith('从事') || workplaceActivities.has(activity);
+  if (!occupationActivity) return true;
+  const settledLocation = decision.target_location || decision.location || own.location;
+  return settledLocation === own.location && own.location === def.workplace;
+}
+function reconcileResidentAction(def, own) {
+  if (!def || !own) return own;
+  if (own.action === 'work' && !workDecisionFits(def, own, own)) {
+    // A malformed/legacy save must not publish a workplace action at a market,
+    // nor let a model-authored activity masquerade as a real job. Keep the
+    // resident at the authoritative location and show the safe settled state.
+    own.action = 'rest';
+    own.activity = '休息';
+  }
+  if (own.lastAction?.action === 'work' && !workDecisionFits(def, own, own.lastAction)) {
+    own.lastAction = { ...own.lastAction, action: 'rest', activity: '休息', category: 'rest', energyCost: null };
+  }
+  own.status = updateStatus(own, own.action, own.activity);
+  return own;
+}
 function sleepActivity(def, day, tick) {
   const activities = ['深睡', '做梦', '翻身休息', '浅睡'];
   return activities[(hash(`sleep:${def.id}:${day}`) + tick) % activities.length];
 }
+
 function visitActivity(def, location, weather, seed) {
   const profile = RESIDENT_PROFILES[def.id] || { favoriteActivities: [] };
   const options = [...(ACTIVITIES[location] || [])];
@@ -1980,6 +2012,7 @@ async function requestDecision(def, own, fetchImpl = global.fetch) {
     parsed.action = selectedCandidate.action;
     parsed.target_location = selectedCandidate.target_location;
     parsed.activity = selectedCandidate.activity;
+    if (!workDecisionFits(def, own, parsed)) throw new Error('职业行动地点或活动与居民状态不一致');
     if (parsed.action === 'talk' && String(parsed.activity).startsWith('找人聊天:')) {
       parsed.target_resident = parsed.activity.slice('找人聊天:'.length);
       parsed.activity = '找人聊天';
@@ -2288,6 +2321,7 @@ async function runTick(fetchImpl = global.fetch) {
   finally { ticking = false; }
 }
 function publicResidentSnapshot(def, own) {
+  reconcileResidentAction(def, own);
   const activityCode = typeof own.activity === 'string' ? own.activity : '';
   const lastAction = own.lastAction && typeof own.lastAction === 'object'
     ? { ...own.lastAction, activityCode: own.lastAction.activity, activity: activityLabel(own.lastAction.activity, own.lastAction.action) }

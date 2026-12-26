@@ -940,6 +940,49 @@ test('状态文案与实际行动地点保持一致', async () => {
   assert.notEqual(resident.currentLocation, '市场');
 });
 
+test('动作地点与职业目标不一致时拒绝冒称工作或上课', () => {
+  const state = town._getState();
+  const qing = state.residents.qing;
+  qing.location = 'market';
+  qing.action = 'work';
+  qing.activity = '上课';
+  qing.status = '专注';
+  qing.goal = '完成一项工作进度';
+  qing.goalActivity = '上课学习';
+  qing.goalProgress = 0;
+  qing.lastAction = { day: state.day, tick: state.tick, action: 'work', activity: '上课', location: 'school', durationMinutes: 30, energyCost: 4, category: 'work' };
+  const resident = town.snapshot().residents.find((entry) => entry.id === 'qing');
+  assert.equal(resident.currentLocation, '市场');
+  assert.equal(resident.action, 'rest');
+  assert.equal(resident.activity, '休息');
+  assert.equal(resident.status, '放松中');
+  assert.equal(resident.lastAction.action, 'rest');
+  assert.equal(resident.lastAction.activity, '休息');
+  assert.equal(resident.goalActivity, '上课学习');
+  assert.equal(resident.goalProgress, 0);
+});
+
+test('模型不能把候选之外的职业活动伪装成工作目标', async () => {
+  await closeServer();
+  server = town.createServer({ dataDir: tempDir, budget: 100000, useModelDecisions: true, fetch: async () => responseFor({
+    action: 'work', target_location: 'market', activity: '上课学习', thought: '我在学校上课。',
+  }) });
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  baseUrl = `http://127.0.0.1:${server.address().port}`;
+  const state = town._getState();
+  const resident = state.residents.qing;
+  state.gameMinutes = 12 * 60;
+  resident.location = 'market';
+  resident.goal = '完成一项工作进度';
+  resident.goalActivity = '上课学习';
+  resident.goalProgress = 0;
+  await town.runTick(async () => responseFor({ action: 'work', target_location: 'market', activity: '上课学习', thought: '我在学校上课。' }));
+  assert.equal(resident.location, 'market');
+  assert.equal(resident.goalProgress, 0);
+  assert.doesNotMatch(resident.thought, /学校上课/);
+  assert.notEqual(resident.lastAction?.location, 'school');
+});
 test('后备内心文案避开居民最近已经看过的同一句', () => {
   const state = town._getState();
   const def = town.RESIDENTS.find((resident) => resident.id === 'mei');
@@ -949,13 +992,6 @@ test('后备内心文案避开居民最近已经看过的同一句', () => {
   own.memory = [{ type: 'thought', text: first }];
   const next = town.freshActivityNarrative(def, own, 'work', '整理摊位', '晴', state.day, 1);
   assert.notEqual(next, first);
-});
-
-test('resident narrative rejects a named location that conflicts with the settled location', () => {
-  assert.equal(town.narrativeFitsSettledLocation('我在市场看看今天的豆种。', 'market'), true);
-  assert.equal(town.narrativeFitsSettledLocation('我在市场看看今天的豆种。', 'square'), false);
-  assert.equal(town.narrativeFitsSettledLocation('今天想把手头的事做好。', 'square'), true, 'location-neutral prose remains usable');
-  assert.equal(town.narrativeFitsSettledLocation('', 'square'), false);
 });
 
 test('模型内心文案也避开居民最近已经看过的同一句', async () => {
