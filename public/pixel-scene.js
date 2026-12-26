@@ -512,6 +512,16 @@
       ctx.fillStyle = '#704b32';
       ctx.fillRect(left + 3, top + 2, 2, tile - 4);
       ctx.fillRect(left + 11, top + 2, 2, tile - 4);
+      // Short, staggered grain marks keep the plank surface from reading as a
+      // flat strip. They stay inside the deck and avoid the brighter crossbars.
+      ctx.fillStyle = '#d2a06a';
+      ctx.globalAlpha = .48;
+      ctx.fillRect(left + 6, top + 5, 3, 1);
+      ctx.fillRect(left + 7, top + 10, 2, 1);
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = '#49372b';
+      ctx.fillRect(left + 5, top + 3, 1, 1);
+      ctx.fillRect(left + 10, top + 12, 1, 1);
       const aboveBridge = canonicalTile(map.tiles?.[y - 1]?.[x]) === 'B';
       const belowBridge = canonicalTile(map.tiles?.[y + 1]?.[x]) === 'B';
       // Build a low rail along each exposed long edge of every marked crossing.
